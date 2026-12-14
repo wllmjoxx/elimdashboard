@@ -29,7 +29,9 @@ Route::middleware(['auth', 'verified', 'throttle:service'])->name('attendance.')
 
     Route::middleware('can:attendance.manage')->prefix('admin/absensi')->controller(SiteController::class)->group(function () {
         Route::get('/', 'index')->name('sites');
+        Route::get('/baru', 'create')->name('sites.create');
         Route::post('/', 'store')->name('sites.store');
+        Route::get('/{site}/ubah', 'edit')->name('sites.edit');
         Route::put('/{site}', 'update')->name('sites.update');
         Route::delete('/{site}', 'destroy')->name('sites.destroy');
     });

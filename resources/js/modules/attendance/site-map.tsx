@@ -97,7 +97,7 @@ export function SiteMap({ latitude, longitude, radius, onChange }: Props) {
         <div className="grid gap-1">
             <div
                 ref={element}
-                className="z-0 h-72 w-full overflow-hidden rounded-lg border"
+                className="z-0 h-80 w-full overflow-hidden rounded-lg border lg:h-[30rem]"
             />
             <p className="text-xs text-muted-foreground">
                 Klik peta atau geser pin ke titik gereja. Lingkaran = radius

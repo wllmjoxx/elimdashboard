@@ -192,6 +192,24 @@ class AttendanceTest extends TeamsTestCase
         $this->actingAs($this->servant)->get(route('attendance.sites'))->assertForbidden();
     }
 
+    public function test_sites_are_pinned_on_their_own_page(): void
+    {
+        $admin = $this->user(Role::Admin);
+        $site = Site::query()->firstOrFail();
+
+        $this->actingAs($admin)->get(route('attendance.sites.create'))
+            ->assertInertia(fn (Assert $page) => $page->component('attendance/site-form')->where('site', null));
+        $this->actingAs($admin)->get(route('attendance.sites.edit', $site))
+            ->assertInertia(fn (Assert $page) => $page->component('attendance/site-form')->where('site.name', 'GGP Elim'));
+
+        $this->actingAs($admin)->from(route('attendance.sites.edit', $site))->put(route('attendance.sites.update', $site), [
+            'name' => 'GGP Elim Pusat', 'latitude' => self::CHURCH[0], 'longitude' => self::CHURCH[1], 'radius_m' => 60, 'max_accuracy_m' => 40, 'wifi_ips' => '',
+        ])->assertRedirect(route('attendance.sites'));
+
+        $this->assertSame('GGP Elim Pusat', $site->fresh()->name);
+        $this->actingAs($this->servant)->get(route('attendance.sites.create'))->assertForbidden();
+    }
+
     public function test_app_check_in(): void
     {
         $this->at('06:10');

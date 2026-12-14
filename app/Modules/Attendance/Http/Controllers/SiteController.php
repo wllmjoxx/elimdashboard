@@ -19,18 +19,29 @@ class SiteController extends Controller
     public function index(Request $request): Response
     {
         return Inertia::render('attendance/sites', [
-            'sites' => Site::query()->orderBy('name')->get()->map(fn (Site $site) => [
-                'id' => $site->id,
-                'name' => $site->name,
-                'latitude' => $site->latitude,
-                'longitude' => $site->longitude,
-                'radius_m' => $site->radius_m,
-                'max_accuracy_m' => $site->max_accuracy_m,
-                'wifi_ips' => implode("\n", $site->wifi_ips ?? []),
-            ]),
+            'sites' => Site::query()->orderBy('name')->get()->map(fn (Site $site) => $this->present($site)),
             'currentIp' => $request->ip(),
             'defaults' => config('modules.attendance.site'),
             'flash' => $request->session()->get('status'),
+        ]);
+    }
+
+    /** Own page to pin a new site on the map. */
+    public function create(Request $request): Response
+    {
+        return Inertia::render('attendance/site-form', [
+            'site' => null,
+            'currentIp' => $request->ip(),
+            'defaults' => config('modules.attendance.site'),
+        ]);
+    }
+
+    public function edit(Request $request, Site $site): Response
+    {
+        return Inertia::render('attendance/site-form', [
+            'site' => $this->present($site),
+            'currentIp' => $request->ip(),
+            'defaults' => config('modules.attendance.site'),
         ]);
     }
 
@@ -39,7 +50,7 @@ class SiteController extends Controller
         $site = Site::query()->create($this->validated($request));
         AuditLog::record('attendance.site.created', $site);
 
-        return back()->with('status', "Lokasi {$site->name} disimpan.");
+        return to_route('attendance.sites')->with('status', "Lokasi {$site->name} disimpan.");
     }
 
     public function update(Request $request, Site $site): RedirectResponse
@@ -47,7 +58,7 @@ class SiteController extends Controller
         $site->update($this->validated($request));
         AuditLog::record('attendance.site.updated', $site);
 
-        return back()->with('status', "Lokasi {$site->name} diperbarui.");
+        return to_route('attendance.sites')->with('status', "Lokasi {$site->name} diperbarui.");
     }
 
     public function destroy(Site $site): RedirectResponse
@@ -56,6 +67,22 @@ class SiteController extends Controller
         $site->delete();
 
         return back()->with('status', "Lokasi {$site->name} dihapus.");
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function present(Site $site): array
+    {
+        return [
+            'id' => $site->id,
+            'name' => $site->name,
+            'latitude' => $site->latitude,
+            'longitude' => $site->longitude,
+            'radius_m' => $site->radius_m,
+            'max_accuracy_m' => $site->max_accuracy_m,
+            'wifi_ips' => implode("\n", $site->wifi_ips ?? []),
+        ];
     }
 
     /**

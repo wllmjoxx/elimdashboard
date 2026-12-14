@@ -30,3 +30,13 @@ export const statusClass: Record<AttendanceRow['status'], string> = {
     open: 'bg-flame/15 text-flame-strong',
     upcoming: 'bg-muted text-muted-foreground',
 };
+
+export type Site = {
+    id: number;
+    name: string;
+    latitude: number;
+    longitude: number;
+    radius_m: number;
+    max_accuracy_m: number;
+    wifi_ips: string;
+};

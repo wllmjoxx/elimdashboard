@@ -1,19 +1,18 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
-import type { FormEvent } from 'react';
+import {
+    BellRing,
+    CalendarX,
+    ChevronLeft,
+    ChevronRight,
+    Pencil,
+} from 'lucide-react';
 import { useState } from 'react';
-import Heading from '@/components/heading';
+import { EmptyState } from '@/components/empty-state';
+import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -50,7 +49,7 @@ export default function TeamAttendance({
 }: Props) {
     const [editing, setEditing] = useState<AttendanceRow | null>(null);
     const base = `/pelayanan/tim/${team.id}/absensi`;
-    const settings = useForm(reminders);
+    const [editingReminders, setEditingReminders] = useState(false);
 
     const cards: [keyof Props['summary'], string][] = [
         ['present', 'Tepat waktu'],
@@ -62,38 +61,49 @@ export default function TeamAttendance({
     return (
         <>
             <Head title={`Absensi ${team.name}`} />
-            <div className="flex flex-1 flex-col gap-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        title={`Absensi ${team.name}`}
-                        description="Kehadiran per tugas. Koreksi tercatat di log beserta alasannya."
-                    />
-                    <div className="flex items-center gap-1 rounded-full border p-1">
-                        <Button
-                            size="icon"
-                            variant="ghost"
-                            className="rounded-full"
-                            aria-label="Bulan sebelumnya"
-                            onClick={() =>
-                                router.get(`${base}?bulan=${previous}`)
-                            }
-                        >
-                            <ChevronLeft />
-                        </Button>
-                        <span className="min-w-32 text-center text-sm font-medium">
-                            {label}
-                        </span>
-                        <Button
-                            size="icon"
-                            variant="ghost"
-                            className="rounded-full"
-                            aria-label="Bulan berikutnya"
-                            onClick={() => router.get(`${base}?bulan=${next}`)}
-                        >
-                            <ChevronRight />
-                        </Button>
-                    </div>
-                </div>
+            <div className="flex flex-1 flex-col gap-6 p-6">
+                <PageHeader
+                    title={`Absensi ${team.name}`}
+                    description={`Kehadiran per tugas. Koreksi tercatat di log beserta alasannya. Pengingat dikirim H-${reminders.reminder_days} pukul ${reminders.reminder_time}.`}
+                    actions={
+                        <>
+                            <Button
+                                variant="outline"
+                                onClick={() => setEditingReminders(true)}
+                            >
+                                <BellRing />
+                                Pengingat
+                            </Button>
+                            <div className="flex items-center gap-1 rounded-xl border bg-muted p-0.5">
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="size-8"
+                                    aria-label="Bulan sebelumnya"
+                                    onClick={() =>
+                                        router.get(`${base}?bulan=${previous}`)
+                                    }
+                                >
+                                    <ChevronLeft />
+                                </Button>
+                                <span className="min-w-32 text-center text-sm font-medium">
+                                    {label}
+                                </span>
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="size-8"
+                                    aria-label="Bulan berikutnya"
+                                    onClick={() =>
+                                        router.get(`${base}?bulan=${next}`)
+                                    }
+                                >
+                                    <ChevronRight />
+                                </Button>
+                            </div>
+                        </>
+                    }
+                />
                 {flash && (
                     <p
                         role="status"
@@ -104,11 +114,11 @@ export default function TeamAttendance({
                 )}
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                     {cards.map(([key, title]) => (
-                        <div key={key} className="rounded-xl border p-4">
-                            <p className="font-condensed text-xs tracking-[0.2em] text-muted-foreground uppercase">
+                        <div key={key} className="panel p-4">
+                            <p className="text-xs font-medium text-muted-foreground">
                                 {title}
                             </p>
-                            <p className="font-display text-3xl font-black tabular-nums">
+                            <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">
                                 {summary[key]}
                             </p>
                         </div>
@@ -116,12 +126,17 @@ export default function TeamAttendance({
                 </div>
 
                 {events.length === 0 && (
-                    <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-                        Belum ada jadwal terbit di bulan ini.
-                    </p>
+                    <EmptyState
+                        icon={CalendarX}
+                        title="Belum ada jadwal terbit di bulan ini"
+                        description="Absensi muncul setelah jadwal tim bulan ini terbit."
+                    />
                 )}
                 {events.map((event) => (
-                    <section key={event.id} className="rounded-xl border">
+                    <section
+                        key={event.id}
+                        className="overflow-hidden panel p-0"
+                    >
                         <header className="border-b px-4 py-3">
                             <p className="font-semibold">{event.label}</p>
                             <p className="text-sm text-muted-foreground">
@@ -178,69 +193,14 @@ export default function TeamAttendance({
                         </ul>
                     </section>
                 ))}
-
-                <form
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        settings.put(`${base}/pengingat`, {
-                            preserveScroll: true,
-                        });
-                    }}
-                    className="flex max-w-xl flex-wrap items-end gap-3 rounded-xl border p-5"
-                >
-                    <div className="w-full">
-                        <h2 className="font-semibold">Pengingat tugas</h2>
-                        <p className="text-sm text-muted-foreground">
-                            Email &amp; notifikasi dikirim setiap hari selama
-                            beberapa hari sebelum tugas, sampai petugas menekan
-                            "Siap bertugas".
-                        </p>
-                    </div>
-                    <div className="grid gap-1">
-                        <Label htmlFor="reminder-days">
-                            Berapa hari sebelumnya
-                        </Label>
-                        <Input
-                            id="reminder-days"
-                            type="number"
-                            min={0}
-                            max={14}
-                            className="w-28"
-                            value={settings.data.reminder_days}
-                            onChange={(e) =>
-                                settings.setData(
-                                    'reminder_days',
-                                    Number(e.target.value),
-                                )
-                            }
-                        />
-                    </div>
-                    <div className="grid gap-1">
-                        <Label htmlFor="reminder-time">Jam kirim</Label>
-                        <Input
-                            id="reminder-time"
-                            type="time"
-                            className="w-32"
-                            value={settings.data.reminder_time}
-                            onChange={(e) =>
-                                settings.setData(
-                                    'reminder_time',
-                                    e.target.value,
-                                )
-                            }
-                        />
-                    </div>
-                    <Button type="submit" disabled={settings.processing}>
-                        Simpan
-                    </Button>
-                    <InputError
-                        message={
-                            settings.errors.reminder_days ??
-                            settings.errors.reminder_time
-                        }
-                    />
-                </form>
             </div>
+            {editingReminders && (
+                <RemindersDialog
+                    url={`${base}/pengingat`}
+                    reminders={reminders}
+                    onClose={() => setEditingReminders(false)}
+                />
+            )}
             {editing && (
                 <CorrectDialog
                     url={`${base}/${editing.assignmentId}/koreksi`}
@@ -271,73 +231,100 @@ function CorrectDialog({
         note: '',
     });
 
-    const submit = (e: FormEvent) => {
-        e.preventDefault();
+    const submit = () => {
         form.post(url, { preserveScroll: true, onSuccess: onClose });
     };
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent>
-                <form onSubmit={submit} className="flex flex-col gap-4">
-                    <DialogHeader>
-                        <DialogTitle>Koreksi absensi {row.name}</DialogTitle>
-                        <DialogDescription>
-                            {row.position} · {row.event} {row.dateLabel}.
-                            Petugas diberi tahu.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <label className="flex items-center gap-2 text-sm">
-                        <Checkbox
-                            checked={form.data.present}
-                            onCheckedChange={(c) =>
-                                form.setData('present', c === true)
-                            }
-                        />
-                        Hadir
-                    </label>
-                    {form.data.present && (
-                        <div className="grid gap-1">
-                            <Label htmlFor="late">Telat (menit)</Label>
-                            <Input
-                                id="late"
-                                type="number"
-                                min={0}
-                                value={form.data.late_minutes}
-                                onChange={(e) =>
-                                    form.setData(
-                                        'late_minutes',
-                                        Number(e.target.value),
-                                    )
-                                }
-                            />
-                        </div>
-                    )}
-                    <div className="grid gap-1">
-                        <Label htmlFor="note">Alasan koreksi</Label>
-                        <Input
-                            id="note"
-                            value={form.data.note}
-                            onChange={(e) =>
-                                form.setData('note', e.target.value)
-                            }
-                        />
-                        <InputError message={form.errors.note} />
-                    </div>
-                    <DialogFooter>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={onClose}
-                        >
-                            Batal
-                        </Button>
-                        <Button type="submit" disabled={form.processing}>
-                            Simpan
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+        <FormDialog
+            onClose={onClose}
+            title={`Koreksi absensi ${row.name}`}
+            description={`${row.position} · ${row.event} ${row.dateLabel}. Petugas diberi tahu.`}
+            onSubmit={submit}
+            processing={form.processing}
+        >
+            <label className="flex items-center gap-2 text-sm">
+                <Checkbox
+                    checked={form.data.present}
+                    onCheckedChange={(c) => form.setData('present', c === true)}
+                />
+                Hadir
+            </label>
+            {form.data.present && (
+                <div className="grid gap-1">
+                    <Label htmlFor="late">Telat (menit)</Label>
+                    <Input
+                        id="late"
+                        type="number"
+                        min={0}
+                        value={form.data.late_minutes}
+                        onChange={(e) =>
+                            form.setData('late_minutes', Number(e.target.value))
+                        }
+                    />
+                </div>
+            )}
+            <div className="grid gap-1">
+                <Label htmlFor="note">Alasan koreksi</Label>
+                <Input
+                    id="note"
+                    value={form.data.note}
+                    onChange={(e) => form.setData('note', e.target.value)}
+                />
+                <InputError message={form.errors.note} />
+            </div>
+        </FormDialog>
+    );
+}
+
+function RemindersDialog({
+    url,
+    reminders,
+    onClose,
+}: {
+    url: string;
+    reminders: Props['reminders'];
+    onClose: () => void;
+}) {
+    const form = useForm(reminders);
+
+    return (
+        <FormDialog
+            onClose={onClose}
+            title="Pengingat tugas"
+            description='Email & notifikasi dikirim setiap hari selama beberapa hari sebelum tugas, sampai petugas menekan "Siap bertugas".'
+            onSubmit={() =>
+                form.put(url, { preserveScroll: true, onSuccess: onClose })
+            }
+            processing={form.processing}
+            size="sm"
+        >
+            <div className="grid gap-1">
+                <Label htmlFor="reminder-days">Berapa hari sebelumnya</Label>
+                <Input
+                    id="reminder-days"
+                    type="number"
+                    min={0}
+                    max={14}
+                    value={form.data.reminder_days}
+                    onChange={(e) =>
+                        form.setData('reminder_days', Number(e.target.value))
+                    }
+                />
+                <InputError message={form.errors.reminder_days} />
+            </div>
+            <div className="grid gap-1">
+                <Label htmlFor="reminder-time">Jam kirim</Label>
+                <Input
+                    id="reminder-time"
+                    type="time"
+                    value={form.data.reminder_time}
+                    onChange={(e) =>
+                        form.setData('reminder_time', e.target.value)
+                    }
+                />
+                <InputError message={form.errors.reminder_time} />
+            </div>
+        </FormDialog>
     );
 }
