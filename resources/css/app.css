@@ -396,93 +396,89 @@
 
 /*
  * Admin app (pages behind the sidebar). AppLayout puts `admin` on <html>, so
- * dialogs portalled to <body> get the same look. Light mode is a soft
- * lavender-grey canvas with white cards and a violet accent; dark mode is a
- * near-black canvas with charcoal cards. Flat surfaces, no glass. The public
- * site never has the class and keeps its own tokens.
+ * dialogs portalled to <body> get the same look. Monochrome: light grey
+ * canvas with white cards and ink buttons; dark mode mirrors it with charcoal
+ * cards and paper buttons. Flat surfaces, no glass. The public site never has
+ * the class and keeps its own tokens.
  */
 @custom-variant admin (&:where(.admin, .admin *));
 
 .admin {
-    --background: #f2edf3;
-    --foreground: #343a40;
+    --background: #f4f5f7;
+    --foreground: #212529;
     --card: #ffffff;
-    --card-foreground: #343a40;
+    --card-foreground: #212529;
     --popover: #ffffff;
-    --popover-foreground: #343a40;
-    --primary: #9a55ff;
+    --popover-foreground: #212529;
+    --primary: #212529;
     --primary-foreground: #ffffff;
-    --secondary: #f4f4f7;
-    --secondary-foreground: #343a40;
-    --muted: #f4f2f6;
-    --muted-foreground: #8e9199;
-    --accent: #f3ecff;
-    --accent-foreground: #7c3aed;
-    --border: #ebedf2;
-    --input: #dfe1e8;
-    --ring: #b66dff;
+    --secondary: #f1f3f5;
+    --secondary-foreground: #212529;
+    --muted: #f1f3f5;
+    --muted-foreground: #868e96;
+    --accent: #f1f3f5;
+    --accent-foreground: #212529;
+    --border: #e9ecef;
+    --input: #dee2e6;
+    --ring: #adb5bd;
     --radius: 0.5rem;
     --sidebar: #ffffff;
-    --sidebar-foreground: #3e4b5b;
-    --sidebar-primary: #9a55ff;
+    --sidebar-foreground: #495057;
+    --sidebar-primary: #212529;
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #f3ecff;
-    --sidebar-accent-foreground: #7c3aed;
-    --sidebar-border: #ebedf2;
-    --sidebar-ring: #b66dff;
+    --sidebar-accent: #f1f3f5;
+    --sidebar-accent-foreground: #212529;
+    --sidebar-border: #e9ecef;
+    --sidebar-ring: #adb5bd;
 
-    /* Brand accents in the admin follow the violet accent. */
-    --flame: #9a55ff;
-    --flame-strong: #7c3aed;
-    --gold: #b7791f;
+    /* Monochrome admin: brand accents become ink. */
+    --flame: #212529;
+    --flame-strong: #212529;
+    --gold: #495057;
 
     /* Surfaces and controls. */
     --panel-edge: transparent;
     --panel-border: transparent;
-    --panel-shadow: 0 1px 3px rgb(31 18 53 / 0.05);
+    --panel-shadow: 0 1px 3px rgb(0 0 0 / 0.05);
     --well: #ffffff;
     --well-shadow: none;
-    --control-bg: #f8f8fa;
-    --control-hover: #efeff3;
-    --control-border: #dadde4;
-    --control-fg: #4a4f57;
-    --gradient-primary: linear-gradient(to right, #da8cff, #9a55ff);
-    --gradient-rose: linear-gradient(to right, #ffbf96, #fe7096);
-    --gradient-blue: linear-gradient(to right, #90caf9, #047edf 99%);
-    --gradient-teal: linear-gradient(to right, #84d9d2, #07cdae);
-    --gradient-violet: linear-gradient(to right, #da8cff, #9a55ff);
-    --menu-shadow: 0 10px 30px -6px rgb(31 18 53 / 0.18);
+    --control-bg: #ffffff;
+    --control-hover: #f1f3f5;
+    --control-border: #dee2e6;
+    --control-fg: #212529;
+    --menu-shadow: 0 10px 30px -6px rgb(0 0 0 / 0.16);
 }
 
 .admin.dark {
     --background: #101214;
-    --foreground: #e6e7e9;
+    --foreground: #e9ecef;
     --card: #181b1e;
-    --card-foreground: #e6e7e9;
+    --card-foreground: #e9ecef;
     --popover: #1e2125;
-    --popover-foreground: #e6e7e9;
-    --primary: #a97bff;
-    --primary-foreground: #ffffff;
+    --popover-foreground: #e9ecef;
+    --primary: #f1f3f5;
+    --primary-foreground: #101214;
     --secondary: #23272b;
-    --secondary-foreground: #e6e7e9;
+    --secondary-foreground: #e9ecef;
     --muted: #202327;
     --muted-foreground: #9aa0a6;
     --accent: #2a2e33;
     --accent-foreground: #ffffff;
     --border: rgb(255 255 255 / 0.09);
     --input: rgb(255 255 255 / 0.14);
-    --ring: #a97bff;
+    --ring: #6c757d;
     --sidebar: #171a1d;
     --sidebar-foreground: #c9ccd0;
-    --sidebar-primary: #a97bff;
-    --sidebar-primary-foreground: #ffffff;
+    --sidebar-primary: #f1f3f5;
+    --sidebar-primary-foreground: #101214;
     --sidebar-accent: #2b2f34;
     --sidebar-accent-foreground: #ffffff;
     --sidebar-border: rgb(255 255 255 / 0.08);
+    --sidebar-ring: #6c757d;
 
-    --flame: #b794ff;
-    --flame-strong: #c9b0ff;
-    --gold: #e0bf73;
+    --flame: #f1f3f5;
+    --flame-strong: #ffffff;
+    --gold: #ced4da;
 
     --panel-border: rgb(255 255 255 / 0.04);
     --panel-shadow: none;
@@ -490,7 +486,7 @@
     --control-bg: #23272b;
     --control-hover: #2b3035;
     --control-border: rgb(255 255 255 / 0.12);
-    --control-fg: #e6e7e9;
+    --control-fg: #e9ecef;
     --menu-shadow:
         0 0 0 1px rgb(255 255 255 / 0.08), 0 12px 32px -8px rgb(0 0 0 / 0.7);
 }
@@ -523,12 +519,12 @@
     }
 }
 
-/* Primary button: violet gradient, white text. */
+/* Primary button: ink (light) or paper (dark), flat. */
 @utility control-flame {
-    color: #ffffff;
-    background-image: var(--gradient-primary);
+    color: var(--primary-foreground);
+    background-color: var(--primary);
     border: 0;
-    box-shadow: 0 4px 12px -4px rgb(154 85 255 / 0.55);
+    box-shadow: none;
 
     &:hover {
         opacity: 0.9;
@@ -555,4 +551,12 @@
 .admin textarea:focus-visible {
     border-color: var(--ring);
     outline: none;
+}
+
+/* Admin pages use one typeface: the public display and condensed faces
+   (and their wide tracking) fall back to the admin font. */
+.admin .font-display,
+.admin .font-condensed {
+    font-family: inherit;
+    letter-spacing: 0.01em;
 }

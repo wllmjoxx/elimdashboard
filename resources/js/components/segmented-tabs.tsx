@@ -31,7 +31,7 @@ export function SegmentedTabs<T extends string>({
                     className={cn(
                         'rounded-md px-4 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
                         value === item.key
-                            ? 'bg-primary bg-(image:--gradient-primary) text-white'
+                            ? 'bg-primary text-primary-foreground'
                             : 'text-muted-foreground hover:text-foreground',
                     )}
                 >

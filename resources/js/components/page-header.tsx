@@ -14,7 +14,7 @@ export function PageHeader({
     children,
     className,
 }: {
-    /** Shown in a gradient badge before the title. */
+    /** Shown in a badge before the title. */
     icon?: LucideIcon;
     title: ReactNode;
     description?: ReactNode;
@@ -28,7 +28,7 @@ export function PageHeader({
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
                 <div className="flex min-w-0 items-start gap-3.5">
                     {Icon && (
-                        <div className="grid size-10 shrink-0 place-items-center rounded-md bg-primary bg-(image:--gradient-primary) text-white shadow-[0_4px_12px_-4px_rgb(154_85_255/0.6)]">
+                        <div className="grid size-10 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
                             <Icon className="size-5" />
                         </div>
                     )}
