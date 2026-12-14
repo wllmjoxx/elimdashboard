@@ -560,3 +560,58 @@
     font-family: inherit;
     letter-spacing: 0.01em;
 }
+
+/* Frosted panel for admin pages that sit on a soft backdrop (Pengaturan). */
+.admin {
+    --frost-bg: rgb(255 255 255 / 0.62);
+    --frost-border: rgb(255 255 255 / 0.75);
+    --frost-shadow: 0 8px 32px -12px rgb(0 0 0 / 0.12);
+    --backdrop-a: rgb(0 0 0 / 0.08);
+    --backdrop-b: rgb(0 0 0 / 0.05);
+}
+
+.admin.dark {
+    --frost-bg: rgb(30 33 37 / 0.55);
+    --frost-border: rgb(255 255 255 / 0.08);
+    --frost-shadow: 0 8px 32px -12px rgb(0 0 0 / 0.6);
+    --backdrop-a: rgb(255 255 255 / 0.07);
+    --backdrop-b: rgb(255 255 255 / 0.04);
+}
+
+@utility frost {
+    background-color: var(--frost-bg);
+    border: 1px solid var(--frost-border);
+    box-shadow: var(--frost-shadow);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    backdrop-filter: blur(24px) saturate(140%);
+
+    @media (prefers-reduced-transparency: reduce) {
+        background-color: var(--card);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
+/* Soft monochrome light behind frosted panels. */
+@utility soft-backdrop {
+    background-image:
+        radial-gradient(40% 50% at 15% 10%, var(--backdrop-a), transparent 70%),
+        radial-gradient(35% 45% at 90% 30%, var(--backdrop-b), transparent 70%),
+        radial-gradient(45% 40% at 60% 100%, var(--backdrop-a), transparent 70%);
+}
+
+/* Older admin pages draw boxes as "rounded-xl border"; give them the same
+   card look as `panel` so every page matches. */
+.admin
+    :is(.rounded-xl, .rounded-2xl).border:not(
+        .border-dashed,
+        input,
+        textarea,
+        select,
+        button
+    ) {
+    background-color: var(--card);
+    border-color: var(--panel-border);
+    border-radius: 0.625rem;
+    box-shadow: var(--panel-shadow);
+}
