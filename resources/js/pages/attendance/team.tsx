@@ -38,8 +38,6 @@ type Props = {
     flash: string | null;
 };
 
-const tones = ['teal', 'rose', 'blue', 'violet'] as const;
-
 /** A team's attendance in a month, with corrections and reminder settings. */
 export default function TeamAttendance({
     team,
@@ -112,18 +110,17 @@ export default function TeamAttendance({
                 {flash && (
                     <p
                         role="status"
-                        className="rounded-xl border border-green-600/30 bg-green-600/10 px-4 py-3 text-sm"
+                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
                     >
                         {flash}
                     </p>
                 )}
                 <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                    {cards.map(([key, title], index) => (
+                    {cards.map(([key, title]) => (
                         <StatCard
                             key={key}
                             label={title}
                             value={summary[key]}
-                            tone={tones[index]}
                         />
                     ))}
                 </div>

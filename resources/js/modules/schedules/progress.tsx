@@ -29,16 +29,16 @@ export function ProgressSteps({ steps }: { steps: Step[] }) {
                                 step.state === 'todo'
                                     ? 'bg-border'
                                     : step.state === 'failed'
-                                      ? 'bg-destructive/50'
+                                      ? 'bg-foreground/30'
                                       : 'bg-primary',
                             )}
                         />
                     )}
                     <span
                         className={cn(
-                            'relative z-10 grid size-6 place-items-center rounded-full border-2 text-white',
+                            'relative z-10 grid size-6 place-items-center rounded-full border-2',
                             step.state === 'done' &&
-                                'border-primary bg-primary',
+                                'border-primary bg-primary text-primary-foreground',
                             step.state === 'current' &&
                                 'border-primary bg-card',
                             step.state === 'failed' &&
@@ -62,7 +62,7 @@ export function ProgressSteps({ steps }: { steps: Step[] }) {
                             step.state === 'todo'
                                 ? 'text-muted-foreground'
                                 : step.state === 'failed'
-                                  ? 'text-destructive'
+                                  ? 'text-foreground line-through decoration-foreground/40'
                                   : 'text-foreground',
                         )}
                     >

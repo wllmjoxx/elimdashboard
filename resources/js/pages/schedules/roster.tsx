@@ -241,7 +241,7 @@ export default function RosterPage(props: Props) {
                 {flash && (
                     <p
                         role="status"
-                        className="rounded-xl border border-green-600/30 bg-green-600/10 px-4 py-3 text-sm"
+                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
                     >
                         {flash}
                     </p>
@@ -290,7 +290,7 @@ export default function RosterPage(props: Props) {
                             </div>
                         </div>
                         {roster.rejectionNote && (
-                            <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                            <p className="rounded-md bg-muted px-3 py-2 text-sm">
                                 Perlu diperbaiki: {roster.rejectionNote}
                             </p>
                         )}
@@ -439,7 +439,7 @@ export default function RosterPage(props: Props) {
                                                     className={cn(
                                                         'text-xs',
                                                         filled < need.needed
-                                                            ? 'text-destructive'
+                                                            ? 'font-medium text-foreground'
                                                             : 'text-muted-foreground',
                                                     )}
                                                 >

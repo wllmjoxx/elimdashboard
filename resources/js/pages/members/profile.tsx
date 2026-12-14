@@ -119,7 +119,7 @@ export default function Profile({
                 {flash && (
                     <p
                         role="status"
-                        className="rounded-xl border border-green-600/30 bg-green-600/10 px-4 py-3 text-sm"
+                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
                     >
                         {flash}
                     </p>

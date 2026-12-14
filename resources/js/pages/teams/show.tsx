@@ -1,8 +1,13 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
+    CalendarDays,
+    CalendarOff,
+    ChevronRight,
     CircleAlert,
     CircleCheck,
     CircleX,
+    ClipboardCheck,
+    Gauge,
     MailPlus,
     Pencil,
     Plus,
@@ -64,67 +69,77 @@ export default function TeamShow({ team, tab, emailCheck, flash }: Props) {
                     icon={UsersRound}
                     title={team.name}
                     description={[
+                        team.position,
                         team.division,
                         team.head && `Kepala Bidang: ${team.head}`,
                         team.description,
                     ]
                         .filter(Boolean)
                         .join(' · ')}
-                    actions={
-                        <>
-                            {team.position && <Badge>{team.position}</Badge>}
-                            <Button asChild size="sm" variant="outline">
-                                <Link href={`/pelayanan/tim/${team.id}/jadwal`}>
-                                    Jadwal tim
-                                </Link>
-                            </Button>
-                            {team.abilities.includes('kpi') && (
-                                <Button asChild size="sm" variant="outline">
-                                    <Link
-                                        href={`/pelayanan/tim/${team.id}/kpi`}
-                                    >
-                                        KPI
-                                    </Link>
-                                </Button>
-                            )}
-                            {team.abilities.includes('attendance') && (
-                                <Button asChild size="sm" variant="outline">
-                                    <Link
-                                        href={`/pelayanan/tim/${team.id}/absensi`}
-                                    >
-                                        Absensi
-                                    </Link>
-                                </Button>
-                            )}
-                            {team.abilities.includes('leave') && (
-                                <Button asChild size="sm" variant="outline">
-                                    <Link
-                                        href={`/pelayanan/tim/${team.id}/izin`}
-                                    >
-                                        Izin
-                                    </Link>
-                                </Button>
-                            )}
-                        </>
-                    }
+                />
+
+                <nav
+                    aria-label="Menu tim"
+                    className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
                 >
-                    <SegmentedTabs
-                        tabs={tabs.map((item) => ({
-                            key: item.key,
-                            title:
-                                item.key === 'peran' && team.pendingRoles > 0
-                                    ? `${item.title} (${team.pendingRoles})`
-                                    : item.title,
-                        }))}
-                        value={current}
-                        onChange={setCurrent}
-                    />
-                </PageHeader>
+                    {[
+                        {
+                            href: 'jadwal',
+                            label: 'Jadwal',
+                            icon: CalendarDays,
+                            show: true,
+                        },
+                        {
+                            href: 'absensi',
+                            label: 'Absensi',
+                            icon: ClipboardCheck,
+                            show: team.abilities.includes('attendance'),
+                        },
+                        {
+                            href: 'izin',
+                            label: 'Izin',
+                            icon: CalendarOff,
+                            show: team.abilities.includes('leave'),
+                        },
+                        {
+                            href: 'kpi',
+                            label: 'Laporan KPI',
+                            icon: Gauge,
+                            show: team.abilities.includes('kpi'),
+                        },
+                    ]
+                        .filter((item) => item.show)
+                        .map((item) => (
+                            <Link
+                                key={item.href}
+                                href={`/pelayanan/tim/${team.id}/${item.href}`}
+                                className="flex items-center gap-3 panel p-4 transition-colors hover:bg-accent"
+                            >
+                                <item.icon className="size-5 text-muted-foreground" />
+                                <span className="font-medium">
+                                    {item.label}
+                                </span>
+                                <ChevronRight className="ml-auto size-4 text-muted-foreground" />
+                            </Link>
+                        ))}
+                </nav>
+
+                <SegmentedTabs
+                    tabs={tabs.map((item) => ({
+                        key: item.key,
+                        title:
+                            item.key === 'peran' && team.pendingRoles > 0
+                                ? `${item.title} (${team.pendingRoles})`
+                                : item.title,
+                    }))}
+                    value={current}
+                    onChange={setCurrent}
+                />
 
                 {flash && (
                     <p
                         role="status"
-                        className="rounded-xl border border-green-600/30 bg-green-600/10 px-4 py-3 text-sm"
+                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
                     >
                         {flash}
                     </p>
@@ -148,7 +163,7 @@ const checkStyle: Record<
     EmailCheckResult['status'],
     { icon: typeof CircleCheck; className: string }
 > = {
-    ready: { icon: CircleCheck, className: 'text-green-600' },
+    ready: { icon: CircleCheck, className: 'text-foreground' },
     pending: { icon: CircleAlert, className: 'text-foreground' },
     unregistered: { icon: MailPlus, className: 'text-foreground' },
     already: { icon: CircleAlert, className: 'text-muted-foreground' },
@@ -613,7 +628,7 @@ function AbilityChecklist({
 
 const roleBadge: Record<TeamRoleRow['status'], string> = {
     pending: 'bg-foreground/12 text-foreground',
-    approved: 'bg-green-600/15 text-green-700 dark:text-green-400',
+    approved: 'bg-primary text-primary-foreground',
     rejected: 'bg-destructive/15 text-destructive',
 };
 

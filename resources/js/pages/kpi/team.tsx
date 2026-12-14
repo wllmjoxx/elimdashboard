@@ -82,7 +82,7 @@ export default function TeamKpi({
                 {flash && (
                     <p
                         role="status"
-                        className="rounded-xl border border-green-600/30 bg-green-600/10 px-4 py-3 text-sm"
+                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
                     >
                         {flash}
                     </p>
@@ -91,19 +91,13 @@ export default function TeamKpi({
                     <StatCard
                         label="Rata-rata"
                         value={summary.average ?? '–'}
-                        tone="violet"
                     />
                     <StatCard
                         label={`Di bawah ${weights.attention_below}`}
                         value={summary.attention}
-                        tone="rose"
                     />
-                    <StatCard label="Telat" value={summary.late} tone="blue" />
-                    <StatCard
-                        label="Tidak hadir"
-                        value={summary.absent}
-                        tone="teal"
-                    />
+                    <StatCard label="Telat" value={summary.late} />
+                    <StatCard label="Tidak hadir" value={summary.absent} />
                 </div>
 
                 <div className="overflow-x-auto panel p-0">

@@ -66,7 +66,7 @@ export default function MyAttendance({ duties, flash }: Props) {
                 {flash && (
                     <p
                         role="status"
-                        className="rounded-xl border border-green-600/30 bg-green-600/10 px-4 py-3 text-sm"
+                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
                     >
                         {flash}
                     </p>
@@ -135,7 +135,7 @@ export default function MyAttendance({ duties, flash }: Props) {
                                     </Button>
                                 ) : (
                                     duty.confirmed && (
-                                        <span className="text-sm text-green-700 dark:text-green-400">
+                                        <span className="text-sm font-medium text-foreground">
                                             ✓ Siap bertugas
                                         </span>
                                     )

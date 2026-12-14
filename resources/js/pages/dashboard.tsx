@@ -8,6 +8,7 @@ import {
     Quote,
     UserRound,
 } from 'lucide-react';
+import { PageHeader } from '@/components/page-header';
 import { moduleIcon } from '@/lib/module-icons';
 import { cn } from '@/lib/utils';
 import { dashboard, home } from '@/routes';
@@ -77,20 +78,15 @@ export default function Dashboard({ cards }: { cards: Card[] }) {
     return (
         <>
             <Head title="Dashboard" />
-            <div className="flex flex-1 flex-col gap-8 p-4">
-                <section className="grain relative isolate overflow-hidden rounded-2xl bg-ember px-6 py-10 sm:px-10 sm:py-14">
-                    <p className="font-condensed text-xs tracking-[0.3em] text-band-accent uppercase">
-                        Dashboard
-                    </p>
-                    <h1 className="mt-3 font-display text-4xl leading-[0.95] font-black tracking-tight [text-shadow:var(--band-glow)] sm:text-6xl">
-                        Shalom, {firstName}!
-                    </h1>
-                    <p className="mt-4 max-w-2xl text-band-muted">
-                        {needsAction.length > 0
-                            ? `Ada ${needsAction.length} hal yang menunggu tindakan Anda.`
-                            : 'Semua beres. Tuhan Yesus memberkati pelayanan Anda hari ini.'}
-                    </p>
-                </section>
+            <div className="flex flex-1 flex-col gap-8 p-6">
+                <PageHeader
+                    title={`Halo, ${firstName}`}
+                    description={
+                        needsAction.length > 0
+                            ? `${needsAction.length} hal menunggu tindakan Anda.`
+                            : 'Semua beres.'
+                    }
+                />
 
                 {cards.length > 0 && (
                     <section

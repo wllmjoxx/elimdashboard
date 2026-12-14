@@ -7,6 +7,7 @@ import {
     MapPinCheck,
     UsersRound,
 } from 'lucide-react';
+import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import type { TeamSummary } from '@/modules/teams/types';
 import { profile, show } from '@/routes/teams';
@@ -31,25 +32,20 @@ export default function ServiceHome({
     return (
         <>
             <Head title="Beranda Pelayanan" />
-            <div className="flex flex-1 flex-col gap-8 p-4">
-                <section className="grain relative isolate overflow-hidden rounded-2xl bg-ember px-6 py-10 sm:px-10 sm:py-14">
-                    <p className="font-condensed text-xs tracking-[0.3em] text-band-accent uppercase">
-                        Pelayanan
-                    </p>
-                    <h1 className="mt-3 font-display text-4xl leading-[0.95] font-black tracking-tight [text-shadow:var(--band-glow)] sm:text-6xl">
-                        Siap melayani, {firstName}!
-                    </h1>
-                    <p className="mt-4 max-w-2xl text-band-muted">
-                        {pendingRoles > 0
-                            ? `Ada ${pendingRoles} akses lanjutan yang menunggu persetujuan Anda.`
-                            : 'Lihat tim Anda, jadwal tugas, dan absensi di sini.'}
-                    </p>
-                </section>
+            <div className="flex flex-1 flex-col gap-8 p-6">
+                <PageHeader
+                    title={`Halo, ${firstName}`}
+                    description={
+                        pendingRoles > 0
+                            ? `${pendingRoles} akses lanjutan menunggu persetujuan Anda.`
+                            : undefined
+                    }
+                />
 
                 {flash && (
                     <p
                         role="status"
-                        className="rounded-xl border border-green-600/30 bg-green-600/10 px-4 py-3 text-sm"
+                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
                     >
                         {flash}
                     </p>
@@ -69,7 +65,7 @@ export default function ServiceHome({
                                 <li key={team.id}>
                                     <Link
                                         href={show.url(team.id)}
-                                        className="group flex h-full flex-col gap-3 rounded-2xl border bg-card p-5 transition-colors hover:border-foreground/40"
+                                        className="group flex h-full flex-col gap-3 panel p-5 transition-colors hover:bg-accent"
                                     >
                                         <div className="flex items-start justify-between gap-3">
                                             <div>
@@ -120,13 +116,10 @@ export default function ServiceHome({
                 {teams.some((team) => team.abilities.includes('kpi')) && (
                     <Link
                         href="/pelayanan/dasbor"
-                        className="flex items-center gap-3 rounded-2xl border border-flame/40 bg-flame/5 p-5 hover:border-flame"
+                        className="flex items-center gap-3 panel p-5 hover:bg-accent"
                     >
-                        <ChartColumn className="size-5 text-flame-strong" />
-                        <span className="font-medium">
-                            Dasbor Pimpinan: laporan KPI, tukar jadwal &amp;
-                            izin
-                        </span>
+                        <ChartColumn className="size-5 text-muted-foreground" />
+                        <span className="font-medium">Dasbor Pimpinan</span>
                         <ArrowRight className="ml-auto size-4" />
                     </Link>
                 )}
@@ -134,28 +127,24 @@ export default function ServiceHome({
                 <section className="grid gap-4 md:grid-cols-3">
                     <Link
                         href={profile.url()}
-                        className="flex items-center gap-3 rounded-2xl border p-5 hover:border-foreground/40"
+                        className="flex items-center gap-3 panel p-5 hover:bg-accent"
                     >
-                        <IdCard className="size-5 text-flame-strong" />
+                        <IdCard className="size-5 text-muted-foreground" />
                         <span className="font-medium">Profil Pelayan</span>
                     </Link>
                     <Link
                         href="/pelayanan/jadwal"
-                        className="flex items-center gap-3 rounded-2xl border p-5 hover:border-foreground/40"
+                        className="flex items-center gap-3 panel p-5 hover:bg-accent"
                     >
-                        <CalendarClock className="size-5 text-flame-strong" />
-                        <span className="font-medium">
-                            Jadwal saya, tukar jadwal &amp; izin
-                        </span>
+                        <CalendarClock className="size-5 text-muted-foreground" />
+                        <span className="font-medium">Jadwal Saya</span>
                     </Link>
                     <Link
                         href="/pelayanan/absen"
-                        className="flex items-center gap-3 rounded-2xl border p-5 hover:border-foreground/40"
+                        className="flex items-center gap-3 panel p-5 hover:bg-accent"
                     >
-                        <MapPinCheck className="size-5 text-flame-strong" />
-                        <span className="font-medium">
-                            Absen &amp; siap bertugas
-                        </span>
+                        <MapPinCheck className="size-5 text-muted-foreground" />
+                        <span className="font-medium">Absen</span>
                     </Link>
                 </section>
             </div>
