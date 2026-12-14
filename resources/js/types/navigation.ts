@@ -11,6 +11,8 @@ export type NavItem = {
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: LucideIcon | null;
     isActive?: boolean;
+    /** Sub-items shown when the entry is opened. */
+    items?: NavItem[];
 };
 
 /** Sidebar item contributed by a backend module (app/Modules/*). */
@@ -20,4 +22,5 @@ export type ModuleNavItem = {
     href: string;
     icon: string | null;
     group: string;
+    parent?: string;
 };

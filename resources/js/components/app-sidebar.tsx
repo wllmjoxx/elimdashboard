@@ -29,12 +29,31 @@ function groupModuleItems(items: ModuleNavItem[]): [string, NavItem[]][] {
 
     for (const item of items) {
         const group = groups.get(item.group) ?? [];
-
-        group.push({
+        const entry: NavItem = {
             title: item.title,
             href: item.href,
             icon: moduleIcon(item.module, item.icon),
-        });
+        };
+
+        if (item.parent) {
+            const parent = group.find(
+                (g) => g.title === item.parent && g.items,
+            );
+
+            if (parent) {
+                parent.items!.push(entry);
+            } else {
+                group.push({
+                    title: item.parent,
+                    href: item.href,
+                    icon: entry.icon,
+                    items: [entry],
+                });
+            }
+        } else {
+            group.push(entry);
+        }
+
         groups.set(item.group, group);
     }
 

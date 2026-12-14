@@ -186,6 +186,8 @@ final class ModuleRegistry
                     'icon' => $item['icon'] ?? null,
                     'group' => $item['group'] ?? 'Menu',
                     'order' => $item['order'] ?? 100,
+                    // Items sharing a parent fold under one entry in the sidebar.
+                    ...(isset($item['parent']) ? ['parent' => $item['parent']] : []),
                 ];
             }
         }
