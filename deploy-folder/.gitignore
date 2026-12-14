@@ -1,0 +1,4 @@
+# Upload packages made by "composer package". Too big for Git: kept local.
+*
+!.gitignore
+!README.md

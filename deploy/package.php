@@ -1,0 +1,133 @@
+<?php
+
+/*
+ * Build an upload package for cPanel into deploy-folder/:
+ * the committed code (HEAD), production vendor/ and the built front end.
+ * No .env, tests, mobile app or Git data. Works on Windows and Linux.
+ *
+ *   composer package
+ */
+
+$root = dirname(__DIR__);
+chdir($root);
+
+function run(string $command, ?string $cwd = null): void
+{
+    echo "> {$command}\n";
+    $previous = getcwd();
+
+    if ($cwd !== null) {
+        chdir($cwd);
+    }
+
+    passthru($command, $code);
+    chdir($previous);
+
+    if ($code !== 0) {
+        fwrite(STDERR, "Gagal: {$command}\n");
+        exit($code);
+    }
+}
+
+function remove(string $path): void
+{
+    if (is_link($path) || is_file($path)) {
+        @chmod($path, 0666);
+        unlink($path);
+
+        return;
+    }
+
+    if (! is_dir($path)) {
+        return;
+    }
+
+    foreach (scandir($path) as $item) {
+        if ($item !== '.' && $item !== '..') {
+            remove($path.DIRECTORY_SEPARATOR.$item);
+        }
+    }
+
+    rmdir($path);
+}
+
+function copyDir(string $from, string $to): void
+{
+    @mkdir($to, 0777, true);
+
+    foreach (scandir($from) as $item) {
+        if ($item === '.' || $item === '..') {
+            continue;
+        }
+
+        $source = $from.DIRECTORY_SEPARATOR.$item;
+        $target = $to.DIRECTORY_SEPARATOR.$item;
+        is_dir($source) ? copyDir($source, $target) : copy($source, $target);
+    }
+}
+
+if (! class_exists(ZipArchive::class)) {
+    fwrite(STDERR, "Ekstensi PHP zip belum aktif (php.ini: extension=zip).\n");
+    exit(1);
+}
+
+if (trim((string) shell_exec('git status --porcelain --untracked-files=no')) !== '') {
+    echo "Catatan: ada perubahan yang belum di-commit; paket memakai commit terakhir (HEAD).\n";
+}
+
+$sha = trim((string) shell_exec('git rev-parse --short HEAD'));
+$name = 'ggpelim-live-'.date('Ymd-Hi').'-'.$sha;
+$work = sys_get_temp_dir().DIRECTORY_SEPARATOR.$name;
+$app = $work.DIRECTORY_SEPARATOR.'ggpelim';
+remove($work);
+mkdir($work, 0777, true);
+
+echo "==> Kode (commit {$sha})\n";
+$archive = $work.DIRECTORY_SEPARATOR.'source.zip';
+run('git archive --format=zip -o '.escapeshellarg($archive).' HEAD');
+$zip = new ZipArchive;
+$zip->open($archive);
+$zip->extractTo($app);
+$zip->close();
+unlink($archive);
+
+foreach (['mobile', 'tests', '.github', 'deploy-folder', 'node_modules'] as $dir) {
+    remove($app.DIRECTORY_SEPARATOR.$dir);
+}
+
+echo "==> Tampilan (npm run build)\n";
+run('npm run build');
+copyDir($root.'/public/build', $app.'/public/build');
+
+echo "==> Paket PHP produksi\n";
+run('composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress --no-scripts', $app);
+run('composer dump-autoload --optimize --no-dev --no-scripts', $app);
+
+// Composer may fall back to Git clones; their .git folders are big and useless.
+$vendor = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($app.'/vendor', FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST);
+$gitDirs = [];
+foreach ($vendor as $item) {
+    if ($item->isDir() && $item->getFilename() === '.git') {
+        $gitDirs[] = $item->getPathname();
+    }
+}
+array_map('remove', $gitDirs);
+
+echo "==> ZIP\n";
+$target = $root.DIRECTORY_SEPARATOR.'deploy-folder'.DIRECTORY_SEPARATOR.$name.'.zip';
+$zip = new ZipArchive;
+$zip->open($target, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+$files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($app, FilesystemIterator::SKIP_DOTS));
+foreach ($files as $file) {
+    $relative = 'ggpelim/'.str_replace('\\', '/', substr($file->getPathname(), strlen($app) + 1));
+
+    if ($relative === 'ggpelim/.env' || str_starts_with($relative, 'ggpelim/storage/logs/') && ! str_ends_with($relative, '.gitignore')) {
+        continue;
+    }
+
+    $zip->addFile($file->getPathname(), $relative);
+}
+$zip->close();
+remove($work);
+
+printf("\nSelesai: deploy-folder/%s.zip (%.0f MB)\nUpload ke cPanel, ikuti deploy/CPANEL.md.\n", $name, filesize($target) / 1048576);

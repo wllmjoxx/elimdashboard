@@ -88,6 +88,10 @@
         ],
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
+        ],
+        "package": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php deploy/package.php"
         ]
     },
     "extra": {
