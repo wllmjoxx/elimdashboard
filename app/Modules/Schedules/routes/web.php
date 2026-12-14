@@ -9,17 +9,17 @@ use Illuminate\Support\Facades\Route;
 // Routes of the Jadwal Pelayanan module. Loaded with the "web" middleware group.
 // Keep every route name under the "schedules." prefix.
 
-Route::middleware(['auth', 'verified'])->prefix('pelayanan')->name('schedules.')->group(function () {
+Route::middleware(['auth', 'verified', 'throttle:service'])->prefix('pelayanan')->name('schedules.')->group(function () {
     // A servant's own schedule.
     Route::middleware(RequireServiceAccess::class)
         ->prefix('jadwal')
         ->controller(MyScheduleController::class)
         ->group(function () {
             Route::get('/', 'index')->name('mine');
-            Route::post('/tukar', 'requestSwap')->name('swaps.store');
-            Route::post('/tukar/{swap}/jawab', 'answerSwap')->name('swaps.answer');
+            Route::post('/tukar', 'requestSwap')->middleware('throttle:service-mail')->name('swaps.store');
+            Route::post('/tukar/{swap}/jawab', 'answerSwap')->middleware('throttle:service-mail')->name('swaps.answer');
             Route::post('/tukar/{swap}/batal', 'cancelSwap')->name('swaps.cancel');
-            Route::post('/izin', 'requestLeave')->name('leaves.store');
+            Route::post('/izin', 'requestLeave')->middleware('throttle:service-mail')->name('leaves.store');
             Route::post('/izin/{leave}/batal', 'cancelLeave')->name('leaves.cancel');
         });
 
@@ -38,14 +38,14 @@ Route::middleware(['auth', 'verified'])->prefix('pelayanan')->name('schedules.')
             Route::put('/ibadah/{event}/kebutuhan', 'need')->name('events.need');
             Route::put('/ibadah/{event}/petugas', 'assign')->name('events.assign');
             Route::get('/template', 'template')->name('template');
-            Route::post('/unggah', 'import')->name('import');
+            Route::post('/unggah', 'import')->middleware('throttle:service-upload')->name('import');
             Route::post('/unggah/simpan', 'confirmImport')->name('import.confirm');
-            Route::post('/kirim', 'submit')->name('submit');
-            Route::post('/setujui', 'approve')->name('approve');
-            Route::post('/kembalikan', 'reject')->name('reject');
+            Route::post('/kirim', 'submit')->middleware('throttle:service-mail')->name('submit');
+            Route::post('/setujui', 'approve')->middleware('throttle:service-mail')->name('approve');
+            Route::post('/kembalikan', 'reject')->middleware('throttle:service-mail')->name('reject');
         });
 
         Route::get('/izin', [LeaveController::class, 'index'])->name('leaves');
-        Route::post('/izin/{leave}/putuskan', [LeaveController::class, 'review'])->name('leaves.review');
+        Route::post('/izin/{leave}/putuskan', [LeaveController::class, 'review'])->middleware('throttle:service-mail')->name('leaves.review');
     });
 });

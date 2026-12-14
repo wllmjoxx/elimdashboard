@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 // Routes of the Tim Pelayan module. Loaded with the "web" middleware group.
 // Keep every route name under the "teams." prefix.
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', 'throttle:service'])->group(function () {
     // "Masuk sebagai" Jemaat / Pelayanan / Staf.
     Route::get('/akses', [PortalController::class, 'create'])->name('teams.portal');
     Route::post('/akses', [PortalController::class, 'store'])->name('teams.portal.store');
@@ -42,13 +42,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->scopeBindings()
             ->group(function () {
                 Route::get('/', 'show')->name('show');
-                Route::post('/anggota/cek', 'checkEmails')->name('members.check');
-                Route::post('/anggota', 'addMembers')->name('members.store');
+                Route::post('/anggota/cek', 'checkEmails')->middleware('throttle:service-mail')->name('members.check');
+                Route::post('/anggota', 'addMembers')->middleware('throttle:service-mail')->name('members.store');
                 Route::put('/anggota/{member}', 'updateMember')->name('members.update');
                 Route::delete('/anggota/{member}', 'removeMember')->name('members.destroy');
                 Route::post('/peran', 'storeRole')->name('roles.store');
                 Route::put('/peran/{role}', 'updateRole')->name('roles.update');
-                Route::post('/peran/{role}/tinjau', 'reviewRole')->name('roles.review');
+                Route::post('/peran/{role}/tinjau', 'reviewRole')->middleware('throttle:service-mail')->name('roles.review');
                 Route::delete('/peran/{role}', 'destroyRole')->name('roles.destroy');
                 Route::put('/akses-pengurus', 'officerAccess')->name('officer-access');
             });

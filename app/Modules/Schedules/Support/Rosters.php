@@ -239,6 +239,8 @@ class Rosters
 
     public function approve(Roster $roster, User $by): void
     {
+        $this->ensureApprover($roster, $by);
+
         if ($roster->status !== RosterStatus::Submitted) {
             throw ValidationException::withMessages(['roster' => 'Jadwal ini tidak sedang menunggu persetujuan.']);
         }
@@ -249,11 +251,11 @@ class Rosters
 
     public function reject(Roster $roster, User $by, string $note): void
     {
+        $this->ensureApprover($roster, $by);
+
         if ($roster->status !== RosterStatus::Submitted) {
             throw ValidationException::withMessages(['roster' => 'Jadwal ini tidak sedang menunggu persetujuan.']);
         }
-
-        $this->ensureApprover($roster, $by);
         $roster->forceFill([
             'status' => RosterStatus::Rejected,
             'rejected_by' => $by->id,

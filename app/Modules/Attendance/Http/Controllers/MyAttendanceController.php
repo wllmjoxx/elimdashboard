@@ -67,6 +67,8 @@ class MyAttendanceController extends Controller
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'accuracy' => ['nullable', 'numeric', 'min:0'],
+            // Android marks positions from "fake GPS" apps.
+            'mocked' => ['nullable', 'boolean'],
         ]);
     }
 }

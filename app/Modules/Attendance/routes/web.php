@@ -14,7 +14,7 @@ Route::get('/siap-bertugas/{assignment}', [MyAttendanceController::class, 'confi
     ->middleware(['signed', 'throttle:20,1'])
     ->name('attendance.confirm.link');
 
-Route::middleware(['auth', 'verified'])->name('attendance.')->group(function () {
+Route::middleware(['auth', 'verified', 'throttle:service'])->name('attendance.')->group(function () {
     Route::middleware(RequireServiceAccess::class)->prefix('pelayanan/absen')->controller(MyAttendanceController::class)->group(function () {
         Route::get('/', 'index')->name('mine');
         Route::post('/{assignment}/siap', 'confirm')->name('confirm');
@@ -23,7 +23,7 @@ Route::middleware(['auth', 'verified'])->name('attendance.')->group(function () 
 
     Route::prefix('pelayanan/tim/{team}/absensi')->controller(TeamAttendanceController::class)->group(function () {
         Route::get('/', 'index')->name('team');
-        Route::post('/{assignment}/koreksi', 'correct')->name('correct');
+        Route::post('/{assignment}/koreksi', 'correct')->middleware('throttle:service-mail')->name('correct');
         Route::put('/pengingat', 'reminders')->name('reminders');
     });
 

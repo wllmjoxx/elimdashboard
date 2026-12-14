@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\IpUtils;
 class CheckIns
 {
     /**
-     * @param  array{latitude?: float|null, longitude?: float|null, accuracy?: float|null}  $location
+     * @param  array{latitude?: float|null, longitude?: float|null, accuracy?: float|null, mocked?: bool|null}  $location
      */
     public function checkIn(Assignment $assignment, User $user, array $location, ?string $ip): Checkin
     {
@@ -144,6 +144,10 @@ class CheckIns
     {
         if ($ip !== null && $site->wifi_ips && IpUtils::checkIp($ip, $site->wifi_ips)) {
             return ['wifi', null];
+        }
+
+        if (! empty($location['mocked'])) {
+            throw ValidationException::withMessages(['location' => 'Lokasi palsu (fake GPS) terdeteksi. Matikan aplikasinya, atau sambungkan ke WiFi gereja.']);
         }
 
         if (! isset($location['latitude'], $location['longitude'])) {

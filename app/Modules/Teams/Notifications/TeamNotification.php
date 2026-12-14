@@ -65,10 +65,19 @@ abstract class TeamNotification extends Notification implements ShouldQueue
 
         return (new MailMessage)
             ->subject($this->title())
-            ->greeting($name !== '' ? "Shalom, {$name}!" : 'Shalom!')
-            ->line($this->body())
+            ->greeting($name !== '' ? 'Shalom, '.self::plain($name).'!' : 'Shalom!')
+            ->line(self::plain($this->body()))
             ->action($this->actionText(), $this->url())
             ->salutation('Tuhan Yesus memberkati, GGP Elim');
+    }
+
+    /**
+     * Text typed by people (reasons, notes, names) goes into a Markdown
+     * email: escape Markdown so it cannot add links, images or formatting.
+     */
+    public static function plain(string $text): string
+    {
+        return (string) preg_replace('/([\\\\`*_\[\]()!#|~])/', '\\\\$1', $text);
     }
 
     /**

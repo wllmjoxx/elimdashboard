@@ -19,7 +19,12 @@ import { api } from '@/lib/api';
 import type { AttendanceDuty } from '@/lib/types';
 import { space, usePalette } from '@/theme';
 
-type Coords = { latitude: number; longitude: number; accuracy: number | null };
+type Coords = {
+    latitude: number;
+    longitude: number;
+    accuracy: number | null;
+    mocked: boolean;
+};
 
 /** Own location, or null when not allowed (WiFi gereja can still count). */
 async function locate(): Promise<Coords | null> {
@@ -35,6 +40,8 @@ async function locate(): Promise<Coords | null> {
         latitude: position.coords.latitude,
         longitude: position.coords.longitude,
         accuracy: position.coords.accuracy,
+        // Android flags positions from "fake GPS" apps; the server refuses them.
+        mocked: position.mocked === true,
     };
 }
 
