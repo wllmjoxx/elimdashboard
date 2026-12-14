@@ -6,24 +6,21 @@ import {
     MailPlus,
     Pencil,
     Plus,
+    ShieldCheck,
     Trash2,
     UserMinus,
+    Users,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
-import Heading from '@/components/heading';
+import { EmptyState } from '@/components/empty-state';
+import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
+import { PageHeader, SectionHeader } from '@/components/page-header';
+import { SegmentedTabs } from '@/components/segmented-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -61,50 +58,66 @@ export default function TeamShow({ team, tab, emailCheck, flash }: Props) {
     return (
         <>
             <Head title={team.name} />
-            <div className="flex flex-1 flex-col gap-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        title={team.name}
-                        description={[
-                            team.division,
-                            team.head && `Kepala Bidang: ${team.head}`,
-                            team.description,
-                        ]
-                            .filter(Boolean)
-                            .join(' · ')}
+            <div className="flex flex-1 flex-col gap-6 p-6">
+                <PageHeader
+                    title={team.name}
+                    description={[
+                        team.division,
+                        team.head && `Kepala Bidang: ${team.head}`,
+                        team.description,
+                    ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    actions={
+                        <>
+                            {team.position && <Badge>{team.position}</Badge>}
+                            <Button asChild size="sm" variant="outline">
+                                <Link href={`/pelayanan/tim/${team.id}/jadwal`}>
+                                    Jadwal tim
+                                </Link>
+                            </Button>
+                            {team.abilities.includes('kpi') && (
+                                <Button asChild size="sm" variant="outline">
+                                    <Link
+                                        href={`/pelayanan/tim/${team.id}/kpi`}
+                                    >
+                                        KPI
+                                    </Link>
+                                </Button>
+                            )}
+                            {team.abilities.includes('attendance') && (
+                                <Button asChild size="sm" variant="outline">
+                                    <Link
+                                        href={`/pelayanan/tim/${team.id}/absensi`}
+                                    >
+                                        Absensi
+                                    </Link>
+                                </Button>
+                            )}
+                            {team.abilities.includes('leave') && (
+                                <Button asChild size="sm" variant="outline">
+                                    <Link
+                                        href={`/pelayanan/tim/${team.id}/izin`}
+                                    >
+                                        Izin
+                                    </Link>
+                                </Button>
+                            )}
+                        </>
+                    }
+                >
+                    <SegmentedTabs
+                        tabs={tabs.map((item) => ({
+                            key: item.key,
+                            title:
+                                item.key === 'peran' && team.pendingRoles > 0
+                                    ? `${item.title} (${team.pendingRoles})`
+                                    : item.title,
+                        }))}
+                        value={current}
+                        onChange={setCurrent}
                     />
-                    <div className="flex flex-wrap items-center gap-2">
-                        {team.position && <Badge>{team.position}</Badge>}
-                        <Button asChild size="sm" variant="outline">
-                            <Link href={`/pelayanan/tim/${team.id}/jadwal`}>
-                                Jadwal tim
-                            </Link>
-                        </Button>
-                        {team.abilities.includes('kpi') && (
-                            <Button asChild size="sm" variant="outline">
-                                <Link href={`/pelayanan/tim/${team.id}/kpi`}>
-                                    KPI
-                                </Link>
-                            </Button>
-                        )}
-                        {team.abilities.includes('attendance') && (
-                            <Button asChild size="sm" variant="outline">
-                                <Link
-                                    href={`/pelayanan/tim/${team.id}/absensi`}
-                                >
-                                    Absensi
-                                </Link>
-                            </Button>
-                        )}
-                        {team.abilities.includes('leave') && (
-                            <Button asChild size="sm" variant="outline">
-                                <Link href={`/pelayanan/tim/${team.id}/izin`}>
-                                    Izin
-                                </Link>
-                            </Button>
-                        )}
-                    </div>
-                </div>
+                </PageHeader>
 
                 {flash && (
                     <p
@@ -114,32 +127,6 @@ export default function TeamShow({ team, tab, emailCheck, flash }: Props) {
                         {flash}
                     </p>
                 )}
-
-                <div
-                    role="tablist"
-                    className="flex gap-1 overflow-x-auto border-b"
-                >
-                    {tabs.map((item) => (
-                        <button
-                            key={item.key}
-                            role="tab"
-                            type="button"
-                            aria-selected={current === item.key}
-                            onClick={() => setCurrent(item.key)}
-                            className={cn(
-                                '-mb-px border-b-2 border-transparent px-4 py-2 font-condensed text-sm tracking-[0.15em] whitespace-nowrap uppercase',
-                                current === item.key
-                                    ? 'border-flame text-foreground'
-                                    : 'text-muted-foreground hover:text-foreground',
-                            )}
-                        >
-                            {item.title}
-                            {item.key === 'peran' &&
-                                team.pendingRoles > 0 &&
-                                ` (${team.pendingRoles})`}
-                        </button>
-                    ))}
-                </div>
 
                 {current === 'anggota' && (
                     <MembersTab team={team} emailCheck={emailCheck} />
@@ -183,6 +170,7 @@ function MembersTab({
         team_role_id: '',
     });
     const [editing, setEditing] = useState<TeamMemberRow | null>(null);
+    const [adding, setAdding] = useState(emailCheck !== null);
     const results = emailCheck?.results ?? [];
     const addable = results.filter((result) => result.canAdd).length;
     const checkedCurrent = emailCheck?.emails === form.data.emails;
@@ -193,11 +181,13 @@ function MembersTab({
             preserveState: true,
         });
 
-    const add = (event: FormEvent) => {
-        event.preventDefault();
+    const add = () => {
         form.post(members.store.url(team.id), {
             preserveScroll: true,
-            onSuccess: () => form.reset('emails'),
+            onSuccess: () => {
+                form.reset('emails');
+                setAdding(false);
+            },
         });
     };
 
@@ -225,20 +215,38 @@ function MembersTab({
     };
 
     return (
-        <div className="flex flex-col gap-6">
-            {team.can.members && (
-                <form
+        <div className="flex flex-col gap-4">
+            <SectionHeader
+                title={`Anggota (${team.members.length})`}
+                actions={
+                    team.can.members && (
+                        <Button onClick={() => setAdding(true)}>
+                            <Plus />
+                            Tambah anggota
+                        </Button>
+                    )
+                }
+            />
+
+            {adding && (
+                <FormDialog
+                    onClose={() => setAdding(false)}
+                    title="Tambah anggota"
+                    description="Tempel satu atau beberapa email (pisahkan dengan koma atau baris baru), lalu cek dulu sebelum menambahkan."
                     onSubmit={add}
-                    className="flex flex-col gap-4 rounded-xl border p-5"
+                    processing={form.processing}
+                    canSubmit={checkedCurrent && addable > 0}
+                    submitLabel={
+                        <>
+                            <Plus />
+                            Tambahkan
+                            {checkedCurrent &&
+                                addable > 0 &&
+                                ` ${addable} orang`}
+                        </>
+                    }
+                    size="lg"
                 >
-                    <div>
-                        <h2 className="font-semibold">Tambah anggota</h2>
-                        <p className="text-sm text-muted-foreground">
-                            Tempel satu atau beberapa email (pisahkan dengan
-                            koma atau baris baru), lalu cek dulu sebelum
-                            menambahkan.
-                        </p>
-                    </div>
                     <div className="grid gap-2">
                         <Label htmlFor="emails">Email</Label>
                         <textarea
@@ -252,6 +260,17 @@ function MembersTab({
                             className="min-h-20 rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                         />
                         <InputError message={form.errors.emails} />
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="justify-self-start"
+                            onClick={check}
+                            disabled={
+                                form.processing || !form.data.emails.trim()
+                            }
+                        >
+                            Cek email
+                        </Button>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div className="grid gap-2">
@@ -333,137 +352,134 @@ function MembersTab({
                             })}
                         </ul>
                     )}
-
-                    <div className="flex flex-wrap gap-3">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={check}
-                            disabled={
-                                form.processing || !form.data.emails.trim()
-                            }
-                        >
-                            Cek email
-                        </Button>
-                        <Button
-                            type="submit"
-                            disabled={
-                                form.processing ||
-                                !checkedCurrent ||
-                                addable === 0
-                            }
-                        >
-                            <Plus />
-                            Tambahkan
-                            {checkedCurrent &&
-                                addable > 0 &&
-                                ` ${addable} orang`}
-                        </Button>
-                    </div>
-                </form>
+                </FormDialog>
             )}
 
-            <div className="overflow-x-auto rounded-xl border">
-                <table className="w-full text-sm">
-                    <thead className="bg-muted/50 text-left">
-                        <tr>
-                            <th className="px-4 py-3 font-medium">Nama</th>
-                            <th className="px-4 py-3 font-medium">Tingkatan</th>
-                            <th className="px-4 py-3 font-medium">Bergabung</th>
-                            <th className="px-4 py-3 font-medium">Status</th>
-                            <th className="px-4 py-3" />
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                        {team.members.map((member) => (
-                            <tr key={member.id}>
-                                <td className="px-4 py-3">
-                                    <div className="font-medium">
-                                        {member.name ?? member.email}
-                                    </div>
-                                    {member.name && (
-                                        <div className="text-muted-foreground">
-                                            {member.email}
-                                        </div>
-                                    )}
-                                </td>
-                                <td className="px-4 py-3">
-                                    <div>{member.levelLabel}</div>
-                                    {member.role && (
-                                        <div className="text-muted-foreground">
-                                            {member.role.name}
-                                            {!member.role.approved &&
-                                                ' (belum disetujui)'}
-                                        </div>
-                                    )}
-                                </td>
-                                <td className="px-4 py-3">
-                                    <div>{formatDate(member.joinedAt)}</div>
-                                    {member.tenure && (
-                                        <div className="text-muted-foreground">
-                                            {member.tenure}
-                                        </div>
-                                    )}
-                                </td>
-                                <td className="px-4 py-3">
-                                    <Badge
-                                        variant={
-                                            member.status === 'active'
-                                                ? 'secondary'
-                                                : 'outline'
-                                        }
-                                    >
-                                        {member.statusLabel}
-                                    </Badge>
-                                </td>
-                                <td className="px-4 py-3 text-right whitespace-nowrap">
-                                    {member.canResend && (
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            className="mr-1"
-                                            disabled={member.resendIn > 0}
-                                            title={
-                                                member.resendIn > 0
-                                                    ? `Bisa dikirim ulang dalam ${member.resendIn} menit`
-                                                    : 'Kirim ulang email undangan'
-                                            }
-                                            onClick={() => resend(member)}
-                                        >
-                                            <MailPlus />
-                                            {member.resendIn > 0
-                                                ? `${member.resendIn} mnt`
-                                                : 'Kirim ulang'}
-                                        </Button>
-                                    )}
-                                    {member.canManage && (
-                                        <>
-                                            <Button
-                                                size="icon"
-                                                variant="ghost"
-                                                aria-label="Ubah"
-                                                onClick={() =>
-                                                    setEditing(member)
-                                                }
-                                            >
-                                                <Pencil />
-                                            </Button>
-                                            <Button
-                                                size="icon"
-                                                variant="ghost"
-                                                aria-label="Keluarkan"
-                                                onClick={() => remove(member)}
-                                            >
-                                                <UserMinus />
-                                            </Button>
-                                        </>
-                                    )}
-                                </td>
+            {team.members.length === 0 ? (
+                <EmptyState
+                    icon={Users}
+                    title="Belum ada anggota"
+                    description="Tambahkan anggota tim lewat email mereka."
+                    action={
+                        team.can.members && (
+                            <Button onClick={() => setAdding(true)}>
+                                <Plus />
+                                Tambah anggota
+                            </Button>
+                        )
+                    }
+                />
+            ) : (
+                <div className="overflow-x-auto panel p-0">
+                    <table className="w-full text-sm">
+                        <thead className="border-b text-left text-xs text-muted-foreground">
+                            <tr>
+                                <th className="px-4 py-3 font-medium">Nama</th>
+                                <th className="px-4 py-3 font-medium">
+                                    Tingkatan
+                                </th>
+                                <th className="px-4 py-3 font-medium">
+                                    Bergabung
+                                </th>
+                                <th className="px-4 py-3 font-medium">
+                                    Status
+                                </th>
+                                <th className="px-4 py-3" />
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody className="divide-y">
+                            {team.members.map((member) => (
+                                <tr key={member.id}>
+                                    <td className="px-4 py-3">
+                                        <div className="font-medium">
+                                            {member.name ?? member.email}
+                                        </div>
+                                        {member.name && (
+                                            <div className="text-muted-foreground">
+                                                {member.email}
+                                            </div>
+                                        )}
+                                    </td>
+                                    <td className="px-4 py-3">
+                                        <div>{member.levelLabel}</div>
+                                        {member.role && (
+                                            <div className="text-muted-foreground">
+                                                {member.role.name}
+                                                {!member.role.approved &&
+                                                    ' (belum disetujui)'}
+                                            </div>
+                                        )}
+                                    </td>
+                                    <td className="px-4 py-3">
+                                        <div>{formatDate(member.joinedAt)}</div>
+                                        {member.tenure && (
+                                            <div className="text-muted-foreground">
+                                                {member.tenure}
+                                            </div>
+                                        )}
+                                    </td>
+                                    <td className="px-4 py-3">
+                                        <Badge
+                                            variant={
+                                                member.status === 'active'
+                                                    ? 'secondary'
+                                                    : 'outline'
+                                            }
+                                        >
+                                            {member.statusLabel}
+                                        </Badge>
+                                    </td>
+                                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                                        {member.canResend && (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                className="mr-1"
+                                                disabled={member.resendIn > 0}
+                                                title={
+                                                    member.resendIn > 0
+                                                        ? `Bisa dikirim ulang dalam ${member.resendIn} menit`
+                                                        : 'Kirim ulang email undangan'
+                                                }
+                                                onClick={() => resend(member)}
+                                            >
+                                                <MailPlus />
+                                                {member.resendIn > 0
+                                                    ? `${member.resendIn} mnt`
+                                                    : 'Kirim ulang'}
+                                            </Button>
+                                        )}
+                                        {member.canManage && (
+                                            <>
+                                                <Button
+                                                    size="icon"
+                                                    variant="ghost"
+                                                    aria-label="Ubah"
+                                                    onClick={() =>
+                                                        setEditing(member)
+                                                    }
+                                                >
+                                                    <Pencil />
+                                                </Button>
+                                                <Button
+                                                    size="icon"
+                                                    variant="ghost"
+                                                    aria-label="Keluarkan"
+                                                    onClick={() =>
+                                                        remove(member)
+                                                    }
+                                                >
+                                                    <UserMinus />
+                                                </Button>
+                                            </>
+                                        )}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
 
             {editing && (
                 <EditMemberDialog
@@ -494,8 +510,7 @@ function EditMemberDialog({
         joined_at: member.joinedAt ?? '',
     });
 
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
+    const submit = () => {
         form.put(members.update.url([team.id, member.id]), {
             preserveScroll: true,
             onSuccess: onClose,
@@ -503,79 +518,58 @@ function EditMemberDialog({
     };
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent>
-                <form onSubmit={submit} className="flex flex-col gap-4">
-                    <DialogHeader>
-                        <DialogTitle>{member.name ?? member.email}</DialogTitle>
-                        <DialogDescription>
-                            Ubah tingkatan, peran khusus, atau tanggal
-                            bergabung.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="grid gap-2">
-                        <Label htmlFor="edit-level">Tingkatan</Label>
-                        <select
-                            id="edit-level"
-                            className={selectClass}
-                            value={form.data.level}
-                            onChange={(e) =>
-                                form.setData('level', e.target.value)
-                            }
-                        >
-                            {team.levels.map((level) => (
-                                <option key={level.value} value={level.value}>
-                                    {level.label}
-                                </option>
-                            ))}
-                        </select>
-                        <InputError message={form.errors.level} />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="edit-role">Peran khusus</Label>
-                        <select
-                            id="edit-role"
-                            className={selectClass}
-                            value={form.data.team_role_id}
-                            onChange={(e) =>
-                                form.setData('team_role_id', e.target.value)
-                            }
-                        >
-                            <option value="">Tanpa peran khusus</option>
-                            {roleOptions.map((role) => (
-                                <option key={role.id} value={role.id}>
-                                    {role.name}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="edit-joined">Tanggal bergabung</Label>
-                        <Input
-                            id="edit-joined"
-                            type="date"
-                            value={form.data.joined_at}
-                            onChange={(e) =>
-                                form.setData('joined_at', e.target.value)
-                            }
-                        />
-                        <InputError message={form.errors.joined_at} />
-                    </div>
-                    <DialogFooter>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={onClose}
-                        >
-                            Batal
-                        </Button>
-                        <Button type="submit" disabled={form.processing}>
-                            Simpan
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+        <FormDialog
+            onClose={onClose}
+            title={member.name ?? member.email}
+            description="Ubah tingkatan, peran khusus, atau tanggal bergabung."
+            onSubmit={submit}
+            processing={form.processing}
+        >
+            <div className="grid gap-2">
+                <Label htmlFor="edit-level">Tingkatan</Label>
+                <select
+                    id="edit-level"
+                    className={selectClass}
+                    value={form.data.level}
+                    onChange={(e) => form.setData('level', e.target.value)}
+                >
+                    {team.levels.map((level) => (
+                        <option key={level.value} value={level.value}>
+                            {level.label}
+                        </option>
+                    ))}
+                </select>
+                <InputError message={form.errors.level} />
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="edit-role">Peran khusus</Label>
+                <select
+                    id="edit-role"
+                    className={selectClass}
+                    value={form.data.team_role_id}
+                    onChange={(e) =>
+                        form.setData('team_role_id', e.target.value)
+                    }
+                >
+                    <option value="">Tanpa peran khusus</option>
+                    {roleOptions.map((role) => (
+                        <option key={role.id} value={role.id}>
+                            {role.name}
+                        </option>
+                    ))}
+                </select>
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="edit-joined">Tanggal bergabung</Label>
+                <Input
+                    id="edit-joined"
+                    type="date"
+                    value={form.data.joined_at}
+                    onChange={(e) => form.setData('joined_at', e.target.value)}
+                />
+                <InputError message={form.errors.joined_at} />
+            </div>
+        </FormDialog>
     );
 }
 
@@ -663,15 +657,25 @@ function RolesTab({ team }: { team: TeamDetail }) {
             </div>
 
             {team.roles.length === 0 ? (
-                <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-                    Belum ada peran khusus.
-                </p>
+                <EmptyState
+                    icon={ShieldCheck}
+                    title="Belum ada peran khusus"
+                    description="Buat peran untuk memberi anggota akses tertentu."
+                    action={
+                        team.can.roles && (
+                            <Button onClick={() => setEditing('new')}>
+                                <Plus />
+                                Peran baru
+                            </Button>
+                        )
+                    }
+                />
             ) : (
                 <ul className="grid gap-4 lg:grid-cols-2">
                     {team.roles.map((role) => (
                         <li
                             key={role.id}
-                            className="flex flex-col gap-3 rounded-xl border p-5"
+                            className="flex flex-col gap-3 panel p-5"
                         >
                             <div className="flex flex-wrap items-start justify-between gap-2">
                                 <div>
@@ -783,8 +787,7 @@ function RoleDialog({
         abilities: role?.abilities ?? ([] as string[]),
     });
 
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
+    const submit = () => {
         const options = { preserveScroll: true, onSuccess: onClose };
 
         if (role) {
@@ -795,67 +798,47 @@ function RoleDialog({
     };
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent>
-                <form onSubmit={submit} className="flex flex-col gap-4">
-                    <DialogHeader>
-                        <DialogTitle>
-                            {role ? `Ubah ${role.name}` : 'Peran baru'}
-                        </DialogTitle>
-                        <DialogDescription>
-                            {team.can.approveRoles
-                                ? 'Peran yang Anda buat langsung aktif.'
-                                : 'Peran akan dikirim ke Koordinator untuk disetujui.'}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="grid gap-2">
-                        <Label htmlFor="role-name">Nama peran</Label>
-                        <Input
-                            id="role-name"
-                            value={form.data.name}
-                            onChange={(e) =>
-                                form.setData('name', e.target.value)
-                            }
-                            placeholder="mis. Koordinator Jadwal"
-                        />
-                        <InputError message={form.errors.name} />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="role-description">Keterangan</Label>
-                        <Input
-                            id="role-description"
-                            value={form.data.description}
-                            onChange={(e) =>
-                                form.setData('description', e.target.value)
-                            }
-                        />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label>Akses</Label>
-                        <AbilityChecklist
-                            options={team.abilityOptions}
-                            value={form.data.abilities}
-                            onChange={(value) =>
-                                form.setData('abilities', value)
-                            }
-                        />
-                        <InputError message={form.errors.abilities} />
-                    </div>
-                    <DialogFooter>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={onClose}
-                        >
-                            Batal
-                        </Button>
-                        <Button type="submit" disabled={form.processing}>
-                            Simpan
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+        <FormDialog
+            onClose={onClose}
+            title={role ? `Ubah ${role.name}` : 'Peran baru'}
+            description={
+                team.can.approveRoles
+                    ? 'Peran yang Anda buat langsung aktif.'
+                    : 'Peran akan dikirim ke Koordinator untuk disetujui.'
+            }
+            onSubmit={submit}
+            processing={form.processing}
+        >
+            <div className="grid gap-2">
+                <Label htmlFor="role-name">Nama peran</Label>
+                <Input
+                    id="role-name"
+                    value={form.data.name}
+                    onChange={(e) => form.setData('name', e.target.value)}
+                    placeholder="mis. Koordinator Jadwal"
+                />
+                <InputError message={form.errors.name} />
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="role-description">Keterangan</Label>
+                <Input
+                    id="role-description"
+                    value={form.data.description}
+                    onChange={(e) =>
+                        form.setData('description', e.target.value)
+                    }
+                />
+            </div>
+            <div className="grid gap-2">
+                <Label>Akses</Label>
+                <AbilityChecklist
+                    options={team.abilityOptions}
+                    value={form.data.abilities}
+                    onChange={(value) => form.setData('abilities', value)}
+                />
+                <InputError message={form.errors.abilities} />
+            </div>
+        </FormDialog>
     );
 }
 
@@ -870,8 +853,7 @@ function RejectDialog({
 }) {
     const form = useForm({ decision: 'reject', note: '' });
 
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
+    const submit = () => {
         form.post(roles.review.url([team.id, role.id]), {
             preserveScroll: true,
             onSuccess: onClose,
@@ -879,42 +861,24 @@ function RejectDialog({
     };
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent>
-                <form onSubmit={submit} className="flex flex-col gap-4">
-                    <DialogHeader>
-                        <DialogTitle>Tolak peran {role.name}</DialogTitle>
-                        <DialogDescription>
-                            Alasan dikirim ke pembuat peran.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <textarea
-                        rows={3}
-                        value={form.data.note}
-                        onChange={(e) => form.setData('note', e.target.value)}
-                        className="rounded-md border border-input bg-transparent px-3 py-2 text-sm"
-                        aria-label="Alasan penolakan"
-                    />
-                    <InputError message={form.errors.note} />
-                    <DialogFooter>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={onClose}
-                        >
-                            Batal
-                        </Button>
-                        <Button
-                            type="submit"
-                            variant="destructive"
-                            disabled={form.processing}
-                        >
-                            Tolak
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+        <FormDialog
+            onClose={onClose}
+            title={`Tolak peran ${role.name}`}
+            description="Alasan dikirim ke pembuat peran."
+            onSubmit={submit}
+            processing={form.processing}
+            submitLabel="Tolak"
+            submitVariant="destructive"
+        >
+            <textarea
+                rows={3}
+                value={form.data.note}
+                onChange={(e) => form.setData('note', e.target.value)}
+                className="rounded-md border border-input bg-transparent px-3 py-2 text-sm"
+                aria-label="Alasan penolakan"
+            />
+            <InputError message={form.errors.note} />
+        </FormDialog>
     );
 }
 
@@ -929,7 +893,7 @@ function AccessTab({ team }: { team: TeamDetail }) {
     return (
         <form
             onSubmit={submit}
-            className="flex max-w-2xl flex-col gap-4 rounded-xl border p-5"
+            className="flex max-w-2xl flex-col gap-4 panel p-5"
         >
             <div>
                 <h2 className="font-semibold">Yang boleh dilakukan Pengurus</h2>

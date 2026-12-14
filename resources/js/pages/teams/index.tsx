@@ -1,20 +1,13 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
-import type { FormEvent } from 'react';
+import { Layers, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { useState } from 'react';
-import Heading from '@/components/heading';
+import { EmptyState } from '@/components/empty-state';
+import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
+import { PageHeader, SectionHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { selectClass } from '@/modules/teams/types';
@@ -70,10 +63,25 @@ export default function TeamsIndex({
     return (
         <>
             <Head title="Tim Pelayan" />
-            <div className="flex flex-1 flex-col gap-8 p-4">
-                <Heading
+            <div className="flex flex-1 flex-col gap-8 p-6">
+                <PageHeader
                     title="Tim Pelayan"
                     description="Kelola bidang dan tim, lalu tunjuk Kepala Bidang, Koordinator, dan Ketua Tim. Anggota tim diatur oleh pemimpinnya di halaman tim."
+                    actions={
+                        <>
+                            <Button
+                                variant="outline"
+                                onClick={() => setDivision('new')}
+                            >
+                                <Plus />
+                                Bidang baru
+                            </Button>
+                            <Button onClick={() => setTeam('new')}>
+                                <Plus />
+                                Tim baru
+                            </Button>
+                        </>
+                    }
                 />
 
                 {flash && (
@@ -86,24 +94,28 @@ export default function TeamsIndex({
                 )}
 
                 <section className="flex flex-col gap-4">
-                    <div className="flex items-center justify-between gap-3">
-                        <h2 className="font-condensed text-xs tracking-[0.2em] text-muted-foreground uppercase">
-                            Bidang
-                        </h2>
-                        <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setDivision('new')}
-                        >
-                            <Plus />
-                            Bidang baru
-                        </Button>
-                    </div>
+                    <SectionHeader title="Bidang" />
+                    {divisionList.length === 0 && (
+                        <EmptyState
+                            icon={Layers}
+                            title="Belum ada bidang"
+                            description="Bidang mengelompokkan beberapa tim di bawah satu Kepala Bidang."
+                            action={
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setDivision('new')}
+                                >
+                                    <Plus />
+                                    Bidang baru
+                                </Button>
+                            }
+                        />
+                    )}
                     <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                         {divisionList.map((item) => (
                             <li
                                 key={item.id}
-                                className="flex items-start justify-between gap-3 rounded-xl border p-5"
+                                className="flex items-start justify-between gap-3 panel p-5"
                             >
                                 <div>
                                     <p className="font-semibold">{item.name}</p>
@@ -139,83 +151,90 @@ export default function TeamsIndex({
                 </section>
 
                 <section className="flex flex-col gap-4">
-                    <div className="flex items-center justify-between gap-3">
-                        <h2 className="font-condensed text-xs tracking-[0.2em] text-muted-foreground uppercase">
-                            Tim
-                        </h2>
-                        <Button size="sm" onClick={() => setTeam('new')}>
-                            <Plus />
-                            Tim baru
-                        </Button>
-                    </div>
-                    <div className="overflow-x-auto rounded-xl border">
-                        <table className="w-full text-sm">
-                            <thead className="bg-muted/50 text-left">
-                                <tr>
-                                    <th className="px-4 py-3 font-medium">
-                                        Tim
-                                    </th>
-                                    <th className="px-4 py-3 font-medium">
-                                        Bidang
-                                    </th>
-                                    <th className="px-4 py-3 font-medium">
-                                        Koordinator
-                                    </th>
-                                    <th className="px-4 py-3 font-medium">
-                                        Ketua
-                                    </th>
-                                    <th className="px-4 py-3 font-medium">
-                                        Anggota
-                                    </th>
-                                    <th className="px-4 py-3" />
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y">
-                                {teams.map((row) => (
-                                    <tr key={row.id}>
-                                        <td className="px-4 py-3">
-                                            <Link
-                                                href={show.url(row.id)}
-                                                className="font-medium hover:underline"
-                                            >
-                                                {row.name}
-                                            </Link>
-                                            {!row.isActive && (
-                                                <Badge
-                                                    variant="outline"
-                                                    className="ml-2"
-                                                >
-                                                    Nonaktif
-                                                </Badge>
-                                            )}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {row.division ?? '-'}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {row.coordinators.join(', ') || '-'}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {row.leaders.join(', ') || '-'}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {row.members}
-                                        </td>
-                                        <td className="px-4 py-3 text-right">
-                                            <Button
-                                                size="icon"
-                                                variant="ghost"
-                                                aria-label="Ubah tim"
-                                                onClick={() => setTeam(row)}
-                                            >
-                                                <Pencil />
-                                            </Button>
-                                        </td>
+                    <SectionHeader title="Tim" />
+                    {teams.length === 0 ? (
+                        <EmptyState
+                            icon={Users}
+                            title="Belum ada tim"
+                            description="Buat tim pelayan, lalu tunjuk Koordinator dan Ketua Tim lewat email."
+                            action={
+                                <Button onClick={() => setTeam('new')}>
+                                    <Plus />
+                                    Tim baru
+                                </Button>
+                            }
+                        />
+                    ) : (
+                        <div className="overflow-x-auto panel p-0">
+                            <table className="w-full text-sm">
+                                <thead className="border-b text-left text-xs text-muted-foreground">
+                                    <tr>
+                                        <th className="px-4 py-3 font-medium">
+                                            Tim
+                                        </th>
+                                        <th className="px-4 py-3 font-medium">
+                                            Bidang
+                                        </th>
+                                        <th className="px-4 py-3 font-medium">
+                                            Koordinator
+                                        </th>
+                                        <th className="px-4 py-3 font-medium">
+                                            Ketua
+                                        </th>
+                                        <th className="px-4 py-3 font-medium">
+                                            Anggota
+                                        </th>
+                                        <th className="px-4 py-3" />
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                                </thead>
+                                <tbody className="divide-y">
+                                    {teams.map((row) => (
+                                        <tr key={row.id}>
+                                            <td className="px-4 py-3">
+                                                <Link
+                                                    href={show.url(row.id)}
+                                                    className="font-medium hover:underline"
+                                                >
+                                                    {row.name}
+                                                </Link>
+                                                {!row.isActive && (
+                                                    <Badge
+                                                        variant="outline"
+                                                        className="ml-2"
+                                                    >
+                                                        Nonaktif
+                                                    </Badge>
+                                                )}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {row.division ?? '-'}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {row.coordinators.join(', ') ||
+                                                    '-'}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {row.leaders.join(', ') || '-'}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {row.members}
+                                            </td>
+                                            <td className="px-4 py-3 text-right">
+                                                <Button
+                                                    size="icon"
+                                                    variant="ghost"
+                                                    aria-label="Ubah tim"
+                                                    onClick={() => setTeam(row)}
+                                                >
+                                                    <Pencil />
+                                                </Button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
                 </section>
             </div>
 
@@ -252,8 +271,7 @@ function DivisionDialog({
         head_email: division?.head?.email ?? '',
     });
 
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
+    const submit = () => {
         const options = { preserveScroll: true, onSuccess: onClose };
 
         if (division) {
@@ -264,58 +282,33 @@ function DivisionDialog({
     };
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent>
-                <form onSubmit={submit} className="flex flex-col gap-4">
-                    <DialogHeader>
-                        <DialogTitle>
-                            {division ? `Ubah ${division.name}` : 'Bidang baru'}
-                        </DialogTitle>
-                        <DialogDescription>
-                            Kepala Bidang memimpin semua tim di bidang ini dan
-                            dapat menyetujui peran khusus.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="grid gap-2">
-                        <Label htmlFor="division-name">Nama bidang</Label>
-                        <Input
-                            id="division-name"
-                            value={form.data.name}
-                            onChange={(e) =>
-                                form.setData('name', e.target.value)
-                            }
-                        />
-                        <InputError message={form.errors.name} />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="division-head">
-                            Email Kepala Bidang
-                        </Label>
-                        <Input
-                            id="division-head"
-                            type="email"
-                            value={form.data.head_email}
-                            onChange={(e) =>
-                                form.setData('head_email', e.target.value)
-                            }
-                        />
-                        <InputError message={form.errors.head_email} />
-                    </div>
-                    <DialogFooter>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={onClose}
-                        >
-                            Batal
-                        </Button>
-                        <Button type="submit" disabled={form.processing}>
-                            Simpan
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+        <FormDialog
+            onClose={onClose}
+            title={division ? `Ubah ${division.name}` : 'Bidang baru'}
+            description="Kepala Bidang memimpin semua tim di bidang ini dan dapat menyetujui peran khusus."
+            onSubmit={submit}
+            processing={form.processing}
+        >
+            <div className="grid gap-2">
+                <Label htmlFor="division-name">Nama bidang</Label>
+                <Input
+                    id="division-name"
+                    value={form.data.name}
+                    onChange={(e) => form.setData('name', e.target.value)}
+                />
+                <InputError message={form.errors.name} />
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="division-head">Email Kepala Bidang</Label>
+                <Input
+                    id="division-head"
+                    type="email"
+                    value={form.data.head_email}
+                    onChange={(e) => form.setData('head_email', e.target.value)}
+                />
+                <InputError message={form.errors.head_email} />
+            </div>
+        </FormDialog>
     );
 }
 
@@ -337,8 +330,7 @@ function TeamDialog({
         leader_email: '',
     });
 
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
+    const submit = () => {
         form.transform((data) => ({
             ...data,
             division_id: data.division_id || null,
@@ -353,124 +345,97 @@ function TeamDialog({
     };
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent>
-                <form onSubmit={submit} className="flex flex-col gap-4">
-                    <DialogHeader>
-                        <DialogTitle>
-                            {team ? `Ubah ${team.name}` : 'Tim baru'}
-                        </DialogTitle>
-                        <DialogDescription>
-                            {team
-                                ? 'Ganti Koordinator dan Ketua di halaman tim.'
-                                : 'Email yang belum terdaftar akan dikirimi undangan untuk mendaftar.'}
-                        </DialogDescription>
-                    </DialogHeader>
+        <FormDialog
+            onClose={onClose}
+            title={team ? `Ubah ${team.name}` : 'Tim baru'}
+            description={
+                team
+                    ? 'Ganti Koordinator dan Ketua di halaman tim.'
+                    : 'Email yang belum terdaftar akan dikirimi undangan untuk mendaftar.'
+            }
+            onSubmit={submit}
+            processing={form.processing}
+        >
+            <div className="grid gap-2">
+                <Label htmlFor="team-name">Nama tim</Label>
+                <Input
+                    id="team-name"
+                    value={form.data.name}
+                    onChange={(e) => form.setData('name', e.target.value)}
+                />
+                <InputError message={form.errors.name} />
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="team-division">Bidang</Label>
+                <select
+                    id="team-division"
+                    className={selectClass}
+                    value={form.data.division_id}
+                    onChange={(e) =>
+                        form.setData('division_id', e.target.value)
+                    }
+                >
+                    <option value="">Tanpa bidang</option>
+                    {divisionList.map((item) => (
+                        <option key={item.id} value={item.id}>
+                            {item.name}
+                        </option>
+                    ))}
+                </select>
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="team-description">Keterangan</Label>
+                <Input
+                    id="team-description"
+                    value={form.data.description}
+                    onChange={(e) =>
+                        form.setData('description', e.target.value)
+                    }
+                />
+            </div>
+            {team ? (
+                <label className="flex items-center gap-2 text-sm">
+                    <Checkbox
+                        checked={form.data.is_active}
+                        onCheckedChange={(checked) =>
+                            form.setData('is_active', checked === true)
+                        }
+                    />
+                    Tim aktif
+                </label>
+            ) : (
+                <>
                     <div className="grid gap-2">
-                        <Label htmlFor="team-name">Nama tim</Label>
+                        <Label htmlFor="team-coordinator">
+                            Email Koordinator
+                        </Label>
                         <Input
-                            id="team-name"
-                            value={form.data.name}
+                            id="team-coordinator"
+                            type="email"
+                            value={form.data.coordinator_email}
                             onChange={(e) =>
-                                form.setData('name', e.target.value)
+                                form.setData(
+                                    'coordinator_email',
+                                    e.target.value,
+                                )
                             }
                         />
-                        <InputError message={form.errors.name} />
+                        <InputError message={form.errors.coordinator_email} />
                     </div>
                     <div className="grid gap-2">
-                        <Label htmlFor="team-division">Bidang</Label>
-                        <select
-                            id="team-division"
-                            className={selectClass}
-                            value={form.data.division_id}
-                            onChange={(e) =>
-                                form.setData('division_id', e.target.value)
-                            }
-                        >
-                            <option value="">Tanpa bidang</option>
-                            {divisionList.map((item) => (
-                                <option key={item.id} value={item.id}>
-                                    {item.name}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="team-description">Keterangan</Label>
+                        <Label htmlFor="team-leader">Email Ketua Tim</Label>
                         <Input
-                            id="team-description"
-                            value={form.data.description}
+                            id="team-leader"
+                            type="email"
+                            value={form.data.leader_email}
                             onChange={(e) =>
-                                form.setData('description', e.target.value)
+                                form.setData('leader_email', e.target.value)
                             }
                         />
+                        <InputError message={form.errors.leader_email} />
                     </div>
-                    {team ? (
-                        <label className="flex items-center gap-2 text-sm">
-                            <Checkbox
-                                checked={form.data.is_active}
-                                onCheckedChange={(checked) =>
-                                    form.setData('is_active', checked === true)
-                                }
-                            />
-                            Tim aktif
-                        </label>
-                    ) : (
-                        <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="team-coordinator">
-                                    Email Koordinator
-                                </Label>
-                                <Input
-                                    id="team-coordinator"
-                                    type="email"
-                                    value={form.data.coordinator_email}
-                                    onChange={(e) =>
-                                        form.setData(
-                                            'coordinator_email',
-                                            e.target.value,
-                                        )
-                                    }
-                                />
-                                <InputError
-                                    message={form.errors.coordinator_email}
-                                />
-                            </div>
-                            <div className="grid gap-2">
-                                <Label htmlFor="team-leader">
-                                    Email Ketua Tim
-                                </Label>
-                                <Input
-                                    id="team-leader"
-                                    type="email"
-                                    value={form.data.leader_email}
-                                    onChange={(e) =>
-                                        form.setData(
-                                            'leader_email',
-                                            e.target.value,
-                                        )
-                                    }
-                                />
-                                <InputError
-                                    message={form.errors.leader_email}
-                                />
-                            </div>
-                        </>
-                    )}
-                    <DialogFooter>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={onClose}
-                        >
-                            Batal
-                        </Button>
-                        <Button type="submit" disabled={form.processing}>
-                            Simpan
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+                </>
+            )}
+        </FormDialog>
     );
 }
