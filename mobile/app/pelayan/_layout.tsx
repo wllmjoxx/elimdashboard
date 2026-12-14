@@ -8,6 +8,7 @@ type Icon = keyof typeof Ionicons.glyphMap;
 const tabs: { name: string; title: string; icon: Icon }[] = [
     { name: 'index', title: 'Beranda', icon: 'people-outline' },
     { name: 'jadwal', title: 'Jadwal', icon: 'calendar-outline' },
+    { name: 'absen', title: 'Absen', icon: 'location-outline' },
     { name: 'kotak-masuk', title: 'Notifikasi', icon: 'notifications-outline' },
     { name: 'profil', title: 'Profil', icon: 'id-card-outline' },
 ];

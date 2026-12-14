@@ -133,10 +133,15 @@ export default function ServiceHome({
                             Jadwal saya, tukar jadwal &amp; izin
                         </span>
                     </Link>
-                    <div className="flex items-center gap-3 rounded-2xl border border-dashed p-5 text-muted-foreground">
-                        <MapPinCheck className="size-5" />
-                        <span>Absensi di gereja (segera)</span>
-                    </div>
+                    <Link
+                        href="/pelayanan/absen"
+                        className="flex items-center gap-3 rounded-2xl border p-5 hover:border-foreground/40"
+                    >
+                        <MapPinCheck className="size-5 text-flame-strong" />
+                        <span className="font-medium">
+                            Absen &amp; siap bertugas
+                        </span>
+                    </Link>
                 </section>
             </div>
         </>

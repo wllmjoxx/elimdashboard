@@ -407,3 +407,24 @@ export interface RosterView {
         }[];
     };
 }
+
+export interface AttendanceDuty {
+    assignmentId: number;
+    team: string | null;
+    event: string;
+    dateLabel: string;
+    startsAt: string;
+    arriveBy: string;
+    opensAt: string;
+    position: string;
+    status: 'excused' | 'present' | 'late' | 'absent' | 'open' | 'upcoming';
+    statusLabel: string;
+    confirmed: boolean;
+    canConfirm: boolean;
+    canCheckIn: boolean;
+    checkin: {
+        time: string;
+        lateMinutes: number;
+        method: 'gps' | 'wifi' | 'manual';
+    } | null;
+}

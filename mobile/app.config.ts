@@ -26,6 +26,13 @@ const config: ExpoConfig = {
         'expo-secure-store',
         ['expo-notifications', { color: '#f97316' }],
         [
+            'expo-location',
+            {
+                locationWhenInUsePermission:
+                    'GGP Elim memakai lokasi Anda hanya saat absen, untuk memastikan Anda sudah di gereja.',
+            },
+        ],
+        [
             'expo-image-picker',
             {
                 photosPermission:

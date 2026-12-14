@@ -1,0 +1,209 @@
+<?php
+
+namespace Tests\Modules\Attendance;
+
+use App\Models\User;
+use App\Modules\Attendance\Models\Checkin;
+use App\Modules\Attendance\Models\Confirmation;
+use App\Modules\Attendance\Models\Site;
+use App\Modules\Attendance\Support\Reminders;
+use App\Modules\Core\Enums\Role;
+use App\Modules\Members\Models\Member;
+use App\Modules\Mobile\Support\MobileTokens;
+use App\Modules\Schedules\Enums\RosterStatus;
+use App\Modules\Schedules\Models\Assignment;
+use App\Modules\Schedules\Models\Position;
+use App\Modules\Schedules\Models\ScheduleEvent;
+use App\Modules\Schedules\Notifications\ScheduleNotification;
+use App\Modules\Schedules\Support\Rosters;
+use App\Modules\Teams\Enums\TeamLevel;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Modules\Teams\TeamsTestCase;
+
+class AttendanceTest extends TeamsTestCase
+{
+    // A point at the church and one ~200 m north.
+    private const CHURCH = [-6.2000000, 106.8166660];
+
+    private const FAR = [-6.1982000, 106.8166660];
+
+    private User $leader;
+
+    private User $servant;
+
+    private Assignment $assignment;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->leader = $this->serving(TeamLevel::Leader);
+        $this->servant = $this->serving(TeamLevel::Member);
+
+        $site = new Site(['name' => 'GGP Elim', 'latitude' => self::CHURCH[0], 'longitude' => self::CHURCH[1], 'radius_m' => 50, 'max_accuracy_m' => 50, 'wifi_ips' => ['203.0.113.0/24']]);
+        $site->church_id = $this->elim->id;
+        $site->save();
+
+        // Sunday 3 Jan 2027, 08.00; arrive by 06.30, check-in opens 05.30.
+        $this->assignment = $this->duty($this->servant, '2027-01-03');
+    }
+
+    private function duty(User $user, string $date): Assignment
+    {
+        $position = Position::query()->firstOrNew(['name' => 'Operator Slide']);
+        $position->team_id = $this->team->id;
+        $position->save();
+
+        $roster = Rosters::find($this->team, Carbon::parse($date));
+        $roster->forceFill(['status' => RosterStatus::Published])->save();
+
+        $event = new ScheduleEvent(['name' => 'Ibadah Raya', 'starts_at' => Carbon::parse("{$date} 08:00", 'Asia/Jakarta')->utc(), 'arrive_by' => Carbon::parse("{$date} 06:30", 'Asia/Jakarta')->utc()]);
+        $event->roster_id = $roster->id;
+        $event->team_id = $this->team->id;
+        $event->save();
+
+        return $event->assignments()->create(['position_id' => $position->id, 'user_id' => $user->id]);
+    }
+
+    private function at(string $time): void
+    {
+        Carbon::setTestNow(Carbon::parse("2027-01-03 {$time}", 'Asia/Jakarta'));
+    }
+
+    private function checkIn(array $point, float $accuracy = 10, string $ip = '198.51.100.7')
+    {
+        return $this->actingAs($this->servant)
+            ->withServerVariables(['REMOTE_ADDR' => $ip])
+            ->post(route('attendance.checkin', $this->assignment), ['latitude' => $point[0], 'longitude' => $point[1], 'accuracy' => $accuracy]);
+    }
+
+    public function test_check_in_only_opens_an_hour_before_arrival(): void
+    {
+        $this->at('05:00');
+        $this->checkIn(self::CHURCH)->assertSessionHasErrors(['assignment' => 'Absen dibuka pukul 05.30.']);
+
+        $this->at('10:30');
+        $this->checkIn(self::CHURCH)->assertSessionHasErrors('assignment');
+    }
+
+    public function test_gps_must_be_within_radius_and_precise(): void
+    {
+        $this->at('06:00');
+        $this->checkIn(self::FAR)->assertSessionHasErrors('location');
+        $this->checkIn(self::CHURCH, accuracy: 120)->assertSessionHasErrors('location');
+        $this->checkIn(self::CHURCH)->assertSessionHasNoErrors()->assertSessionHas('status', 'Absen tercatat, tepat waktu.');
+
+        $checkin = Checkin::query()->firstOrFail();
+        $this->assertSame('gps', $checkin->method);
+        $this->assertSame(0, $checkin->late_minutes);
+        $this->assertTrue(Confirmation::query()->where('assignment_id', $this->assignment->id)->exists());
+
+        $this->checkIn(self::CHURCH)->assertSessionHasErrors('assignment');
+    }
+
+    public function test_church_wifi_counts_without_gps_and_lateness_is_recorded(): void
+    {
+        Notification::fake();
+        $this->at('06:42');
+
+        $this->checkIn([null, null], ip: '203.0.113.40')->assertSessionHas('status', 'Absen tercatat, telat 12 menit.');
+
+        $this->assertSame('wifi', Checkin::query()->firstOrFail()->method);
+        Notification::assertSentTo(Member::query()->findOrFail($this->leader->id), ScheduleNotification::class, fn ($n) => str_contains($n->subject, 'Telat 12 menit'));
+    }
+
+    public function test_others_cannot_check_in_for_you(): void
+    {
+        $this->at('06:00');
+        $this->actingAs($this->leader)->post(route('attendance.checkin', $this->assignment), ['latitude' => self::CHURCH[0], 'longitude' => self::CHURCH[1], 'accuracy' => 5])
+            ->assertForbidden();
+    }
+
+    public function test_daily_reminders_stop_after_siap_bertugas(): void
+    {
+        Notification::fake();
+        $reminders = app(Reminders::class);
+
+        // 31 Dec 18.05: three days before.
+        Carbon::setTestNow(Carbon::parse('2026-12-31 18:05', 'Asia/Jakarta'));
+        $this->assertSame(1, $reminders->daily());
+        $this->assertSame(0, $reminders->daily(), 'only once a day');
+
+        Notification::assertSentTo(User::query()->findOrFail($this->servant->id), ScheduleNotification::class, function ($n) {
+            return str_contains($n->subject, '3 hari lagi') && str_contains($n->link, 'siap-bertugas');
+        });
+
+        // The email button confirms without signing in.
+        $link = $reminders->confirmLink($this->assignment);
+        $this->get($link)->assertOk()->assertInertia(fn (Assert $page) => $page->component('attendance/auth/confirmed'));
+        $this->get(route('attendance.confirm.link', $this->assignment))->assertForbidden();
+
+        Carbon::setTestNow(Carbon::parse('2027-01-01 18:05', 'Asia/Jakarta'));
+        $this->assertSame(0, $reminders->daily());
+    }
+
+    public function test_open_notice_is_sent_once(): void
+    {
+        Notification::fake();
+        $this->at('05:40');
+
+        $this->assertSame(1, app(Reminders::class)->opened());
+        $this->assertSame(0, app(Reminders::class)->opened());
+    }
+
+    public function test_leader_sees_team_attendance_and_corrects_it(): void
+    {
+        $this->at('11:00');
+        $other = $this->duty($this->serving(TeamLevel::Member), '2027-01-03');
+        Checkin::query()->create(['assignment_id' => $other->id, 'user_id' => $other->user_id, 'checked_in_at' => now(), 'method' => 'gps', 'late_minutes' => 5]);
+
+        $this->actingAs($this->servant)->get(route('attendance.team', ['team' => $this->team, 'bulan' => '2027-01']))->assertForbidden();
+
+        $this->actingAs($this->leader)->get(route('attendance.team', ['team' => $this->team, 'bulan' => '2027-01']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('attendance/team')
+                ->where('summary.absent', 1)
+                ->where('summary.late', 1));
+
+        $this->actingAs($this->leader)->post(route('attendance.correct', [$this->team, $this->assignment]), ['present' => true, 'late_minutes' => 0, 'note' => 'HP mati, hadir sejak 06.00'])
+            ->assertSessionHasNoErrors();
+
+        $checkin = Checkin::query()->where('assignment_id', $this->assignment->id)->firstOrFail();
+        $this->assertSame('manual', $checkin->method);
+        $this->assertSame($this->leader->id, $checkin->corrected_by);
+    }
+
+    public function test_admin_manages_sites(): void
+    {
+        $admin = $this->user(Role::Admin);
+
+        $this->actingAs($admin)->post(route('attendance.sites.store'), [
+            'name' => 'Gedung 2', 'latitude' => -6.3, 'longitude' => 106.9, 'radius_m' => 60, 'max_accuracy_m' => 40, 'wifi_ips' => 'bukan-ip',
+        ])->assertSessionHasErrors('wifi_ips');
+
+        $this->actingAs($admin)->post(route('attendance.sites.store'), [
+            'name' => 'Gedung 2', 'latitude' => -6.3, 'longitude' => 106.9, 'radius_m' => 60, 'max_accuracy_m' => 40, 'wifi_ips' => "203.0.113.9\n198.51.100.0/28",
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(['203.0.113.9', '198.51.100.0/28'], Site::query()->where('name', 'Gedung 2')->firstOrFail()->wifi_ips);
+        $this->actingAs($this->servant)->get(route('attendance.sites'))->assertForbidden();
+    }
+
+    public function test_app_check_in(): void
+    {
+        $this->at('06:10');
+        $headers = ['Authorization' => 'Bearer '.app(MobileTokens::class)->issue($this->servant, 'Tes')['token']];
+
+        $this->getJson('/api/v1/pelayanan/absen', $headers)
+            ->assertOk()
+            ->assertJsonPath('duties.0.canCheckIn', true)
+            ->assertJsonPath('duties.0.arriveBy', '06:30');
+
+        $this->postJson("/api/v1/pelayanan/absen/{$this->assignment->id}", ['latitude' => self::CHURCH[0], 'longitude' => self::CHURCH[1], 'accuracy' => 8], $headers)
+            ->assertCreated()
+            ->assertJsonPath('lateMinutes', 0);
+    }
+}

@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Modules\Attendance\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Attendance\Support\AttendanceView;
+use App\Modules\Attendance\Support\CheckIns;
+use App\Modules\Schedules\Models\Assignment;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * A servant's attendance: "Siap bertugas" and check-in.
+ */
+class MyAttendanceController extends Controller
+{
+    public function __construct(
+        private readonly AttendanceView $view,
+        private readonly CheckIns $checkIns,
+    ) {}
+
+    public function index(Request $request): Response
+    {
+        return Inertia::render('attendance/mine', [
+            'duties' => $this->view->mine($request->user()),
+            'flash' => $request->session()->get('status'),
+        ]);
+    }
+
+    public function confirm(Request $request, Assignment $assignment): RedirectResponse
+    {
+        abort_unless($assignment->user_id === $request->user()->id, 403);
+        $this->checkIns->confirm($assignment, 'web');
+
+        return back()->with('status', 'Terima kasih, Anda tercatat siap bertugas.');
+    }
+
+    public function checkIn(Request $request, Assignment $assignment): RedirectResponse
+    {
+        $checkin = $this->checkIns->checkIn($assignment, $request->user(), $this->location($request), $request->ip());
+
+        return back()->with('status', $checkin->late_minutes > 0 ? "Absen tercatat, telat {$checkin->late_minutes} menit." : 'Absen tercatat, tepat waktu.');
+    }
+
+    /**
+     * One-click "Siap bertugas" from the reminder email (signed link).
+     */
+    public function confirmFromEmail(Assignment $assignment): Response
+    {
+        $this->checkIns->confirm($assignment, 'email');
+        $assignment->loadMissing('event', 'position');
+
+        return Inertia::render('attendance/auth/confirmed', [
+            'duty' => "{$assignment->position->name}, {$assignment->event->label()}",
+            'arriveBy' => $assignment->event->local('arrive_by')->format('H.i'),
+        ]);
+    }
+
+    /**
+     * @return array{latitude?: float|null, longitude?: float|null, accuracy?: float|null}
+     */
+    public function location(Request $request): array
+    {
+        return $request->validate([
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'accuracy' => ['nullable', 'numeric', 'min:0'],
+        ]);
+    }
+}

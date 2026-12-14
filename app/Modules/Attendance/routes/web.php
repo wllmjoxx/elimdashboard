@@ -1,0 +1,36 @@
+<?php
+
+use App\Modules\Attendance\Http\Controllers\MyAttendanceController;
+use App\Modules\Attendance\Http\Controllers\SiteController;
+use App\Modules\Attendance\Http\Controllers\TeamAttendanceController;
+use App\Modules\Teams\Http\Middleware\RequireServiceAccess;
+use Illuminate\Support\Facades\Route;
+
+// Routes of the Absensi module. Loaded with the "web" middleware group.
+// Keep every route name under the "attendance." prefix.
+
+// "Siap bertugas" straight from the reminder email.
+Route::get('/siap-bertugas/{assignment}', [MyAttendanceController::class, 'confirmFromEmail'])
+    ->middleware(['signed', 'throttle:20,1'])
+    ->name('attendance.confirm.link');
+
+Route::middleware(['auth', 'verified'])->name('attendance.')->group(function () {
+    Route::middleware(RequireServiceAccess::class)->prefix('pelayanan/absen')->controller(MyAttendanceController::class)->group(function () {
+        Route::get('/', 'index')->name('mine');
+        Route::post('/{assignment}/siap', 'confirm')->name('confirm');
+        Route::post('/{assignment}', 'checkIn')->middleware('throttle:10,1')->name('checkin');
+    });
+
+    Route::prefix('pelayanan/tim/{team}/absensi')->controller(TeamAttendanceController::class)->group(function () {
+        Route::get('/', 'index')->name('team');
+        Route::post('/{assignment}/koreksi', 'correct')->name('correct');
+        Route::put('/pengingat', 'reminders')->name('reminders');
+    });
+
+    Route::middleware('can:attendance.manage')->prefix('admin/absensi')->controller(SiteController::class)->group(function () {
+        Route::get('/', 'index')->name('sites');
+        Route::post('/', 'store')->name('sites.store');
+        Route::put('/{site}', 'update')->name('sites.update');
+        Route::delete('/{site}', 'destroy')->name('sites.destroy');
+    });
+});

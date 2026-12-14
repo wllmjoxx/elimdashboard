@@ -1,0 +1,166 @@
+<?php
+
+namespace App\Modules\Attendance\Support;
+
+use App\Models\User;
+use App\Modules\Attendance\Models\Checkin;
+use App\Modules\Attendance\Models\Confirmation;
+use App\Modules\Attendance\Models\Site;
+use App\Modules\Core\Models\AuditLog;
+use App\Modules\Schedules\Enums\AssignmentStatus;
+use App\Modules\Schedules\Models\Assignment;
+use App\Modules\Schedules\Notifications\ScheduleNotification;
+use App\Modules\Schedules\Support\TeamPeople;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\IpUtils;
+
+/**
+ * Check-in at church: only inside the window, and only near the church
+ * (GPS within the radius, with a precise enough reading) or on its WiFi.
+ */
+class CheckIns
+{
+    /**
+     * @param  array{latitude?: float|null, longitude?: float|null, accuracy?: float|null}  $location
+     */
+    public function checkIn(Assignment $assignment, User $user, array $location, ?string $ip): Checkin
+    {
+        $assignment->loadMissing('event.team', 'position');
+        abort_unless($assignment->user_id === $user->id, 403, 'Ini bukan tugas Anda.');
+
+        if ($assignment->status !== AssignmentStatus::Assigned) {
+            throw ValidationException::withMessages(['assignment' => 'Tugas ini tidak perlu absen.']);
+        }
+
+        if (Checkin::query()->where('assignment_id', $assignment->id)->exists()) {
+            throw ValidationException::withMessages(['assignment' => 'Anda sudah absen untuk tugas ini.']);
+        }
+
+        $event = $assignment->event;
+        $now = now();
+
+        if ($now->lt(AttendanceRules::opensAt($event))) {
+            throw ValidationException::withMessages(['assignment' => 'Absen dibuka pukul '.AttendanceRules::opensAt($event)->setTimezone((string) config('modules.schedules.timezone'))->format('H.i').'.']);
+        }
+
+        if ($now->gt(AttendanceRules::closesAt($event))) {
+            throw ValidationException::withMessages(['assignment' => 'Waktu absen sudah lewat. Hubungi Ketua tim jika Anda hadir.']);
+        }
+
+        $site = $this->site($assignment);
+        [$method, $distance] = $this->verify($site, $location, $ip);
+        $late = max(0, (int) ceil($event->arrive_by->diffInSeconds($now, false) / 60));
+
+        $checkin = Checkin::query()->create([
+            'assignment_id' => $assignment->id,
+            'user_id' => $user->id,
+            'checked_in_at' => $now,
+            'method' => $method,
+            'latitude' => $location['latitude'] ?? null,
+            'longitude' => $location['longitude'] ?? null,
+            'accuracy_m' => isset($location['accuracy']) ? (int) round((float) $location['accuracy']) : null,
+            'distance_m' => $distance,
+            'ip' => $ip,
+            'late_minutes' => $late,
+        ]);
+
+        Confirmation::query()->firstOrCreate(['assignment_id' => $assignment->id], ['confirmed_at' => $now, 'via' => 'checkin']);
+
+        $time = $now->copy()->setTimezone((string) config('modules.schedules.timezone'))->format('H.i');
+        $user->notify(new ScheduleNotification(
+            'Absen tercatat',
+            "Absen {$assignment->position->name} pukul {$time}".($late > 0 ? ", telat {$late} menit." : ', tepat waktu. Terima kasih!'),
+            route('attendance.mine'),
+            '/pelayan/absen',
+        ));
+
+        if ($late > 0) {
+            Notification::send(TeamPeople::except(TeamPeople::leaders($event->team), $user), new ScheduleNotification(
+                "Telat {$late} menit: {$user->name}",
+                "{$user->name} ({$assignment->position->name}) absen pukul {$time}, harus tiba ".$event->local('arrive_by')->format('H.i').'.',
+                route('attendance.team', ['team' => $event->team_id, 'bulan' => $event->local('starts_at')->format('Y-m')]),
+                "/jadwal-tim/{$event->team_id}",
+            ));
+        }
+
+        return $checkin;
+    }
+
+    /**
+     * A leader records or removes attendance by hand, with a reason.
+     */
+    public function correct(Assignment $assignment, User $by, ?int $lateMinutes, string $note): void
+    {
+        $checkin = Checkin::query()->where('assignment_id', $assignment->id)->first();
+
+        if ($lateMinutes === null) {
+            $checkin?->delete();
+        } else {
+            $checkin ??= new Checkin(['assignment_id' => $assignment->id, 'user_id' => $assignment->user_id]);
+            $checkin->fill([
+                'checked_in_at' => $checkin->checked_in_at ?? $assignment->event->arrive_by->copy()->addMinutes($lateMinutes),
+                'method' => $checkin->method ?? 'manual',
+                'late_minutes' => $lateMinutes,
+                'corrected_by' => $by->id,
+                'correction_note' => $note,
+            ])->save();
+        }
+
+        AuditLog::record('attendance.corrected', $assignment, ['late_minutes' => $lateMinutes, 'note' => $note]);
+
+        $assignment->user?->notify(new ScheduleNotification(
+            'Absensi Anda dikoreksi',
+            "{$by->name} mengoreksi absensi Anda: ".($lateMinutes === null ? 'tidak hadir' : ($lateMinutes > 0 ? "hadir, telat {$lateMinutes} menit" : 'hadir tepat waktu'))." ({$note}).",
+            route('attendance.mine'),
+            '/pelayan/absen',
+        ));
+    }
+
+    public function confirm(Assignment $assignment, string $via): Confirmation
+    {
+        return Confirmation::query()->firstOrCreate(['assignment_id' => $assignment->id], ['confirmed_at' => now(), 'via' => $via]);
+    }
+
+    public function site(Assignment $assignment): Site
+    {
+        $site = Site::query()->withoutGlobalScopes()
+            ->where(fn ($query) => $query->where('church_id', $assignment->event->team->church_id)->orWhereNull('church_id'))
+            ->orderByRaw('church_id is null')
+            ->first();
+
+        if ($site === null) {
+            throw ValidationException::withMessages(['location' => 'Lokasi gereja untuk absen belum diatur Admin.']);
+        }
+
+        return $site;
+    }
+
+    /**
+     * @param  array{latitude?: float|null, longitude?: float|null, accuracy?: float|null}  $location
+     * @return array{0: string, 1: int|null}
+     */
+    private function verify(Site $site, array $location, ?string $ip): array
+    {
+        if ($ip !== null && $site->wifi_ips && IpUtils::checkIp($ip, $site->wifi_ips)) {
+            return ['wifi', null];
+        }
+
+        if (! isset($location['latitude'], $location['longitude'])) {
+            throw ValidationException::withMessages(['location' => 'Nyalakan lokasi (GPS) atau sambungkan ke WiFi gereja untuk absen.']);
+        }
+
+        $distance = $site->distanceTo((float) $location['latitude'], (float) $location['longitude']);
+        $accuracy = (float) ($location['accuracy'] ?? PHP_INT_MAX);
+
+        if ($accuracy > $site->max_accuracy_m) {
+            throw ValidationException::withMessages(['location' => 'Lokasi kurang akurat ('.round($accuracy).' m). Tunggu sebentar di area terbuka lalu coba lagi, atau sambungkan ke WiFi gereja.']);
+        }
+
+        if ($distance > $site->radius_m) {
+            throw ValidationException::withMessages(['location' => "Anda {$distance} m dari {$site->name}. Absen hanya bisa dalam {$site->radius_m} m."]);
+        }
+
+        return ['gps', $distance];
+    }
+}
