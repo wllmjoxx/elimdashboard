@@ -1,30 +1,27 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
+    CalendarPlus,
     ChevronLeft,
     ChevronRight,
     Download,
+    ListChecks,
     Pencil,
     Plus,
     Send,
+    Settings2,
     Trash2,
     Upload,
     UserPlus,
 } from 'lucide-react';
-import type { FormEvent } from 'react';
 import { useState } from 'react';
-import Heading from '@/components/heading';
+import { EmptyState } from '@/components/empty-state';
+import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
+import { PageHeader, SectionHeader } from '@/components/page-header';
+import { SegmentedTabs } from '@/components/segmented-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -76,42 +73,59 @@ export default function RosterPage(props: Props) {
     return (
         <>
             <Head title={`Jadwal ${team.name} ${roster.label}`} />
-            <div className="flex flex-1 flex-col gap-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        title={`Jadwal ${team.name}`}
-                        description={`Terbit ${dateLabel(roster.publishOn)} · batas izin tepat waktu ${dateLabel(roster.leaveDeadline)}`}
-                    />
-                    <div className="flex items-center gap-1 rounded-full border p-1">
-                        <Button
-                            size="icon"
-                            variant="ghost"
-                            className="rounded-full"
-                            aria-label="Bulan sebelumnya"
-                            onClick={() =>
-                                router.get(
-                                    teamUrl(team.id, '', roster.previous),
-                                )
-                            }
-                        >
-                            <ChevronLeft />
-                        </Button>
-                        <span className="min-w-32 text-center text-sm font-medium">
-                            {roster.label}
-                        </span>
-                        <Button
-                            size="icon"
-                            variant="ghost"
-                            className="rounded-full"
-                            aria-label="Bulan berikutnya"
-                            onClick={() =>
-                                router.get(teamUrl(team.id, '', roster.next))
-                            }
-                        >
-                            <ChevronRight />
-                        </Button>
-                    </div>
-                </div>
+            <div className="flex flex-1 flex-col gap-6 p-6">
+                <PageHeader
+                    title={`Jadwal ${team.name}`}
+                    description={`Terbit ${dateLabel(roster.publishOn)} · batas izin tepat waktu ${dateLabel(roster.leaveDeadline)}`}
+                    actions={
+                        <div className="flex items-center gap-1 rounded-xl border bg-muted p-0.5">
+                            <Button
+                                size="icon"
+                                variant="ghost"
+                                className="size-8"
+                                aria-label="Bulan sebelumnya"
+                                onClick={() =>
+                                    router.get(
+                                        teamUrl(team.id, '', roster.previous),
+                                    )
+                                }
+                            >
+                                <ChevronLeft />
+                            </Button>
+                            <span className="min-w-32 text-center text-sm font-medium">
+                                {roster.label}
+                            </span>
+                            <Button
+                                size="icon"
+                                variant="ghost"
+                                className="size-8"
+                                aria-label="Bulan berikutnya"
+                                onClick={() =>
+                                    router.get(
+                                        teamUrl(team.id, '', roster.next),
+                                    )
+                                }
+                            >
+                                <ChevronRight />
+                            </Button>
+                        </div>
+                    }
+                >
+                    {roster.can.manage && (
+                        <SegmentedTabs
+                            tabs={[
+                                { key: 'jadwal', title: 'Jadwal' },
+                                { key: 'excel', title: 'Excel' },
+                                {
+                                    key: 'pengaturan',
+                                    title: 'Posisi & pengaturan',
+                                },
+                            ]}
+                            value={tab}
+                            onChange={setTab}
+                        />
+                    )}
+                </PageHeader>
 
                 {flash && (
                     <p
@@ -134,7 +148,7 @@ export default function RosterPage(props: Props) {
                     </div>
                 )}
 
-                <section className="flex flex-wrap items-center gap-3 rounded-xl border p-4">
+                <section className="flex flex-wrap items-center gap-3 panel p-4">
                     <span
                         className={cn(
                             'rounded-full px-3 py-1 text-xs font-medium',
@@ -181,34 +195,6 @@ export default function RosterPage(props: Props) {
                     )}
                 </section>
 
-                {roster.can.manage && (
-                    <div role="tablist" className="flex gap-1 border-b">
-                        {(
-                            [
-                                ['jadwal', 'Jadwal'],
-                                ['excel', 'Excel'],
-                                ['pengaturan', 'Posisi & pengaturan'],
-                            ] as [Tab, string][]
-                        ).map(([key, title]) => (
-                            <button
-                                key={key}
-                                role="tab"
-                                type="button"
-                                aria-selected={tab === key}
-                                onClick={() => setTab(key)}
-                                className={cn(
-                                    '-mb-px border-b-2 border-transparent px-4 py-2 font-condensed text-sm tracking-[0.15em] uppercase',
-                                    tab === key
-                                        ? 'border-flame'
-                                        : 'text-muted-foreground',
-                                )}
-                            >
-                                {title}
-                            </button>
-                        ))}
-                    </div>
-                )}
-
                 {tab === 'jadwal' && <ScheduleTab {...props} />}
                 {tab === 'excel' && <ExcelTab {...props} />}
                 {tab === 'pengaturan' && <SettingsTab {...props} />}
@@ -254,43 +240,68 @@ function ScheduleTab({ team, roster, members }: Props) {
     return (
         <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
             <div className="flex flex-col gap-4">
-                {manage && (
-                    <div className="flex flex-wrap gap-2">
-                        {roster.events.length === 0 && (
+                <SectionHeader
+                    title={`Ibadah ${roster.label}`}
+                    actions={
+                        manage &&
+                        roster.events.length > 0 && (
                             <Button
-                                onClick={() =>
-                                    router.post(
-                                        teamUrl(team.id, '/buat', roster.month),
-                                        {},
-                                        { preserveScroll: true },
-                                    )
-                                }
+                                variant="outline"
+                                onClick={() => setEditing('new')}
                             >
-                                Buat dari ibadah rutin
+                                <Plus />
+                                Tambah ibadah
                             </Button>
-                        )}
-                        <Button
-                            variant="outline"
-                            onClick={() => setEditing('new')}
-                        >
-                            <Plus />
-                            Tambah ibadah
-                        </Button>
-                    </div>
-                )}
+                        )
+                    }
+                />
                 {roster.events.length === 0 && (
-                    <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-                        Belum ada ibadah di bulan ini.
-                    </p>
+                    <EmptyState
+                        icon={CalendarPlus}
+                        title="Belum ada ibadah di bulan ini"
+                        description={
+                            manage
+                                ? 'Buat otomatis dari ibadah rutin, atau tambahkan satu per satu.'
+                                : undefined
+                        }
+                        action={
+                            manage && (
+                                <div className="flex flex-wrap justify-center gap-2">
+                                    <Button
+                                        onClick={() =>
+                                            router.post(
+                                                teamUrl(
+                                                    team.id,
+                                                    '/buat',
+                                                    roster.month,
+                                                ),
+                                                {},
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                    >
+                                        Buat dari ibadah rutin
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => setEditing('new')}
+                                    >
+                                        <Plus />
+                                        Tambah ibadah
+                                    </Button>
+                                </div>
+                            )
+                        }
+                    />
                 )}
                 {roster.events.map((event) => (
-                    <article key={event.id} className="rounded-xl border p-5">
+                    <article key={event.id} className="panel p-5">
                         <div className="flex flex-wrap items-start justify-between gap-2">
                             <div>
-                                <p className="font-condensed text-xs tracking-[0.2em] text-muted-foreground uppercase">
+                                <p className="text-xs font-medium text-muted-foreground">
                                     {event.dateLabel}
                                 </p>
-                                <p className="font-display text-xl font-black tracking-tight">
+                                <p className="text-lg font-semibold tracking-tight">
                                     {event.name}
                                 </p>
                                 <p className="text-sm text-muted-foreground">
@@ -405,10 +416,8 @@ function ScheduleTab({ team, roster, members }: Props) {
                 ))}
             </div>
 
-            <aside className="flex flex-col gap-3 rounded-xl border p-5 xl:self-start">
-                <h2 className="font-condensed text-xs tracking-[0.2em] text-muted-foreground uppercase">
-                    Izin bulan ini
-                </h2>
+            <aside className="flex flex-col gap-3 panel p-5 xl:self-start">
+                <h2 className="text-sm font-semibold">Izin bulan ini</h2>
                 {roster.leaves.length === 0 && (
                     <p className="text-sm text-muted-foreground">Tidak ada.</p>
                 )}
@@ -483,56 +492,44 @@ function AssignDialog({
         );
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>
-                        {need.position} · {event.name}
-                    </DialogTitle>
-                    <DialogDescription>
-                        {event.dateLabel}. Pilih {need.needed} orang (
-                        {chosen.length} dipilih).
-                    </DialogDescription>
-                </DialogHeader>
-                <Input
-                    placeholder="Cari nama"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                />
-                <div className="flex max-h-72 flex-col gap-2 overflow-y-auto">
-                    {shown.map((member) => (
-                        <label
-                            key={member.userId}
-                            className="flex items-center gap-2 text-sm"
-                        >
-                            <Checkbox
-                                checked={chosen.includes(member.userId)}
-                                onCheckedChange={(checked) =>
-                                    setChosen(
-                                        checked === true
-                                            ? [...chosen, member.userId]
-                                            : chosen.filter(
-                                                  (id) => id !== member.userId,
-                                              ),
-                                    )
-                                }
-                            />
-                            {member.name}
-                            <span className="text-muted-foreground">
-                                · {member.level}
-                            </span>
-                        </label>
-                    ))}
-                </div>
-                <InputError message={errors ?? undefined} />
-                <DialogFooter>
-                    <Button variant="outline" onClick={onClose}>
-                        Batal
-                    </Button>
-                    <Button onClick={save}>Simpan</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+        <FormDialog
+            onClose={onClose}
+            title={`${need.position} · ${event.name}`}
+            description={`${event.dateLabel}. Pilih ${need.needed} orang (${chosen.length} dipilih).`}
+            onSubmit={save}
+        >
+            <Input
+                placeholder="Cari nama"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+            />
+            <div className="flex max-h-72 flex-col gap-2 overflow-y-auto">
+                {shown.map((member) => (
+                    <label
+                        key={member.userId}
+                        className="flex items-center gap-2 text-sm"
+                    >
+                        <Checkbox
+                            checked={chosen.includes(member.userId)}
+                            onCheckedChange={(checked) =>
+                                setChosen(
+                                    checked === true
+                                        ? [...chosen, member.userId]
+                                        : chosen.filter(
+                                              (id) => id !== member.userId,
+                                          ),
+                                )
+                            }
+                        />
+                        {member.name}
+                        <span className="text-muted-foreground">
+                            · {member.level}
+                        </span>
+                    </label>
+                ))}
+            </div>
+            <InputError message={errors ?? undefined} />
+        </FormDialog>
     );
 }
 
@@ -556,8 +553,7 @@ function EventDialog({
         notes: event?.notes ?? '',
     });
 
-    const submit = (e: FormEvent) => {
-        e.preventDefault();
+    const submit = () => {
         const options = { preserveScroll: true, onSuccess: onClose };
 
         if (event) {
@@ -568,104 +564,84 @@ function EventDialog({
     };
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent>
-                <form onSubmit={submit} className="flex flex-col gap-4">
-                    <DialogHeader>
-                        <DialogTitle>
-                            {event ? 'Ubah ibadah' : 'Tambah ibadah'}
-                        </DialogTitle>
-                        <DialogDescription>
-                            Kosongkan "harus tiba" agar dihitung otomatis dari
-                            jam latihan atau jam mulai.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="grid gap-2">
-                        <Label htmlFor="ev-name">Nama</Label>
-                        <Input
-                            id="ev-name"
-                            value={form.data.name}
-                            onChange={(e) =>
-                                form.setData('name', e.target.value)
-                            }
-                        />
-                        <InputError message={form.errors.name} />
-                    </div>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="grid gap-2">
-                            <Label htmlFor="ev-date">Tanggal</Label>
-                            <Input
-                                id="ev-date"
-                                type="date"
-                                value={form.data.date}
-                                onChange={(e) =>
-                                    form.setData('date', e.target.value)
-                                }
-                            />
-                            <InputError message={form.errors.date} />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="ev-start">Jam mulai</Label>
-                            <Input
-                                id="ev-start"
-                                type="time"
-                                value={form.data.starts_at}
-                                onChange={(e) =>
-                                    form.setData('starts_at', e.target.value)
-                                }
-                            />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="ev-rehearsal">Jam latihan</Label>
-                            <Input
-                                id="ev-rehearsal"
-                                type="time"
-                                value={form.data.rehearsal_at}
-                                onChange={(e) =>
-                                    form.setData('rehearsal_at', e.target.value)
-                                }
-                            />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="ev-arrive">Harus tiba</Label>
-                            <Input
-                                id="ev-arrive"
-                                type="time"
-                                value={form.data.arrive_by}
-                                onChange={(e) =>
-                                    form.setData('arrive_by', e.target.value)
-                                }
-                            />
-                        </div>
-                    </div>
-                    <DialogFooter>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={onClose}
-                        >
-                            Batal
-                        </Button>
-                        <Button type="submit" disabled={form.processing}>
-                            Simpan
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+        <FormDialog
+            onClose={onClose}
+            title={event ? 'Ubah ibadah' : 'Tambah ibadah'}
+            description='Kosongkan "harus tiba" agar dihitung otomatis dari jam latihan atau jam mulai.'
+            onSubmit={submit}
+            processing={form.processing}
+        >
+            <div className="grid gap-2">
+                <Label htmlFor="ev-name">Nama</Label>
+                <Input
+                    id="ev-name"
+                    value={form.data.name}
+                    onChange={(e) => form.setData('name', e.target.value)}
+                />
+                <InputError message={form.errors.name} />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-2">
+                    <Label htmlFor="ev-date">Tanggal</Label>
+                    <Input
+                        id="ev-date"
+                        type="date"
+                        value={form.data.date}
+                        onChange={(e) => form.setData('date', e.target.value)}
+                    />
+                    <InputError message={form.errors.date} />
+                </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="ev-start">Jam mulai</Label>
+                    <Input
+                        id="ev-start"
+                        type="time"
+                        value={form.data.starts_at}
+                        onChange={(e) =>
+                            form.setData('starts_at', e.target.value)
+                        }
+                    />
+                </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="ev-rehearsal">Jam latihan</Label>
+                    <Input
+                        id="ev-rehearsal"
+                        type="time"
+                        value={form.data.rehearsal_at}
+                        onChange={(e) =>
+                            form.setData('rehearsal_at', e.target.value)
+                        }
+                    />
+                </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="ev-arrive">Harus tiba</Label>
+                    <Input
+                        id="ev-arrive"
+                        type="time"
+                        value={form.data.arrive_by}
+                        onChange={(e) =>
+                            form.setData('arrive_by', e.target.value)
+                        }
+                    />
+                </div>
+            </div>
+        </FormDialog>
     );
 }
 
 function ExcelTab({ team, roster, preview }: Props) {
     const form = useForm<{ file: File | null }>({ file: null });
+    const [uploading, setUploading] = useState(false);
 
-    const upload = (e: FormEvent) => {
-        e.preventDefault();
+    const upload = () =>
         form.post(teamUrl(team.id, '/unggah', roster.month), {
             preserveScroll: true,
             forceFormData: true,
+            onSuccess: () => {
+                form.reset();
+                setUploading(false);
+            },
         });
-    };
 
     const confirm = () =>
         router.post(
@@ -676,6 +652,29 @@ function ExcelTab({ team, roster, preview }: Props) {
 
     return (
         <div className="flex flex-col gap-6">
+            <SectionHeader
+                title="Isi petugas dari Excel"
+                actions={
+                    <>
+                        <Button asChild variant="outline">
+                            <a
+                                href={teamUrl(
+                                    team.id,
+                                    '/template',
+                                    roster.month,
+                                )}
+                            >
+                                <Download />
+                                Unduh template {roster.label}
+                            </a>
+                        </Button>
+                        <Button onClick={() => setUploading(true)}>
+                            <Upload />
+                            Unggah Excel
+                        </Button>
+                    </>
+                }
+            />
             <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
                 <li>
                     Pastikan ibadah dan jumlah orang per posisi sudah benar di
@@ -684,35 +683,41 @@ function ExcelTab({ team, roster, preview }: Props) {
                 <li>Unduh template, isi email petugas di kolom Email.</li>
                 <li>Unggah, periksa pratinjau, lalu simpan.</li>
             </ol>
-            <div className="flex flex-wrap gap-3">
-                <Button asChild variant="outline">
-                    <a href={teamUrl(team.id, '/template', roster.month)}>
-                        <Download />
-                        Unduh template {roster.label}
-                    </a>
-                </Button>
-                <form
+
+            {uploading && (
+                <FormDialog
+                    onClose={() => setUploading(false)}
+                    title="Unggah Excel"
+                    description={`Berkas .xlsx dari template ${roster.label}. Anda akan melihat pratinjau sebelum disimpan.`}
                     onSubmit={upload}
-                    className="flex flex-wrap items-center gap-2"
+                    processing={form.processing}
+                    canSubmit={form.data.file !== null}
+                    submitLabel={
+                        <>
+                            <Upload />
+                            Unggah &amp; pratinjau
+                        </>
+                    }
                 >
                     <Input
                         type="file"
                         accept=".xlsx"
-                        className="w-64"
+                        aria-label="Berkas Excel"
                         onChange={(e) =>
                             form.setData('file', e.target.files?.[0] ?? null)
                         }
                     />
-                    <Button
-                        type="submit"
-                        disabled={!form.data.file || form.processing}
-                    >
-                        <Upload />
-                        Unggah &amp; pratinjau
-                    </Button>
-                </form>
-            </div>
-            <InputError message={form.errors.file} />
+                    <InputError message={form.errors.file} />
+                </FormDialog>
+            )}
+
+            {!preview && (
+                <EmptyState
+                    icon={ListChecks}
+                    title="Belum ada berkas diunggah"
+                    description="Pratinjau petugas dari Excel muncul di sini sebelum disimpan."
+                />
+            )}
 
             {preview && (
                 <div className="flex flex-col gap-3">
@@ -720,9 +725,9 @@ function ExcelTab({ team, roster, preview }: Props) {
                         {preview.rows.length} baris · {preview.errors} kesalahan
                         · {preview.warnings} peringatan
                     </p>
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div className="overflow-x-auto panel p-0">
                         <table className="w-full text-sm">
-                            <thead className="bg-muted/50 text-left">
+                            <thead className="border-b text-left text-xs text-muted-foreground">
                                 <tr>
                                     <th className="px-3 py-2">Baris</th>
                                     <th className="px-3 py-2">Ibadah</th>
@@ -793,27 +798,214 @@ function ExcelTab({ team, roster, preview }: Props) {
 }
 
 function SettingsTab({ team, positions, settings }: Props) {
-    const position = useForm({
-        name: '',
-        default_slots: 1,
-        sort: positions.length,
-    });
+    const [addingPosition, setAddingPosition] = useState(false);
+    const [editingSettings, setEditingSettings] = useState(false);
+
+    const removePosition = (p: PositionRow) =>
+        window.confirm(
+            `Hapus posisi ${p.name}? Petugasnya di semua jadwal ikut terhapus.`,
+        ) &&
+        router.delete(`/pelayanan/tim/${team.id}/jadwal/posisi/${p.id}`, {
+            preserveScroll: true,
+        });
+
+    const summary: [string, string][] = [
+        ['Jadwal terbit', `tanggal ${settings.publish_day} bulan sebelumnya`],
+        ['Batas izin', `H-${settings.leave_deadline_days} sebelum terbit`],
+        ['Izin mendadak', `kurang dari ${settings.sudden_leave_hours} jam`],
+        [
+            'Tiba sebelum ibadah',
+            `${settings.arrive_minutes_before_service} menit`,
+        ],
+        [
+            'Tiba sebelum latihan',
+            `${settings.arrive_minutes_before_rehearsal} menit`,
+        ],
+    ];
+
+    return (
+        <div className="grid gap-6 lg:grid-cols-2">
+            <section className="flex flex-col gap-4 panel p-5">
+                <SectionHeader
+                    title="Posisi tugas"
+                    actions={
+                        positions.length > 0 && (
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setAddingPosition(true)}
+                            >
+                                <Plus />
+                                Tambah posisi
+                            </Button>
+                        )
+                    }
+                />
+                {positions.length === 0 ? (
+                    <EmptyState
+                        icon={UserPlus}
+                        title="Belum ada posisi"
+                        description="Posisi adalah tugas di ibadah, misalnya Operator Slide atau Kamera."
+                        action={
+                            <Button onClick={() => setAddingPosition(true)}>
+                                <Plus />
+                                Tambah posisi
+                            </Button>
+                        }
+                    />
+                ) : (
+                    <ul className="flex flex-col divide-y">
+                        {positions.map((p) => (
+                            <li
+                                key={p.id}
+                                className="flex items-center justify-between gap-2 py-2"
+                            >
+                                <span>
+                                    {p.name}{' '}
+                                    <span className="text-muted-foreground">
+                                        · {p.defaultSlots} orang
+                                    </span>
+                                </span>
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    aria-label={`Hapus ${p.name}`}
+                                    onClick={() => removePosition(p)}
+                                >
+                                    <Trash2 />
+                                </Button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </section>
+
+            <section className="flex flex-col gap-4 panel p-5">
+                <SectionHeader
+                    title="Pengaturan jadwal"
+                    actions={
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setEditingSettings(true)}
+                        >
+                            <Settings2 />
+                            Ubah
+                        </Button>
+                    }
+                />
+                <dl className="flex flex-col divide-y text-sm">
+                    {summary.map(([label, value]) => (
+                        <div
+                            key={label}
+                            className="flex justify-between gap-4 py-2"
+                        >
+                            <dt className="text-muted-foreground">{label}</dt>
+                            <dd className="text-right font-medium">{value}</dd>
+                        </div>
+                    ))}
+                    <div className="flex justify-between gap-4 py-2">
+                        <dt className="text-muted-foreground">Ibadah rutin</dt>
+                        <dd className="text-right font-medium">
+                            {settings.services.length === 0
+                                ? 'Belum ada'
+                                : settings.services
+                                      .map(
+                                          (service) =>
+                                              `${service.name} (${weekdays[service.weekday]} ${service.time})`,
+                                      )
+                                      .join(', ')}
+                        </dd>
+                    </div>
+                </dl>
+            </section>
+
+            {addingPosition && (
+                <PositionDialog
+                    teamId={team.id}
+                    sort={positions.length}
+                    onClose={() => setAddingPosition(false)}
+                />
+            )}
+            {editingSettings && (
+                <SettingsDialog
+                    teamId={team.id}
+                    settings={settings}
+                    onClose={() => setEditingSettings(false)}
+                />
+            )}
+        </div>
+    );
+}
+
+function PositionDialog({
+    teamId,
+    sort,
+    onClose,
+}: {
+    teamId: number;
+    sort: number;
+    onClose: () => void;
+}) {
+    const form = useForm({ name: '', default_slots: 1, sort });
+
+    return (
+        <FormDialog
+            onClose={onClose}
+            title="Tambah posisi"
+            description="Jumlah orang dipakai sebagai kebutuhan awal di setiap ibadah."
+            onSubmit={() =>
+                form.post(`/pelayanan/tim/${teamId}/jadwal/posisi`, {
+                    preserveScroll: true,
+                    onSuccess: onClose,
+                })
+            }
+            processing={form.processing}
+            size="sm"
+        >
+            <div className="grid gap-2">
+                <Label htmlFor="pos-name">Nama posisi</Label>
+                <Input
+                    id="pos-name"
+                    value={form.data.name}
+                    placeholder="mis. Operator Slide"
+                    onChange={(e) => form.setData('name', e.target.value)}
+                />
+                <InputError message={form.errors.name} />
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="pos-slots">Jumlah orang</Label>
+                <Input
+                    id="pos-slots"
+                    type="number"
+                    min={1}
+                    value={form.data.default_slots}
+                    onChange={(e) =>
+                        form.setData('default_slots', Number(e.target.value))
+                    }
+                />
+                <InputError message={form.errors.default_slots} />
+            </div>
+        </FormDialog>
+    );
+}
+
+function SettingsDialog({
+    teamId,
+    settings,
+    onClose,
+}: {
+    teamId: number;
+    settings: Settings;
+    onClose: () => void;
+}) {
     const form = useForm<Settings>(settings);
 
-    const addPosition = (e: FormEvent) => {
-        e.preventDefault();
-        position.post(`/pelayanan/tim/${team.id}/jadwal/posisi`, {
+    const save = () =>
+        form.put(`/pelayanan/tim/${teamId}/jadwal/pengaturan`, {
             preserveScroll: true,
-            onSuccess: () => position.reset(),
+            onSuccess: onClose,
         });
-    };
-
-    const save = (e: FormEvent) => {
-        e.preventDefault();
-        form.put(`/pelayanan/tim/${team.id}/jadwal/pengaturan`, {
-            preserveScroll: true,
-        });
-    };
 
     const services = form.data.services;
     const setService = (
@@ -844,190 +1036,113 @@ function SettingsTab({ team, positions, settings }: Props) {
     );
 
     return (
-        <div className="grid gap-6 lg:grid-cols-2">
-            <section className="flex flex-col gap-4 rounded-xl border p-5">
-                <h2 className="font-semibold">Posisi tugas</h2>
-                <ul className="flex flex-col divide-y">
-                    {positions.map((p) => (
-                        <li
-                            key={p.id}
-                            className="flex items-center justify-between gap-2 py-2"
-                        >
-                            <span>
-                                {p.name}{' '}
-                                <span className="text-muted-foreground">
-                                    · {p.defaultSlots} orang
-                                </span>
-                            </span>
-                            <Button
-                                size="icon"
-                                variant="ghost"
-                                aria-label={`Hapus ${p.name}`}
-                                onClick={() =>
-                                    window.confirm(
-                                        `Hapus posisi ${p.name}? Petugasnya di semua jadwal ikut terhapus.`,
-                                    ) &&
-                                    router.delete(
-                                        `/pelayanan/tim/${team.id}/jadwal/posisi/${p.id}`,
-                                        { preserveScroll: true },
-                                    )
-                                }
-                            >
-                                <Trash2 />
-                            </Button>
-                        </li>
-                    ))}
-                </ul>
-                <form
-                    onSubmit={addPosition}
-                    className="flex flex-wrap items-end gap-2"
-                >
-                    <div className="grid flex-1 gap-1">
-                        <Label htmlFor="pos-name">Posisi baru</Label>
+        <FormDialog
+            onClose={onClose}
+            title="Pengaturan jadwal"
+            onSubmit={save}
+            processing={form.processing}
+            submitLabel="Simpan pengaturan"
+            size="lg"
+        >
+            <div className="grid gap-4 sm:grid-cols-2">
+                {numberField(
+                    'publish_day',
+                    'Tanggal jadwal terbit',
+                    'Tanggal di bulan sebelumnya.',
+                )}
+                {numberField(
+                    'leave_deadline_days',
+                    'Batas izin (H-x)',
+                    'Hari sebelum jadwal terbit.',
+                )}
+                {numberField(
+                    'sudden_leave_hours',
+                    'Izin mendadak (jam)',
+                    'Kurang dari ini sebelum harus tiba.',
+                )}
+                {numberField(
+                    'arrive_minutes_before_service',
+                    'Tiba sebelum ibadah (menit)',
+                    'Jika tanpa latihan.',
+                )}
+                {numberField(
+                    'arrive_minutes_before_rehearsal',
+                    'Tiba sebelum latihan (menit)',
+                    'Jika ada latihan.',
+                )}
+            </div>
+            <div className="flex flex-col gap-2">
+                <Label>Ibadah rutin</Label>
+                {services.map((service, index) => (
+                    <div
+                        key={index}
+                        className="flex flex-wrap items-center gap-2"
+                    >
                         <Input
-                            id="pos-name"
-                            value={position.data.name}
-                            placeholder="mis. Operator Slide"
+                            className="flex-1"
+                            value={service.name}
+                            aria-label="Nama ibadah"
                             onChange={(e) =>
-                                position.setData('name', e.target.value)
+                                setService(index, { name: e.target.value })
                             }
                         />
-                    </div>
-                    <div className="grid w-24 gap-1">
-                        <Label htmlFor="pos-slots">Orang</Label>
-                        <Input
-                            id="pos-slots"
-                            type="number"
-                            min={1}
-                            value={position.data.default_slots}
+                        <select
+                            className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
+                            value={service.weekday}
+                            aria-label="Hari"
                             onChange={(e) =>
-                                position.setData(
-                                    'default_slots',
-                                    Number(e.target.value),
+                                setService(index, {
+                                    weekday: Number(e.target.value),
+                                })
+                            }
+                        >
+                            {weekdays.map((day, i) => (
+                                <option key={day} value={i}>
+                                    {day}
+                                </option>
+                            ))}
+                        </select>
+                        <Input
+                            type="time"
+                            className="w-28"
+                            value={service.time}
+                            aria-label="Jam"
+                            onChange={(e) =>
+                                setService(index, { time: e.target.value })
+                            }
+                        />
+                        <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            aria-label="Hapus ibadah rutin"
+                            onClick={() =>
+                                form.setData(
+                                    'services',
+                                    services.filter((_, i) => i !== index),
                                 )
                             }
-                        />
-                    </div>
-                    <Button type="submit" disabled={position.processing}>
-                        <Plus />
-                        Tambah
-                    </Button>
-                </form>
-                <InputError message={position.errors.name} />
-            </section>
-
-            <form
-                onSubmit={save}
-                className="flex flex-col gap-4 rounded-xl border p-5"
-            >
-                <h2 className="font-semibold">Pengaturan jadwal</h2>
-                <div className="grid gap-4 sm:grid-cols-2">
-                    {numberField(
-                        'publish_day',
-                        'Tanggal jadwal terbit',
-                        'Tanggal di bulan sebelumnya.',
-                    )}
-                    {numberField(
-                        'leave_deadline_days',
-                        'Batas izin (H-x)',
-                        'Hari sebelum jadwal terbit.',
-                    )}
-                    {numberField(
-                        'sudden_leave_hours',
-                        'Izin mendadak (jam)',
-                        'Kurang dari ini sebelum harus tiba.',
-                    )}
-                    {numberField(
-                        'arrive_minutes_before_service',
-                        'Tiba sebelum ibadah (menit)',
-                        'Jika tanpa latihan.',
-                    )}
-                    {numberField(
-                        'arrive_minutes_before_rehearsal',
-                        'Tiba sebelum latihan (menit)',
-                        'Jika ada latihan.',
-                    )}
-                </div>
-                <div className="flex flex-col gap-2">
-                    <Label>Ibadah rutin</Label>
-                    {services.map((service, index) => (
-                        <div
-                            key={index}
-                            className="flex flex-wrap items-center gap-2"
                         >
-                            <Input
-                                className="flex-1"
-                                value={service.name}
-                                aria-label="Nama ibadah"
-                                onChange={(e) =>
-                                    setService(index, { name: e.target.value })
-                                }
-                            />
-                            <select
-                                className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
-                                value={service.weekday}
-                                aria-label="Hari"
-                                onChange={(e) =>
-                                    setService(index, {
-                                        weekday: Number(e.target.value),
-                                    })
-                                }
-                            >
-                                {weekdays.map((day, i) => (
-                                    <option key={day} value={i}>
-                                        {day}
-                                    </option>
-                                ))}
-                            </select>
-                            <Input
-                                type="time"
-                                className="w-28"
-                                value={service.time}
-                                aria-label="Jam"
-                                onChange={(e) =>
-                                    setService(index, { time: e.target.value })
-                                }
-                            />
-                            <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                aria-label="Hapus ibadah rutin"
-                                onClick={() =>
-                                    form.setData(
-                                        'services',
-                                        services.filter((_, i) => i !== index),
-                                    )
-                                }
-                            >
-                                <Trash2 />
-                            </Button>
-                        </div>
-                    ))}
-                    <Button
-                        type="button"
-                        variant="outline"
-                        className="self-start"
-                        onClick={() =>
-                            form.setData('services', [
-                                ...services,
-                                { name: 'Ibadah', weekday: 0, time: '10:00' },
-                            ])
-                        }
-                    >
-                        <Plus />
-                        Ibadah rutin
-                    </Button>
-                </div>
+                            <Trash2 />
+                        </Button>
+                    </div>
+                ))}
                 <Button
-                    type="submit"
+                    type="button"
+                    variant="outline"
                     className="self-start"
-                    disabled={form.processing}
+                    onClick={() =>
+                        form.setData('services', [
+                            ...services,
+                            { name: 'Ibadah', weekday: 0, time: '10:00' },
+                        ])
+                    }
                 >
-                    Simpan pengaturan
+                    <Plus />
+                    Ibadah rutin
                 </Button>
-            </form>
-        </div>
+            </div>
+        </FormDialog>
     );
 }
 
@@ -1035,51 +1150,25 @@ function RejectDialog({ url, onClose }: { url: string; onClose: () => void }) {
     const form = useForm({ note: '' });
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent>
-                <form
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        form.post(url, {
-                            preserveScroll: true,
-                            onSuccess: onClose,
-                        });
-                    }}
-                    className="flex flex-col gap-4"
-                >
-                    <DialogHeader>
-                        <DialogTitle>Kembalikan jadwal</DialogTitle>
-                        <DialogDescription>
-                            Tulis apa yang perlu diperbaiki. Persetujuan yang
-                            sudah ada akan diulang.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <textarea
-                        rows={3}
-                        aria-label="Catatan"
-                        value={form.data.note}
-                        onChange={(e) => form.setData('note', e.target.value)}
-                        className="rounded-md border border-input bg-transparent px-3 py-2 text-sm"
-                    />
-                    <InputError message={form.errors.note} />
-                    <DialogFooter>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={onClose}
-                        >
-                            Batal
-                        </Button>
-                        <Button
-                            type="submit"
-                            variant="destructive"
-                            disabled={form.processing}
-                        >
-                            Kembalikan
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+        <FormDialog
+            onClose={onClose}
+            title="Kembalikan jadwal"
+            description="Tulis apa yang perlu diperbaiki. Persetujuan yang sudah ada akan diulang."
+            onSubmit={() =>
+                form.post(url, { preserveScroll: true, onSuccess: onClose })
+            }
+            processing={form.processing}
+            submitLabel="Kembalikan"
+            submitVariant="destructive"
+        >
+            <textarea
+                rows={3}
+                aria-label="Catatan"
+                value={form.data.note}
+                onChange={(e) => form.setData('note', e.target.value)}
+                className="rounded-md border border-input bg-transparent px-3 py-2 text-sm"
+            />
+            <InputError message={form.errors.note} />
+        </FormDialog>
     );
 }

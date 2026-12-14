@@ -1,19 +1,12 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { Repeat } from 'lucide-react';
-import type { FormEvent } from 'react';
+import { CalendarCheck, CalendarOff, Repeat } from 'lucide-react';
 import { useState } from 'react';
-import Heading from '@/components/heading';
+import { EmptyState } from '@/components/empty-state';
+import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
+import { PageHeader, SectionHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { LeaveRow } from '@/modules/schedules/types';
@@ -77,6 +70,7 @@ export default function MySchedule({
     flash,
 }: Props) {
     const [swapping, setSwapping] = useState<Duty | null>(null);
+    const [requestingLeave, setRequestingLeave] = useState(false);
     const answer = (swap: SwapRow, decision: 'accept' | 'decline') =>
         router.post(
             `/pelayanan/jadwal/tukar/${swap.id}/jawab`,
@@ -87,10 +81,19 @@ export default function MySchedule({
     return (
         <>
             <Head title="Jadwal Saya" />
-            <div className="flex flex-1 flex-col gap-8 p-4">
-                <Heading
+            <div className="flex flex-1 flex-col gap-8 p-6">
+                <PageHeader
                     title="Jadwal Saya"
                     description="Tugas yang sudah terbit, tukar jadwal, dan izin."
+                    actions={
+                        <Button
+                            onClick={() => setRequestingLeave(true)}
+                            disabled={teams.length === 0}
+                        >
+                            <CalendarOff />
+                            Ajukan izin
+                        </Button>
+                    }
                 />
 
                 {flash && (
@@ -104,13 +107,11 @@ export default function MySchedule({
 
                 {incoming.length > 0 && (
                     <section className="flex flex-col gap-3">
-                        <h2 className="font-condensed text-xs tracking-[0.2em] text-muted-foreground uppercase">
-                            Permintaan tukar untuk Anda
-                        </h2>
+                        <SectionHeader title="Permintaan tukar untuk Anda" />
                         {incoming.map((swap) => (
                             <div
                                 key={swap.id}
-                                className="flex flex-col gap-2 rounded-xl border border-flame/40 bg-flame/5 p-4"
+                                className="flex flex-col gap-2 panel border-flame/40 p-4"
                             >
                                 <p>
                                     <strong>{swap.from}</strong> meminta Anda
@@ -156,26 +157,26 @@ export default function MySchedule({
                 )}
 
                 <section className="flex flex-col gap-3">
-                    <h2 className="font-condensed text-xs tracking-[0.2em] text-muted-foreground uppercase">
-                        Tugas mendatang
-                    </h2>
+                    <SectionHeader title="Tugas mendatang" />
                     {duties.length === 0 && (
-                        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-                            Belum ada tugas yang terbit.
-                        </p>
+                        <EmptyState
+                            icon={CalendarCheck}
+                            title="Belum ada tugas yang terbit"
+                            description="Tugas muncul di sini setelah jadwal tim disetujui dan terbit."
+                        />
                     )}
                     <ul className="grid gap-3 md:grid-cols-2">
                         {duties.map((duty) => (
                             <li
                                 key={duty.assignmentId}
-                                className="flex flex-col gap-2 rounded-xl border p-4"
+                                className="flex flex-col gap-2 panel p-4"
                             >
                                 <div className="flex items-start justify-between gap-2">
                                     <div>
-                                        <p className="font-condensed text-xs tracking-[0.2em] text-muted-foreground uppercase">
+                                        <p className="text-xs font-medium text-muted-foreground">
                                             {duty.dateLabel}
                                         </p>
-                                        <p className="font-display text-xl font-black tracking-tight">
+                                        <p className="text-lg font-semibold tracking-tight">
                                             {duty.position}
                                         </p>
                                         <p className="text-sm text-muted-foreground">
@@ -214,12 +215,9 @@ export default function MySchedule({
                     </ul>
                 </section>
 
-                <div className="grid gap-6 lg:grid-cols-2">
-                    <LeaveForm teams={teams} />
-                    <section className="flex flex-col gap-3 rounded-xl border p-5">
-                        <h2 className="font-semibold">
-                            Riwayat izin &amp; tukar
-                        </h2>
+                <section className="flex flex-col gap-3">
+                    <SectionHeader title="Riwayat izin & tukar" />
+                    <div className="flex flex-col gap-3 panel p-5">
                         {leaves.map((leave) => (
                             <div
                                 key={`l${leave.id}`}
@@ -289,12 +287,19 @@ export default function MySchedule({
                         ))}
                         {leaves.length + outgoing.length === 0 && (
                             <p className="text-sm text-muted-foreground">
-                                Belum ada.
+                                Belum ada izin atau permintaan tukar.
                             </p>
                         )}
-                    </section>
-                </div>
+                    </div>
+                </section>
             </div>
+
+            {requestingLeave && (
+                <LeaveDialog
+                    teams={teams}
+                    onClose={() => setRequestingLeave(false)}
+                />
+            )}
 
             {swapping && (
                 <SwapDialog
@@ -335,8 +340,7 @@ function SwapDialog({
             (d) => String(d.userId) === form.data.target_user_id,
         ) ?? [];
 
-    const submit = (e: FormEvent) => {
-        e.preventDefault();
+    const submit = () => {
         form.transform((data) => ({
             ...data,
             target_assignment_id: data.target_assignment_id || null,
@@ -348,126 +352,103 @@ function SwapDialog({
     };
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent>
-                <form onSubmit={submit} className="flex flex-col gap-4">
-                    <DialogHeader>
-                        <DialogTitle>Tukar jadwal</DialogTitle>
-                        <DialogDescription>
-                            {duty.position} · {duty.event} {duty.dateLabel}.
-                            Rekan boleh dari posisi lain. Ketua dan Koordinator
-                            diberi tahu setelah rekan menerima.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="grid gap-2">
-                        <Label htmlFor="swap-target">Rekan pengganti</Label>
-                        <select
-                            id="swap-target"
-                            className={selectClass}
-                            value={form.data.target_user_id}
-                            onChange={(e) => {
-                                form.setData((data) => ({
-                                    ...data,
-                                    target_user_id: e.target.value,
-                                    target_assignment_id: '',
-                                    confirm: false,
-                                }));
-                            }}
-                        >
-                            <option value="">Pilih rekan</option>
-                            {team?.members.map((m) => (
-                                <option key={m.userId} value={m.userId}>
-                                    {m.name}
-                                </option>
-                            ))}
-                        </select>
-                        <InputError message={form.errors.target_user_id} />
-                    </div>
-                    {theirDuties.length > 0 && (
-                        <div className="grid gap-2">
-                            <Label htmlFor="swap-exchange">
-                                Ambil salah satu tugasnya (opsional)
-                            </Label>
-                            <select
-                                id="swap-exchange"
-                                className={selectClass}
-                                value={form.data.target_assignment_id}
-                                onChange={(e) =>
-                                    form.setData(
-                                        'target_assignment_id',
-                                        e.target.value,
-                                    )
-                                }
-                            >
-                                <option value="">
-                                    Tidak, cukup digantikan
-                                </option>
-                                {theirDuties.map((d) => (
-                                    <option
-                                        key={d.assignmentId}
-                                        value={d.assignmentId}
-                                    >
-                                        {d.label}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-                    <div className="grid gap-2">
-                        <Label htmlFor="swap-message">Pesan</Label>
-                        <Input
-                            id="swap-message"
-                            value={form.data.message}
-                            onChange={(e) =>
-                                form.setData('message', e.target.value)
-                            }
-                        />
-                    </div>
-                    {form.errors.confirm && (
-                        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-                            <p>⚠ {form.errors.confirm}</p>
-                            <Button
-                                type="button"
-                                size="sm"
-                                className="mt-2"
-                                onClick={() => form.setData('confirm', true)}
-                            >
-                                Ya, tetap kirim
-                            </Button>
-                        </div>
-                    )}
-                    <InputError
-                        message={
-                            (form.errors as Record<string, string | undefined>)
-                                .assignment ?? form.errors.target_assignment_id
+        <FormDialog
+            onClose={onClose}
+            title="Tukar jadwal"
+            description={`${duty.position} · ${duty.event} ${duty.dateLabel}. Rekan boleh dari posisi lain. Ketua dan Koordinator diberi tahu setelah rekan menerima.`}
+            onSubmit={submit}
+            processing={form.processing}
+            canSubmit={form.data.target_user_id !== ''}
+            submitLabel={
+                form.data.confirm
+                    ? 'Kirim (sudah dikonfirmasi)'
+                    : 'Kirim permintaan'
+            }
+        >
+            <div className="grid gap-2">
+                <Label htmlFor="swap-target">Rekan pengganti</Label>
+                <select
+                    id="swap-target"
+                    className={selectClass}
+                    value={form.data.target_user_id}
+                    onChange={(e) => {
+                        form.setData((data) => ({
+                            ...data,
+                            target_user_id: e.target.value,
+                            target_assignment_id: '',
+                            confirm: false,
+                        }));
+                    }}
+                >
+                    <option value="">Pilih rekan</option>
+                    {team?.members.map((m) => (
+                        <option key={m.userId} value={m.userId}>
+                            {m.name}
+                        </option>
+                    ))}
+                </select>
+                <InputError message={form.errors.target_user_id} />
+            </div>
+            {theirDuties.length > 0 && (
+                <div className="grid gap-2">
+                    <Label htmlFor="swap-exchange">
+                        Ambil salah satu tugasnya (opsional)
+                    </Label>
+                    <select
+                        id="swap-exchange"
+                        className={selectClass}
+                        value={form.data.target_assignment_id}
+                        onChange={(e) =>
+                            form.setData('target_assignment_id', e.target.value)
                         }
-                    />
-                    <DialogFooter>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={onClose}
-                        >
-                            Batal
-                        </Button>
-                        <Button
-                            type="submit"
-                            disabled={
-                                form.processing || !form.data.target_user_id
-                            }
-                        >
-                            {form.data.confirm
-                                ? 'Kirim (sudah dikonfirmasi)'
-                                : 'Kirim permintaan'}
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+                    >
+                        <option value="">Tidak, cukup digantikan</option>
+                        {theirDuties.map((d) => (
+                            <option key={d.assignmentId} value={d.assignmentId}>
+                                {d.label}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            )}
+            <div className="grid gap-2">
+                <Label htmlFor="swap-message">Pesan</Label>
+                <Input
+                    id="swap-message"
+                    value={form.data.message}
+                    onChange={(e) => form.setData('message', e.target.value)}
+                />
+            </div>
+            {form.errors.confirm && (
+                <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+                    <p>⚠ {form.errors.confirm}</p>
+                    <Button
+                        type="button"
+                        size="sm"
+                        className="mt-2"
+                        onClick={() => form.setData('confirm', true)}
+                    >
+                        Ya, tetap kirim
+                    </Button>
+                </div>
+            )}
+            <InputError
+                message={
+                    (form.errors as Record<string, string | undefined>)
+                        .assignment ?? form.errors.target_assignment_id
+                }
+            />
+        </FormDialog>
     );
 }
 
-function LeaveForm({ teams }: { teams: TeamOption[] }) {
+function LeaveDialog({
+    teams,
+    onClose,
+}: {
+    teams: TeamOption[];
+    onClose: () => void;
+}) {
     const form = useForm({
         team_id: teams[0]?.id ?? '',
         starts_on: '',
@@ -477,40 +458,40 @@ function LeaveForm({ teams }: { teams: TeamOption[] }) {
     const team = teams.find((t) => String(t.id) === String(form.data.team_id));
 
     return (
-        <form
-            onSubmit={(e) => {
-                e.preventDefault();
+        <FormDialog
+            onClose={onClose}
+            title="Ajukan izin"
+            description={
+                team &&
+                `Untuk jadwal bulan depan, ajukan paling lambat ${dateLabel(team.leaveDeadline)} agar tidak tercatat terlambat.`
+            }
+            onSubmit={() =>
                 form.post('/pelayanan/jadwal/izin', {
                     preserveScroll: true,
-                    onSuccess: () =>
-                        form.reset('starts_on', 'ends_on', 'reason'),
-                });
-            }}
-            className="flex flex-col gap-3 rounded-xl border p-5"
+                    onSuccess: onClose,
+                })
+            }
+            processing={form.processing}
+            submitLabel="Kirim izin"
         >
-            <h2 className="font-semibold">Ajukan izin</h2>
-            {team && (
-                <p className="text-sm text-muted-foreground">
-                    Untuk jadwal bulan depan, ajukan paling lambat{' '}
-                    {dateLabel(team.leaveDeadline)} agar tidak tercatat
-                    terlambat.
-                </p>
-            )}
             {teams.length > 1 && (
-                <select
-                    aria-label="Tim"
-                    className={selectClass}
-                    value={form.data.team_id}
-                    onChange={(e) =>
-                        form.setData('team_id', Number(e.target.value))
-                    }
-                >
-                    {teams.map((t) => (
-                        <option key={t.id} value={t.id}>
-                            {t.name}
-                        </option>
-                    ))}
-                </select>
+                <div className="grid gap-1">
+                    <Label htmlFor="leave-team">Tim</Label>
+                    <select
+                        id="leave-team"
+                        className={selectClass}
+                        value={form.data.team_id}
+                        onChange={(e) =>
+                            form.setData('team_id', Number(e.target.value))
+                        }
+                    >
+                        {teams.map((t) => (
+                            <option key={t.id} value={t.id}>
+                                {t.name}
+                            </option>
+                        ))}
+                    </select>
+                </div>
             )}
             <div className="grid gap-3 sm:grid-cols-2">
                 <div className="grid gap-1">
@@ -549,13 +530,6 @@ function LeaveForm({ teams }: { teams: TeamOption[] }) {
                 />
                 <InputError message={form.errors.reason} />
             </div>
-            <Button
-                type="submit"
-                className="self-start"
-                disabled={form.processing || teams.length === 0}
-            >
-                Kirim izin
-            </Button>
-        </form>
+        </FormDialog>
     );
 }
