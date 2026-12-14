@@ -171,7 +171,7 @@ class TeamsModuleTest extends TeamsTestCase
 
         $this->actingAs($leader)
             ->post(route('teams.roles.store', $this->team), ['name' => 'Koordinator Jadwal', 'abilities' => ['schedule', 'leave']])
-            ->assertSessionHas('status', 'Peran "Koordinator Jadwal" dikirim ke Koordinator untuk disetujui.');
+            ->assertSessionHas('status', 'Akses lanjutan "Koordinator Jadwal" dikirim ke Koordinator untuk disetujui.');
 
         $role = TeamRole::query()->firstOrFail();
         $this->assertSame(TeamRoleStatus::Pending, $role->status);

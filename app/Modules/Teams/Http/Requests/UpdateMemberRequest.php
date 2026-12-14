@@ -27,6 +27,6 @@ class UpdateMemberRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['level' => 'tingkatan', 'team_role_id' => 'peran', 'joined_at' => 'tanggal bergabung'];
+        return ['level' => 'tingkatan', 'team_role_id' => 'akses lanjutan', 'joined_at' => 'tanggal bergabung'];
     }
 }

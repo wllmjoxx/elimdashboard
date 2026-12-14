@@ -131,7 +131,7 @@ export default function MySchedule({
                                 {swap.warnings.map((w) => (
                                     <p
                                         key={w}
-                                        className="text-sm text-amber-600"
+                                        className="text-sm font-medium text-foreground"
                                     >
                                         ⚠ {w}
                                     </p>
@@ -420,7 +420,7 @@ function SwapDialog({
                 />
             </div>
             {form.errors.confirm && (
-                <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+                <div className="rounded-lg border border-foreground/25 bg-foreground/5 p-3 text-sm">
                     <p>⚠ {form.errors.confirm}</p>
                     <Button
                         type="button"

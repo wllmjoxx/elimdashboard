@@ -47,7 +47,7 @@ type Props = {
 
 const tabs: { key: Tab; title: string }[] = [
     { key: 'anggota', title: 'Anggota' },
-    { key: 'peran', title: 'Peran khusus' },
+    { key: 'peran', title: 'Akses lanjutan' },
     { key: 'akses', title: 'Akses Pengurus' },
 ];
 
@@ -147,8 +147,8 @@ const checkStyle: Record<
     { icon: typeof CircleCheck; className: string }
 > = {
     ready: { icon: CircleCheck, className: 'text-green-600' },
-    pending: { icon: CircleAlert, className: 'text-amber-600' },
-    unregistered: { icon: MailPlus, className: 'text-sky-600' },
+    pending: { icon: CircleAlert, className: 'text-foreground' },
+    unregistered: { icon: MailPlus, className: 'text-foreground' },
     already: { icon: CircleAlert, className: 'text-muted-foreground' },
     blocked: { icon: CircleX, className: 'text-destructive' },
     invalid: { icon: CircleX, className: 'text-destructive' },
@@ -296,7 +296,7 @@ function MembersTab({
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="team_role_id">
-                                Peran khusus (opsional)
+                                Akses lanjutan (opsional)
                             </Label>
                             <select
                                 id="team_role_id"
@@ -306,7 +306,7 @@ function MembersTab({
                                     form.setData('team_role_id', e.target.value)
                                 }
                             >
-                                <option value="">Tanpa peran khusus</option>
+                                <option value="">Tanpa akses lanjutan</option>
                                 {approvedRoles.map((role) => (
                                     <option key={role.id} value={role.id}>
                                         {role.name}
@@ -521,7 +521,7 @@ function EditMemberDialog({
         <FormDialog
             onClose={onClose}
             title={member.name ?? member.email}
-            description="Ubah tingkatan, peran khusus, atau tanggal bergabung."
+            description="Ubah tingkatan, akses lanjutan, atau tanggal bergabung."
             onSubmit={submit}
             processing={form.processing}
         >
@@ -542,7 +542,7 @@ function EditMemberDialog({
                 <InputError message={form.errors.level} />
             </div>
             <div className="grid gap-2">
-                <Label htmlFor="edit-role">Peran khusus</Label>
+                <Label htmlFor="edit-role">Akses lanjutan</Label>
                 <select
                     id="edit-role"
                     className={selectClass}
@@ -551,7 +551,7 @@ function EditMemberDialog({
                         form.setData('team_role_id', e.target.value)
                     }
                 >
-                    <option value="">Tanpa peran khusus</option>
+                    <option value="">Tanpa akses lanjutan</option>
                     {roleOptions.map((role) => (
                         <option key={role.id} value={role.id}>
                             {role.name}
@@ -612,7 +612,7 @@ function AbilityChecklist({
 }
 
 const roleBadge: Record<TeamRoleRow['status'], string> = {
-    pending: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
+    pending: 'bg-foreground/12 text-foreground',
     approved: 'bg-green-600/15 text-green-700 dark:text-green-400',
     rejected: 'bg-destructive/15 text-destructive',
 };
@@ -631,7 +631,7 @@ function RolesTab({ team }: { team: TeamDetail }) {
     const remove = (role: TeamRoleRow) => {
         if (
             window.confirm(
-                `Hapus peran "${role.name}"? Pemegangnya kehilangan akses ini.`,
+                `Hapus akses "${role.name}"? Pemegangnya kehilangan akses ini.`,
             )
         ) {
             router.delete(roles.destroy.url([team.id, role.id]), {
@@ -644,14 +644,14 @@ function RolesTab({ team }: { team: TeamDetail }) {
         <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="max-w-2xl text-sm text-muted-foreground">
-                    Peran khusus memberi anggota akses tertentu, misalnya
-                    mengatur jadwal. Peran baru aktif setelah disetujui
+                    Akses lanjutan memberi anggota izin tertentu, misalnya
+                    mengatur jadwal. Akses baru aktif setelah disetujui
                     Koordinator.
                 </p>
                 {team.can.roles && (
                     <Button onClick={() => setEditing('new')}>
                         <Plus />
-                        Peran baru
+                        Akses baru
                     </Button>
                 )}
             </div>
@@ -659,13 +659,13 @@ function RolesTab({ team }: { team: TeamDetail }) {
             {team.roles.length === 0 ? (
                 <EmptyState
                     icon={ShieldCheck}
-                    title="Belum ada peran khusus"
-                    description="Buat peran untuk memberi anggota akses tertentu."
+                    title="Belum ada akses lanjutan"
+                    description="Buat akses lanjutan untuk memberi anggota izin tertentu."
                     action={
                         team.can.roles && (
                             <Button onClick={() => setEditing('new')}>
                                 <Plus />
-                                Peran baru
+                                Akses baru
                             </Button>
                         )
                     }
@@ -800,17 +800,17 @@ function RoleDialog({
     return (
         <FormDialog
             onClose={onClose}
-            title={role ? `Ubah ${role.name}` : 'Peran baru'}
+            title={role ? `Ubah ${role.name}` : 'Akses baru'}
             description={
                 team.can.approveRoles
-                    ? 'Peran yang Anda buat langsung aktif.'
-                    : 'Peran akan dikirim ke Koordinator untuk disetujui.'
+                    ? 'Akses yang Anda buat langsung aktif.'
+                    : 'Akses akan dikirim ke Koordinator untuk disetujui.'
             }
             onSubmit={submit}
             processing={form.processing}
         >
             <div className="grid gap-2">
-                <Label htmlFor="role-name">Nama peran</Label>
+                <Label htmlFor="role-name">Nama akses</Label>
                 <Input
                     id="role-name"
                     value={form.data.name}
@@ -863,8 +863,8 @@ function RejectDialog({
     return (
         <FormDialog
             onClose={onClose}
-            title={`Tolak peran ${role.name}`}
-            description="Alasan dikirim ke pembuat peran."
+            title={`Tolak akses ${role.name}`}
+            description="Alasan dikirim ke pembuatnya."
             onSubmit={submit}
             processing={form.processing}
             submitLabel="Tolak"

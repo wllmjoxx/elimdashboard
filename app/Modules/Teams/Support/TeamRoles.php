@@ -36,7 +36,7 @@ class TeamRoles
         $extra = array_diff($requested, $allowed);
 
         if ($extra !== []) {
-            throw ValidationException::withMessages(['abilities' => 'Peran tidak boleh memberi akses yang tidak Anda miliki.']);
+            throw ValidationException::withMessages(['abilities' => 'Akses lanjutan tidak boleh memberi izin yang tidak Anda miliki.']);
         }
 
         if ($requested === []) {

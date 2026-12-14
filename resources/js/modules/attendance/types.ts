@@ -24,9 +24,9 @@ export type AttendanceRow = {
 
 export const statusClass: Record<AttendanceRow['status'], string> = {
     present: 'bg-green-600/15 text-green-700 dark:text-green-400',
-    late: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
+    late: 'bg-foreground/12 text-foreground',
     absent: 'bg-destructive/15 text-destructive',
-    excused: 'bg-sky-500/15 text-sky-700 dark:text-sky-400',
+    excused: 'border border-foreground/15 text-muted-foreground',
     open: 'bg-flame/15 text-flame-strong',
     upcoming: 'bg-muted text-muted-foreground',
 };

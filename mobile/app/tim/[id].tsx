@@ -89,7 +89,7 @@ export default function TeamScreen() {
                     },
                     {
                         value: 'peran',
-                        label: `Peran${team.pendingRoles > 0 ? ` (${team.pendingRoles})` : ''}`,
+                        label: `Akses lanjutan${team.pendingRoles > 0 ? ` (${team.pendingRoles})` : ''}`,
                     },
                     { value: 'akses', label: 'Akses Pengurus' },
                 ]}
@@ -403,12 +403,12 @@ function Roles({
     return (
         <>
             <Body muted>
-                Peran khusus memberi anggota akses tertentu. Peran baru aktif
+                Akses lanjutan memberi anggota izin tertentu. Akses baru aktif
                 setelah disetujui Koordinator.
             </Body>
             {team.can.roles && !form ? (
                 <Button
-                    title="Peran baru"
+                    title="Akses baru"
                     onPress={() =>
                         setForm({ role: null, name: '', abilities: [] })
                     }
@@ -417,7 +417,7 @@ function Roles({
             {form ? (
                 <Panel>
                     <Field
-                        label="Nama peran"
+                        label="Nama akses"
                         value={form.name}
                         onChangeText={(name) => setForm({ ...form, name })}
                         error={error?.field('name')}
@@ -449,7 +449,7 @@ function Roles({
                 <ErrorState error={review.error ?? remove.error} />
             ) : null}
             {team.roles.length === 0 ? (
-                <Empty>Belum ada peran khusus.</Empty>
+                <Empty>Belum ada akses lanjutan.</Empty>
             ) : null}
             {team.roles.map((role) => (
                 <Panel key={role.id}>
@@ -508,7 +508,7 @@ function Roles({
                                 multiline
                             />
                             <Button
-                                title="Tolak peran"
+                                title="Tolak akses"
                                 variant="danger"
                                 disabled={!rejecting.note.trim()}
                                 loading={review.isPending}
@@ -548,7 +548,7 @@ function Roles({
                                     variant="outline"
                                     onPress={() =>
                                         Alert.alert(
-                                            'Hapus peran',
+                                            'Hapus akses',
                                             `Hapus "${role.name}"? Pemegangnya kehilangan akses ini.`,
                                             [
                                                 {

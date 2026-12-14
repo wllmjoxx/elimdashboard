@@ -41,7 +41,7 @@ export default function ServiceHome({
                     </h1>
                     <p className="mt-4 max-w-2xl text-band-muted">
                         {pendingRoles > 0
-                            ? `Ada ${pendingRoles} peran khusus yang menunggu persetujuan Anda.`
+                            ? `Ada ${pendingRoles} akses lanjutan yang menunggu persetujuan Anda.`
                             : 'Lihat tim Anda, jadwal tugas, dan absensi di sini.'}
                     </p>
                 </section>
@@ -94,8 +94,8 @@ export default function ServiceHome({
                                                 {team.memberCount} orang
                                             </Badge>
                                             {team.pendingRoles > 0 && (
-                                                <Badge className="bg-flame text-white">
-                                                    {team.pendingRoles} peran
+                                                <Badge className="bg-primary text-primary-foreground">
+                                                    {team.pendingRoles} akses
                                                     menunggu
                                                 </Badge>
                                             )}

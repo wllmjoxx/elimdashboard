@@ -14,12 +14,12 @@ class TeamRoleSubmitted extends TeamNotification
 
     protected function title(): string
     {
-        return "Peran baru menunggu persetujuan: {$this->role->name}";
+        return "Akses lanjutan baru menunggu persetujuan: {$this->role->name}";
     }
 
     protected function body(): string
     {
-        return "{$this->by} mengajukan peran \"{$this->role->name}\" di {$this->team->name}. Tinjau aksesnya lalu setujui atau tolak.";
+        return "{$this->by} mengajukan akses lanjutan \"{$this->role->name}\" di {$this->team->name}. Tinjau aksesnya lalu setujui atau tolak.";
     }
 
     protected function url(): string
@@ -34,6 +34,6 @@ class TeamRoleSubmitted extends TeamNotification
 
     protected function actionText(): string
     {
-        return 'Tinjau peran';
+        return 'Tinjau akses';
     }
 }
