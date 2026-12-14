@@ -10,6 +10,7 @@ import {
     Trash2,
     UserMinus,
     Users,
+    UsersRound,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
@@ -60,6 +61,7 @@ export default function TeamShow({ team, tab, emailCheck, flash }: Props) {
             <Head title={team.name} />
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <PageHeader
+                    icon={UsersRound}
                     title={team.name}
                     description={[
                         team.division,
@@ -232,7 +234,7 @@ function MembersTab({
                 <FormDialog
                     onClose={() => setAdding(false)}
                     title="Tambah anggota"
-                    description="Tempel satu atau beberapa email (pisahkan dengan koma atau baris baru), lalu cek dulu sebelum menambahkan."
+                    description="Pisahkan dengan koma atau baris baru, lalu cek dulu."
                     onSubmit={add}
                     processing={form.processing}
                     canSubmit={checkedCurrent && addable > 0}
@@ -359,7 +361,6 @@ function MembersTab({
                 <EmptyState
                     icon={Users}
                     title="Belum ada anggota"
-                    description="Tambahkan anggota tim lewat email mereka."
                     action={
                         team.can.members && (
                             <Button onClick={() => setAdding(true)}>
@@ -521,7 +522,6 @@ function EditMemberDialog({
         <FormDialog
             onClose={onClose}
             title={member.name ?? member.email}
-            description="Ubah tingkatan, akses lanjutan, atau tanggal bergabung."
             onSubmit={submit}
             processing={form.processing}
         >
@@ -660,7 +660,6 @@ function RolesTab({ team }: { team: TeamDetail }) {
                 <EmptyState
                     icon={ShieldCheck}
                     title="Belum ada akses lanjutan"
-                    description="Buat akses lanjutan untuk memberi anggota izin tertentu."
                     action={
                         team.can.roles && (
                             <Button onClick={() => setEditing('new')}>

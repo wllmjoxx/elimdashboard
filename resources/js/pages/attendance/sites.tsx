@@ -31,8 +31,9 @@ export default function AttendanceSites({ sites, currentIp, flash }: Props) {
             <Head title="Lokasi Absen" />
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <PageHeader
+                    icon={MapPin}
                     title="Lokasi Absen"
-                    description="Absen sah jika petugas berada dalam radius dari titik ini (GPS cukup akurat) atau tersambung ke WiFi gereja (IP publik)."
+                    description="Titik gereja dan WiFi yang dipakai untuk absen."
                     actions={sites.length > 0 && add}
                 />
                 {flash && (
@@ -48,7 +49,7 @@ export default function AttendanceSites({ sites, currentIp, flash }: Props) {
                     <EmptyState
                         icon={MapPin}
                         title="Belum ada lokasi absen"
-                        description="Tambahkan titik gereja di peta supaya petugas bisa absen di lokasi."
+                        description="Tandai titik gereja di peta."
                         action={add}
                     />
                 ) : (

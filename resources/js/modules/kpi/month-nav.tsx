@@ -5,7 +5,7 @@ import type { MonthNav } from '@/modules/kpi/types';
 
 export function MonthSwitcher({ base, nav }: { base: string; nav: MonthNav }) {
     return (
-        <div className="flex items-center gap-1 rounded-xl border bg-muted p-0.5">
+        <div className="flex items-center gap-1 rounded-md bg-card p-1 shadow-(--panel-shadow)">
             <Button
                 size="icon"
                 variant="ghost"

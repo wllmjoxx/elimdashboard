@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, LocateFixed } from 'lucide-react';
+import { ArrowLeft, LocateFixed, MapPinned } from 'lucide-react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
@@ -76,8 +76,9 @@ export default function AttendanceSiteForm({
             <Head title={title} />
             <form onSubmit={submit} className="flex flex-1 flex-col gap-6 p-6">
                 <PageHeader
+                    icon={MapPinned}
                     title={title}
-                    description="Klik peta atau geser pin ke titik gereja. Lingkaran menunjukkan radius absen."
+                    description="Klik peta atau geser pin ke titik gereja."
                     actions={
                         <>
                             <Button asChild variant="ghost">

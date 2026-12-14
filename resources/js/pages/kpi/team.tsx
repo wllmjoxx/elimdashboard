@@ -1,10 +1,17 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { NotebookPen, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import {
+    Gauge,
+    NotebookPen,
+    Plus,
+    SlidersHorizontal,
+    Trash2,
+} from 'lucide-react';
 import { Fragment, useState } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
 import { PageHeader, SectionHeader } from '@/components/page-header';
+import { StatCard } from '@/components/stat-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -67,8 +74,9 @@ export default function TeamKpi({
             <Head title={`KPI ${team.name}`} />
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <PageHeader
+                    icon={Gauge}
                     title={`Laporan KPI ${team.name}`}
-                    description={`Setiap petugas mulai dari ${weights.base} poin dan berkurang menurut bobot di bawah. Hanya bahan pertimbangan; keputusan di tangan pimpinan.`}
+                    description={`Nilai awal ${weights.base}, berkurang sesuai bobot.`}
                     actions={<MonthSwitcher base={base} nav={nav} />}
                 />
                 {flash && (
@@ -79,14 +87,23 @@ export default function TeamKpi({
                         {flash}
                     </p>
                 )}
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                    <Stat label="Rata-rata" value={summary.average ?? '–'} />
-                    <Stat
+                <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                    <StatCard
+                        label="Rata-rata"
+                        value={summary.average ?? '–'}
+                        tone="violet"
+                    />
+                    <StatCard
                         label={`Di bawah ${weights.attention_below}`}
                         value={summary.attention}
+                        tone="rose"
                     />
-                    <Stat label="Telat" value={summary.late} />
-                    <Stat label="Tidak hadir" value={summary.absent} />
+                    <StatCard label="Telat" value={summary.late} tone="blue" />
+                    <StatCard
+                        label="Tidak hadir"
+                        value={summary.absent}
+                        tone="teal"
+                    />
                 </div>
 
                 <div className="overflow-x-auto panel p-0">
@@ -237,8 +254,7 @@ export default function TeamKpi({
                         {notes.length === 0 ? (
                             <EmptyState
                                 icon={NotebookPen}
-                                title="Belum ada catatan bulan ini"
-                                description="Catatan teguran, kesalahan, atau perilaku ikut mengurangi poin KPI."
+                                title="Belum ada catatan"
                                 className="py-8"
                             />
                         ) : (
@@ -321,17 +337,6 @@ TeamKpi.layout = {
     ],
 };
 
-function Stat({ label, value }: { label: string; value: number | string }) {
-    return (
-        <div className="panel p-4">
-            <p className="text-xs font-medium text-muted-foreground">{label}</p>
-            <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">
-                {value}
-            </p>
-        </div>
-    );
-}
-
 function NoteDialog({
     url,
     members,
@@ -357,7 +362,7 @@ function NoteDialog({
         <FormDialog
             onClose={onClose}
             title="Tambah catatan"
-            description="Petugas akan menerima notifikasi dan email."
+            description="Petugas akan diberi tahu."
             onSubmit={submit}
             processing={form.processing}
             submitLabel="Simpan catatan"

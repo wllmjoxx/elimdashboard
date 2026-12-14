@@ -61,7 +61,7 @@ export default function MyAttendance({ duties, flash }: Props) {
             <div className="flex flex-1 flex-col gap-6 p-4">
                 <Heading
                     title="Absen"
-                    description="Tekan Siap bertugas untuk tugas mendatang. Absen dibuka 1 jam sebelum jam harus tiba, di gereja (maks. 50 m) atau lewat WiFi gereja."
+                    description="Absen dibuka 1 jam sebelum jam tiba, di gereja atau lewat WiFi gereja."
                 />
                 {flash && (
                     <p

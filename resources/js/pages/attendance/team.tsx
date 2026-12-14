@@ -4,6 +4,7 @@ import {
     CalendarX,
     ChevronLeft,
     ChevronRight,
+    ClipboardCheck,
     Pencil,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -11,6 +12,7 @@ import { EmptyState } from '@/components/empty-state';
 import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
+import { StatCard } from '@/components/stat-card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -35,6 +37,8 @@ type Props = {
     reminders: { reminder_days: number; reminder_time: string };
     flash: string | null;
 };
+
+const tones = ['teal', 'rose', 'blue', 'violet'] as const;
 
 /** A team's attendance in a month, with corrections and reminder settings. */
 export default function TeamAttendance({
@@ -63,8 +67,9 @@ export default function TeamAttendance({
             <Head title={`Absensi ${team.name}`} />
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <PageHeader
+                    icon={ClipboardCheck}
                     title={`Absensi ${team.name}`}
-                    description={`Kehadiran per tugas. Koreksi tercatat di log beserta alasannya. Pengingat dikirim H-${reminders.reminder_days} pukul ${reminders.reminder_time}.`}
+                    description={`Pengingat H-${reminders.reminder_days}, pukul ${reminders.reminder_time}`}
                     actions={
                         <>
                             <Button
@@ -74,7 +79,7 @@ export default function TeamAttendance({
                                 <BellRing />
                                 Pengingat
                             </Button>
-                            <div className="flex items-center gap-1 rounded-xl border bg-muted p-0.5">
+                            <div className="flex items-center gap-1 rounded-md bg-card p-1 shadow-(--panel-shadow)">
                                 <Button
                                     size="icon"
                                     variant="ghost"
@@ -112,24 +117,21 @@ export default function TeamAttendance({
                         {flash}
                     </p>
                 )}
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                    {cards.map(([key, title]) => (
-                        <div key={key} className="panel p-4">
-                            <p className="text-xs font-medium text-muted-foreground">
-                                {title}
-                            </p>
-                            <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">
-                                {summary[key]}
-                            </p>
-                        </div>
+                <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                    {cards.map(([key, title], index) => (
+                        <StatCard
+                            key={key}
+                            label={title}
+                            value={summary[key]}
+                            tone={tones[index]}
+                        />
                     ))}
                 </div>
 
                 {events.length === 0 && (
                     <EmptyState
                         icon={CalendarX}
-                        title="Belum ada jadwal terbit di bulan ini"
-                        description="Absensi muncul setelah jadwal tim bulan ini terbit."
+                        title="Belum ada jadwal terbit"
                     />
                 )}
                 {events.map((event) => (
@@ -292,7 +294,7 @@ function RemindersDialog({
         <FormDialog
             onClose={onClose}
             title="Pengingat tugas"
-            description='Email & notifikasi dikirim setiap hari selama beberapa hari sebelum tugas, sampai petugas menekan "Siap bertugas".'
+            description="Dikirim tiap hari sampai petugas menekan Siap bertugas."
             onSubmit={() =>
                 form.put(url, { preserveScroll: true, onSuccess: onClose })
             }

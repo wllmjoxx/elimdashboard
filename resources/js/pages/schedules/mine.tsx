@@ -1,5 +1,10 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { CalendarCheck, CalendarOff, Repeat } from 'lucide-react';
+import {
+    CalendarCheck,
+    CalendarHeart,
+    CalendarOff,
+    Repeat,
+} from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { FormDialog } from '@/components/form-dialog';
@@ -83,8 +88,8 @@ export default function MySchedule({
             <Head title="Jadwal Saya" />
             <div className="flex flex-1 flex-col gap-8 p-6">
                 <PageHeader
+                    icon={CalendarHeart}
                     title="Jadwal Saya"
-                    description="Tugas yang sudah terbit, tukar jadwal, dan izin."
                     actions={
                         <Button
                             onClick={() => setRequestingLeave(true)}
@@ -107,7 +112,7 @@ export default function MySchedule({
 
                 {incoming.length > 0 && (
                     <section className="flex flex-col gap-3">
-                        <SectionHeader title="Permintaan tukar untuk Anda" />
+                        <SectionHeader title="Permintaan tukar" />
                         {incoming.map((swap) => (
                             <div
                                 key={swap.id}
@@ -161,8 +166,7 @@ export default function MySchedule({
                     {duties.length === 0 && (
                         <EmptyState
                             icon={CalendarCheck}
-                            title="Belum ada tugas yang terbit"
-                            description="Tugas muncul di sini setelah jadwal tim disetujui dan terbit."
+                            title="Belum ada tugas"
                         />
                     )}
                     <ul className="grid gap-3 md:grid-cols-2">
@@ -355,7 +359,7 @@ function SwapDialog({
         <FormDialog
             onClose={onClose}
             title="Tukar jadwal"
-            description={`${duty.position} · ${duty.event} ${duty.dateLabel}. Rekan boleh dari posisi lain. Ketua dan Koordinator diberi tahu setelah rekan menerima.`}
+            description={`${duty.position} · ${duty.event}, ${duty.dateLabel}`}
             onSubmit={submit}
             processing={form.processing}
             canSubmit={form.data.target_user_id !== ''}

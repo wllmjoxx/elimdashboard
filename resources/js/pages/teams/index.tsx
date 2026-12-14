@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Layers, Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { Layers, Pencil, Plus, Trash2, Users, UsersRound } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { FormDialog } from '@/components/form-dialog';
@@ -65,8 +65,9 @@ export default function TeamsIndex({
             <Head title="Tim Pelayan" />
             <div className="flex flex-1 flex-col gap-8 p-6">
                 <PageHeader
+                    icon={UsersRound}
                     title="Tim Pelayan"
-                    description="Kelola bidang dan tim, lalu tunjuk Kepala Bidang, Koordinator, dan Ketua Tim. Anggota tim diatur oleh pemimpinnya di halaman tim."
+                    description="Bidang, tim, dan pemimpinnya."
                     actions={
                         <>
                             <Button
@@ -99,7 +100,6 @@ export default function TeamsIndex({
                         <EmptyState
                             icon={Layers}
                             title="Belum ada bidang"
-                            description="Bidang mengelompokkan beberapa tim di bawah satu Kepala Bidang."
                             action={
                                 <Button
                                     variant="outline"
@@ -156,7 +156,6 @@ export default function TeamsIndex({
                         <EmptyState
                             icon={Users}
                             title="Belum ada tim"
-                            description="Buat tim pelayan, lalu tunjuk Koordinator dan Ketua Tim lewat email."
                             action={
                                 <Button onClick={() => setTeam('new')}>
                                     <Plus />
@@ -285,7 +284,7 @@ function DivisionDialog({
         <FormDialog
             onClose={onClose}
             title={division ? `Ubah ${division.name}` : 'Bidang baru'}
-            description="Kepala Bidang memimpin semua tim di bidang ini dan dapat menyetujui akses lanjutan."
+            description="Kepala Bidang memimpin semua tim di bidang ini."
             onSubmit={submit}
             processing={form.processing}
         >

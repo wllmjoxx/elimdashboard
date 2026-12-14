@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
+    CalendarDays,
     CalendarPlus,
     ChevronLeft,
     ChevronRight,
@@ -75,10 +76,11 @@ export default function RosterPage(props: Props) {
             <Head title={`Jadwal ${team.name} ${roster.label}`} />
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <PageHeader
+                    icon={CalendarDays}
                     title={`Jadwal ${team.name}`}
-                    description={`Terbit ${dateLabel(roster.publishOn)} · batas izin tepat waktu ${dateLabel(roster.leaveDeadline)}`}
+                    description={`Terbit ${dateLabel(roster.publishOn)} · batas izin ${dateLabel(roster.leaveDeadline)}`}
                     actions={
-                        <div className="flex items-center gap-1 rounded-xl border bg-muted p-0.5">
+                        <div className="flex items-center gap-1 rounded-md bg-card p-1 shadow-(--panel-shadow)">
                             <Button
                                 size="icon"
                                 variant="ghost"
@@ -258,7 +260,7 @@ function ScheduleTab({ team, roster, members }: Props) {
                 {roster.events.length === 0 && (
                     <EmptyState
                         icon={CalendarPlus}
-                        title="Belum ada ibadah di bulan ini"
+                        title="Belum ada ibadah"
                         description={
                             manage
                                 ? 'Buat otomatis dari ibadah rutin, atau tambahkan satu per satu.'
@@ -495,7 +497,7 @@ function AssignDialog({
         <FormDialog
             onClose={onClose}
             title={`${need.position} · ${event.name}`}
-            description={`${event.dateLabel}. Pilih ${need.needed} orang (${chosen.length} dipilih).`}
+            description={`${event.dateLabel} · ${chosen.length} dari ${need.needed} dipilih`}
             onSubmit={save}
         >
             <Input
@@ -567,7 +569,7 @@ function EventDialog({
         <FormDialog
             onClose={onClose}
             title={event ? 'Ubah ibadah' : 'Tambah ibadah'}
-            description='Kosongkan "harus tiba" agar dihitung otomatis dari jam latihan atau jam mulai.'
+            description="Kosongkan jam tiba agar dihitung otomatis."
             onSubmit={submit}
             processing={form.processing}
         >
@@ -653,7 +655,7 @@ function ExcelTab({ team, roster, preview }: Props) {
     return (
         <div className="flex flex-col gap-6">
             <SectionHeader
-                title="Isi petugas dari Excel"
+                title="Impor dari Excel"
                 actions={
                     <>
                         <Button asChild variant="outline">
@@ -688,7 +690,7 @@ function ExcelTab({ team, roster, preview }: Props) {
                 <FormDialog
                     onClose={() => setUploading(false)}
                     title="Unggah Excel"
-                    description={`Berkas .xlsx dari template ${roster.label}. Anda akan melihat pratinjau sebelum disimpan.`}
+                    description={`Template ${roster.label} (.xlsx)`}
                     onSubmit={upload}
                     processing={form.processing}
                     canSubmit={form.data.file !== null}
@@ -712,11 +714,7 @@ function ExcelTab({ team, roster, preview }: Props) {
             )}
 
             {!preview && (
-                <EmptyState
-                    icon={ListChecks}
-                    title="Belum ada berkas diunggah"
-                    description="Pratinjau petugas dari Excel muncul di sini sebelum disimpan."
-                />
+                <EmptyState icon={ListChecks} title="Belum ada berkas" />
             )}
 
             {preview && (
@@ -845,7 +843,7 @@ function SettingsTab({ team, positions, settings }: Props) {
                     <EmptyState
                         icon={UserPlus}
                         title="Belum ada posisi"
-                        description="Posisi adalah tugas di ibadah, misalnya Operator Slide atau Kamera."
+                        description="Mis. Operator Slide, Kamera."
                         action={
                             <Button onClick={() => setAddingPosition(true)}>
                                 <Plus />
@@ -953,7 +951,6 @@ function PositionDialog({
         <FormDialog
             onClose={onClose}
             title="Tambah posisi"
-            description="Jumlah orang dipakai sebagai kebutuhan awal di setiap ibadah."
             onSubmit={() =>
                 form.post(`/pelayanan/tim/${teamId}/jadwal/posisi`, {
                     preserveScroll: true,
@@ -1153,7 +1150,7 @@ function RejectDialog({ url, onClose }: { url: string; onClose: () => void }) {
         <FormDialog
             onClose={onClose}
             title="Kembalikan jadwal"
-            description="Tulis apa yang perlu diperbaiki. Persetujuan yang sudah ada akan diulang."
+            description="Tulis apa yang perlu diperbaiki."
             onSubmit={() =>
                 form.post(url, { preserveScroll: true, onSuccess: onClose })
             }
