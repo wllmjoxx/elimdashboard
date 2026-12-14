@@ -19,18 +19,18 @@ export function NavMain({
     const { isCurrentUrl } = useCurrentUrl();
 
     return (
-        <SidebarGroup className="px-2 py-0">
-            <SidebarGroupLabel className="text-[11px] font-semibold tracking-wide text-sidebar-foreground/45 uppercase">
+        <SidebarGroup className="px-3 py-1">
+            <SidebarGroupLabel className="px-3 text-[11px] font-semibold tracking-wide text-sidebar-foreground/40 uppercase">
                 {label}
             </SidebarGroupLabel>
-            <SidebarMenu>
+            <SidebarMenu className="gap-0.5">
                 {items.map((item) => (
                     <SidebarMenuItem key={item.title}>
                         <SidebarMenuButton
                             asChild
                             isActive={isCurrentUrl(item.href)}
                             tooltip={{ children: item.title }}
-                            className="rounded-lg font-medium text-sidebar-foreground/80 data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground data-[active=true]:shadow-[inset_0_1px_0_var(--panel-edge)] data-[active=true]:[&>svg]:text-flame"
+                            className="h-10 gap-4 rounded-lg px-3 font-medium text-sidebar-foreground/85 hover:bg-sidebar-accent data-[active=true]:bg-flame/12 data-[active=true]:font-semibold data-[active=true]:text-flame-strong [&>svg]:size-[18px] [&>svg]:text-sidebar-foreground/55 data-[active=true]:[&>svg]:text-flame"
                         >
                             <Link href={item.href} prefetch>
                                 {item.icon && <item.icon />}
