@@ -117,7 +117,7 @@ class TeamInvites
             ])->save();
 
             if ($user === null) {
-                Notification::route('mail', $result['email'])->notify(new TeamInvitation($team, $by->name));
+                Notification::route('mail', $result['email'])->notify(new TeamInvitation($team, $by->name, $member));
             } else {
                 $user->notify(new AddedToTeam($team, $level, $by->name));
             }

@@ -55,6 +55,14 @@ class TeamMember extends Model
     /**
      * @return BelongsTo<Member, $this>
      */
+    public function inviter(): BelongsTo
+    {
+        return $this->belongsTo(Member::class, 'invited_by');
+    }
+
+    /**
+     * @return BelongsTo<Member, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(Member::class, 'user_id');

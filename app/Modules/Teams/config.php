@@ -14,6 +14,9 @@ return [
         'officer_abilities' => ['members', 'schedule', 'leave', 'swaps', 'attendance'],
     ],
 
+    // How long the "Gabung tim" link in an invitation email works, in days.
+    'invite_link_days' => 14,
+
     // How many emails can be added to a team at once.
     'max_emails_per_batch' => 50,
 
