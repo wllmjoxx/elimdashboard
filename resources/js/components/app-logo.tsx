@@ -1,18 +1,18 @@
 import AppLogoIcon from '@/components/app-logo-icon';
 
-/** Sidebar wordmark, matching the public site. */
+/** Sidebar wordmark: gradient badge with the flame, then the church name. */
 export default function AppLogo() {
     return (
         <>
-            <div className="flex aspect-square size-8 items-center justify-center rounded-full border border-foreground/20">
-                <AppLogoIcon className="size-5 fill-flame" />
+            <div className="flex aspect-square size-9 items-center justify-center rounded-lg bg-flame bg-(image:--gradient-primary) shadow-[0_4px_12px_-4px_rgb(154_85_255/0.6)]">
+                <AppLogoIcon className="size-5 fill-white" />
             </div>
             <div className="ml-1 grid flex-1 text-left leading-none">
-                <span className="truncate font-display text-sm font-extrabold tracking-wide">
-                    GGP ELIM
+                <span className="truncate text-[1.0625rem] font-bold tracking-tight">
+                    GGP Elim
                 </span>
-                <span className="mt-1 truncate font-condensed text-[10px] tracking-[0.24em] text-muted-foreground">
-                    RUMAH KASIH KARUNIA
+                <span className="mt-1 truncate text-[11px] text-muted-foreground">
+                    Rumah Kasih Karunia
                 </span>
             </div>
         </>

@@ -20,7 +20,7 @@ export function NavMain({
 
     return (
         <SidebarGroup className="px-3 py-1">
-            <SidebarGroupLabel className="px-3 text-[11px] font-semibold tracking-wide text-sidebar-foreground/40 uppercase">
+            <SidebarGroupLabel className="px-3 text-xs font-medium tracking-wide text-sidebar-foreground/50 uppercase">
                 {label}
             </SidebarGroupLabel>
             <SidebarMenu className="gap-0.5">
@@ -30,7 +30,7 @@ export function NavMain({
                             asChild
                             isActive={isCurrentUrl(item.href)}
                             tooltip={{ children: item.title }}
-                            className="h-10 gap-4 rounded-lg px-3 font-medium text-sidebar-foreground/85 hover:bg-sidebar-accent data-[active=true]:bg-flame/12 data-[active=true]:font-semibold data-[active=true]:text-flame-strong [&>svg]:size-[18px] [&>svg]:text-sidebar-foreground/55 data-[active=true]:[&>svg]:text-flame"
+                            className="h-11 gap-3.5 rounded-md px-3 text-[0.9375rem] font-normal text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground [&>svg]:size-[19px] [&>svg]:text-sidebar-foreground/60 hover:[&>svg]:text-sidebar-accent-foreground data-[active=true]:[&>svg]:text-sidebar-accent-foreground"
                         >
                             <Link href={item.href} prefetch>
                                 {item.icon && <item.icon />}

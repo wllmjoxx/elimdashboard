@@ -17,7 +17,7 @@ export function SegmentedTabs<T extends string>({
         <div
             role="tablist"
             className={cn(
-                'inline-flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-xl border bg-muted p-0.5',
+                'inline-flex w-fit max-w-full gap-1 overflow-x-auto rounded-lg bg-card p-1 shadow-(--panel-shadow)',
                 className,
             )}
         >
@@ -29,9 +29,9 @@ export function SegmentedTabs<T extends string>({
                     aria-selected={value === item.key}
                     onClick={() => onChange(item.key)}
                     className={cn(
-                        'rounded-[10px] px-4 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
+                        'rounded-md px-4 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
                         value === item.key
-                            ? 'bg-card text-foreground shadow-[inset_0_1px_0_var(--panel-edge),0_1px_2px_rgb(0_0_0/0.18)]'
+                            ? 'bg-primary bg-(image:--gradient-primary) text-white'
                             : 'text-muted-foreground hover:text-foreground',
                     )}
                 >

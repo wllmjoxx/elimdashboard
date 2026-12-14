@@ -45,11 +45,15 @@ export function AppSidebar() {
     const { navigation } = usePage().props;
 
     return (
-        <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader>
+        <Sidebar collapsible="icon" variant="sidebar">
+            <SidebarHeader className="h-16 justify-center border-b border-sidebar-border px-3">
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
+                        <SidebarMenuButton
+                            size="lg"
+                            asChild
+                            className="hover:bg-transparent"
+                        >
                             <Link href={dashboard()} prefetch>
                                 <AppLogo />
                             </Link>
@@ -58,7 +62,7 @@ export function AppSidebar() {
                 </SidebarMenu>
             </SidebarHeader>
 
-            <SidebarContent>
+            <SidebarContent className="gap-1 py-3">
                 <NavMain items={mainNavItems} label="Umum" />
                 {groupModuleItems(navigation ?? []).map(([label, items]) => (
                     <NavMain key={label} items={items} label={label} />

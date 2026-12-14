@@ -22,7 +22,7 @@ export function HeaderClock() {
 
     return (
         <div
-            className="hidden items-baseline gap-2 rounded-lg border bg-muted px-3 py-1 shadow-[inset_0_1px_2px_rgb(0_0_0/0.15)] sm:flex"
+            className="hidden items-baseline gap-2 rounded-md bg-muted px-3 py-1.5 sm:flex"
             aria-label="Jam sekarang"
         >
             <time

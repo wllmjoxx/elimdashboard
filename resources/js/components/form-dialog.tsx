@@ -66,7 +66,9 @@ export function FormDialog({
                     className="flex min-h-0 flex-col"
                 >
                     <DialogHeader className="border-b border-border px-6 pt-5 pr-12 pb-4">
-                        <DialogTitle className="text-base">{title}</DialogTitle>
+                        <DialogTitle className="text-lg font-medium">
+                            {title}
+                        </DialogTitle>
                         {description ? (
                             <DialogDescription>{description}</DialogDescription>
                         ) : (
@@ -78,7 +80,7 @@ export function FormDialog({
                     <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-6 py-5">
                         {children}
                     </div>
-                    <DialogFooter className="items-center border-t border-border px-6 py-4">
+                    <DialogFooter className="items-center border-t border-border bg-muted/50 px-6 py-4">
                         {footer && (
                             <div className="mr-auto text-sm text-muted-foreground">
                                 {footer}

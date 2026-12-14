@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -6,12 +7,15 @@ import { cn } from '@/lib/utils';
  * page's actions (Tambah, Ekspor, ...) on the right like a native toolbar.
  */
 export function PageHeader({
+    icon: Icon,
     title,
     description,
     actions,
     children,
     className,
 }: {
+    /** Shown in a gradient badge before the title. */
+    icon?: LucideIcon;
     title: ReactNode;
     description?: ReactNode;
     actions?: ReactNode;
@@ -20,22 +24,24 @@ export function PageHeader({
     className?: string;
 }) {
     return (
-        <header
-            className={cn(
-                'flex flex-col gap-4 border-b border-border pb-5',
-                className,
-            )}
-        >
+        <header className={cn('flex flex-col gap-4', className)}>
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-                <div className="min-w-0 space-y-1">
-                    <h1 className="text-[1.375rem] leading-tight font-semibold tracking-tight">
-                        {title}
-                    </h1>
-                    {description && (
-                        <p className="max-w-3xl text-sm text-muted-foreground">
-                            {description}
-                        </p>
+                <div className="flex min-w-0 items-start gap-3.5">
+                    {Icon && (
+                        <div className="grid size-10 shrink-0 place-items-center rounded-md bg-primary bg-(image:--gradient-primary) text-white shadow-[0_4px_12px_-4px_rgb(154_85_255/0.6)]">
+                            <Icon className="size-5" />
+                        </div>
                     )}
+                    <div className="min-w-0 space-y-1">
+                        <h1 className="text-[1.375rem] leading-10 font-medium tracking-tight">
+                            {title}
+                        </h1>
+                        {description && (
+                            <p className="max-w-3xl text-sm text-muted-foreground">
+                                {description}
+                            </p>
+                        )}
+                    </div>
                 </div>
                 {actions && (
                     <div className="flex flex-wrap items-center gap-2">
@@ -61,9 +67,7 @@ export function SectionHeader({
     return (
         <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="space-y-0.5">
-                <h2 className="text-[0.9375rem] font-semibold tracking-tight">
-                    {title}
-                </h2>
+                <h2 className="text-base font-medium">{title}</h2>
                 {description && (
                     <p className="text-sm text-muted-foreground">
                         {description}

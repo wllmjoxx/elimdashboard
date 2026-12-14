@@ -19,15 +19,15 @@ export function EmptyState({
     return (
         <div
             className={cn(
-                'flex flex-col items-center justify-center gap-3 rounded-[0.875rem] border border-dashed border-border px-6 py-12 text-center',
+                'flex flex-col items-center justify-center gap-3 rounded-[0.625rem] border border-dashed border-input bg-card/60 px-6 py-12 text-center',
                 className,
             )}
         >
-            <div className="grid size-12 place-items-center rounded-xl border border-border bg-card text-muted-foreground shadow-[inset_0_1px_0_var(--panel-edge)]">
+            <div className="grid size-12 place-items-center rounded-full bg-accent text-accent-foreground">
                 <Icon className="size-5" />
             </div>
             <div className="space-y-1">
-                <p className="font-semibold">{title}</p>
+                <p className="font-medium">{title}</p>
                 {description && (
                     <p className="mx-auto max-w-sm text-sm text-muted-foreground">
                         {description}
