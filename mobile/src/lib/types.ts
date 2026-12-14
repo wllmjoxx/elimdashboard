@@ -1,0 +1,194 @@
+// Shapes returned by /api/v1 (app/Modules/Mobile on the server).
+
+export interface Paginated<T> {
+    data: T[];
+    meta: { currentPage: number; lastPage: number; total: number };
+}
+
+export interface Option {
+    value: string;
+    label: string;
+}
+
+export interface AppConfig {
+    app: {
+        minVersion: string;
+        latestVersion: string;
+        storeUrls: { android: string | null; ios: string | null };
+    };
+    webUrl: string;
+    features: Record<
+        | 'devotionals'
+        | 'events'
+        | 'announcements'
+        | 'gallery'
+        | 'testimonies'
+        | 'prayer'
+        | 'members',
+        boolean
+    >;
+    captchaSiteKey: string | null;
+    churches: { id: number; name: string }[];
+    defaultChurchId: number | null;
+    prayer: { categories: Option[]; weeklyLimit: number };
+    testimonies: { categories: Option[] };
+}
+
+export interface User {
+    id: number;
+    name: string;
+    email: string;
+    church: { id: number; name: string } | null;
+    roles: { name: string; label: string }[];
+    isStaff: boolean;
+    can: {
+        viewPrayers: boolean;
+        markPrayers: boolean;
+        approveMembers: boolean;
+    };
+}
+
+export type LoginResult =
+    | { two_factor: true; challenge: string }
+    | { two_factor: false; token: string; user: User };
+
+export interface Devotional {
+    id: number;
+    title: string;
+    slug: string;
+    reference: string;
+    verse: string | null;
+    excerpt: string;
+    date: string;
+    dateLabel: string;
+    url: string;
+    body?: string;
+}
+
+export interface ChurchEvent {
+    id: number;
+    title: string;
+    slug: string;
+    summary: string | null;
+    location: string | null;
+    startsAt: string;
+    endsAt: string | null;
+    dateLabel: string;
+    timeLabel: string;
+    state: 'ongoing' | 'upcoming' | 'past';
+    stateLabel: string;
+    imageUrl: string | null;
+    registrationUrl: string | null;
+    url: string;
+    body?: string | null;
+}
+
+export interface Announcement {
+    id: number;
+    title: string;
+    slug: string;
+    excerpt: string;
+    isPinned: boolean;
+    date: string;
+    dateLabel: string;
+    url: string;
+    body?: string;
+}
+
+export interface Testimony {
+    id: number;
+    title: string;
+    body: string;
+    excerpt: string;
+    category: string;
+    name: string;
+}
+
+export interface ScheduleGroup {
+    category: string;
+    label: string;
+    items: {
+        id: number;
+        name: string;
+        day: string;
+        time: string;
+        location: string | null;
+    }[];
+}
+
+export interface Home {
+    live: {
+        is_live: boolean;
+        title: string | null;
+        url: string | null;
+        embed_url: string | null;
+    };
+    hero: {
+        headline: string | null;
+        subheadline: string | null;
+        slides: {
+            eyebrow?: string;
+            title?: string;
+            text?: string;
+            verse?: string;
+            reference?: string;
+        }[];
+    };
+    devotional: Devotional | null;
+    events: ChurchEvent[];
+    announcements: Announcement[];
+    schedule: ScheduleGroup[];
+    testimonies: Testimony[];
+    contact: {
+        title?: string;
+        address?: string;
+        whatsapp?: string;
+        hours?: string;
+        maps_query?: string;
+    } | null;
+}
+
+export interface Album {
+    id: number;
+    title: string;
+    slug: string;
+    description: string | null;
+    eventDateLabel: string | null;
+    coverUrl: string | null;
+    photoCount: number | null;
+}
+
+export interface Photo {
+    id: number | string;
+    url: string;
+    thumbnailUrl: string;
+    caption: string | null;
+    width: number | null;
+    height: number | null;
+}
+
+export interface Profile {
+    id: number;
+    name: string;
+    email: string;
+    phone: string | null;
+    church: string | null;
+    nickname: string | null;
+    photoUrl: string | null;
+    birthDate: string | null;
+    gender: string | null;
+    address: string | null;
+    membershipLabel: string;
+    baptized: boolean;
+    privacy: { show_birthday: boolean; show_phone: boolean };
+    deletionRequestedAt: string | null;
+}
+
+export interface PrayerHistoryItem {
+    id: number;
+    body: string;
+    category: string;
+    status: string;
+    statusLabel: string;
+    sentAt: string;
+}
