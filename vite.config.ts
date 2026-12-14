@@ -53,6 +53,8 @@ export default defineConfig({
         ignorePatterns: [
             'vendor/**',
             'node_modules/**',
+            // The Expo app is checked on its own (cd mobile && npx tsc).
+            'mobile/**',
             'public/**',
             'bootstrap/ssr/**',
             'tailwind.config.js',
