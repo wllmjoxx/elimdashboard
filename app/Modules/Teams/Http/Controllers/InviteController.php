@@ -10,6 +10,7 @@ use App\Modules\Core\Models\Church;
 use App\Modules\Members\Enums\MemberStatus;
 use App\Modules\Members\Models\Member;
 use App\Modules\Teams\Enums\TeamMemberStatus;
+use App\Modules\Teams\Models\Team;
 use App\Modules\Teams\Models\TeamMember;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,11 +44,12 @@ class InviteController extends Controller
             return $redirect;
         }
 
-        $invite->loadMissing('team:id,name', 'inviter:id,name');
+        $team = $this->team($invite);
+        $invite->loadMissing('inviter:id,name');
 
         return Inertia::render('teams/auth/accept-invite', [
             'email' => $invite->email,
-            'team' => $invite->team->name,
+            'team' => $team->name,
             'inviter' => $invite->inviter?->name,
             'level' => $invite->level->label(),
             'action' => $request->fullUrl(),
@@ -66,15 +68,15 @@ class InviteController extends Controller
             'password' => $this->passwordRules(),
         ], [], ['name' => 'nama lengkap', 'phone' => 'nomor HP']);
 
-        $invite->loadMissing('team');
+        $team = $this->team($invite);
 
-        $member = DB::transaction(function () use ($invite, $data) {
+        $member = DB::transaction(function () use ($invite, $team, $data) {
             $member = new Member;
             $member->forceFill([
                 'name' => $data['name'],
                 'email' => $invite->email,
                 'phone' => $data['phone'] ?? null,
-                'church_id' => $invite->team->church_id ?? Church::default()?->id,
+                'church_id' => $team->church_id ?? Church::default()?->id,
                 'status' => MemberStatus::Active,
                 'password' => $data['password'],
                 'email_verified_at' => now(),
@@ -97,7 +99,17 @@ class InviteController extends Controller
         Auth::login($member);
         $request->session()->regenerate();
 
-        return to_route('teams.home')->with('status', "Selamat bergabung di {$invite->team->name}!");
+        return to_route('teams.home')->with('status', "Selamat bergabung di {$team->name}!");
+    }
+
+    /**
+     * The invite's team. A visitor who is not signed in browses as the
+     * default branch, but the signed link already proves the invitation, so
+     * the team is read whatever its branch.
+     */
+    private function team(TeamMember $invite): Team
+    {
+        return Team::query()->withoutGlobalScopes()->findOrFail($invite->team_id);
     }
 
     /**

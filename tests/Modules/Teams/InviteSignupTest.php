@@ -56,6 +56,20 @@ class InviteSignupTest extends TeamsTestCase
         $this->assertSame($member->id, $invite->fresh()->user_id);
     }
 
+    public function test_a_team_of_another_branch_works_for_a_visitor(): void
+    {
+        $invite = $this->invite();
+        $other = Church::query()->create(['name' => 'GGP Elim Cabang', 'slug' => 'ggp-elim-cabang']);
+        $this->team->forceFill(['church_id' => $other->id])->save();
+        $link = InviteController::link($invite);
+
+        $this->get($link)->assertOk()->assertInertia(fn (Assert $page) => $page->where('team', 'Multimedia'));
+        $this->post($link, ['name' => 'Budi', 'password' => 'Rahasia-Kuat-123', 'password_confirmation' => 'Rahasia-Kuat-123'])
+            ->assertRedirect(route('teams.home'));
+
+        $this->assertSame($other->id, Member::query()->where('email', 'baru@example.com')->value('church_id'));
+    }
+
     public function test_the_link_cannot_be_forged_or_reused(): void
     {
         $invite = $this->invite();
