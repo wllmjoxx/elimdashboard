@@ -8,11 +8,11 @@ mengaktifkan SSH).
 
 Ganti `USER` dengan username cPanel Anda. Contoh perintah memakai folder:
 
-| Folder                 | Isi                                                             |
-| ---------------------- | --------------------------------------------------------------- |
-| `~/ggpelim`            | Aplikasi live (baru)                                            |
-| `~/staging`            | Aplikasi staging yang sekarang (sesuaikan dengan folder Anda)   |
-| `~/public_html`        | Document root `ggpelim.com` (akan diarahkan ke `ggpelim/public`) |
+| Folder          | Isi                                                              |
+| --------------- | ---------------------------------------------------------------- |
+| `~/ggpelim`     | Aplikasi live (baru)                                             |
+| `~/staging`     | Aplikasi staging yang sekarang (sesuaikan dengan folder Anda)    |
+| `~/public_html` | Document root `ggpelim.com` (akan diarahkan ke `ggpelim/public`) |
 
 > Kode aplikasi **tidak boleh** berada di dalam `public_html`. Hanya isi folder
 > `public/` yang boleh bisa dibuka dari internet; `.env` berisi kata sandi.
