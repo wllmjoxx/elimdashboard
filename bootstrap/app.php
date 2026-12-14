@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
@@ -22,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // and IP. Without this, https links signed for email (Buat password)
         // fail and every visitor shares one rate-limit bucket.
         $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+
+        $middleware->append(AddSecurityHeaders::class);
 
         $middleware->web(append: [
             HandleAppearance::class,
