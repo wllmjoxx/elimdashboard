@@ -26,6 +26,9 @@ this repo; follow CONTRIBUTING.md (Bahasa Indonesia) to avoid merge conflicts.
   (`publicButton` from the layout), hairline `Panel`s instead of glass.
   Brand colors are `flame`, `gold`, `cross`, `sky`, `iris`.
 - UI text is in Bahasa Indonesia; code and identifiers are in English.
+- Admin pages (behind the sidebar) follow the `admin-ui` skill
+  (`.claude/skills/admin-ui/SKILL.md`): monochrome, one job per page,
+  forms in dialogs, short natural copy.
 - Product requirements: PRD "Website GGP Elim – Semua Tahap" (Tahap 1 is in scope).
 
 ## Commands
