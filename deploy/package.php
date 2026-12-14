@@ -116,9 +116,19 @@ array_map('remove', $gitDirs);
 echo "==> ZIP\n";
 $target = $root.DIRECTORY_SEPARATOR.'deploy-folder'.DIRECTORY_SEPARATOR.$name.'.zip';
 $zip = new ZipArchive;
-$zip->open($target, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+
+if ($zip->open($target, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+    fwrite(STDERR, "Gagal membuat {$target}\n");
+    exit(1);
+}
+
 $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($app, FilesystemIterator::SKIP_DOTS));
 foreach ($files as $file) {
+    // Symlinks to folders are not files.
+    if ($file->isDir()) {
+        continue;
+    }
+
     $relative = 'ggpelim/'.str_replace('\\', '/', substr($file->getPathname(), strlen($app) + 1));
 
     if ($relative === 'ggpelim/.env' || str_starts_with($relative, 'ggpelim/storage/logs/') && ! str_ends_with($relative, '.gitignore')) {
@@ -127,7 +137,12 @@ foreach ($files as $file) {
 
     $zip->addFile($file->getPathname(), $relative);
 }
-$zip->close();
+
+if (! $zip->close()) {
+    fwrite(STDERR, 'Gagal menulis ZIP: '.$zip->getStatusString()."\n");
+    exit(1);
+}
+
 remove($work);
 
 printf("\nSelesai: deploy-folder/%s.zip (%.0f MB)\nUpload ke cPanel, ikuti deploy/CPANEL.md.\n", $name, filesize($target) / 1048576);
