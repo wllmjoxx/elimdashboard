@@ -5,11 +5,11 @@ import type { MonthNav } from '@/modules/kpi/types';
 
 export function MonthSwitcher({ base, nav }: { base: string; nav: MonthNav }) {
     return (
-        <div className="flex items-center gap-1 rounded-full border p-1">
+        <div className="flex items-center gap-1 rounded-xl border bg-muted p-0.5">
             <Button
                 size="icon"
                 variant="ghost"
-                className="rounded-full"
+                className="size-8"
                 aria-label="Bulan sebelumnya"
                 onClick={() => router.get(`${base}?bulan=${nav.previous}`)}
             >
@@ -21,7 +21,7 @@ export function MonthSwitcher({ base, nav }: { base: string; nav: MonthNav }) {
             <Button
                 size="icon"
                 variant="ghost"
-                className="rounded-full"
+                className="size-8"
                 aria-label="Bulan berikutnya"
                 onClick={() => router.get(`${base}?bulan=${nav.next}`)}
             >

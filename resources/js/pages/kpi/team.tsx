@@ -1,9 +1,10 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { Plus, Trash2 } from 'lucide-react';
-import type { FormEvent } from 'react';
+import { NotebookPen, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { Fragment, useState } from 'react';
-import Heading from '@/components/heading';
+import { EmptyState } from '@/components/empty-state';
+import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
+import { PageHeader, SectionHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -57,19 +58,19 @@ export default function TeamKpi({
     ...nav
 }: Props) {
     const [open, setOpen] = useState<number | null>(null);
+    const [addingNote, setAddingNote] = useState(false);
+    const [editingWeights, setEditingWeights] = useState(false);
     const base = `/pelayanan/tim/${team.id}/kpi`;
 
     return (
         <>
             <Head title={`KPI ${team.name}`} />
-            <div className="flex flex-1 flex-col gap-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        title={`Laporan KPI ${team.name}`}
-                        description={`Setiap petugas mulai dari ${weights.base} poin dan berkurang menurut bobot di bawah. Hanya bahan pertimbangan; keputusan di tangan pimpinan.`}
-                    />
-                    <MonthSwitcher base={base} nav={nav} />
-                </div>
+            <div className="flex flex-1 flex-col gap-6 p-6">
+                <PageHeader
+                    title={`Laporan KPI ${team.name}`}
+                    description={`Setiap petugas mulai dari ${weights.base} poin dan berkurang menurut bobot di bawah. Hanya bahan pertimbangan; keputusan di tangan pimpinan.`}
+                    actions={<MonthSwitcher base={base} nav={nav} />}
+                />
                 {flash && (
                     <p
                         role="status"
@@ -88,9 +89,9 @@ export default function TeamKpi({
                     <Stat label="Tidak hadir" value={summary.absent} />
                 </div>
 
-                <div className="overflow-x-auto rounded-xl border">
+                <div className="overflow-x-auto panel p-0">
                     <table className="w-full text-sm">
-                        <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+                        <thead className="border-b text-left text-xs text-muted-foreground">
                             <tr>
                                 <th className="px-3 py-2">Nama</th>
                                 <th className="px-3 py-2 text-right">Tugas</th>
@@ -159,7 +160,7 @@ export default function TeamKpi({
                                         </td>
                                         <td
                                             className={cn(
-                                                'px-3 py-2 text-right font-display text-lg font-black tabular-nums',
+                                                'px-3 py-2 text-right text-lg font-semibold tabular-nums',
                                                 row.attention &&
                                                     'text-destructive',
                                             )}
@@ -217,19 +218,29 @@ export default function TeamKpi({
                 </p>
 
                 <div className="grid gap-6 lg:grid-cols-2">
-                    <section className="flex flex-col gap-4 rounded-xl border p-5">
-                        <h2 className="font-semibold">Catatan pimpinan</h2>
-                        {can.notes && (
-                            <NoteForm
-                                url={`${base}/catatan`}
-                                members={members}
-                                noteTypes={noteTypes}
-                            />
-                        )}
+                    <section className="flex flex-col gap-4 panel p-5">
+                        <SectionHeader
+                            title="Catatan pimpinan"
+                            actions={
+                                can.notes && (
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => setAddingNote(true)}
+                                    >
+                                        <Plus />
+                                        Tambah catatan
+                                    </Button>
+                                )
+                            }
+                        />
                         {notes.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                Belum ada catatan bulan ini.
-                            </p>
+                            <EmptyState
+                                icon={NotebookPen}
+                                title="Belum ada catatan bulan ini"
+                                description="Catatan teguran, kesalahan, atau perilaku ikut mengurangi poin KPI."
+                                className="py-8"
+                            />
                         ) : (
                             <ul className="divide-y rounded-lg border">
                                 {notes.map((note) => (
@@ -276,13 +287,29 @@ export default function TeamKpi({
                             </ul>
                         )}
                     </section>
-                    <WeightsForm
-                        url={`${base}/bobot`}
+                    <WeightsSummary
                         weights={weights}
                         editable={can.weights}
+                        onEdit={() => setEditingWeights(true)}
                     />
                 </div>
             </div>
+
+            {addingNote && (
+                <NoteDialog
+                    url={`${base}/catatan`}
+                    members={members}
+                    noteTypes={noteTypes}
+                    onClose={() => setAddingNote(false)}
+                />
+            )}
+            {editingWeights && (
+                <WeightsDialog
+                    url={`${base}/bobot`}
+                    weights={weights}
+                    onClose={() => setEditingWeights(false)}
+                />
+            )}
         </>
     );
 }
@@ -296,25 +323,25 @@ TeamKpi.layout = {
 
 function Stat({ label, value }: { label: string; value: number | string }) {
     return (
-        <div className="rounded-xl border p-4">
-            <p className="font-condensed text-xs tracking-[0.2em] text-muted-foreground uppercase">
-                {label}
-            </p>
-            <p className="font-display text-3xl font-black tabular-nums">
+        <div className="panel p-4">
+            <p className="text-xs font-medium text-muted-foreground">{label}</p>
+            <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">
                 {value}
             </p>
         </div>
     );
 }
 
-function NoteForm({
+function NoteDialog({
     url,
     members,
     noteTypes,
+    onClose,
 }: {
     url: string;
     members: Option[];
     noteTypes: Option[];
+    onClose: () => void;
 }) {
     const form = useForm({
         user_id: '',
@@ -323,18 +350,18 @@ function NoteForm({
         note: '',
     });
 
-    const submit = (e: FormEvent) => {
-        e.preventDefault();
-        form.post(url, {
-            preserveScroll: true,
-            onSuccess: () => form.reset('note'),
-        });
-    };
+    const submit = () =>
+        form.post(url, { preserveScroll: true, onSuccess: onClose });
 
     return (
-        <form
+        <FormDialog
+            onClose={onClose}
+            title="Tambah catatan"
+            description="Petugas akan menerima notifikasi dan email."
             onSubmit={submit}
-            className="grid gap-3 rounded-lg bg-muted/40 p-3"
+            processing={form.processing}
+            submitLabel="Simpan catatan"
+            size="lg"
         >
             <div className="grid gap-3 sm:grid-cols-3">
                 <div className="grid gap-1">
@@ -394,18 +421,7 @@ function NoteForm({
                 />
                 <InputError message={form.errors.note} />
             </div>
-            <Button
-                type="submit"
-                size="sm"
-                className="self-start"
-                disabled={form.processing}
-            >
-                Simpan catatan
-            </Button>
-            <p className="text-xs text-muted-foreground">
-                Petugas akan menerima notifikasi dan email.
-            </p>
-        </form>
+        </FormDialog>
     );
 }
 
@@ -422,14 +438,69 @@ const fields: [keyof Omit<KpiWeights, 'late_tiers'>, string][] = [
     ['attention_below', 'Tandai jika di bawah'],
 ];
 
-function WeightsForm({
-    url,
+function WeightsSummary({
     weights,
     editable,
+    onEdit,
+}: {
+    weights: KpiWeights;
+    editable: boolean;
+    onEdit: () => void;
+}) {
+    return (
+        <section className="flex flex-col gap-4 panel p-5">
+            <SectionHeader
+                title="Bobot KPI"
+                description="Poin yang dikurangi untuk setiap kejadian."
+                actions={
+                    editable && (
+                        <Button size="sm" variant="outline" onClick={onEdit}>
+                            <SlidersHorizontal />
+                            Ubah bobot
+                        </Button>
+                    )
+                }
+            />
+            <dl className="flex flex-col divide-y text-sm">
+                <div className="flex justify-between gap-4 py-2">
+                    <dt className="text-muted-foreground">Telat</dt>
+                    <dd className="text-right font-medium">
+                        {weights.late_tiers.length === 0
+                            ? '-'
+                            : weights.late_tiers
+                                  .map(
+                                      (tier) =>
+                                          `≥${tier.from} mnt: ${tier.points}`,
+                                  )
+                                  .join(' · ')}
+                    </dd>
+                </div>
+                {fields.map(([key, label]) => (
+                    <div key={key} className="flex justify-between gap-4 py-2">
+                        <dt className="text-muted-foreground">{label}</dt>
+                        <dd className="font-medium tabular-nums">
+                            {weights[key]}
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+            {!editable && (
+                <p className="text-xs text-muted-foreground">
+                    Hanya yang punya akses "Atur bobot KPI" yang dapat mengubah.
+                </p>
+            )}
+        </section>
+    );
+}
+
+function WeightsDialog({
+    url,
+    weights,
+    onClose,
 }: {
     url: string;
     weights: KpiWeights;
-    editable: boolean;
+    onClose: () => void;
 }) {
     const form = useForm<KpiWeights>(weights);
     const errors = form.errors as Record<string, string | undefined>;
@@ -443,130 +514,104 @@ function WeightsForm({
         );
 
     return (
-        <form
-            onSubmit={(e) => {
-                e.preventDefault();
-                form.put(url, { preserveScroll: true });
-            }}
-            className="flex flex-col gap-4 rounded-xl border p-5"
+        <FormDialog
+            onClose={onClose}
+            title="Bobot KPI"
+            description="Poin yang dikurangi untuk setiap kejadian."
+            onSubmit={() =>
+                form.put(url, { preserveScroll: true, onSuccess: onClose })
+            }
+            processing={form.processing}
+            submitLabel="Simpan bobot"
+            size="lg"
         >
-            <div>
-                <h2 className="font-semibold">Bobot KPI</h2>
-                <p className="text-sm text-muted-foreground">
-                    Poin yang dikurangi untuk setiap kejadian.
-                </p>
-            </div>
-            <fieldset disabled={!editable} className="flex flex-col gap-4">
-                <div className="grid gap-2">
-                    <Label>Telat (tingkat tertinggi yang tercapai)</Label>
-                    {form.data.late_tiers.map((tier, index) => (
-                        <div
-                            key={index}
-                            className="flex items-center gap-2 text-sm"
+            <div className="grid gap-2">
+                <Label>Telat (tingkat tertinggi yang tercapai)</Label>
+                {form.data.late_tiers.map((tier, index) => (
+                    <div
+                        key={index}
+                        className="flex items-center gap-2 text-sm"
+                    >
+                        <span>Mulai</span>
+                        <Input
+                            type="number"
+                            min={1}
+                            className="w-20"
+                            value={tier.from}
+                            onChange={(e) =>
+                                setTier(index, 'from', Number(e.target.value))
+                            }
+                            aria-label="Mulai menit"
+                        />
+                        <span>menit →</span>
+                        <Input
+                            type="number"
+                            min={0}
+                            className="w-20"
+                            value={tier.points}
+                            onChange={(e) =>
+                                setTier(index, 'points', Number(e.target.value))
+                            }
+                            aria-label="Poin"
+                        />
+                        <span>poin</span>
+                        <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            aria-label="Hapus tingkat"
+                            onClick={() =>
+                                form.setData(
+                                    'late_tiers',
+                                    form.data.late_tiers.filter(
+                                        (_, i) => i !== index,
+                                    ),
+                                )
+                            }
                         >
-                            <span>Mulai</span>
-                            <Input
-                                type="number"
-                                min={1}
-                                className="w-20"
-                                value={tier.from}
-                                onChange={(e) =>
-                                    setTier(
-                                        index,
-                                        'from',
-                                        Number(e.target.value),
-                                    )
-                                }
-                                aria-label="Mulai menit"
-                            />
-                            <span>menit →</span>
-                            <Input
-                                type="number"
-                                min={0}
-                                className="w-20"
-                                value={tier.points}
-                                onChange={(e) =>
-                                    setTier(
-                                        index,
-                                        'points',
-                                        Number(e.target.value),
-                                    )
-                                }
-                                aria-label="Poin"
-                            />
-                            <span>poin</span>
-                            <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                aria-label="Hapus tingkat"
-                                onClick={() =>
-                                    form.setData(
-                                        'late_tiers',
-                                        form.data.late_tiers.filter(
-                                            (_, i) => i !== index,
-                                        ),
-                                    )
-                                }
-                            >
-                                <Trash2 />
-                            </Button>
-                        </div>
-                    ))}
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="self-start"
-                        onClick={() =>
-                            form.setData('late_tiers', [
-                                ...form.data.late_tiers,
-                                { from: 60, points: 15 },
-                            ])
-                        }
-                    >
-                        <Plus /> Tingkat telat
-                    </Button>
-                    <InputError
-                        message={
-                            Object.entries(errors).find(([k]) =>
-                                k.startsWith('late_tiers'),
-                            )?.[1]
-                        }
-                    />
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                    {fields.map(([key, label]) => (
-                        <div key={key} className="grid gap-1">
-                            <Label htmlFor={`w-${key}`}>{label}</Label>
-                            <Input
-                                id={`w-${key}`}
-                                type="number"
-                                min={0}
-                                value={form.data[key]}
-                                onChange={(e) =>
-                                    form.setData(key, Number(e.target.value))
-                                }
-                            />
-                            <InputError message={errors[key]} />
-                        </div>
-                    ))}
-                </div>
-                {editable && (
-                    <Button
-                        type="submit"
-                        className="self-start"
-                        disabled={form.processing}
-                    >
-                        Simpan bobot
-                    </Button>
-                )}
-            </fieldset>
-            {!editable && (
-                <p className="text-xs text-muted-foreground">
-                    Hanya yang punya akses "Atur bobot KPI" yang dapat mengubah.
-                </p>
-            )}
-        </form>
+                            <Trash2 />
+                        </Button>
+                    </div>
+                ))}
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="self-start"
+                    onClick={() =>
+                        form.setData('late_tiers', [
+                            ...form.data.late_tiers,
+                            { from: 60, points: 15 },
+                        ])
+                    }
+                >
+                    <Plus /> Tingkat telat
+                </Button>
+                <InputError
+                    message={
+                        Object.entries(errors).find(([k]) =>
+                            k.startsWith('late_tiers'),
+                        )?.[1]
+                    }
+                />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+                {fields.map(([key, label]) => (
+                    <div key={key} className="grid gap-1">
+                        <Label htmlFor={`w-${key}`}>{label}</Label>
+                        <Input
+                            id={`w-${key}`}
+                            type="number"
+                            min={0}
+                            value={form.data[key]}
+                            onChange={(e) =>
+                                form.setData(key, Number(e.target.value))
+                            }
+                        />
+                        <InputError message={errors[key]} />
+                    </div>
+                ))}
+            </div>
+        </FormDialog>
     );
 }
