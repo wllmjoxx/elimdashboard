@@ -390,3 +390,205 @@
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
 }
+
+/*
+ * Admin app (pages behind the sidebar). AppLayout puts `admin` on <html>, so
+ * dialogs portalled to <body> get the same look. Feels like a native desktop
+ * app (think presentation software): matte greys, hairline borders, a 1px
+ * light edge on top of panels, very fine grain, no glass. The public site
+ * never has the class and keeps its own tokens.
+ */
+@custom-variant admin (&:where(.admin, .admin *));
+
+.admin {
+    --background: #e9e9eb;
+    --foreground: #1c1c1f;
+    --card: #f4f4f5;
+    --card-foreground: #1c1c1f;
+    --popover: #f7f7f8;
+    --popover-foreground: #1c1c1f;
+    --primary: #e8651c;
+    --primary-foreground: #ffffff;
+    --secondary: #dcdce0;
+    --secondary-foreground: #1c1c1f;
+    --muted: #e1e1e4;
+    --muted-foreground: #66666e;
+    --accent: #dedee2;
+    --accent-foreground: #1c1c1f;
+    --border: rgb(0 0 0 / 0.1);
+    --input: rgb(0 0 0 / 0.14);
+    --ring: #f97316;
+    --radius: 0.75rem;
+    --sidebar: #dcdcdf;
+    --sidebar-foreground: #2a2a2e;
+    --sidebar-primary: #e8651c;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: rgb(0 0 0 / 0.07);
+    --sidebar-accent-foreground: #111113;
+    --sidebar-border: rgb(0 0 0 / 0.08);
+    --sidebar-ring: #f97316;
+
+    /* Matte surfaces and controls. */
+    --panel-edge: rgb(255 255 255 / 0.85);
+    --panel-shadow:
+        0 1px 2px rgb(0 0 0 / 0.06), 0 4px 14px -8px rgb(0 0 0 / 0.12);
+    --well: #ffffff;
+    --well-shadow: inset 0 1px 2px rgb(0 0 0 / 0.08);
+    --control-top: #fbfbfc;
+    --control-bottom: #ececee;
+    --control-hover-top: #ffffff;
+    --control-hover-bottom: #f1f1f3;
+    --control-border: rgb(0 0 0 / 0.14);
+    --control-edge: rgb(255 255 255 / 0.9);
+    --control-shadow: 0 1px 1.5px rgb(0 0 0 / 0.1);
+    --primary-top: #f47a2e;
+    --primary-bottom: #df5c15;
+    --primary-border: rgb(150 50 0 / 0.55);
+    --primary-edge: rgb(255 255 255 / 0.28);
+    --admin-grain: 0.03;
+    --admin-grain-blend: multiply;
+}
+
+.admin.dark {
+    --background: #1b1b1d;
+    --foreground: #ececee;
+    --card: #232326;
+    --card-foreground: #ececee;
+    --popover: #27272a;
+    --popover-foreground: #ececee;
+    --primary: #f2721f;
+    --primary-foreground: #ffffff;
+    --secondary: #2c2c30;
+    --secondary-foreground: #ececee;
+    --muted: #2a2a2d;
+    --muted-foreground: #9b9ba3;
+    --accent: #2f2f33;
+    --accent-foreground: #f4f4f5;
+    --border: rgb(255 255 255 / 0.07);
+    --input: rgb(255 255 255 / 0.1);
+    --ring: #fb923c;
+    --sidebar: #151517;
+    --sidebar-foreground: #d4d4d8;
+    --sidebar-primary: #fb923c;
+    --sidebar-primary-foreground: #111111;
+    --sidebar-accent: rgb(255 255 255 / 0.06);
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: rgb(255 255 255 / 0.06);
+
+    --panel-edge: rgb(255 255 255 / 0.05);
+    --panel-shadow:
+        0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.5);
+    --well: #161618;
+    --well-shadow: inset 0 1px 2px rgb(0 0 0 / 0.45);
+    --control-top: #36363a;
+    --control-bottom: #2b2b2f;
+    --control-hover-top: #3d3d42;
+    --control-hover-bottom: #313136;
+    --control-border: rgb(0 0 0 / 0.55);
+    --control-edge: rgb(255 255 255 / 0.08);
+    --control-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+    --primary-top: #f47c2c;
+    --primary-bottom: #dc5d14;
+    --primary-border: rgb(0 0 0 / 0.55);
+    --primary-edge: rgb(255 255 255 / 0.22);
+    --admin-grain: 0.05;
+    --admin-grain-blend: overlay;
+}
+
+.admin body {
+    background-color: var(--sidebar);
+}
+
+/* Very fine grain over the whole app; never blocks clicks. */
+.admin body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    opacity: var(--admin-grain);
+    mix-blend-mode: var(--admin-grain-blend);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Matte panel: solid surface, hairline border, 1px light edge on top. */
+@utility panel {
+    background-color: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: 0.875rem;
+    box-shadow:
+        inset 0 1px 0 0 var(--panel-edge),
+        var(--panel-shadow);
+}
+
+/* Raised matte control (secondary buttons). */
+@utility control-matte {
+    color: var(--foreground);
+    background-image: linear-gradient(
+        to bottom,
+        var(--control-top),
+        var(--control-bottom)
+    );
+    border: 1px solid var(--control-border);
+    box-shadow:
+        inset 0 1px 0 0 var(--control-edge),
+        var(--control-shadow);
+
+    &:hover {
+        background-image: linear-gradient(
+            to bottom,
+            var(--control-hover-top),
+            var(--control-hover-bottom)
+        );
+    }
+
+    &:active {
+        background-image: linear-gradient(
+            to bottom,
+            var(--control-bottom),
+            var(--control-bottom)
+        );
+        box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.2);
+    }
+}
+
+/* Raised flame control (primary buttons). */
+@utility control-flame {
+    color: #ffffff;
+    background-image: linear-gradient(
+        to bottom,
+        var(--primary-top),
+        var(--primary-bottom)
+    );
+    border: 1px solid var(--primary-border);
+    box-shadow:
+        inset 0 1px 0 0 var(--primary-edge),
+        var(--control-shadow);
+    text-shadow: 0 1px 0 rgb(0 0 0 / 0.18);
+
+    &:hover {
+        filter: brightness(1.06);
+    }
+
+    &:active {
+        filter: brightness(0.95);
+        box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.25);
+    }
+}
+
+/* Sunken field (inputs, selects, textareas). */
+@utility well {
+    background-color: var(--well);
+    border: 1px solid var(--input);
+    box-shadow: var(--well-shadow);
+}
+
+/* Native fields in admin pages share the sunken look of Input. */
+.admin select:not([aria-hidden='true']),
+.admin textarea {
+    background-color: var(--well);
+    border-color: var(--input);
+    border-radius: 0.5rem;
+    box-shadow: var(--well-shadow);
+}

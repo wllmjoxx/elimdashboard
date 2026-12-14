@@ -20,7 +20,7 @@ export function NavMain({
 
     return (
         <SidebarGroup className="px-2 py-0">
-            <SidebarGroupLabel className="font-condensed tracking-[0.2em] uppercase">
+            <SidebarGroupLabel className="text-[11px] font-semibold tracking-wide text-sidebar-foreground/45 uppercase">
                 {label}
             </SidebarGroupLabel>
             <SidebarMenu>
@@ -30,6 +30,7 @@ export function NavMain({
                             asChild
                             isActive={isCurrentUrl(item.href)}
                             tooltip={{ children: item.title }}
+                            className="rounded-lg font-medium text-sidebar-foreground/80 data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground data-[active=true]:shadow-[inset_0_1px_0_var(--panel-edge)] data-[active=true]:[&>svg]:text-flame"
                         >
                             <Link href={item.href} prefetch>
                                 {item.icon && <item.icon />}
