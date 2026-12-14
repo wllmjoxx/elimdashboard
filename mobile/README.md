@@ -7,12 +7,12 @@ modul `Mobile` (`/api/v1`, lihat `app/Modules/Mobile/routes/api.php`).
 
 1. Jalankan web di laptop dan buka untuk jaringan lokal:
 
-   ```bash
-   php artisan serve --host=0.0.0.0 --port=8000
-   ```
+    ```bash
+    php artisan serve --host=0.0.0.0 --port=8000
+    ```
 
-   Untuk notifikasi push, jalankan juga `php artisan queue:work` dan
-   `php artisan schedule:work` (atau cukup `composer dev`).
+    Untuk notifikasi push, jalankan juga `php artisan queue:work` dan
+    `php artisan schedule:work` (atau cukup `composer dev`).
 
 2. Salin `.env.example` ke `.env`, lalu isi `EXPO_PUBLIC_API_URL` dengan IP LAN
    laptop, misalnya `http://192.168.1.10:8000` (bukan `localhost`, karena HP
@@ -20,12 +20,12 @@ modul `Mobile` (`/api/v1`, lihat `app/Modules/Mobile/routes/api.php`).
 
 3. Install dan jalankan:
 
-   ```bash
-   npm install
-   npx expo start
-   ```
+    ```bash
+    npm install
+    npx expo start
+    ```
 
-   Scan QR code dengan Expo Go, atau tekan `w` untuk versi web.
+    Scan QR code dengan Expo Go, atau tekan `w` untuk versi web.
 
 ## Cek sebelum commit
 

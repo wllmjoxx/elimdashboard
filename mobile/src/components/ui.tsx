@@ -373,3 +373,63 @@ export function Empty({ children }: { children: ReactNode }) {
         </View>
     );
 }
+
+/**
+ * Like Chips, but several can be on (e.g. a role's abilities).
+ */
+export function MultiChips({
+    options,
+    value,
+    onChange,
+    disabled = false,
+}: {
+    options: { value: string; label: string }[];
+    value: string[];
+    onChange: (value: string[]) => void;
+    disabled?: boolean;
+}) {
+    const c = usePalette();
+
+    return (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            {options.map((option) => {
+                const active = value.includes(option.value);
+
+                return (
+                    <Pressable
+                        key={option.value}
+                        disabled={disabled}
+                        onPress={() =>
+                            onChange(
+                                active
+                                    ? value.filter(
+                                          (item) => item !== option.value,
+                                      )
+                                    : [...value, option.value],
+                            )
+                        }
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: active, disabled }}
+                        style={{
+                            borderWidth: 1,
+                            borderColor: active ? c.flame : c.border,
+                            backgroundColor: active ? c.flame : c.card,
+                            paddingHorizontal: space.md,
+                            paddingVertical: space.sm,
+                            opacity: disabled ? 0.6 : 1,
+                        }}
+                    >
+                        <Text
+                            style={{
+                                color: active ? '#fff' : c.text,
+                                fontSize: 14,
+                            }}
+                        >
+                            {option.label}
+                        </Text>
+                    </Pressable>
+                );
+            })}
+        </View>
+    );
+}

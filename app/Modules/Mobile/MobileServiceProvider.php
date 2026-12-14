@@ -9,6 +9,7 @@ use App\Modules\Events\Models\Event;
 use App\Modules\Mobile\Console\PushScheduledContent;
 use App\Modules\Mobile\Http\Middleware\UseMobileGuard;
 use App\Modules\Mobile\Models\MobileToken;
+use App\Modules\Mobile\Notifications\ExpoChannel;
 use App\Modules\Mobile\Support\MobileTokens;
 use App\Modules\Mobile\Support\PushAnnouncer;
 use App\Modules\Prayer\Models\PrayerRequest;
@@ -19,6 +20,7 @@ use Illuminate\Contracts\Http\Kernel as HttpKernelContract;
 use Illuminate\Foundation\Http\Kernel as HttpKernel;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -66,6 +68,8 @@ class MobileServiceProvider extends ModuleServiceProvider
                 ->middleware([UseMobileGuard::class, ScopeToCurrentChurch::class, 'throttle:mobile-api', SubstituteBindings::class])
                 ->group($this->path('routes/api.php'));
         }
+
+        Notification::extend('expo', fn ($app) => $app->make(ExpoChannel::class));
 
         $this->configureRateLimits();
         $this->listenForContent();

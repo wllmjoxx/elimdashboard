@@ -65,7 +65,8 @@ export default function SignInScreen() {
         }
 
         await signIn(result.token, result.user);
-        router.back();
+        // People with more than one access pick one (Jemaat, Pelayanan, Staf).
+        router.replace('/akses');
     };
 
     const sendCode = () =>

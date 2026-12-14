@@ -12,12 +12,15 @@ import {
     Screen,
 } from '@/components/ui';
 import { API_URL } from '@/lib/api';
+import { useServiceHome } from '@/lib/portal';
 import { useSession } from '@/lib/session';
 import { usePalette } from '@/theme';
 
 export default function AccountScreen() {
     const c = usePalette();
     const { user, signOut } = useSession();
+    const home = useServiceHome();
+    const portals = home.data?.portals ?? [];
 
     if (!user) {
         return (
@@ -58,6 +61,12 @@ export default function AccountScreen() {
                 </Body>
             </Panel>
 
+            {portals.length > 1 ? (
+                <Button
+                    title="Ganti akses (Jemaat / Pelayanan / Staf)"
+                    onPress={() => router.push('/akses')}
+                />
+            ) : null}
             <Button
                 title="Profil saya"
                 variant="outline"

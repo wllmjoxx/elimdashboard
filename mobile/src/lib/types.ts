@@ -192,3 +192,125 @@ export interface PrayerHistoryItem {
     statusLabel: string;
     sentAt: string;
 }
+
+// Tim Pelayan (Pelayanan portal)
+
+export interface Portal {
+    key: 'jemaat' | 'pelayanan' | 'staf';
+    title: string;
+    description: string;
+}
+
+export interface TeamSummary {
+    id: number;
+    slug: string;
+    name: string;
+    description: string | null;
+    division: string | null;
+    position: string | null;
+    memberCount: number;
+    abilities: string[];
+    pendingRoles: number;
+}
+
+export interface ServiceHome {
+    portals: Portal[];
+    teams: TeamSummary[];
+    pendingRoles: number;
+    invited: number;
+}
+
+export interface TeamMemberRow {
+    id: number;
+    userId: number | null;
+    name: string | null;
+    email: string;
+    phone: string | null;
+    level: string;
+    levelLabel: string;
+    role: { id: number; name: string; approved: boolean } | null;
+    status: 'invited' | 'active' | 'left';
+    statusLabel: string;
+    joinedAt: string | null;
+    tenure: string | null;
+    canManage: boolean;
+}
+
+export interface TeamRoleRow {
+    id: number;
+    name: string;
+    description: string | null;
+    abilities: string[];
+    abilityLabels: string[];
+    status: 'pending' | 'approved' | 'rejected';
+    statusLabel: string;
+    createdBy: string | null;
+    reviewNote: string | null;
+    holders: number;
+    canReview: boolean;
+    canEdit: boolean;
+}
+
+export interface TeamDetail extends TeamSummary {
+    head: string | null;
+    members: TeamMemberRow[];
+    roles: TeamRoleRow[];
+    officerAbilities: string[];
+    can: {
+        members: boolean;
+        roles: boolean;
+        approveRoles: boolean;
+        officerAccess: boolean;
+    };
+    levels: Option[];
+    abilityOptions: Option[];
+    allAbilities: Option[];
+}
+
+export interface EmailCheckResult {
+    email: string;
+    status:
+        | 'ready'
+        | 'pending'
+        | 'unregistered'
+        | 'already'
+        | 'blocked'
+        | 'invalid';
+    name: string | null;
+    message: string;
+    canAdd: boolean;
+    warning: boolean;
+}
+
+export interface Servant {
+    name: string;
+    email: string;
+    phone: string | null;
+    church: string | null;
+    nickname: string | null;
+    birthDate: string | null;
+    gender: string | null;
+    address: string | null;
+    membership: string | null;
+    baptized: boolean;
+    servingSince: string | null;
+    teams: {
+        id: number;
+        name: string;
+        division: string | null;
+        level: string;
+        role: string | null;
+        joinedAt: string | null;
+        tenure: string | null;
+    }[];
+    headOf: string[];
+}
+
+export interface InboxItem {
+    id: string;
+    title: string;
+    body: string;
+    screen: string | null;
+    read: boolean;
+    createdAt: string | null;
+}

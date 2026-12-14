@@ -24,6 +24,8 @@ return new class extends Migration
             $table->boolean('notify_announcements')->default(true);
             $table->boolean('notify_events')->default(true);
             $table->boolean('notify_prayer')->default(true);
+            // Personal messages about the person's service team (schedules, swaps, leave, attendance).
+            $table->boolean('notify_service')->default(true);
             $table->timestamp('last_seen_at')->nullable();
             $table->timestamps();
 

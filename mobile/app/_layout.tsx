@@ -6,7 +6,7 @@ import {
 import * as Application from 'expo-application';
 import * as Linking from 'expo-linking';
 import * as Notifications from 'expo-notifications';
-import { router, Stack } from 'expo-router';
+import { type Href, router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState, Platform, View } from 'react-native';
@@ -14,6 +14,7 @@ import { AppState, Platform, View } from 'react-native';
 import { Band, Body, Button, Heading, Label } from '@/components/ui';
 import { isOlder } from '@/lib/api';
 import { useAppConfig } from '@/lib/config';
+import { PortalProvider } from '@/lib/portal';
 import { SessionProvider } from '@/lib/session';
 import { space, usePalette } from '@/theme';
 
@@ -47,6 +48,11 @@ function useNotificationLinks() {
                     return slug && router.push(`/kegiatan/${slug}`);
                 case 'prayer':
                     return router.push('/riwayat-doa');
+                case 'screen':
+                    return (
+                        typeof data.screen === 'string' &&
+                        router.push(data.screen as Href)
+                    );
             }
         };
 
@@ -122,6 +128,12 @@ function Navigation() {
             }}
         >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="pelayan" options={{ headerShown: false }} />
+            <Stack.Screen
+                name="akses"
+                options={{ title: 'Masuk sebagai', headerBackVisible: false }}
+            />
+            <Stack.Screen name="tim/[id]" options={{ title: 'Tim' }} />
             <Stack.Screen
                 name="renungan/[slug]"
                 options={{ title: 'Renungan' }}
@@ -178,7 +190,9 @@ export default function RootLayout() {
             <SessionProvider>
                 <StatusBar style="auto" />
                 <UpdateGate>
-                    <Navigation />
+                    <PortalProvider>
+                        <Navigation />
+                    </PortalProvider>
                 </UpdateGate>
             </SessionProvider>
         </QueryClientProvider>

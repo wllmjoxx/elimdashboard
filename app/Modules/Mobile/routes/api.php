@@ -3,6 +3,7 @@
 use App\Modules\Mobile\Http\Controllers\AuthController;
 use App\Modules\Mobile\Http\Controllers\ContentController;
 use App\Modules\Mobile\Http\Controllers\DeviceController;
+use App\Modules\Mobile\Http\Controllers\NotificationController;
 use App\Modules\Mobile\Http\Controllers\PrayerController;
 use App\Modules\Mobile\Http\Controllers\ProfileController;
 use App\Modules\Mobile\Http\Controllers\Staff\ApprovalController;
@@ -80,6 +81,9 @@ if ($enabled('prayer')) {
 }
 
 Route::middleware(RequireMobileUser::class)->group(function () use ($enabled) {
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read', [NotificationController::class, 'read'])->name('notifications.read');
+
     if ($enabled('members')) {
         Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
         Route::post('/profile', [ProfileController::class, 'update'])->name('profile.update');
