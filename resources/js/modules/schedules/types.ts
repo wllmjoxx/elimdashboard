@@ -1,0 +1,129 @@
+export type Person = {
+    assignmentId: number;
+    userId: number;
+    name: string | null;
+    status: 'assigned' | 'swapped' | 'excused';
+    statusLabel: string;
+    viaSwap: boolean;
+};
+
+export type Need = {
+    positionId: number;
+    position: string;
+    needed: number;
+    people: Person[];
+};
+
+export type EventRow = {
+    id: number;
+    name: string;
+    date: string;
+    dateLabel: string;
+    startsAt: string;
+    rehearsalAt: string | null;
+    arriveBy: string;
+    notes: string | null;
+    needs: Need[];
+};
+
+export type LeaveRow = {
+    id: number;
+    name: string | null;
+    team?: string | null;
+    range: string;
+    startsOn: string;
+    endsOn: string;
+    reason: string;
+    status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+    statusLabel: string;
+    isLate: boolean;
+    isSudden: boolean;
+    reviewNote: string | null;
+    sentAt: string | null;
+};
+
+export type RosterData = {
+    id: number;
+    month: string;
+    label: string;
+    previous: string;
+    next: string;
+    status: 'draft' | 'submitted' | 'published' | 'rejected';
+    statusLabel: string;
+    publishOn: string;
+    leaveDeadline: string;
+    approvals: {
+        leader: { name: string | null; at: string } | null;
+        coordinator: { name: string | null; at: string } | null;
+    };
+    rejectionNote: string | null;
+    can: {
+        manage: boolean;
+        submit: boolean;
+        approve: boolean;
+        reject: boolean;
+    };
+    events: EventRow[];
+    leaves: LeaveRow[];
+};
+
+export type PositionRow = {
+    id: number;
+    name: string;
+    defaultSlots: number;
+    sort: number;
+};
+
+export type Service = { name: string; weekday: number; time: string };
+
+export type Settings = {
+    publish_day: number;
+    leave_deadline_days: number;
+    sudden_leave_hours: number;
+    arrive_minutes_before_service: number;
+    arrive_minutes_before_rehearsal: number;
+    services: Service[];
+};
+
+export type PreviewRow = {
+    line: number;
+    code: string;
+    event: string | null;
+    position: string | null;
+    people: {
+        email: string;
+        name: string | null;
+        status: 'ok' | 'warning' | 'error';
+        message: string | null;
+    }[];
+    errors: string[];
+    warnings: string[];
+};
+
+export type Preview = {
+    token: string;
+    rows: PreviewRow[];
+    errors: number;
+    warnings: number;
+};
+
+export const weekdays = [
+    'Minggu',
+    'Senin',
+    'Selasa',
+    'Rabu',
+    'Kamis',
+    'Jumat',
+    'Sabtu',
+];
+
+/** Paths of a team's schedule pages, with the month as ?bulan=. */
+export const teamUrl = (team: number, path = '', month?: string) =>
+    `/pelayanan/tim/${team}/jadwal${path}${month ? `?bulan=${month}` : ''}`;
+
+export const dateLabel = (value: string) =>
+    new Date(`${value}T00:00:00`).toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    });

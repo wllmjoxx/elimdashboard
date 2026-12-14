@@ -124,10 +124,15 @@ export default function ServiceHome({
                         <IdCard className="size-5 text-flame-strong" />
                         <span className="font-medium">Profil Pelayan</span>
                     </Link>
-                    <div className="flex items-center gap-3 rounded-2xl border border-dashed p-5 text-muted-foreground">
-                        <CalendarClock className="size-5" />
-                        <span>Jadwal tugas &amp; tukar jadwal (segera)</span>
-                    </div>
+                    <Link
+                        href="/pelayanan/jadwal"
+                        className="flex items-center gap-3 rounded-2xl border p-5 hover:border-foreground/40"
+                    >
+                        <CalendarClock className="size-5 text-flame-strong" />
+                        <span className="font-medium">
+                            Jadwal saya, tukar jadwal &amp; izin
+                        </span>
+                    </Link>
                     <div className="flex items-center gap-3 rounded-2xl border border-dashed p-5 text-muted-foreground">
                         <MapPinCheck className="size-5" />
                         <span>Absensi di gereja (segera)</span>

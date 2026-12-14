@@ -314,3 +314,96 @@ export interface InboxItem {
     read: boolean;
     createdAt: string | null;
 }
+
+// Jadwal Pelayanan
+
+export interface Duty {
+    assignmentId: number;
+    teamId: number;
+    team: string;
+    event: string;
+    dateLabel: string;
+    startsAt: string;
+    arriveBy: string;
+    rehearsalAt: string | null;
+    position: string;
+    status: 'assigned' | 'excused';
+    statusLabel: string;
+    viaSwap: boolean;
+    canSwap: boolean;
+}
+
+export interface SwapRow {
+    id: number;
+    from: string | null;
+    to: string | null;
+    duty: string | null;
+    exchange: string | null;
+    message: string | null;
+    status: string;
+    statusLabel: string;
+    warnings: string[];
+}
+
+export interface LeaveRow {
+    id: number;
+    name: string | null;
+    team?: string | null;
+    range: string;
+    reason: string;
+    status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+    statusLabel: string;
+    isLate: boolean;
+    isSudden: boolean;
+    reviewNote: string | null;
+}
+
+export interface MySchedule {
+    duties: Duty[];
+    incoming: SwapRow[];
+    outgoing: SwapRow[];
+    leaves: LeaveRow[];
+    teams: {
+        id: number;
+        name: string;
+        members: { userId: number; name: string }[];
+        duties: { assignmentId: number; userId: number; label: string }[];
+        leaveDeadline: string;
+    }[];
+}
+
+export interface RosterView {
+    team: { id: number; name: string };
+    roster: {
+        month: string;
+        label: string;
+        previous: string;
+        next: string;
+        status: 'draft' | 'submitted' | 'published' | 'rejected';
+        statusLabel: string;
+        approvals: {
+            leader: { name: string | null } | null;
+            coordinator: { name: string | null } | null;
+        };
+        rejectionNote: string | null;
+        can: { approve: boolean; reject: boolean };
+        events: {
+            id: number;
+            name: string;
+            dateLabel: string;
+            startsAt: string;
+            arriveBy: string;
+            needs: {
+                positionId: number;
+                position: string;
+                needed: number;
+                people: {
+                    assignmentId: number;
+                    name: string | null;
+                    status: string;
+                    statusLabel: string;
+                }[];
+            }[];
+        }[];
+    };
+}

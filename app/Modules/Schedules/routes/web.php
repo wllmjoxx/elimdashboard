@@ -1,0 +1,51 @@
+<?php
+
+use App\Modules\Schedules\Http\Controllers\LeaveController;
+use App\Modules\Schedules\Http\Controllers\MyScheduleController;
+use App\Modules\Schedules\Http\Controllers\RosterController;
+use App\Modules\Teams\Http\Middleware\RequireServiceAccess;
+use Illuminate\Support\Facades\Route;
+
+// Routes of the Jadwal Pelayanan module. Loaded with the "web" middleware group.
+// Keep every route name under the "schedules." prefix.
+
+Route::middleware(['auth', 'verified'])->prefix('pelayanan')->name('schedules.')->group(function () {
+    // A servant's own schedule.
+    Route::middleware(RequireServiceAccess::class)
+        ->prefix('jadwal')
+        ->controller(MyScheduleController::class)
+        ->group(function () {
+            Route::get('/', 'index')->name('mine');
+            Route::post('/tukar', 'requestSwap')->name('swaps.store');
+            Route::post('/tukar/{swap}/jawab', 'answerSwap')->name('swaps.answer');
+            Route::post('/tukar/{swap}/batal', 'cancelSwap')->name('swaps.cancel');
+            Route::post('/izin', 'requestLeave')->name('leaves.store');
+            Route::post('/izin/{leave}/batal', 'cancelLeave')->name('leaves.cancel');
+        });
+
+    // A team's month (?bulan=2027-01).
+    Route::prefix('tim/{team}')->group(function () {
+        Route::controller(RosterController::class)->prefix('jadwal')->group(function () {
+            Route::get('/', 'show')->name('roster');
+            Route::put('/pengaturan', 'settings')->name('settings');
+            Route::post('/posisi', 'storePosition')->name('positions.store');
+            Route::put('/posisi/{position}', 'updatePosition')->name('positions.update');
+            Route::delete('/posisi/{position}', 'destroyPosition')->name('positions.destroy');
+            Route::post('/buat', 'generate')->name('generate');
+            Route::post('/ibadah', 'storeEvent')->name('events.store');
+            Route::put('/ibadah/{event}', 'updateEvent')->name('events.update');
+            Route::delete('/ibadah/{event}', 'destroyEvent')->name('events.destroy');
+            Route::put('/ibadah/{event}/kebutuhan', 'need')->name('events.need');
+            Route::put('/ibadah/{event}/petugas', 'assign')->name('events.assign');
+            Route::get('/template', 'template')->name('template');
+            Route::post('/unggah', 'import')->name('import');
+            Route::post('/unggah/simpan', 'confirmImport')->name('import.confirm');
+            Route::post('/kirim', 'submit')->name('submit');
+            Route::post('/setujui', 'approve')->name('approve');
+            Route::post('/kembalikan', 'reject')->name('reject');
+        });
+
+        Route::get('/izin', [LeaveController::class, 'index'])->name('leaves');
+        Route::post('/izin/{leave}/putuskan', [LeaveController::class, 'review'])->name('leaves.review');
+    });
+});

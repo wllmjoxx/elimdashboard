@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
@@ -75,6 +75,11 @@ export default function TeamScreen() {
                     .filter(Boolean)
                     .join(' · ')}
             </Body>
+            <Button
+                title="Jadwal tim"
+                variant="outline"
+                onPress={() => router.push(`/jadwal-tim/${team.id}`)}
+            />
             {message ? <Notice tone="success">{message}</Notice> : null}
             <Chips
                 options={[

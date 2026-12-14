@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     CircleAlert,
     CircleCheck,
@@ -73,7 +73,21 @@ export default function TeamShow({ team, tab, emailCheck, flash }: Props) {
                             .filter(Boolean)
                             .join(' · ')}
                     />
-                    {team.position && <Badge>{team.position}</Badge>}
+                    <div className="flex flex-wrap items-center gap-2">
+                        {team.position && <Badge>{team.position}</Badge>}
+                        <Button asChild size="sm" variant="outline">
+                            <Link href={`/pelayanan/tim/${team.id}/jadwal`}>
+                                Jadwal tim
+                            </Link>
+                        </Button>
+                        {team.abilities.includes('leave') && (
+                            <Button asChild size="sm" variant="outline">
+                                <Link href={`/pelayanan/tim/${team.id}/izin`}>
+                                    Izin
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 {flash && (

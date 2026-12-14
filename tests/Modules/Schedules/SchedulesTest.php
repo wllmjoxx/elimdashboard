@@ -1,0 +1,328 @@
+<?php
+
+namespace Tests\Modules\Schedules;
+
+use App\Models\User;
+use App\Modules\Members\Models\Member;
+use App\Modules\Mobile\Support\MobileTokens;
+use App\Modules\Schedules\Enums\AssignmentStatus;
+use App\Modules\Schedules\Enums\RosterStatus;
+use App\Modules\Schedules\Models\Assignment;
+use App\Modules\Schedules\Models\Leave;
+use App\Modules\Schedules\Models\Position;
+use App\Modules\Schedules\Models\Roster;
+use App\Modules\Schedules\Models\ScheduleEvent;
+use App\Modules\Schedules\Models\Swap;
+use App\Modules\Schedules\Notifications\ScheduleNotification;
+use App\Modules\Schedules\Support\Rosters;
+use App\Modules\Teams\Enums\TeamLevel;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia as Assert;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Reader\XLSX\Reader;
+use OpenSpout\Writer\XLSX\Writer;
+use Tests\Modules\Teams\TeamsTestCase;
+
+class SchedulesTest extends TeamsTestCase
+{
+    private User $leader;
+
+    private User $coordinator;
+
+    private Position $slides;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Monday 14 Dec 2026, 10.00 WIB; next month is January 2027 (5 Sundays).
+        Carbon::setTestNow(Carbon::parse('2026-12-14 10:00', 'Asia/Jakarta'));
+
+        $this->leader = $this->serving(TeamLevel::Leader);
+        $this->coordinator = $this->serving(TeamLevel::Coordinator);
+        $this->slides = new Position(['name' => 'Operator Slide', 'default_slots' => 2]);
+        $this->slides->team_id = $this->team->id;
+        $this->slides->save();
+    }
+
+    private function generate(): Roster
+    {
+        $this->actingAs($this->leader)->post(route('schedules.generate', ['team' => $this->team, 'bulan' => '2027-01']))->assertSessionHasNoErrors();
+
+        return Roster::query()->firstOrFail();
+    }
+
+    private function firstEvent(): ScheduleEvent
+    {
+        return ScheduleEvent::query()->orderBy('starts_at')->firstOrFail();
+    }
+
+    public function test_month_is_generated_from_regular_services(): void
+    {
+        $roster = $this->generate();
+
+        $this->assertSame(5, $roster->events()->count());
+        $event = $this->firstEvent();
+        $this->assertSame('2027-01-03 08:00', $event->local('starts_at')->format('Y-m-d H:i'));
+        // 90 minutes before the service by default.
+        $this->assertSame('06:30', $event->local('arrive_by')->format('H:i'));
+        $this->assertSame(2, $event->needs()->first()->needed);
+
+        $this->actingAs($this->leader)->get(route('schedules.roster', ['team' => $this->team, 'bulan' => '2027-01']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('schedules/roster')->has('roster.events', 5)->where('roster.can.manage', true));
+    }
+
+    public function test_rehearsal_moves_the_arrival_time(): void
+    {
+        $roster = $this->generate();
+
+        $this->actingAs($this->leader)->post(route('schedules.events.store', ['team' => $this->team, 'bulan' => '2027-01']), [
+            'name' => 'Natal Anak', 'date' => '2027-01-09', 'starts_at' => '08:00', 'rehearsal_at' => '06:30',
+        ])->assertSessionHasNoErrors();
+
+        $event = $roster->events()->where('name', 'Natal Anak')->firstOrFail();
+        $this->assertSame('06:00', $event->local('arrive_by')->format('H:i'));
+    }
+
+    public function test_assigning_checks_quota_membership_and_warns_on_double_duty(): void
+    {
+        $this->generate();
+        $event = $this->firstEvent();
+        $a = $this->serving(TeamLevel::Member);
+        $b = $this->serving(TeamLevel::Member);
+        $outsider = $this->user();
+        $url = route('schedules.events.assign', [$this->team, $event]);
+
+        $this->actingAs($this->leader)->put($url, ['position_id' => $this->slides->id, 'user_ids' => [$a->id, $b->id, $this->leader->id]])
+            ->assertSessionHasErrors('user_ids');
+        $this->actingAs($this->leader)->put($url, ['position_id' => $this->slides->id, 'user_ids' => [$outsider->id]])
+            ->assertSessionHasErrors('user_ids');
+        $this->actingAs($this->leader)->put($url, ['position_id' => $this->slides->id, 'user_ids' => [$a->id, $b->id]])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('warnings', []);
+
+        // Second position the same day for A: warned, not blocked.
+        $sound = new Position(['name' => 'Sound', 'default_slots' => 1]);
+        $sound->team_id = $this->team->id;
+        $sound->save();
+        $this->actingAs($this->leader)->put(route('schedules.events.need', [$this->team, $event]), ['position_id' => $sound->id, 'needed' => 1]);
+        $this->actingAs($this->leader)->put($url, ['position_id' => $sound->id, 'user_ids' => [$a->id]])
+            ->assertSessionHas('warnings', fn ($warnings) => count($warnings) === 1 && str_contains($warnings[0], 'Sudah bertugas di hari yang sama'));
+    }
+
+    public function test_month_needs_both_leader_and_coordinator_and_then_notifies_servants(): void
+    {
+        Notification::fake();
+        $this->generate();
+        $servant = $this->serving(TeamLevel::Member);
+        $this->actingAs($this->leader)->put(route('schedules.events.assign', [$this->team, $this->firstEvent()]), ['position_id' => $this->slides->id, 'user_ids' => [$servant->id]]);
+
+        $month = ['team' => $this->team, 'bulan' => '2027-01'];
+
+        // The Ketua sends it: his own approval counts.
+        $this->actingAs($this->leader)->post(route('schedules.submit', $month))->assertSessionHasNoErrors();
+        $roster = Roster::query()->firstOrFail();
+        $this->assertSame(RosterStatus::Submitted, $roster->status);
+        $this->assertSame($this->leader->id, $roster->leader_approved_by);
+        Notification::assertSentTo(Member::query()->findOrFail($this->coordinator->id), ScheduleNotification::class);
+
+        // Locked while waiting; servants cannot see it yet.
+        $this->actingAs($this->leader)->put(route('schedules.events.assign', [$this->team, $this->firstEvent()]), ['position_id' => $this->slides->id, 'user_ids' => []])
+            ->assertSessionHasErrors('roster');
+        $this->actingAs($servant)->get(route('schedules.roster', $month))->assertForbidden();
+        $this->actingAs($this->leader)->post(route('schedules.approve', $month))->assertSessionHasErrors('roster');
+
+        $this->actingAs($this->coordinator)->post(route('schedules.approve', $month))->assertSessionHasNoErrors();
+        $this->assertSame(RosterStatus::Published, $roster->fresh()->status);
+
+        Notification::assertSentTo(User::query()->findOrFail($servant->id), ScheduleNotification::class, fn ($n) => str_contains($n->text, 'Operator Slide'));
+        $this->actingAs($servant)->get(route('schedules.mine'))
+            ->assertInertia(fn (Assert $page) => $page->component('schedules/mine')->has('duties', 1)->where('duties.0.position', 'Operator Slide'));
+    }
+
+    public function test_coordinator_can_send_it_back_with_a_note(): void
+    {
+        $this->generate();
+        $month = ['team' => $this->team, 'bulan' => '2027-01'];
+        $this->actingAs($this->leader)->post(route('schedules.submit', $month));
+
+        $this->actingAs($this->coordinator)->post(route('schedules.reject', $month), ['note' => 'Minggu ke-2 kurang orang'])->assertSessionHasNoErrors();
+
+        $roster = Roster::query()->firstOrFail();
+        $this->assertSame(RosterStatus::Rejected, $roster->status);
+        $this->assertNull($roster->leader_approved_at);
+    }
+
+    public function test_excel_template_round_trip_with_preview(): void
+    {
+        $this->generate();
+        $a = $this->serving(TeamLevel::Member);
+        $stranger = $this->user();
+
+        $response = $this->actingAs($this->leader)->get(route('schedules.template', ['team' => $this->team, 'bulan' => '2027-01']))->assertOk();
+        $rows = $this->readXlsx($response->baseResponse->getFile()->getPathname());
+        $this->assertSame(['Kode', 'Tanggal', 'Ibadah', 'Jam', 'Harus tiba', 'Posisi', 'Butuh', 'Email 1', 'Email 2'], $rows[0]);
+        $this->assertCount(6, $rows);
+
+        // Fill: first row fine, second row has someone outside the team.
+        $rows[1][7] = strtoupper($a->email);
+        $rows[2][7] = $stranger->email;
+        $bad = $this->xlsx($rows);
+
+        $this->actingAs($this->leader)->post(route('schedules.import', ['team' => $this->team, 'bulan' => '2027-01']), ['file' => $bad])
+            ->assertSessionHas('preview', fn ($preview) => $preview['errors'] === 1 && $preview['token'] === '' && str_contains($preview['rows'][1]['errors'][0], 'Belum masuk daftar anggota tim'));
+
+        $rows[2][7] = '';
+        $this->actingAs($this->leader)->post(route('schedules.import', ['team' => $this->team, 'bulan' => '2027-01']), ['file' => $this->xlsx($rows)]);
+        $token = session('preview')['token'];
+        $this->assertNotSame('', $token);
+        $this->assertSame(0, Assignment::query()->count());
+
+        $this->actingAs($this->leader)->post(route('schedules.import.confirm', ['team' => $this->team, 'bulan' => '2027-01']), ['token' => $token])->assertSessionHasNoErrors();
+        $this->assertSame([$a->id], Assignment::query()->pluck('user_id')->all());
+    }
+
+    public function test_swap_is_accepted_by_the_teammate_and_leaders_are_told(): void
+    {
+        Notification::fake();
+        [$a, $b] = [$this->serving(TeamLevel::Member), $this->serving(TeamLevel::Member)];
+        $assignment = $this->published($a);
+
+        $this->actingAs($a)->post(route('schedules.swaps.store'), ['assignment_id' => $assignment->id, 'target_user_id' => $b->id])->assertSessionHasNoErrors();
+        $swap = Swap::query()->firstOrFail();
+        Notification::assertSentTo(User::query()->findOrFail($b->id), ScheduleNotification::class);
+
+        $this->actingAs($a)->post(route('schedules.swaps.answer', $swap), ['decision' => 'accept'])->assertForbidden();
+        $this->actingAs($b)->post(route('schedules.swaps.answer', $swap), ['decision' => 'accept'])->assertSessionHasNoErrors();
+
+        $this->assertSame(AssignmentStatus::Swapped, $assignment->fresh()->status);
+        $this->assertTrue(Assignment::query()->where('user_id', $b->id)->where('swapped_from_id', $assignment->id)->exists());
+        Notification::assertSentTo(Member::query()->findOrFail($this->leader->id), ScheduleNotification::class, fn ($n) => str_contains($n->subject, 'Tukar jadwal'));
+    }
+
+    public function test_swap_warns_before_doubling_a_name_on_the_same_day(): void
+    {
+        [$a, $b] = [$this->serving(TeamLevel::Member), $this->serving(TeamLevel::Member)];
+        $assignment = $this->published($a);
+        $event = $assignment->event;
+        $sound = new Position(['name' => 'Sound', 'default_slots' => 1]);
+        $sound->team_id = $this->team->id;
+        $sound->save();
+        $event->assignments()->create(['position_id' => $sound->id, 'user_id' => $b->id]);
+
+        $this->actingAs($a)->post(route('schedules.swaps.store'), ['assignment_id' => $assignment->id, 'target_user_id' => $b->id])
+            ->assertSessionHasErrors('confirm');
+        $this->actingAs($a)->post(route('schedules.swaps.store'), ['assignment_id' => $assignment->id, 'target_user_id' => $b->id, 'confirm' => true])
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_leave_is_marked_late_or_sudden_and_excuses_duties_when_approved(): void
+    {
+        Notification::fake();
+        $a = $this->serving(TeamLevel::Member);
+        $assignment = $this->published($a);
+
+        // January comes out on 25 Dec; izin is on time until 18 Dec.
+        Carbon::setTestNow(Carbon::parse('2026-12-20 10:00', 'Asia/Jakarta'));
+        $this->actingAs($a)->post(route('schedules.leaves.store'), [
+            'team_id' => $this->team->id, 'starts_on' => '2027-01-03', 'ends_on' => '2027-01-03', 'reason' => 'Ke luar kota',
+        ])->assertSessionHasNoErrors();
+
+        $leave = Leave::query()->firstOrFail();
+        $this->assertTrue($leave->is_late);
+        $this->assertFalse($leave->is_sudden);
+        Notification::assertSentTo(Member::query()->findOrFail($this->leader->id), ScheduleNotification::class, fn ($n) => str_contains($n->subject, 'terlambat'));
+
+        $member = $this->serving(TeamLevel::Member);
+        $this->actingAs($member)->post(route('schedules.leaves.review', [$this->team, $leave]), ['decision' => 'approve'])->assertForbidden();
+        $this->actingAs($this->leader)->post(route('schedules.leaves.review', [$this->team, $leave]), ['decision' => 'approve'])->assertSessionHasNoErrors();
+        $this->assertSame(AssignmentStatus::Excused, $assignment->fresh()->status);
+
+        // On the morning of a duty: sudden.
+        Carbon::setTestNow(Carbon::parse('2027-01-10 05:00', 'Asia/Jakarta'));
+        $this->published($a, '2027-01-10');
+        $this->actingAs($a)->post(route('schedules.leaves.store'), [
+            'team_id' => $this->team->id, 'starts_on' => '2027-01-10', 'ends_on' => '2027-01-10', 'reason' => 'Sakit',
+        ]);
+        $this->assertTrue(Leave::query()->latest('id')->firstOrFail()->is_sudden);
+    }
+
+    public function test_app_endpoints(): void
+    {
+        $a = $this->serving(TeamLevel::Member);
+        $this->published($a);
+        $token = ['Authorization' => 'Bearer '.app(MobileTokens::class)->issue($a, 'Tes')['token']];
+
+        $this->getJson('/api/v1/pelayanan/jadwal', $token)
+            ->assertOk()
+            ->assertJsonPath('duties.0.position', 'Operator Slide')
+            ->assertJsonPath('duties.0.arriveBy', '06:30')
+            ->assertJsonPath('teams.0.name', 'Multimedia');
+
+        $this->getJson("/api/v1/pelayanan/tim/{$this->team->id}/jadwal?bulan=2027-01", $token)
+            ->assertOk()
+            ->assertJsonPath('roster.status', 'published');
+    }
+
+    /**
+     * A published January with $user as Operator Slide on the given Sunday.
+     */
+    private function published(User $user, string $date = '2027-01-03'): Assignment
+    {
+        $roster = Rosters::find($this->team, Carbon::parse('2027-01-01'));
+        $roster->forceFill(['status' => RosterStatus::Published, 'published_at' => now()])->save();
+
+        $event = new ScheduleEvent([
+            'name' => 'Ibadah Raya',
+            'starts_at' => Carbon::parse("{$date} 08:00", 'Asia/Jakarta')->utc(),
+            'arrive_by' => Carbon::parse("{$date} 06:30", 'Asia/Jakarta')->utc(),
+        ]);
+        $event->roster_id = $roster->id;
+        $event->team_id = $this->team->id;
+        $event->save();
+        $event->needs()->create(['position_id' => $this->slides->id, 'needed' => 2]);
+
+        return $event->assignments()->create(['position_id' => $this->slides->id, 'user_id' => $user->id]);
+    }
+
+    /**
+     * @return list<list<mixed>>
+     */
+    private function readXlsx(string $path): array
+    {
+        $reader = new Reader;
+        $reader->open($path);
+        $rows = [];
+
+        foreach ($reader->getSheetIterator() as $sheet) {
+            foreach ($sheet->getRowIterator() as $row) {
+                $rows[] = $row->toArray();
+            }
+        }
+
+        $reader->close();
+
+        return $rows;
+    }
+
+    /**
+     * @param  list<list<mixed>>  $rows
+     */
+    private function xlsx(array $rows): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'tes').'.xlsx';
+        $writer = new Writer;
+        $writer->openToFile($path);
+
+        foreach ($rows as $row) {
+            $writer->addRow(Row::fromValues($row));
+        }
+
+        $writer->close();
+
+        return new UploadedFile($path, 'jadwal.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+    }
+}

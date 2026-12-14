@@ -135,6 +135,14 @@ function Navigation() {
             />
             <Stack.Screen name="tim/[id]" options={{ title: 'Tim' }} />
             <Stack.Screen
+                name="jadwal-tim/[id]/index"
+                options={{ title: 'Jadwal Tim' }}
+            />
+            <Stack.Screen
+                name="jadwal-tim/[id]/izin"
+                options={{ title: 'Izin Tim' }}
+            />
+            <Stack.Screen
                 name="renungan/[slug]"
                 options={{ title: 'Renungan' }}
             />
