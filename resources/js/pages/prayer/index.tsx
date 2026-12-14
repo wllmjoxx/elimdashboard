@@ -4,6 +4,7 @@ import {
     Check,
     ChevronLeft,
     ChevronRight,
+    HandHeart,
     Printer,
     Sparkles,
     Trash2,
@@ -79,6 +80,7 @@ export default function PrayerIndex({
             <div className="flex flex-1 flex-col gap-6 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <Heading
+                        icon={HandHeart}
                         title="Doa Mingguan"
                         description="Pokok doa jemaat dan tamu, dikelompokkan per minggu (Senin–Minggu WIB). Bersifat rahasia."
                     />

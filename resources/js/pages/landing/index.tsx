@@ -5,6 +5,7 @@ import {
     Eye,
     EyeOff,
     GripVertical,
+    LayoutTemplate,
     Pencil,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -90,6 +91,7 @@ export default function LandingLayout({ sections, flash }: Props) {
             <div className="flex flex-1 flex-col gap-6 p-4">
                 <LandingAdminNav />
                 <Heading
+                    icon={LayoutTemplate}
                     title="Tata letak & konten"
                     description="Seret untuk mengubah urutan, sembunyikan section, atau ubah isinya. Perubahan langsung tampil di situs."
                 />

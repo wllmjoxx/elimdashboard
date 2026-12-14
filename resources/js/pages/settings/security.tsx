@@ -1,6 +1,7 @@
 import { Form, Head } from '@inertiajs/react';
 import { useRef } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
+import DeleteUser from '@/components/delete-user';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -32,7 +33,7 @@ export default function Security(props: Props) {
                 <Heading
                     variant="small"
                     title="Ubah password"
-                    description="Gunakan password yang panjang dan acak agar akun Anda tetap aman"
+                    description="Pakai password yang panjang dan sulit ditebak."
                 />
 
                 <Form
@@ -134,6 +135,8 @@ export default function Security(props: Props) {
                 canManagePasskeys={props.canManagePasskeys}
                 passkeys={props.passkeys}
             />
+
+            <DeleteUser />
         </>
     );
 }

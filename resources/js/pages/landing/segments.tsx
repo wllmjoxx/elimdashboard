@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { ImageIcon, Info } from 'lucide-react';
+import { ImageIcon, Info, Rows3 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import Heading from '@/components/heading';
@@ -588,6 +588,7 @@ export default function LandingSegments({
             <div className="flex flex-1 flex-col gap-6 p-4">
                 <LandingAdminNav />
                 <Heading
+                    icon={Rows3}
                     title="Segmen Home"
                     description="Atur tiga banner bergambar yang tampil di halaman Home."
                 />

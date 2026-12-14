@@ -4,6 +4,7 @@ import {
     ArrowUp,
     Eye,
     EyeOff,
+    Images,
     Info,
     Trash2,
     Upload,
@@ -377,6 +378,7 @@ export default function GalleryShow({
             <Head title={album.title} />
             <div className="flex flex-1 flex-col gap-6 p-4">
                 <Heading
+                    icon={Images}
                     title={album.title}
                     description={`${photos.length} foto${album.eventDateLabel ? ` · ${album.eventDateLabel}` : ''}`}
                 />

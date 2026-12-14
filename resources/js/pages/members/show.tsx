@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { UserRound } from 'lucide-react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -64,6 +65,7 @@ export default function MemberShow({ profile, options, can, flash }: Props) {
                     />
                     <div className="flex-1">
                         <Heading
+                            icon={UserRound}
                             title={profile.name}
                             description={profile.email}
                         />

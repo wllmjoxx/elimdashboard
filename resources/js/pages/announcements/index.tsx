@@ -1,5 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ExternalLink, Pencil, Pin, Plus, Trash2 } from 'lucide-react';
+import {
+    ExternalLink,
+    Megaphone,
+    Pencil,
+    Pin,
+    Plus,
+    Trash2,
+} from 'lucide-react';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -29,6 +36,7 @@ export default function AnnouncementsIndex({ announcements, flash }: Props) {
             <div className="flex flex-1 flex-col gap-6 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <Heading
+                        icon={Megaphone}
                         title="Pengumuman"
                         description="Tampil di halaman Pengumuman dari tanggal tayang sampai tanggal berakhir. Yang disematkan tampil paling atas."
                     />

@@ -1,7 +1,8 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { EyeOff, ImageIcon, Plus } from 'lucide-react';
+import { EyeOff, ImageIcon, Images, Plus, Settings2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { EmptyState } from '@/components/empty-state';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -115,21 +116,32 @@ export default function GalleryIndex({
     source,
 }: Props) {
     const [creating, setCreating] = useState(false);
+    const [sourceOpen, setSourceOpen] = useState(false);
 
     return (
         <>
             <Head title="Galeri" />
-            <div className="flex flex-1 flex-col gap-6 p-4">
+            <div className="flex flex-1 flex-col gap-6 p-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <Heading
+                        icon={Images}
                         title="Galeri"
                         description="Album foto kegiatan. Pelayan dapat mengunggah foto ke album."
                     />
                     {canManage && (
-                        <Button onClick={() => setCreating(true)}>
-                            <Plus />
-                            Album baru
-                        </Button>
+                        <div className="flex flex-wrap gap-2">
+                            <Button
+                                variant="outline"
+                                onClick={() => setSourceOpen(true)}
+                            >
+                                <Settings2 />
+                                Sumber galeri
+                            </Button>
+                            <Button onClick={() => setCreating(true)}>
+                                <Plus />
+                                Album baru
+                            </Button>
+                        </div>
                     )}
                 </div>
 
@@ -142,19 +154,26 @@ export default function GalleryIndex({
                     </p>
                 )}
 
-                {canManage && <GallerySourceCard source={source} />}
-
                 {albums.length === 0 ? (
-                    <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-                        Belum ada album.
-                    </p>
+                    <EmptyState
+                        icon={Images}
+                        title="Belum ada album"
+                        action={
+                            canManage && (
+                                <Button onClick={() => setCreating(true)}>
+                                    <Plus />
+                                    Album baru
+                                </Button>
+                            )
+                        }
+                    />
                 ) : (
                     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         {albums.map((album) => (
                             <li key={album.id}>
                                 <Link
                                     href={show(album.id)}
-                                    className="group block overflow-hidden rounded-xl border transition-colors hover:border-primary"
+                                    className="group block overflow-hidden panel p-0 transition-colors hover:bg-accent"
                                 >
                                     <div className="relative aspect-[4/3] bg-muted">
                                         {album.coverUrl ? (
@@ -194,6 +213,18 @@ export default function GalleryIndex({
                     </ul>
                 )}
             </div>
+
+            <Dialog open={sourceOpen} onOpenChange={setSourceOpen}>
+                <DialogContent className="sm:max-w-2xl">
+                    <DialogHeader>
+                        <DialogTitle>Sumber galeri</DialogTitle>
+                        <DialogDescription>
+                            Foto yang tampil di halaman Galeri dan Beranda.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <GallerySourceCard source={source} />
+                </DialogContent>
+            </Dialog>
 
             <CreateAlbumDialog
                 key={creating ? 'open' : 'closed'}

@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ShieldCheck, Trash2 } from 'lucide-react';
+import { ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import Heading from '@/components/heading';
@@ -112,6 +112,7 @@ export default function Profile({
             <Head title="Profil Saya" />
             <div className="flex flex-1 flex-col gap-6 p-4">
                 <Heading
+                    icon={UserRound}
                     title="Profil Saya"
                     description="Data Anda hanya terlihat oleh Anda dan Admin cabang."
                 />

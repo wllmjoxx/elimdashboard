@@ -2,6 +2,7 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     Check,
     Clock,
+    MessageSquareQuote,
     Pencil,
     PencilLine,
     Star,
@@ -269,6 +270,7 @@ export default function TestimoniesIndex({
             <Head title="Kesaksian" />
             <div className="flex flex-1 flex-col gap-6 p-4">
                 <Heading
+                    icon={MessageSquareQuote}
                     title="Kesaksian"
                     description={`Tinjau kesaksian anonim. Target moderasi ${moderationHours} jam. Pengirim tidak dapat diketahui.`}
                 />

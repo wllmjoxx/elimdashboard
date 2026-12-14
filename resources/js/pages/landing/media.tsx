@@ -9,6 +9,7 @@ import {
     Radio,
     Trash2,
     Upload,
+    Video,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
@@ -77,6 +78,7 @@ export default function LandingMedia({
             <div className="flex flex-1 flex-col gap-6 p-4">
                 <LandingAdminNav />
                 <Heading
+                    icon={Video}
                     title="Video & Live"
                     description="Isi segmen pertama beranda. Saat live, siaran langsung menggantikan video."
                 />

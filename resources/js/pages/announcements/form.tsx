@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Megaphone } from 'lucide-react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -62,6 +62,7 @@ export default function AnnouncementForm({ announcement, today }: Props) {
                         Semua pengumuman
                     </Link>
                     <Heading
+                        icon={Megaphone}
                         title={title}
                         description="Setiap baris kosong di isi menjadi paragraf baru."
                     />

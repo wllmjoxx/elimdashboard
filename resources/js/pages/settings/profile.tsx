@@ -1,8 +1,9 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import { Link } from '@inertiajs/react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import DeleteUser from '@/components/delete-user';
 import Heading from '@/components/heading';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useInitials } from '@/hooks/use-initials';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +24,7 @@ export default function Profile({
     status?: string;
 }) {
     const { auth } = usePage<PageProps>().props;
+    const getInitials = useInitials();
 
     return (
         <>
@@ -30,11 +32,37 @@ export default function Profile({
 
             <h1 className="sr-only">Pengaturan profil</h1>
 
+            <div className="relative overflow-hidden p-0!">
+                <div
+                    aria-hidden
+                    className="h-28 bg-muted bg-[repeating-linear-gradient(120deg,var(--backdrop-a)_0_2px,transparent_2px_18px)]"
+                />
+                <div className="flex flex-wrap items-end gap-4 px-6 pb-6">
+                    <Avatar className="-mt-10 size-20 rounded-full border-4 border-card">
+                        <AvatarImage
+                            src={auth.user.avatar}
+                            alt={auth.user.name}
+                        />
+                        <AvatarFallback className="rounded-full bg-primary text-xl font-bold text-primary-foreground">
+                            {getInitials(auth.user.name)}
+                        </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 pb-1">
+                        <p className="truncate text-lg font-medium">
+                            {auth.user.name}
+                        </p>
+                        <p className="truncate text-sm text-muted-foreground">
+                            {auth.user.email}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
             <div className="space-y-6">
                 <Heading
                     variant="small"
-                    title="Profil"
-                    description="Ubah nama dan alamat email Anda"
+                    title="Data akun"
+                    description="Nama dan email untuk masuk."
                 />
 
                 <Form
@@ -102,7 +130,7 @@ export default function Profile({
 
                                         {status ===
                                             'verification-link-sent' && (
-                                            <div className="mt-2 text-sm font-medium text-green-600">
+                                            <div className="mt-2 text-sm font-medium">
                                                 Tautan verifikasi baru sudah
                                                 dikirim ke email Anda.
                                             </div>
@@ -122,8 +150,6 @@ export default function Profile({
                     )}
                 </Form>
             </div>
-
-            <DeleteUser />
         </>
     );
 }

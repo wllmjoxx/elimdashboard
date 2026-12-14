@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, CalendarDays } from 'lucide-react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -107,6 +107,7 @@ export default function EventForm({ event }: Props) {
                         Semua kegiatan
                     </Link>
                     <Heading
+                        icon={CalendarDays}
                         title={event ? 'Ubah kegiatan' : 'Kegiatan baru'}
                         description="Waktu dalam WIB. Tanpa waktu selesai, kegiatan dianggap berlangsung sampai akhir hari."
                     />

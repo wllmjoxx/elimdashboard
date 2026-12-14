@@ -32,6 +32,7 @@ export default function PrayerHistory({ requests, remaining, flash }: Props) {
             <div className="flex flex-1 flex-col gap-6 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <Heading
+                        icon={HandHeart}
                         title="Riwayat Doa"
                         description={`Pokok doa yang pernah Anda kirim. Sisa kiriman minggu ini: ${remaining}.`}
                     />

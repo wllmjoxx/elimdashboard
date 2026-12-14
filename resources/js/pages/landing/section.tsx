@@ -1,5 +1,12 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowDown, ArrowLeft, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import {
+    ArrowDown,
+    ArrowLeft,
+    ArrowUp,
+    LayoutTemplate,
+    Plus,
+    Trash2,
+} from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -391,6 +398,7 @@ export default function LandingSectionEditor({ section, flash }: Props) {
                         Tata letak
                     </Link>
                     <Heading
+                        icon={LayoutTemplate}
                         title={section.label}
                         description={
                             section.place

@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Eye, Pencil, Plus, Send, Trash2, Undo2 } from 'lucide-react';
+import { BookOpen, Eye, Pencil, Plus, Send, Trash2, Undo2 } from 'lucide-react';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -57,6 +57,7 @@ export default function DevotionalsIndex({
             <div className="flex flex-1 flex-col gap-6 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <Heading
+                        icon={BookOpen}
                         title="Renungan Harian"
                         description="Pelayan menulis draf, Admin meninjau dan menerbitkan."
                     />

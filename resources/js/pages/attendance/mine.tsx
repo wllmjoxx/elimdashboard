@@ -60,6 +60,7 @@ export default function MyAttendance({ duties, flash }: Props) {
             <Head title="Absen" />
             <div className="flex flex-1 flex-col gap-6 p-4">
                 <Heading
+                    icon={MapPinCheck}
                     title="Absen"
                     description="Absen dibuka 1 jam sebelum jam tiba, di gereja atau lewat WiFi gereja."
                 />

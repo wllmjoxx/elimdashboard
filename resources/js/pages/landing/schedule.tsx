@@ -1,5 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { Eye, EyeOff, Plus, Save, Trash2 } from 'lucide-react';
+import { CalendarClock, Eye, EyeOff, Plus, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
@@ -251,6 +251,7 @@ export default function LandingSchedule({
                 <LandingAdminNav />
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <Heading
+                        icon={CalendarClock}
                         title="Jadwal ibadah"
                         description="Tampil di Home dan halaman Jadwal. Jadwal yang disembunyikan tidak tampil di situs."
                     />

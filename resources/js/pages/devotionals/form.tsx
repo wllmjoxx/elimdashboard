@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { BookOpen } from 'lucide-react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -53,6 +54,7 @@ export default function DevotionalForm({
             <Head title={devotional ? 'Ubah renungan' : 'Tulis renungan'} />
             <div className="flex flex-1 flex-col gap-6 p-4">
                 <Heading
+                    icon={BookOpen}
                     title={devotional ? 'Ubah renungan' : 'Tulis renungan'}
                     description={
                         canPublish

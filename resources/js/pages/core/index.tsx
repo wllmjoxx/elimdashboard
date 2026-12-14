@@ -1,5 +1,8 @@
 import { Head } from '@inertiajs/react';
-import Heading from '@/components/heading';
+import { useState } from 'react';
+import { Building2 } from 'lucide-react';
+import { PageHeader } from '@/components/page-header';
+import { SegmentedTabs } from '@/components/segmented-tabs';
 import { Badge } from '@/components/ui/badge';
 import {
     Card,
@@ -31,94 +34,113 @@ type Props = {
 };
 
 export default function CoreIndex({ churches, roles }: Props) {
+    const [tab, setTab] = useState<'cabang' | 'akses'>('cabang');
+
     return (
         <>
             <Head title="Cabang & Akses" />
-            <div className="flex flex-1 flex-col gap-8 p-4">
-                <section className="flex flex-col gap-4">
-                    <Heading
-                        title="Cabang"
-                        description="Cabang yang dapat Anda kelola. Data inti setiap cabang terpisah."
+            <div className="flex flex-1 flex-col gap-6 p-6">
+                <PageHeader icon={Building2} title="Cabang & Akses">
+                    <SegmentedTabs
+                        tabs={[
+                            { key: 'cabang', title: 'Cabang' },
+                            { key: 'akses', title: 'Hak akses' },
+                        ]}
+                        value={tab}
+                        onChange={setTab}
                     />
-                    {churches.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
-                            Belum ada cabang.
-                        </p>
-                    ) : (
-                        <div className="grid gap-4 md:grid-cols-2">
-                            {churches.map((church) => (
-                                <Card key={church.id}>
-                                    <CardHeader>
-                                        <div className="flex items-start justify-between gap-2">
-                                            <CardTitle>{church.name}</CardTitle>
-                                            <Badge
-                                                variant={
-                                                    church.isActive
-                                                        ? 'secondary'
-                                                        : 'outline'
-                                                }
-                                            >
-                                                {church.isActive
-                                                    ? 'Aktif'
-                                                    : 'Nonaktif'}
-                                            </Badge>
-                                        </div>
-                                        <CardDescription>
-                                            {church.address ??
-                                                'Alamat belum diisi'}
-                                        </CardDescription>
-                                    </CardHeader>
-                                    <CardContent className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
-                                        <span>
-                                            {church.usersCount} akun terdaftar
-                                        </span>
-                                        {church.whatsapp && (
-                                            <span>WA {church.whatsapp}</span>
-                                        )}
-                                    </CardContent>
-                                </Card>
-                            ))}
-                        </div>
-                    )}
-                </section>
-
-                <section className="flex flex-col gap-4">
-                    <Heading
-                        title="Role dan hak akses"
-                        description="Hak akses setiap role. Superadmin bekerja lintas cabang, role lain hanya di cabangnya."
-                    />
-                    <div className="overflow-x-auto rounded-xl border">
-                        <table className="w-full text-sm">
-                            <thead className="bg-muted/50 text-left">
-                                <tr>
-                                    <th className="px-4 py-3 font-medium">
-                                        Role
-                                    </th>
-                                    <th className="px-4 py-3 font-medium">
-                                        Hak akses
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {roles.map((role) => (
-                                    <tr
-                                        key={role.name}
-                                        className="border-t align-top"
-                                    >
-                                        <td className="px-4 py-3 font-medium whitespace-nowrap">
-                                            {role.label}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <RolePermissions
-                                                permissions={role.permissions}
-                                            />
-                                        </td>
-                                    </tr>
+                </PageHeader>
+                {tab === 'cabang' && (
+                    <section className="flex flex-col gap-4">
+                        {churches.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                Belum ada cabang.
+                            </p>
+                        ) : (
+                            <div className="grid gap-4 md:grid-cols-2">
+                                {churches.map((church) => (
+                                    <Card key={church.id}>
+                                        <CardHeader>
+                                            <div className="flex items-start justify-between gap-2">
+                                                <CardTitle>
+                                                    {church.name}
+                                                </CardTitle>
+                                                <Badge
+                                                    variant={
+                                                        church.isActive
+                                                            ? 'secondary'
+                                                            : 'outline'
+                                                    }
+                                                >
+                                                    {church.isActive
+                                                        ? 'Aktif'
+                                                        : 'Nonaktif'}
+                                                </Badge>
+                                            </div>
+                                            <CardDescription>
+                                                {church.address ??
+                                                    'Alamat belum diisi'}
+                                            </CardDescription>
+                                        </CardHeader>
+                                        <CardContent className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
+                                            <span>
+                                                {church.usersCount} akun
+                                                terdaftar
+                                            </span>
+                                            {church.whatsapp && (
+                                                <span>
+                                                    WA {church.whatsapp}
+                                                </span>
+                                            )}
+                                        </CardContent>
+                                    </Card>
                                 ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
+                            </div>
+                        )}
+                    </section>
+                )}
+
+                {tab === 'akses' && (
+                    <section className="flex flex-col gap-4">
+                        <p className="text-sm text-muted-foreground">
+                            Superadmin bekerja lintas cabang, role lain hanya di
+                            cabangnya.
+                        </p>
+                        <div className="overflow-x-auto panel p-0">
+                            <table className="w-full text-sm">
+                                <thead className="border-b text-left text-xs text-muted-foreground">
+                                    <tr>
+                                        <th className="px-4 py-3 font-medium">
+                                            Role
+                                        </th>
+                                        <th className="px-4 py-3 font-medium">
+                                            Hak akses
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {roles.map((role) => (
+                                        <tr
+                                            key={role.name}
+                                            className="border-t align-top"
+                                        >
+                                            <td className="px-4 py-3 font-medium whitespace-nowrap">
+                                                {role.label}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <RolePermissions
+                                                    permissions={
+                                                        role.permissions
+                                                    }
+                                                />
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                )}
             </div>
         </>
     );

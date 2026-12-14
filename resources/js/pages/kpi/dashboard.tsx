@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowRight, Repeat2 } from 'lucide-react';
+import { ArrowRight, ChartColumn, Repeat2 } from 'lucide-react';
 import Heading from '@/components/heading';
 import { MonthSwitcher } from '@/modules/kpi/month-nav';
 import type { Deduction, KpiSummary, MonthNav } from '@/modules/kpi/types';
@@ -33,6 +33,7 @@ export default function LeaderDashboard({ teams, ...nav }: Props) {
             <div className="flex flex-1 flex-col gap-6 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <Heading
+                        icon={ChartColumn}
                         title="Dasbor Pimpinan"
                         description="Laporan KPI hanya bahan pertimbangan. Keputusan tetap di tangan Ketua dan Koordinator."
                     />
