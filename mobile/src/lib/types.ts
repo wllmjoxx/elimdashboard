@@ -234,6 +234,8 @@ export interface TeamMemberRow {
     joinedAt: string | null;
     tenure: string | null;
     canManage: boolean;
+    canResend: boolean;
+    resendIn: number;
 }
 
 export interface TeamRoleRow {

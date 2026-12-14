@@ -28,6 +28,10 @@ export type TeamMemberRow = {
     joinedAt: string | null;
     tenure: string | null;
     canManage: boolean;
+    /** Invited without an account yet: the invitation can be sent again. */
+    canResend: boolean;
+    /** Minutes until "Kirim ulang" is allowed again (0: now). */
+    resendIn: number;
 };
 
 export type TeamRoleRow = {

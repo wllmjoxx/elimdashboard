@@ -69,6 +69,11 @@ class ServiceApiController extends Controller
         return response()->json(['message' => $this->actions->updateMember($team, $member, $request->user(), $request->validated())]);
     }
 
+    public function resendInvite(Request $request, Team $team, TeamMember $member): JsonResponse
+    {
+        return response()->json(['message' => $this->actions->resendInvite($team, $member, $request->user())]);
+    }
+
     public function removeMember(Request $request, Team $team, TeamMember $member): JsonResponse
     {
         return response()->json(['message' => $this->actions->removeMember($team, $member, $request->user())]);

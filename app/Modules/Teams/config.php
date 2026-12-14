@@ -17,6 +17,10 @@ return [
     // How long the "Gabung tim" link in an invitation email works, in days.
     'invite_link_days' => 14,
 
+    // One invitation email per person per this many minutes (the first one
+    // counts too), so "Kirim ulang" cannot flood an inbox.
+    'invite_resend_minutes' => 60,
+
     // How many emails can be added to a team at once.
     'max_emails_per_batch' => 50,
 

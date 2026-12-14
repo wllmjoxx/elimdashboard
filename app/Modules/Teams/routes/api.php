@@ -15,6 +15,7 @@ Route::prefix('pelayanan')->middleware('throttle:service')->controller(ServiceAp
         Route::post('/anggota/cek', 'checkEmails')->middleware('throttle:service-mail')->name('members.check');
         Route::post('/anggota', 'addMembers')->middleware('throttle:service-mail')->name('members.store');
         Route::put('/anggota/{member}', 'updateMember')->name('members.update');
+        Route::post('/anggota/{member}/undang-ulang', 'resendInvite')->middleware('throttle:service-mail')->name('members.resend');
         Route::delete('/anggota/{member}', 'removeMember')->name('members.destroy');
         Route::post('/peran', 'storeRole')->name('roles.store');
         Route::put('/peran/{role}', 'updateRole')->name('roles.update');

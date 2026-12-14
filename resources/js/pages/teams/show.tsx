@@ -201,6 +201,17 @@ function MembersTab({
         });
     };
 
+    const resend = (member: TeamMemberRow) =>
+        router.post(
+            members.resend.url([team.id, member.id]),
+            {},
+            {
+                preserveScroll: true,
+                onError: (errors) =>
+                    window.alert(errors.member ?? 'Gagal mengirim ulang.'),
+            },
+        );
+
     const remove = (member: TeamMemberRow) => {
         if (
             window.confirm(
@@ -406,6 +417,25 @@ function MembersTab({
                                     </Badge>
                                 </td>
                                 <td className="px-4 py-3 text-right whitespace-nowrap">
+                                    {member.canResend && (
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            className="mr-1"
+                                            disabled={member.resendIn > 0}
+                                            title={
+                                                member.resendIn > 0
+                                                    ? `Bisa dikirim ulang dalam ${member.resendIn} menit`
+                                                    : 'Kirim ulang email undangan'
+                                            }
+                                            onClick={() => resend(member)}
+                                        >
+                                            <MailPlus />
+                                            {member.resendIn > 0
+                                                ? `${member.resendIn} mnt`
+                                                : 'Kirim ulang'}
+                                        </Button>
+                                    )}
                                     {member.canManage && (
                                         <>
                                             <Button

@@ -177,6 +177,19 @@ function Members({
             ),
         onSuccess: (data) => onDone(data.message),
     });
+    const resend = useMutation({
+        mutationFn: (member: TeamMemberRow) =>
+            api<{ message: string }>(
+                `/pelayanan/tim/${team.id}/anggota/${member.id}/undang-ulang`,
+                { method: 'POST' },
+            ),
+        onSuccess: (data) => onDone(data.message),
+        onError: (err) =>
+            Alert.alert(
+                'Belum bisa dikirim',
+                err instanceof ApiError ? err.message : 'Coba lagi nanti.',
+            ),
+    });
     const fresh = results?.emails === emails;
     const addable = fresh
         ? results.items.filter((item) => item.canAdd).length
@@ -193,18 +206,36 @@ function Members({
             member.name ?? member.email,
             `${member.levelLabel}${member.tenure ? ` · ${member.tenure}` : ''}`,
             [
-                ...team.levels
-                    .filter((option) => option.value !== member.level)
-                    .map((option) => ({
-                        text: `Jadikan ${option.label}`,
-                        onPress: () =>
-                            update.mutate({ member, next: option.value }),
-                    })),
-                {
-                    text: 'Keluarkan dari tim',
-                    style: 'destructive' as const,
-                    onPress: () => remove.mutate(member),
-                },
+                ...(member.canResend
+                    ? [
+                          {
+                              text:
+                                  member.resendIn > 0
+                                      ? `Kirim ulang undangan (${member.resendIn} mnt lagi)`
+                                      : 'Kirim ulang undangan',
+                              onPress: () => resend.mutate(member),
+                          },
+                      ]
+                    : []),
+                ...(member.canManage
+                    ? [
+                          ...team.levels
+                              .filter((option) => option.value !== member.level)
+                              .map((option) => ({
+                                  text: `Jadikan ${option.label}`,
+                                  onPress: () =>
+                                      update.mutate({
+                                          member,
+                                          next: option.value,
+                                      }),
+                              })),
+                          {
+                              text: 'Keluarkan dari tim',
+                              style: 'destructive' as const,
+                              onPress: () => remove.mutate(member),
+                          },
+                      ]
+                    : []),
                 { text: 'Batal', style: 'cancel' as const },
             ],
         );
@@ -264,7 +295,9 @@ function Members({
                 <Panel
                     key={member.id}
                     onPress={
-                        member.canManage ? () => manage(member) : undefined
+                        member.canManage || member.canResend
+                            ? () => manage(member)
+                            : undefined
                     }
                 >
                     <View

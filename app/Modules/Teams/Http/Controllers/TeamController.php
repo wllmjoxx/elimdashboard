@@ -63,6 +63,11 @@ class TeamController extends Controller
         return back()->with('status', $this->actions->updateMember($team, $member, $request->user(), $request->validated()));
     }
 
+    public function resendInvite(Request $request, Team $team, TeamMember $member): RedirectResponse
+    {
+        return back()->with('status', $this->actions->resendInvite($team, $member, $request->user()));
+    }
+
     public function removeMember(Request $request, Team $team, TeamMember $member): RedirectResponse
     {
         return back()->with('status', $this->actions->removeMember($team, $member, $request->user()));

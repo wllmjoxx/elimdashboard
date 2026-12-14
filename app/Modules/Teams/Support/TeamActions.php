@@ -10,6 +10,8 @@ use App\Modules\Teams\Enums\TeamMemberStatus;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Teams\Models\TeamMember;
 use App\Modules\Teams\Models\TeamRole;
+use App\Modules\Teams\Notifications\TeamInvitation;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -85,6 +87,27 @@ class TeamActions
         $this->access->flush();
 
         return 'Data anggota diperbarui.';
+    }
+
+    public function resendInvite(Team $team, TeamMember $member, User $user): string
+    {
+        $this->requireAbility($user, $team, TeamAbility::Members);
+
+        if ($member->status !== TeamMemberStatus::Invited || $member->user_id !== null) {
+            throw ValidationException::withMessages(['member' => 'Orang ini sudah punya akun; undangan tidak perlu dikirim ulang.']);
+        }
+
+        if (! TeamInvites::canResend($member)) {
+            $minutes = TeamInvites::resendIn($member);
+
+            throw ValidationException::withMessages(['member' => "Undangan ke {$member->email} baru saja dikirim. Kirim ulang bisa lagi dalam {$minutes} menit."]);
+        }
+
+        Notification::route('mail', $member->email)->notify(new TeamInvitation($team, $user->name, $member));
+        TeamInvites::markSent($member);
+        AuditLog::record('teams.member.invite_resent', $member);
+
+        return "Undangan dikirim ulang ke {$member->email}.";
     }
 
     public function removeMember(Team $team, TeamMember $member, User $user): string

@@ -111,6 +111,8 @@ class TeamPresenter
             'joinedAt' => $member->joined_at?->toDateString(),
             'tenure' => $member->tenure(),
             'canManage' => $this->access->canManageMember($user, $team, $member),
+            'canResend' => $member->status === TeamMemberStatus::Invited && $member->user_id === null && $this->access->can($user, $team, TeamAbility::Members),
+            'resendIn' => $member->status === TeamMemberStatus::Invited ? TeamInvites::resendIn($member) : 0,
         ];
     }
 

@@ -2,6 +2,7 @@
 
 namespace Tests\Modules\Teams;
 
+use App\Models\User;
 use App\Modules\Core\Models\Church;
 use App\Modules\Members\Enums\MemberStatus;
 use App\Modules\Members\Models\Member;
@@ -85,6 +86,40 @@ class InviteSignupTest extends TeamsTestCase
         $invite->forceFill(['status' => TeamMemberStatus::Left])->save();
         Member::query()->where('email', 'baru@example.com')->delete();
         $this->get($link)->assertForbidden();
+    }
+
+    public function test_invitations_can_be_sent_again_once_per_cooldown(): void
+    {
+        $invite = $this->invite();
+        $leader = User::query()->findOrFail(TeamMember::query()->where('level', TeamLevel::Leader->value)->value('user_id'));
+
+        // The first email counts: no resend right after inviting.
+        $this->actingAs($leader)->post(route('teams.members.resend', [$this->team, $invite]))->assertSessionHasErrors('member');
+        Notification::assertSentTimes(TeamInvitation::class, 1);
+
+        $this->travel(61)->minutes();
+        $this->actingAs($leader)->post(route('teams.members.resend', [$this->team, $invite]))->assertSessionHasNoErrors();
+        Notification::assertSentTimes(TeamInvitation::class, 2);
+
+        // Once again only after the cooldown.
+        $this->actingAs($leader)->post(route('teams.members.resend', [$this->team, $invite]))->assertSessionHasErrors('member');
+        Notification::assertSentTimes(TeamInvitation::class, 2);
+
+        $this->actingAs($leader)->get(route('teams.show', $this->team))->assertInertia(fn (Assert $page) => $page
+            ->where('team.members', fn ($members) => collect($members)->contains(fn ($m) => $m['email'] === 'baru@example.com' && $m['canResend'] && $m['resendIn'] > 0)));
+    }
+
+    public function test_only_leaders_resend_and_only_to_people_without_an_account(): void
+    {
+        $invite = $this->invite();
+        $servant = $this->serving(TeamLevel::Member);
+        $this->travel(61)->minutes();
+
+        $this->actingAs($servant)->post(route('teams.members.resend', [$this->team, $invite]))->assertForbidden();
+
+        $active = TeamMember::query()->where('user_id', $servant->id)->firstOrFail();
+        $leader = User::query()->findOrFail(TeamMember::query()->where('level', TeamLevel::Leader->value)->value('user_id'));
+        $this->actingAs($leader)->post(route('teams.members.resend', [$this->team, $active]))->assertSessionHasErrors('member');
     }
 
     public function test_registration_uses_the_only_branch_when_none_is_chosen(): void

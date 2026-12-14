@@ -13,6 +13,7 @@ use App\Modules\Teams\Models\TeamMember;
 use App\Modules\Teams\Notifications\AddedToTeam;
 use App\Modules\Teams\Notifications\TeamInvitation;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -118,6 +119,7 @@ class TeamInvites
 
             if ($user === null) {
                 Notification::route('mail', $result['email'])->notify(new TeamInvitation($team, $by->name, $member));
+                self::markSent($member);
             } else {
                 $user->notify(new AddedToTeam($team, $level, $by->name));
             }
@@ -158,5 +160,28 @@ class TeamInvites
             MemberStatus::Pending => [self::PENDING, 'Akun masih menunggu persetujuan Admin. Akan aktif di tim setelah disetujui.'],
             default => [self::BLOCKED, 'Akun ditolak atau nonaktif, tidak dapat ditambahkan.'],
         };
+    }
+
+    /**
+     * Minutes until the invitation to this person may be sent again (0: now).
+     */
+    public static function resendIn(TeamMember $member): int
+    {
+        return (int) ceil(RateLimiter::availableIn(self::resendKey($member)) / 60);
+    }
+
+    public static function markSent(TeamMember $member): void
+    {
+        RateLimiter::hit(self::resendKey($member), (int) config('modules.teams.invite_resend_minutes') * 60);
+    }
+
+    public static function canResend(TeamMember $member): bool
+    {
+        return ! RateLimiter::tooManyAttempts(self::resendKey($member), 1);
+    }
+
+    private static function resendKey(TeamMember $member): string
+    {
+        return 'team-invite:'.$member->getKey();
     }
 }
