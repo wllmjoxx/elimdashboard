@@ -3,12 +3,37 @@
 namespace App\Modules\Members\Http\Requests;
 
 use App\Models\User;
+use App\Modules\Core\Models\Church;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class RegisterMemberRequest extends FormRequest
 {
+    /**
+     * The form shows no branch choice when there is only one branch (or none
+     * yet, on a fresh install): use that one, or create the default one.
+     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->filled('church_id')) {
+            return;
+        }
+
+        $active = Church::query()->where('is_active', true)->pluck('id');
+
+        $id = match (true) {
+            $active->count() === 1 => $active->first(),
+            $active->isEmpty() && ! Church::query()->exists() => Church::query()->firstOrCreate(
+                ['slug' => config('modules.core.default_church')],
+                ['name' => 'GGP Elim'],
+            )->id,
+            default => Church::default()?->id,
+        };
+
+        $this->merge(['church_id' => $id]);
+    }
+
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */
