@@ -407,7 +407,7 @@
     --card-foreground: #1c1c1f;
     --popover: #f7f7f8;
     --popover-foreground: #1c1c1f;
-    --primary: #e8651c;
+    --primary: #1c1c1f;
     --primary-foreground: #ffffff;
     --secondary: #dcdce0;
     --secondary-foreground: #1c1c1f;
@@ -417,16 +417,16 @@
     --accent-foreground: #1c1c1f;
     --border: rgb(0 0 0 / 0.1);
     --input: rgb(0 0 0 / 0.14);
-    --ring: #f97316;
+    --ring: #6b6b73;
     --radius: 0.75rem;
     --sidebar: #dcdcdf;
     --sidebar-foreground: #2a2a2e;
-    --sidebar-primary: #e8651c;
+    --sidebar-primary: #1c1c1f;
     --sidebar-primary-foreground: #ffffff;
     --sidebar-accent: rgb(0 0 0 / 0.07);
     --sidebar-accent-foreground: #111113;
     --sidebar-border: rgb(0 0 0 / 0.08);
-    --sidebar-ring: #f97316;
+    --sidebar-ring: #6b6b73;
 
     /* Matte surfaces and controls. */
     --panel-edge: rgb(255 255 255 / 0.85);
@@ -441,10 +441,14 @@
     --control-border: rgb(0 0 0 / 0.14);
     --control-edge: rgb(255 255 255 / 0.9);
     --control-shadow: 0 1px 1.5px rgb(0 0 0 / 0.1);
-    --primary-top: #f47a2e;
-    --primary-bottom: #df5c15;
-    --primary-border: rgb(150 50 0 / 0.55);
-    --primary-edge: rgb(255 255 255 / 0.28);
+    --primary-top: #3a3a3f;
+    --primary-bottom: #1c1c1f;
+    --primary-border: rgb(0 0 0 / 0.7);
+    --primary-edge: rgb(255 255 255 / 0.18);
+    /* Monochrome admin: brand accents become ink, not orange. */
+    --flame: #1c1c1f;
+    --flame-strong: #1c1c1f;
+    --gold: #55555c;
     --admin-grain: 0.03;
     --admin-grain-blend: multiply;
 }
@@ -456,8 +460,8 @@
     --card-foreground: #ececee;
     --popover: #27272a;
     --popover-foreground: #ececee;
-    --primary: #f2721f;
-    --primary-foreground: #ffffff;
+    --primary: #f4f4f5;
+    --primary-foreground: #111113;
     --secondary: #2c2c30;
     --secondary-foreground: #ececee;
     --muted: #2a2a2d;
@@ -466,10 +470,10 @@
     --accent-foreground: #f4f4f5;
     --border: rgb(255 255 255 / 0.07);
     --input: rgb(255 255 255 / 0.1);
-    --ring: #fb923c;
+    --ring: #a1a1aa;
     --sidebar: #151517;
     --sidebar-foreground: #d4d4d8;
-    --sidebar-primary: #fb923c;
+    --sidebar-primary: #f4f4f5;
     --sidebar-primary-foreground: #111111;
     --sidebar-accent: rgb(255 255 255 / 0.06);
     --sidebar-accent-foreground: #ffffff;
@@ -487,10 +491,13 @@
     --control-border: rgb(0 0 0 / 0.55);
     --control-edge: rgb(255 255 255 / 0.08);
     --control-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
-    --primary-top: #f47c2c;
-    --primary-bottom: #dc5d14;
+    --primary-top: #fafafa;
+    --primary-bottom: #d9d9dd;
     --primary-border: rgb(0 0 0 / 0.55);
-    --primary-edge: rgb(255 255 255 / 0.22);
+    --primary-edge: rgb(255 255 255 / 0.7);
+    --flame: #f4f4f5;
+    --flame-strong: #ffffff;
+    --gold: #b4b4bb;
     --admin-grain: 0.05;
     --admin-grain-blend: overlay;
 }
@@ -553,9 +560,9 @@
     }
 }
 
-/* Raised flame control (primary buttons). */
+/* Raised primary control (ink in light mode, paper in dark mode). */
 @utility control-flame {
-    color: #ffffff;
+    color: var(--primary-foreground);
     background-image: linear-gradient(
         to bottom,
         var(--primary-top),
@@ -565,10 +572,9 @@
     box-shadow:
         inset 0 1px 0 0 var(--primary-edge),
         var(--control-shadow);
-    text-shadow: 0 1px 0 rgb(0 0 0 / 0.18);
 
     &:hover {
-        filter: brightness(1.06);
+        filter: brightness(1.08);
     }
 
     &:active {
