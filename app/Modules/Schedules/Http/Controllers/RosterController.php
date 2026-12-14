@@ -166,7 +166,7 @@ class RosterController extends Controller
         }
 
         $data = $request->validate([
-            'needs' => ['array'],
+            'needs' => ['array', 'max:100'],
             'needs.*.position_id' => ['required', 'integer'],
             'needs.*.needed' => ['required', 'integer', 'between:0,50'],
         ]);

@@ -275,6 +275,45 @@ class SchedulesTest extends TeamsTestCase
             ->assertInertia(fn (Assert $page) => $page->component('schedules/my-swaps'));
     }
 
+    public function test_service_form_and_izin_respect_access(): void
+    {
+        $this->generate();
+        $event = $this->firstEvent();
+        $member = $this->serving(TeamLevel::Member);
+        $form = ['name' => 'Ibadah Raya', 'date' => '2027-01-03', 'starts_at' => '08:00'];
+
+        // A plain member cannot change a service or its people per position.
+        $this->actingAs($member)->put(route('schedules.events.update', [$this->team, $event]), $form + [
+            'needs' => [['position_id' => $this->slides->id, 'needed' => 0]],
+        ])->assertForbidden();
+
+        // Another team's position is ignored, not attached.
+        $other = $this->team->replicate(['slug']);
+        $other->name = 'Tim Lain';
+        $other->save();
+        $foreign = new Position(['name' => 'Asing', 'default_slots' => 1]);
+        $foreign->team_id = $other->id;
+        $foreign->save();
+        $this->actingAs($this->leader)->put(route('schedules.events.update', [$this->team, $event]), $form + [
+            'needs' => [['position_id' => $foreign->id, 'needed' => 4]],
+        ])->assertSessionHasNoErrors();
+        $this->assertFalse($event->needs()->where('position_id', $foreign->id)->exists());
+
+        // Nobody cancels someone else's izin.
+        $this->published($member);
+        $this->actingAs($member)->post(route('schedules.leaves.store'), [
+            'team_id' => $this->team->id, 'starts_on' => '2027-01-03', 'ends_on' => '2027-01-03', 'reason' => 'Sakit',
+        ])->assertSessionHasNoErrors();
+        $leave = Leave::query()->latest('id')->firstOrFail();
+        $this->actingAs($this->leader)->post(route('schedules.leaves.cancel', $leave))->assertForbidden();
+
+        // Someone outside the team cannot ask izin for it.
+        $outsider = $this->serving(TeamLevel::Member, $other);
+        $this->actingAs($outsider)->post(route('schedules.leaves.store'), [
+            'team_id' => $this->team->id, 'starts_on' => '2027-01-03', 'ends_on' => '2027-01-03', 'reason' => 'x',
+        ])->assertForbidden();
+    }
+
     public function test_service_form_sets_people_per_position(): void
     {
         $roster = $this->generate();
