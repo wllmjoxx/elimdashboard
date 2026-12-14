@@ -29,6 +29,9 @@ this repo; follow CONTRIBUTING.md (Bahasa Indonesia) to avoid merge conflicts.
 - Admin pages (behind the sidebar) follow the `admin-ui` skill
   (`.claude/skills/admin-ui/SKILL.md`): monochrome, one job per page,
   forms in dialogs, short natural copy.
+- After a sizeable feature (routes, permissions, forms, uploads, API,
+  personal data) run the `security-check` skill
+  (`.claude/skills/security-check/SKILL.md`), or ask the user whether to.
 - Product requirements: PRD "Website GGP Elim – Semua Tahap" (Tahap 1 is in scope).
 
 ## Commands
