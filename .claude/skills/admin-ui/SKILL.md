@@ -1,81 +1,94 @@
 ---
 name: admin-ui
-description: Design and UX rules for the GGP Elim admin app (every page behind the sidebar, resources/js/pages/** except */public/** and */auth/**). Use it whenever you build or change an admin page, dialog, form, list, menu item or admin copy.
+description: Design and UX rules for admin panels and dashboards (pages behind a login and sidebar). Use whenever you build or change an admin page, dialog, form, list, menu item or its copy, in any project.
 ---
 
-# Admin UI rules (GGP Elim)
+# Admin UI rules
 
-The admin app must look hand-made and calm, not like a generated template.
-Public pages (`*/public/*`, PublicLayout) follow their own style and are out
-of scope here.
+An admin panel must look hand-made and calm, not like a generated
+template (no stock shadcn look, no purple gradients, no emoji, no
+marketing hero banners). Public/visitor pages are out of scope.
 
 ## Look
 
-- **Monochrome only.** Ink, paper and greys. No brand colors, gradients,
-  purple, orange, green "success" or amber "warning" tints in admin pages.
-  Red is allowed only for errors and destructive buttons.
-- Same structure in light and dark: light = grey canvas `#f4f5f7`, white
-  cards, ink buttons; dark = near-black canvas, charcoal cards, paper
-  buttons. Never hard-code a color that only works in one theme; use the
-  tokens (`bg-card`, `bg-muted`, `text-muted-foreground`, `bg-primary`,
-  `text-primary-foreground`, `border-border`).
-- Tokens live under `.admin` / `.admin.dark` in `resources/css/app.css`
-  (AppLayout adds `admin` to `<html>`). Change colors there, not in pages.
-- One typeface: Ubuntu. Do not use `font-display`, `font-condensed`, wide
-  letter-spacing or uppercase labels for content (uppercase only for small
-  sidebar group labels).
-- Surfaces: `panel` utility (white/charcoal card, soft shadow, 10px
-  radius). Frosted `frost` + `soft-backdrop` only for Pengaturan.
-- Buttons: `Button` default = solid ink/paper, `outline` = flat with thin
-  border, `ghost` for icon actions. Rounded `md`, height 40px.
-- Inputs: flat, thin border, rounded `md`, height 40px.
+- **Monochrome.** Ink, paper and greys only. No brand colors, gradients,
+  purple, orange, or green/amber/blue status tints. Red only for errors
+  and destructive buttons.
+- **Same structure in both themes.** Light: grey canvas (`#f4f5f7`), white
+  cards, ink buttons. Dark: near-black canvas (`#101214`), charcoal cards
+  (`#181b1e`), paper buttons. Never hard-code a color that only works in
+  one theme; use design tokens (background, card, muted, primary, border).
+- **One typeface** (a plain humanist sans such as Ubuntu). No display/condensed faces, no wide
+  letter-spacing; uppercase only for tiny sidebar group labels.
+- **Surfaces:** flat cards, 10px radius, very soft shadow, no visible
+  border in light mode. Frosted glass (translucent + 24px blur on a soft
+  grey backdrop) only for account settings.
+- **Buttons:** solid ink/paper for the main action, flat outlined for the
+  rest, ghost for icon actions; 40px high, medium radius.
+- **Inputs:** flat, thin border, 40px high.
+- **Sidebar:** flush, white/charcoal, icon + label rows 44px high, active
+  row tinted grey. Related pages fold under a collapsible parent with
+  sub-items (e.g. "Izin & Tukar" → Izin, Tukar jadwal) instead of tabs
+  on one page. Top bar: page
+  path (breadcrumb), clock, theme toggle, profile menu with avatar.
+- **Dropdowns:** no border, large soft shadow, 8px radius, roomy items.
 
 ## Page structure
 
-- Start every page with `PageHeader` (`@/components/page-header`): icon
-  badge, title, at most one short description line, actions on the right.
-  The main action (Tambah …) is the solid button; others are `outline` or
-  live in a `…` `DropdownMenu`.
-- **One job per page.** Do not stack unrelated blocks (settings + list,
-  two lists, list + history). Split them into tabs (`SegmentedTabs`),
-  separate pages, or a sidebar sub-menu (`navigation()` item with
-  `'parent' => '…'`).
-- Lists go top to bottom (`flex flex-col gap-3`), not side-by-side cards,
-  unless they are pictures (albums) or short summary tiles.
-- Empty list → `EmptyState` with icon, short title and the add button.
-- Forms never sit open on a list page. Add/edit opens `FormDialog`
-  (Batal/Simpan footer) and closes on success; big forms (map pins, long
-  content) get their own page with Kembali/Simpan in the header.
-- Edit things where they live: e.g. people per position is edited inside
-  the service's own edit dialog, not in a separate settings tab.
-- Status of a request (izin, tukar, persetujuan jadwal) is shown with
-  `ProgressSteps` (`@/modules/schedules/progress`): who it waits for, then
-  the outcome (Disetujui / Ditolak / Dibatalkan).
-- Numbers: `StatCard` (plain card, big number).
+- Every page starts with a page header: icon badge, title, at most one
+  short description, actions on the right. One solid main action; other
+  actions outlined or inside a `…` menu.
+- **One job per page.** Never stack unrelated blocks (settings + list,
+  list + history, two tables). Split into tabs, separate pages, or a
+  sidebar sub-menu.
+- **Lists go top to bottom**, one item per row. Side-by-side cards only
+  for pictures (albums) or short number tiles.
+- **Empty list** → empty state with icon, short title and the add button.
+  If something must exist first, offer the ways to create it as choices
+  (e.g. "From template / Manual / Import Excel").
+- **Forms are never open on a list page.** Add/edit opens a modal with
+  Batal/Simpan and closes on success. Big forms (map pins, long text) get
+  their own page with Kembali/Simpan in the header.
+- **Edit things where they live.** A detail of one item (e.g. how many
+  people each role needs at one event) is edited in that item's own
+  dialog, not in a separate "settings" tab.
+- **Approval and request status** shows as a step progress bar: what
+  happened, who it waits for, the outcome (see wording below).
+- **Numbers:** plain cards with a big number, no colored tiles.
 
 ## Behaviour
 
-- Check rules before the user submits: disable Simpan until the form is
-  valid, and show what will happen (e.g. the izin dialog lists the services
-  in the chosen dates and refuses dates without a service). Mirror every
-  check on the server.
-- Required fields (alasan, nama, …) are required both in the UI and in
-  validation.
-- Keep routes, props and permissions stable; backend tests rely on them.
+- Check the rules before submit and show the result in the form: disable
+  Simpan until valid, preview what will happen (e.g. a leave form lists
+  the shifts inside the chosen dates and refuses dates without any).
+  Every client check is repeated on the server.
+- Required fields are required in the UI and in validation.
+- Keep existing routes, props and permissions stable; tests rely on them.
 
-## Copy (Bahasa Indonesia)
+## Copy
 
-- Short, plain, natural. One line per description at most; drop it when
-  the title says enough.
-- Write like a person in the church office would say it: "Belum ada
-  izin", "Menunggu persetujuan", "Disetujui", "Pilih petugas", "Jadwal
-  ditukar". Avoid stiff or invented phrases ("Bebas tugas"), marketing
-  tone, exclamation marks, emoji and "Anda akan …" explanations.
-- Buttons are verbs: Tambah, Simpan, Batalkan, Kirim, Setujui, Tolak.
-- Code and identifiers stay in English.
+Follow the `indonesian-copy` skill. Progress wording that reads naturally:
+
+- Request needing approval: Diajukan → Menunggu persetujuan (who) →
+  Disetujui; once decided: Diajukan → Diperiksa (name) → Disetujui /
+  Ditolak; cancelled: Diajukan → Dibatalkan.
+- Request to a colleague: Diminta → Menunggu jawaban (name) → done step
+  named after the result (e.g. "Jadwal ditukar"); or Ditolak / Dibatalkan.
+- Multi-step approval: one step per approver, then the result (e.g.
+  Disusun → Ketua → Koordinator → Terbit).
 
 ## Before you finish
 
-Build (`npm run build`), then take Playwright screenshots of the changed
-pages in light and dark mode and check: no color outside the palette, no
-stacked blocks, no form left open on a list page, copy reads naturally.
+Build, take screenshots (Playwright) of the changed pages in light and
+dark, and check: only palette colors, nothing stacked, no form open on a
+list page, copy reads naturally. Look at every admin page when the change
+touches shared tokens or components.
+
+## Applying it to a project
+
+Put the color tokens in one place (e.g. CSS variables under an `admin`
+class that the app layout adds to `<html>`, so portalled dialogs get them
+too) and build the shared pieces once: page header, section header, empty
+state, form dialog, segmented tabs, stat card, progress steps. Pages use
+only those pieces and tokens. Note where they live in the project's
+CLAUDE.md.

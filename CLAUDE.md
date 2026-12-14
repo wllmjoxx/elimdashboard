@@ -26,12 +26,19 @@ this repo; follow CONTRIBUTING.md (Bahasa Indonesia) to avoid merge conflicts.
   (`publicButton` from the layout), hairline `Panel`s instead of glass.
   Brand colors are `flame`, `gold`, `cross`, `sky`, `iris`.
 - UI text is in Bahasa Indonesia; code and identifiers are in English.
-- Admin pages (behind the sidebar) follow the `admin-ui` skill
-  (`.claude/skills/admin-ui/SKILL.md`): monochrome, one job per page,
-  forms in dialogs, short natural copy.
+- Admin pages (behind the sidebar) follow the `admin-ui` skill; UI text
+  follows `indonesian-copy` (skills in `.claude/skills/`, written to be
+  reused in other projects). Here: tokens under `.admin`/`.admin.dark` in
+  `resources/css/app.css` (utilities `panel`, `frost`, `soft-backdrop`);
+  components `PageHeader`, `SectionHeader`, `EmptyState`, `FormDialog`,
+  `SegmentedTabs`, `StatCard` in `resources/js/components`,
+  `ProgressSteps` in `resources/js/modules/schedules/progress.tsx`;
+  sidebar sub-menus via `'parent' => 'Title'` in a module's `navigation()`.
 - After a sizeable feature (routes, permissions, forms, uploads, API,
-  personal data) run the `security-check` skill
-  (`.claude/skills/security-check/SKILL.md`), or ask the user whether to.
+  personal data) run the `security-check` skill, or ask the user whether
+  to. Merging and the zip follow the `release` skill; here the zip is
+  `composer package` → `deploy-folder/ggpelim-live-*.zip` (upload with
+  `deploy/CPANEL.md`).
 - Product requirements: PRD "Website GGP Elim – Semua Tahap" (Tahap 1 is in scope).
 
 ## Commands

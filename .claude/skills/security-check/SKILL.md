@@ -1,19 +1,18 @@
 ---
 name: security-check
-description: Security review and light pentest for GGP Elim after building a sizeable feature (new routes, forms, uploads, API endpoints, roles or permissions, anything touching personal data). Use it before saying such a feature is done; if you skip it, ask the user whether to run it.
+description: Security review and light pentest after building a sizeable feature (new routes, forms, uploads, API endpoints, roles or permissions, anything touching personal data). Use it before calling such a feature done; if you skip it, ask the user whether to run it. Works for any web app; examples use Laravel + Inertia, translate them to the project's stack.
 ---
 
 # Security check after a big feature
 
-The site holds personal data of church members (names, phone numbers,
-prayer requests, attendance, KPI notes). Every sizeable feature gets a
-security pass before it is called done.
+Most apps hold personal data. Every sizeable feature gets a security pass
+before it is called done.
 
 ## When
 
 Run this when a change adds or changes any of:
 
-- routes or controllers (web or `/api/v1` for the mobile app)
+- routes or controllers (web pages or API endpoints)
 - who can see or change something (roles, permissions, policies, team
   levels, portals)
 - forms, file uploads, imports (Excel), exports (PDF, Excel)
@@ -27,11 +26,11 @@ sekarang?" so the user remembers. Small UI or copy changes do not need it.
 ## Checklist
 
 1. **Access control**: every new route has `auth`/`verified` (or is
-   intentionally public), the right permission/policy/team-level check, and
-   stays inside the user's church (`church_id` scope). Try it as a user
+   intentionally public), the right permission/policy check, and stays
+   inside the user's tenant/organisation scope. Try it as a user
    without the right: expect 403/404, not data.
-2. **IDOR**: route model binding with another team's/church's id must
-   fail (`abort_unless($x->team_id === $team->id, 404)` and similar).
+2. **IDOR**: an id belonging to another user, team or tenant must fail
+   (e.g. `abort_unless($x->team_id === $team->id, 404)`).
 3. **Validation**: every input validated server side (types, lengths,
    dates, enums); no `$request->all()` into `create()`/`update()`; models
    use `$fillable`. UI checks are mirrored on the server.
@@ -55,8 +54,7 @@ sekarang?" so the user remembers. Small UI or copy changes do not need it.
 
 - Run the `security-review` skill on the branch's changes.
 - Read `php artisan route:list --path=<prefix> -v` to see middleware.
-- Write feature tests for the access rules you checked (wrong role,
-  other team, other church, guest) in `tests/Modules/<Name>/`; they stay
-  as regression tests.
+- Write feature tests for the access rules you checked (wrong role, other
+  team, other tenant, guest); they stay as regression tests.
 - Report findings by severity, fix the real ones, and say plainly what was
   not checked.
