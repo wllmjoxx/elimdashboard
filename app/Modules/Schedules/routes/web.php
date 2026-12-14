@@ -16,6 +16,7 @@ Route::middleware(['auth', 'verified', 'throttle:service'])->prefix('pelayanan')
         ->controller(MyScheduleController::class)
         ->group(function () {
             Route::get('/', 'index')->name('mine');
+            Route::get('/riwayat', 'history')->name('history');
             Route::post('/tukar', 'requestSwap')->middleware('throttle:service-mail')->name('swaps.store');
             Route::post('/tukar/{swap}/jawab', 'answerSwap')->middleware('throttle:service-mail')->name('swaps.answer');
             Route::post('/tukar/{swap}/batal', 'cancelSwap')->name('swaps.cancel');

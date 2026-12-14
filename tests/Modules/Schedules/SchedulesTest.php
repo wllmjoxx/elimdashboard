@@ -248,6 +248,38 @@ class SchedulesTest extends TeamsTestCase
             'team_id' => $this->team->id, 'starts_on' => '2027-01-10', 'ends_on' => '2027-01-10', 'reason' => 'Sakit',
         ]);
         $this->assertTrue(Leave::query()->latest('id')->firstOrFail()->is_sudden);
+
+        // The servant follows each izin on its own page.
+        $this->actingAs($a)->get(route('schedules.history'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('schedules/history')
+                ->has('leaves', 2)
+                ->where('leaves.1.status', 'approved')
+                ->where('leaves.1.reviewer', $this->leader->name));
+    }
+
+    public function test_service_form_sets_people_per_position(): void
+    {
+        $roster = $this->generate();
+        $camera = new Position(['name' => 'Kamera', 'default_slots' => 1]);
+        $camera->team_id = $this->team->id;
+        $camera->save();
+        $event = $this->firstEvent();
+
+        $this->actingAs($this->leader)->put(route('schedules.events.update', [$this->team, $event]), [
+            'name' => 'Ibadah Raya', 'date' => '2027-01-03', 'starts_at' => '08:00',
+            'needs' => [['position_id' => $this->slides->id, 'needed' => 0], ['position_id' => $camera->id, 'needed' => 3]],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame([$camera->id => 3], $event->needs()->pluck('needed', 'position_id')->all());
+
+        $this->actingAs($this->leader)->post(route('schedules.events.store', ['team' => $this->team, 'bulan' => '2027-01']), [
+            'name' => 'Doa Malam', 'date' => '2027-01-08', 'starts_at' => '19:00',
+            'needs' => [['position_id' => $this->slides->id, 'needed' => 1], ['position_id' => $camera->id, 'needed' => 0]],
+        ])->assertSessionHasNoErrors();
+
+        $added = $roster->events()->where('name', 'Doa Malam')->firstOrFail();
+        $this->assertSame([$this->slides->id => 1], $added->needs()->pluck('needed', 'position_id')->all());
     }
 
     public function test_app_endpoints(): void

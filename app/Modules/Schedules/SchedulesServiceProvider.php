@@ -30,6 +30,7 @@ class SchedulesServiceProvider extends ModuleServiceProvider
     {
         return [
             ['title' => 'Jadwal Saya', 'route' => 'schedules.mine', 'icon' => 'mine', 'group' => 'Pelayanan', 'portal' => 'pelayanan', 'order' => 20],
+            ['title' => 'Izin & Tukar', 'route' => 'schedules.history', 'icon' => 'history', 'group' => 'Pelayanan', 'portal' => 'pelayanan', 'order' => 21],
         ];
     }
 

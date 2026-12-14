@@ -5,27 +5,37 @@ import {
     ChevronLeft,
     ChevronRight,
     Download,
-    ListChecks,
+    FileSpreadsheet,
+    MoreHorizontal,
     Pencil,
     Plus,
+    Repeat,
     Send,
     Settings2,
     Trash2,
     Upload,
     UserPlus,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
-import { PageHeader, SectionHeader } from '@/components/page-header';
-import { SegmentedTabs } from '@/components/segmented-tabs';
+import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import type { Step } from '@/modules/schedules/progress';
+import { ProgressSteps } from '@/modules/schedules/progress';
 import type {
     EventRow,
     Need,
@@ -49,27 +59,77 @@ type Props = {
     flash: string | null;
 };
 
-type Tab = 'jadwal' | 'excel' | 'pengaturan';
+type Dialog =
+    | { type: 'event'; event: EventRow | null }
+    | { type: 'assign'; event: EventRow; need: Need }
+    | { type: 'import' }
+    | { type: 'settings' }
+    | { type: 'reject' }
+    | null;
 
-const statusStyle: Record<RosterData['status'], string> = {
-    draft: 'bg-muted text-muted-foreground',
-    submitted: 'bg-foreground/12 text-foreground',
-    published: 'bg-green-600/15 text-green-700 dark:text-green-400',
-    rejected: 'bg-destructive/15 text-destructive',
-};
+function approvalSteps(roster: RosterData): Step[] {
+    const { status, approvals } = roster;
+    const review = (done: { name: string | null } | null): Step['state'] =>
+        done
+            ? 'done'
+            : status === 'rejected'
+              ? 'failed'
+              : status === 'submitted'
+                ? 'current'
+                : 'todo';
 
-/** A team's month: services, who serves, Excel, and Ketua + Koordinator approval. */
+    return [
+        { label: 'Disusun', state: status === 'draft' ? 'current' : 'done' },
+        {
+            label: 'Ketua',
+            state: review(approvals.leader),
+            note: approvals.leader?.name ?? undefined,
+        },
+        {
+            label: 'Koordinator',
+            state: review(approvals.coordinator),
+            note: approvals.coordinator?.name ?? undefined,
+        },
+        {
+            label: 'Terbit',
+            state: status === 'published' ? 'done' : 'todo',
+            note: dateLabel(roster.publishOn),
+        },
+    ];
+}
+
+/**
+ * A team's month: the services and who serves. Ketua builds it by hand, from
+ * the regular services or from Excel, then Ketua and Koordinator approve it.
+ */
 export default function RosterPage(props: Props) {
-    const { team, roster, warnings, flash } = props;
-    const [tab, setTab] = useState<Tab>('jadwal');
-    const [rejecting, setRejecting] = useState(false);
+    const {
+        team,
+        roster,
+        positions,
+        members,
+        settings,
+        warnings,
+        preview,
+        flash,
+    } = props;
+    const [dialog, setDialog] = useState<Dialog>(null);
+    const [showPreview, setShowPreview] = useState(preview !== null);
+    const manage = roster.can.manage;
     const month = roster.month;
+    const hasEvents = roster.events.length > 0;
+    const close = () => setDialog(null);
     const post = (path: string) =>
         router.post(
             teamUrl(team.id, path, month),
             {},
             { preserveScroll: true },
         );
+    const remove = (event: EventRow) =>
+        window.confirm(`Hapus ${event.name}, ${event.dateLabel}?`) &&
+        router.delete(teamUrl(team.id, `/ibadah/${event.id}`), {
+            preserveScroll: true,
+        });
 
     return (
         <>
@@ -78,56 +138,105 @@ export default function RosterPage(props: Props) {
                 <PageHeader
                     icon={CalendarDays}
                     title={`Jadwal ${team.name}`}
-                    description={`Terbit ${dateLabel(roster.publishOn)} · batas izin ${dateLabel(roster.leaveDeadline)}`}
+                    description={`Batas izin ${dateLabel(roster.leaveDeadline)}`}
                     actions={
-                        <div className="flex items-center gap-1 rounded-md bg-card p-1 shadow-(--panel-shadow)">
-                            <Button
-                                size="icon"
-                                variant="ghost"
-                                className="size-8"
-                                aria-label="Bulan sebelumnya"
-                                onClick={() =>
-                                    router.get(
-                                        teamUrl(team.id, '', roster.previous),
-                                    )
-                                }
-                            >
-                                <ChevronLeft />
-                            </Button>
-                            <span className="min-w-32 text-center text-sm font-medium">
-                                {roster.label}
-                            </span>
-                            <Button
-                                size="icon"
-                                variant="ghost"
-                                className="size-8"
-                                aria-label="Bulan berikutnya"
-                                onClick={() =>
-                                    router.get(
-                                        teamUrl(team.id, '', roster.next),
-                                    )
-                                }
-                            >
-                                <ChevronRight />
-                            </Button>
-                        </div>
+                        <>
+                            <div className="flex items-center gap-1 rounded-md bg-card p-1 shadow-(--panel-shadow)">
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="size-8"
+                                    aria-label="Bulan sebelumnya"
+                                    onClick={() =>
+                                        router.get(
+                                            teamUrl(
+                                                team.id,
+                                                '',
+                                                roster.previous,
+                                            ),
+                                        )
+                                    }
+                                >
+                                    <ChevronLeft />
+                                </Button>
+                                <span className="min-w-32 text-center text-sm font-medium">
+                                    {roster.label}
+                                </span>
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="size-8"
+                                    aria-label="Bulan berikutnya"
+                                    onClick={() =>
+                                        router.get(
+                                            teamUrl(team.id, '', roster.next),
+                                        )
+                                    }
+                                >
+                                    <ChevronRight />
+                                </Button>
+                            </div>
+                            {manage && (
+                                <>
+                                    <Button variant="outline" asChild>
+                                        <Link
+                                            href={`/pelayanan/tim/${team.id}/izin`}
+                                        >
+                                            Izin tim
+                                        </Link>
+                                    </Button>
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button
+                                                variant="outline"
+                                                size="icon"
+                                                className="size-10"
+                                                aria-label="Lainnya"
+                                            >
+                                                <MoreHorizontal />
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                            <DropdownMenuItem
+                                                onSelect={() =>
+                                                    setDialog({
+                                                        type: 'import',
+                                                    })
+                                                }
+                                            >
+                                                <FileSpreadsheet />
+                                                Impor dari Excel
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem
+                                                onSelect={() =>
+                                                    setDialog({
+                                                        type: 'settings',
+                                                    })
+                                                }
+                                            >
+                                                <Settings2 />
+                                                Pengaturan jadwal
+                                            </DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                    {hasEvents && (
+                                        <Button
+                                            onClick={() =>
+                                                setDialog({
+                                                    type: 'event',
+                                                    event: null,
+                                                })
+                                            }
+                                        >
+                                            <Plus />
+                                            Tambah ibadah
+                                        </Button>
+                                    )}
+                                </>
+                            )}
+                        </>
                     }
-                >
-                    {roster.can.manage && (
-                        <SegmentedTabs
-                            tabs={[
-                                { key: 'jadwal', title: 'Jadwal' },
-                                { key: 'excel', title: 'Excel' },
-                                {
-                                    key: 'pengaturan',
-                                    title: 'Posisi & pengaturan',
-                                },
-                            ]}
-                            value={tab}
-                            onChange={setTab}
-                        />
-                    )}
-                </PageHeader>
+                />
 
                 {flash && (
                     <p
@@ -138,7 +247,7 @@ export default function RosterPage(props: Props) {
                     </p>
                 )}
                 {warnings.length > 0 && (
-                    <div className="rounded-xl border border-foreground/25 bg-foreground/5 px-4 py-3 text-sm">
+                    <div className="rounded-xl border border-border bg-muted px-4 py-3 text-sm">
                         <p className="font-medium">
                             Perhatian (tetap tersimpan):
                         </p>
@@ -150,62 +259,293 @@ export default function RosterPage(props: Props) {
                     </div>
                 )}
 
-                <section className="flex flex-wrap items-center gap-3 panel p-4">
-                    <span
-                        className={cn(
-                            'rounded-full px-3 py-1 text-xs font-medium',
-                            statusStyle[roster.status],
+                {hasEvents && (
+                    <section className="flex flex-col gap-4 panel p-5">
+                        <div className="flex flex-col gap-5 lg:flex-row lg:items-center">
+                            <div className="flex-1">
+                                <ProgressSteps steps={approvalSteps(roster)} />
+                            </div>
+                            <div className="flex flex-wrap gap-2 lg:justify-end">
+                                {roster.can.submit && (
+                                    <Button onClick={() => post('/kirim')}>
+                                        <Send />
+                                        Kirim untuk disetujui
+                                    </Button>
+                                )}
+                                {roster.can.approve && (
+                                    <Button onClick={() => post('/setujui')}>
+                                        Setujui
+                                    </Button>
+                                )}
+                                {roster.can.reject && (
+                                    <Button
+                                        variant="outline"
+                                        onClick={() =>
+                                            setDialog({ type: 'reject' })
+                                        }
+                                    >
+                                        Kembalikan
+                                    </Button>
+                                )}
+                            </div>
+                        </div>
+                        {roster.rejectionNote && (
+                            <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                                Perlu diperbaiki: {roster.rejectionNote}
+                            </p>
                         )}
-                    >
-                        {roster.statusLabel}
-                    </span>
-                    <span className="text-sm text-muted-foreground">
-                        Ketua:{' '}
-                        {roster.approvals.leader
-                            ? `✓ ${roster.approvals.leader.name}`
-                            : 'belum'}{' '}
-                        · Koordinator:{' '}
-                        {roster.approvals.coordinator
-                            ? `✓ ${roster.approvals.coordinator.name}`
-                            : 'belum'}
-                    </span>
-                    <div className="ml-auto flex flex-wrap gap-2">
-                        {roster.can.submit && (
-                            <Button onClick={() => post('/kirim')}>
-                                <Send />
-                                Kirim untuk disetujui
-                            </Button>
-                        )}
-                        {roster.can.approve && (
-                            <Button onClick={() => post('/setujui')}>
-                                Setujui
-                            </Button>
-                        )}
-                        {roster.can.reject && (
-                            <Button
-                                variant="outline"
-                                onClick={() => setRejecting(true)}
-                            >
-                                Kembalikan
-                            </Button>
-                        )}
-                    </div>
-                    {roster.rejectionNote && (
-                        <p className="w-full text-sm text-destructive">
-                            Catatan perbaikan: {roster.rejectionNote}
-                        </p>
-                    )}
-                </section>
+                    </section>
+                )}
 
-                {tab === 'jadwal' && <ScheduleTab {...props} />}
-                {tab === 'excel' && <ExcelTab {...props} />}
-                {tab === 'pengaturan' && <SettingsTab {...props} />}
+                {!hasEvents &&
+                    (manage ? (
+                        <section className="flex flex-col items-center gap-6 panel px-6 py-10 text-center">
+                            <div className="space-y-1">
+                                <p className="text-lg font-medium">
+                                    Jadwal {roster.label} belum dibuat
+                                </p>
+                                <p className="text-sm text-muted-foreground">
+                                    Pilih cara membuatnya.
+                                </p>
+                            </div>
+                            <div className="grid w-full max-w-3xl gap-3 sm:grid-cols-3">
+                                <Choice
+                                    icon={Repeat}
+                                    title="Ibadah rutin"
+                                    text={
+                                        settings.services.length > 0
+                                            ? `${settings.services.length} ibadah tiap minggu`
+                                            : 'Atur dulu ibadah rutinnya'
+                                    }
+                                    onClick={() =>
+                                        settings.services.length > 0
+                                            ? post('/buat')
+                                            : setDialog({ type: 'settings' })
+                                    }
+                                />
+                                <Choice
+                                    icon={CalendarPlus}
+                                    title="Manual"
+                                    text="Tambah satu per satu"
+                                    onClick={() =>
+                                        setDialog({
+                                            type: 'event',
+                                            event: null,
+                                        })
+                                    }
+                                />
+                                <Choice
+                                    icon={FileSpreadsheet}
+                                    title="Excel"
+                                    text="Isi template, lalu unggah"
+                                    onClick={() =>
+                                        setDialog({ type: 'import' })
+                                    }
+                                />
+                            </div>
+                        </section>
+                    ) : (
+                        <EmptyState
+                            icon={CalendarDays}
+                            title={`Jadwal ${roster.label} belum dibuat`}
+                        />
+                    ))}
+
+                {roster.events.map((event) => (
+                    <article
+                        key={event.id}
+                        className="overflow-hidden panel p-0"
+                    >
+                        <header className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+                            <div>
+                                <p className="text-xs text-muted-foreground">
+                                    {event.dateLabel}
+                                </p>
+                                <p className="text-lg font-medium">
+                                    {event.name}
+                                </p>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Badge variant="secondary">
+                                    Mulai {event.startsAt}
+                                </Badge>
+                                {event.rehearsalAt && (
+                                    <Badge variant="secondary">
+                                        Latihan {event.rehearsalAt}
+                                    </Badge>
+                                )}
+                                <Badge variant="outline">
+                                    Tiba {event.arriveBy}
+                                </Badge>
+                                {manage && (
+                                    <div className="ml-1 flex">
+                                        <Button
+                                            size="icon"
+                                            variant="ghost"
+                                            aria-label={`Ubah ${event.name}`}
+                                            onClick={() =>
+                                                setDialog({
+                                                    type: 'event',
+                                                    event,
+                                                })
+                                            }
+                                        >
+                                            <Pencil />
+                                        </Button>
+                                        <Button
+                                            size="icon"
+                                            variant="ghost"
+                                            aria-label={`Hapus ${event.name}`}
+                                            onClick={() => remove(event)}
+                                        >
+                                            <Trash2 />
+                                        </Button>
+                                    </div>
+                                )}
+                            </div>
+                        </header>
+                        {event.needs.length === 0 ? (
+                            <p className="px-5 py-4 text-sm text-muted-foreground">
+                                Belum ada posisi.{' '}
+                                {manage && (
+                                    <button
+                                        type="button"
+                                        className="font-medium text-primary hover:underline"
+                                        onClick={() =>
+                                            setDialog({ type: 'event', event })
+                                        }
+                                    >
+                                        Atur posisi
+                                    </button>
+                                )}
+                            </p>
+                        ) : (
+                            <ul className="divide-y">
+                                {event.needs.map((need) => {
+                                    const filled = need.people.filter(
+                                        (p) => p.status === 'assigned',
+                                    ).length;
+
+                                    return (
+                                        <li
+                                            key={need.positionId}
+                                            className="flex flex-wrap items-center gap-3 px-5 py-3"
+                                        >
+                                            <div className="w-44">
+                                                <p className="font-medium">
+                                                    {need.position}
+                                                </p>
+                                                <p
+                                                    className={cn(
+                                                        'text-xs',
+                                                        filled < need.needed
+                                                            ? 'text-destructive'
+                                                            : 'text-muted-foreground',
+                                                    )}
+                                                >
+                                                    {filled}/{need.needed} orang
+                                                </p>
+                                            </div>
+                                            <div className="flex flex-1 flex-wrap gap-1.5">
+                                                {need.people.map((person) => (
+                                                    <Badge
+                                                        key={
+                                                            person.assignmentId
+                                                        }
+                                                        variant={
+                                                            person.status ===
+                                                            'assigned'
+                                                                ? 'secondary'
+                                                                : 'outline'
+                                                        }
+                                                    >
+                                                        {person.name}
+                                                        {person.status !==
+                                                            'assigned' &&
+                                                            ` (${person.statusLabel})`}
+                                                        {person.viaSwap && ' ⇄'}
+                                                    </Badge>
+                                                ))}
+                                                {need.people.length === 0 && (
+                                                    <span className="text-sm text-muted-foreground">
+                                                        Belum diisi
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {manage && (
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        setDialog({
+                                                            type: 'assign',
+                                                            event,
+                                                            need,
+                                                        })
+                                                    }
+                                                >
+                                                    <UserPlus />
+                                                    Pilih petugas
+                                                </Button>
+                                            )}
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+                    </article>
+                ))}
             </div>
 
-            {rejecting && (
+            {dialog?.type === 'event' && (
+                <EventDialog
+                    teamId={team.id}
+                    month={month}
+                    event={dialog.event}
+                    positions={positions}
+                    onClose={close}
+                />
+            )}
+            {dialog?.type === 'assign' && (
+                <AssignDialog
+                    teamId={team.id}
+                    event={dialog.event}
+                    need={dialog.need}
+                    members={members}
+                    onClose={close}
+                />
+            )}
+            {dialog?.type === 'import' && (
+                <ImportDialog
+                    teamId={team.id}
+                    month={month}
+                    label={roster.label}
+                    onClose={close}
+                    onUploaded={() => {
+                        close();
+                        setShowPreview(true);
+                    }}
+                />
+            )}
+            {preview && showPreview && (
+                <PreviewDialog
+                    teamId={team.id}
+                    month={month}
+                    preview={preview}
+                    onClose={() => setShowPreview(false)}
+                />
+            )}
+            {dialog?.type === 'settings' && (
+                <SettingsDialog
+                    teamId={team.id}
+                    settings={settings}
+                    onClose={close}
+                />
+            )}
+            {dialog?.type === 'reject' && (
                 <RejectDialog
                     url={teamUrl(team.id, '/kembalikan', month)}
-                    onClose={() => setRejecting(false)}
+                    onClose={close}
                 />
             )}
         </>
@@ -216,247 +556,380 @@ RosterPage.layout = {
     breadcrumbs: [{ title: 'Beranda Pelayanan', href: '/pelayanan' }],
 };
 
-function ScheduleTab({ team, roster, members }: Props) {
-    const [assigning, setAssigning] = useState<{
-        event: EventRow;
-        need: Need;
-    } | null>(null);
-    const [editing, setEditing] = useState<EventRow | 'new' | null>(null);
-    const manage = roster.can.manage;
+function Choice({
+    icon: Icon,
+    title,
+    text,
+    onClick,
+}: {
+    icon: LucideIcon;
+    title: string;
+    text: string;
+    onClick: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            className="flex flex-col items-center gap-2 rounded-lg border border-border bg-card px-4 py-5 transition-colors hover:border-primary hover:bg-accent"
+        >
+            <span className="grid size-10 place-items-center rounded-full bg-accent text-accent-foreground">
+                <Icon className="size-5" />
+            </span>
+            <span className="font-medium">{title}</span>
+            <span className="text-xs text-muted-foreground">{text}</span>
+        </button>
+    );
+}
 
-    const setNeed = (event: EventRow, positionId: number, needed: number) =>
-        router.put(
-            teamUrl(team.id, `/ibadah/${event.id}/kebutuhan`),
-            { position_id: positionId, needed },
-            { preserveScroll: true },
-        );
+function EventDialog({
+    teamId,
+    month,
+    event,
+    positions,
+    onClose,
+}: {
+    teamId: number;
+    month: string;
+    event: EventRow | null;
+    positions: PositionRow[];
+    onClose: () => void;
+}) {
+    const form = useForm({
+        name: event?.name ?? 'Ibadah',
+        date: event?.date ?? `${month}-01`,
+        starts_at: event?.startsAt ?? '08:00',
+        rehearsal_at: event?.rehearsalAt ?? '',
+        arrive_by: event?.arriveBy ?? '',
+        notes: event?.notes ?? '',
+        needs: Object.fromEntries(
+            positions.map((p) => [
+                p.id,
+                event
+                    ? (event.needs.find((n) => n.positionId === p.id)?.needed ??
+                      0)
+                    : p.defaultSlots,
+            ]),
+        ) as Record<number, number>,
+    });
+    const [newPosition, setNewPosition] = useState('');
+    const needed = (p: PositionRow) =>
+        form.data.needs[p.id] ?? (event ? 0 : p.defaultSlots);
 
-    const remove = (event: EventRow) => {
-        if (window.confirm(`Hapus ${event.name} ${event.dateLabel}?`)) {
-            router.delete(teamUrl(team.id, `/ibadah/${event.id}`), {
-                preserveScroll: true,
-            });
+    const submit = () => {
+        form.transform((data) => ({
+            ...data,
+            needs: positions.map((p) => ({
+                position_id: p.id,
+                needed: needed(p),
+            })),
+        }));
+        const options = { preserveScroll: true, onSuccess: onClose };
+
+        if (event) {
+            form.put(teamUrl(teamId, `/ibadah/${event.id}`), options);
+        } else {
+            form.post(teamUrl(teamId, '/ibadah', month), options);
         }
     };
 
+    const addPosition = () =>
+        newPosition.trim() &&
+        router.post(
+            `/pelayanan/tim/${teamId}/jadwal/posisi`,
+            {
+                name: newPosition.trim(),
+                default_slots: 1,
+                sort: positions.length,
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => setNewPosition(''),
+            },
+        );
+
+    const removePosition = (p: PositionRow) =>
+        window.confirm(`Hapus posisi ${p.name} dari semua ibadah?`) &&
+        router.delete(`/pelayanan/tim/${teamId}/jadwal/posisi/${p.id}`, {
+            preserveScroll: true,
+            preserveState: true,
+        });
+
+    const time = (
+        key: 'starts_at' | 'rehearsal_at' | 'arrive_by',
+        label: string,
+    ) => (
+        <div className="grid gap-2">
+            <Label htmlFor={`ev-${key}`}>{label}</Label>
+            <Input
+                id={`ev-${key}`}
+                type="time"
+                value={form.data[key]}
+                onChange={(e) => form.setData(key, e.target.value)}
+            />
+        </div>
+    );
+
     return (
-        <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
-            <div className="flex flex-col gap-4">
-                <SectionHeader
-                    title={`Ibadah ${roster.label}`}
-                    actions={
-                        manage &&
-                        roster.events.length > 0 && (
-                            <Button
-                                variant="outline"
-                                onClick={() => setEditing('new')}
+        <FormDialog
+            onClose={onClose}
+            title={event ? `Ubah ${event.name}` : 'Tambah ibadah'}
+            onSubmit={submit}
+            processing={form.processing}
+            size="lg"
+        >
+            <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-2">
+                    <Label htmlFor="ev-name">Nama</Label>
+                    <Input
+                        id="ev-name"
+                        value={form.data.name}
+                        onChange={(e) => form.setData('name', e.target.value)}
+                    />
+                    <InputError message={form.errors.name} />
+                </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="ev-date">Tanggal</Label>
+                    <Input
+                        id="ev-date"
+                        type="date"
+                        value={form.data.date}
+                        onChange={(e) => form.setData('date', e.target.value)}
+                    />
+                    <InputError message={form.errors.date} />
+                </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+                {time('starts_at', 'Mulai')}
+                {time('rehearsal_at', 'Latihan')}
+                {time('arrive_by', 'Harus tiba')}
+            </div>
+            <p className="-mt-2 text-xs text-muted-foreground">
+                Kosongkan jam tiba agar dihitung otomatis.
+            </p>
+
+            <div className="flex flex-col gap-2 border-t pt-4">
+                <Label>Petugas per posisi</Label>
+                {positions.length > 0 && (
+                    <ul className="flex flex-col divide-y rounded-md border">
+                        {positions.map((p) => (
+                            <li
+                                key={p.id}
+                                className="flex items-center gap-3 px-3 py-2"
                             >
-                                <Plus />
-                                Tambah ibadah
-                            </Button>
-                        )
-                    }
-                />
-                {roster.events.length === 0 && (
-                    <EmptyState
-                        icon={CalendarPlus}
-                        title="Belum ada ibadah"
-                        description={
-                            manage
-                                ? 'Buat otomatis dari ibadah rutin, atau tambahkan satu per satu.'
-                                : undefined
-                        }
-                        action={
-                            manage && (
-                                <div className="flex flex-wrap justify-center gap-2">
-                                    <Button
-                                        onClick={() =>
-                                            router.post(
-                                                teamUrl(
-                                                    team.id,
-                                                    '/buat',
-                                                    roster.month,
-                                                ),
-                                                {},
-                                                { preserveScroll: true },
-                                            )
-                                        }
-                                    >
-                                        Buat dari ibadah rutin
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        onClick={() => setEditing('new')}
-                                    >
-                                        <Plus />
-                                        Tambah ibadah
-                                    </Button>
-                                </div>
-                            )
+                                <span className="flex-1 text-sm">{p.name}</span>
+                                <Input
+                                    type="number"
+                                    min={0}
+                                    max={50}
+                                    aria-label={`Jumlah ${p.name}`}
+                                    className="h-9 w-20"
+                                    value={needed(p)}
+                                    onChange={(e) =>
+                                        form.setData('needs', {
+                                            ...form.data.needs,
+                                            [p.id]: Number(e.target.value),
+                                        })
+                                    }
+                                />
+                                <span className="w-10 text-xs text-muted-foreground">
+                                    orang
+                                </span>
+                                <Button
+                                    type="button"
+                                    size="icon"
+                                    variant="ghost"
+                                    aria-label={`Hapus posisi ${p.name}`}
+                                    onClick={() => removePosition(p)}
+                                >
+                                    <Trash2 />
+                                </Button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                <div className="flex gap-2">
+                    <Input
+                        placeholder="Posisi baru, mis. Kamera"
+                        aria-label="Posisi baru"
+                        value={newPosition}
+                        onChange={(e) => setNewPosition(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                                e.preventDefault();
+                                addPosition();
+                            }
+                        }}
+                    />
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={addPosition}
+                        disabled={!newPosition.trim()}
+                    >
+                        <Plus />
+                        Tambah
+                    </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                    Isi 0 jika posisi tidak dipakai di ibadah ini.
+                </p>
+            </div>
+        </FormDialog>
+    );
+}
+
+function ImportDialog({
+    teamId,
+    month,
+    label,
+    onClose,
+    onUploaded,
+}: {
+    teamId: number;
+    month: string;
+    label: string;
+    onClose: () => void;
+    onUploaded: () => void;
+}) {
+    const form = useForm<{ file: File | null }>({ file: null });
+
+    return (
+        <FormDialog
+            onClose={onClose}
+            title="Impor dari Excel"
+            onSubmit={() =>
+                form.post(teamUrl(teamId, '/unggah', month), {
+                    preserveScroll: true,
+                    forceFormData: true,
+                    onSuccess: onUploaded,
+                })
+            }
+            processing={form.processing}
+            canSubmit={form.data.file !== null}
+            submitLabel={
+                <>
+                    <Upload />
+                    Unggah
+                </>
+            }
+        >
+            <ol className="flex flex-col gap-5 text-sm">
+                <li className="flex flex-col gap-2">
+                    <span className="font-medium">
+                        1. Unduh template {label}
+                    </span>
+                    <span className="text-muted-foreground">
+                        Isi email petugas di setiap baris.
+                    </span>
+                    <Button variant="outline" asChild className="self-start">
+                        <a href={teamUrl(teamId, '/template', month)}>
+                            <Download />
+                            Unduh template
+                        </a>
+                    </Button>
+                </li>
+                <li className="flex flex-col gap-2">
+                    <span className="font-medium">2. Unggah berkasnya</span>
+                    <Input
+                        type="file"
+                        accept=".xlsx"
+                        aria-label="Berkas Excel"
+                        onChange={(e) =>
+                            form.setData('file', e.target.files?.[0] ?? null)
                         }
                     />
-                )}
-                {roster.events.map((event) => (
-                    <article key={event.id} className="panel p-5">
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div>
-                                <p className="text-xs font-medium text-muted-foreground">
-                                    {event.dateLabel}
-                                </p>
-                                <p className="text-lg font-semibold tracking-tight">
-                                    {event.name}
-                                </p>
-                                <p className="text-sm text-muted-foreground">
-                                    Mulai {event.startsAt}
-                                    {event.rehearsalAt &&
-                                        ` · latihan ${event.rehearsalAt}`}{' '}
-                                    · harus tiba{' '}
-                                    <strong className="text-foreground">
-                                        {event.arriveBy}
-                                    </strong>
-                                </p>
-                            </div>
-                            {manage && (
-                                <div className="flex">
-                                    <Button
-                                        size="icon"
-                                        variant="ghost"
-                                        aria-label="Ubah ibadah"
-                                        onClick={() => setEditing(event)}
-                                    >
-                                        <Pencil />
-                                    </Button>
-                                    <Button
-                                        size="icon"
-                                        variant="ghost"
-                                        aria-label="Hapus ibadah"
-                                        onClick={() => remove(event)}
-                                    >
-                                        <Trash2 />
-                                    </Button>
-                                </div>
-                            )}
-                        </div>
-                        <ul className="mt-4 flex flex-col divide-y">
-                            {event.needs.map((need) => (
-                                <li
-                                    key={need.positionId}
-                                    className="flex flex-wrap items-center gap-3 py-2"
-                                >
-                                    <span className="w-40 font-medium">
-                                        {need.position}
-                                    </span>
-                                    {manage ? (
-                                        <Input
-                                            type="number"
-                                            min={0}
-                                            max={50}
-                                            defaultValue={need.needed}
-                                            aria-label={`Jumlah ${need.position}`}
-                                            className="h-8 w-16"
-                                            onBlur={(e) =>
-                                                Number(e.target.value) !==
-                                                    need.needed &&
-                                                setNeed(
-                                                    event,
-                                                    need.positionId,
-                                                    Number(e.target.value),
-                                                )
-                                            }
-                                        />
-                                    ) : (
-                                        <span className="text-sm text-muted-foreground">
-                                            {need.needed} orang
-                                        </span>
-                                    )}
-                                    <div className="flex flex-1 flex-wrap gap-1.5">
-                                        {need.people.map((person) => (
-                                            <Badge
-                                                key={person.assignmentId}
-                                                variant={
-                                                    person.status === 'assigned'
-                                                        ? 'secondary'
-                                                        : 'outline'
-                                                }
-                                            >
-                                                {person.name}
-                                                {person.status !== 'assigned' &&
-                                                    ` (${person.statusLabel})`}
-                                                {person.viaSwap && ' ⇄'}
-                                            </Badge>
-                                        ))}
-                                        {need.people.filter(
-                                            (p) => p.status === 'assigned',
-                                        ).length < need.needed && (
-                                            <span className="text-xs font-medium text-foreground">
-                                                kurang{' '}
-                                                {need.needed -
-                                                    need.people.filter(
-                                                        (p) =>
-                                                            p.status ===
-                                                            'assigned',
-                                                    ).length}
-                                            </span>
-                                        )}
-                                    </div>
-                                    {manage && (
-                                        <Button
-                                            size="sm"
-                                            variant="ghost"
-                                            onClick={() =>
-                                                setAssigning({ event, need })
-                                            }
-                                        >
-                                            <UserPlus />
-                                            Atur
-                                        </Button>
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
-                    </article>
-                ))}
+                    <InputError message={form.errors.file} />
+                </li>
+            </ol>
+        </FormDialog>
+    );
+}
+
+function PreviewDialog({
+    teamId,
+    month,
+    preview,
+    onClose,
+}: {
+    teamId: number;
+    month: string;
+    preview: Preview;
+    onClose: () => void;
+}) {
+    const [saving, setSaving] = useState(false);
+
+    return (
+        <FormDialog
+            onClose={onClose}
+            title="Periksa sebelum disimpan"
+            description={`${preview.rows.length} baris · ${preview.errors} salah · ${preview.warnings} peringatan`}
+            onSubmit={() => {
+                setSaving(true);
+                router.post(
+                    teamUrl(teamId, '/unggah/simpan', month),
+                    { token: preview.token },
+                    {
+                        preserveScroll: true,
+                        onSuccess: onClose,
+                        onFinish: () => setSaving(false),
+                    },
+                );
+            }}
+            processing={saving}
+            canSubmit={Boolean(preview.token)}
+            submitLabel="Simpan ke jadwal"
+            footer={!preview.token && 'Perbaiki berkas lalu unggah ulang.'}
+            size="xl"
+        >
+            <div className="overflow-x-auto panel p-0">
+                <table className="w-full text-sm">
+                    <thead className="border-b text-left text-xs text-muted-foreground">
+                        <tr>
+                            <th className="px-3 py-2">Baris</th>
+                            <th className="px-3 py-2">Ibadah</th>
+                            <th className="px-3 py-2">Posisi</th>
+                            <th className="px-3 py-2">Petugas</th>
+                            <th className="px-3 py-2">Catatan</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                        {preview.rows.map((row) => (
+                            <tr
+                                key={row.line}
+                                className={cn(
+                                    row.errors.length > 0 && 'bg-destructive/5',
+                                )}
+                            >
+                                <td className="px-3 py-2">{row.line}</td>
+                                <td className="px-3 py-2">
+                                    {row.event ?? row.code}
+                                </td>
+                                <td className="px-3 py-2">{row.position}</td>
+                                <td className="px-3 py-2">
+                                    {row.people
+                                        .map((p) => p.name ?? p.email)
+                                        .join(', ') || '-'}
+                                </td>
+                                <td className="px-3 py-2">
+                                    {row.errors.map((e) => (
+                                        <p key={e} className="text-destructive">
+                                            {e}
+                                        </p>
+                                    ))}
+                                    {row.warnings.map((w) => (
+                                        <p key={w} className="text-foreground">
+                                            {w}
+                                        </p>
+                                    ))}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
             </div>
-
-            <aside className="flex flex-col gap-3 panel p-5 xl:self-start">
-                <h2 className="text-sm font-semibold">Izin bulan ini</h2>
-                {roster.leaves.length === 0 && (
-                    <p className="text-sm text-muted-foreground">Tidak ada.</p>
-                )}
-                {roster.leaves.map((leave) => (
-                    <div key={leave.id} className="text-sm">
-                        <p className="font-medium">{leave.name}</p>
-                        <p className="text-muted-foreground">
-                            {leave.range} · {leave.statusLabel}
-                        </p>
-                    </div>
-                ))}
-                <Link
-                    href={`/pelayanan/tim/${team.id}/izin`}
-                    className="text-sm underline"
-                >
-                    Kelola izin
-                </Link>
-            </aside>
-
-            {assigning && (
-                <AssignDialog
-                    teamId={team.id}
-                    event={assigning.event}
-                    need={assigning.need}
-                    members={members}
-                    onClose={() => setAssigning(null)}
-                />
-            )}
-            {editing && (
-                <EventDialog
-                    teamId={team.id}
-                    month={roster.month}
-                    event={editing === 'new' ? null : editing}
-                    onClose={() => setEditing(null)}
-                />
-            )}
-        </div>
+        </FormDialog>
     );
 }
 
@@ -531,458 +1004,6 @@ function AssignDialog({
                 ))}
             </div>
             <InputError message={errors ?? undefined} />
-        </FormDialog>
-    );
-}
-
-function EventDialog({
-    teamId,
-    month,
-    event,
-    onClose,
-}: {
-    teamId: number;
-    month: string;
-    event: EventRow | null;
-    onClose: () => void;
-}) {
-    const form = useForm({
-        name: event?.name ?? 'Ibadah',
-        date: event?.date ?? `${month}-01`,
-        starts_at: event?.startsAt ?? '08:00',
-        rehearsal_at: event?.rehearsalAt ?? '',
-        arrive_by: event?.arriveBy ?? '',
-        notes: event?.notes ?? '',
-    });
-
-    const submit = () => {
-        const options = { preserveScroll: true, onSuccess: onClose };
-
-        if (event) {
-            form.put(teamUrl(teamId, `/ibadah/${event.id}`), options);
-        } else {
-            form.post(teamUrl(teamId, '/ibadah', month), options);
-        }
-    };
-
-    return (
-        <FormDialog
-            onClose={onClose}
-            title={event ? 'Ubah ibadah' : 'Tambah ibadah'}
-            description="Kosongkan jam tiba agar dihitung otomatis."
-            onSubmit={submit}
-            processing={form.processing}
-        >
-            <div className="grid gap-2">
-                <Label htmlFor="ev-name">Nama</Label>
-                <Input
-                    id="ev-name"
-                    value={form.data.name}
-                    onChange={(e) => form.setData('name', e.target.value)}
-                />
-                <InputError message={form.errors.name} />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-                <div className="grid gap-2">
-                    <Label htmlFor="ev-date">Tanggal</Label>
-                    <Input
-                        id="ev-date"
-                        type="date"
-                        value={form.data.date}
-                        onChange={(e) => form.setData('date', e.target.value)}
-                    />
-                    <InputError message={form.errors.date} />
-                </div>
-                <div className="grid gap-2">
-                    <Label htmlFor="ev-start">Jam mulai</Label>
-                    <Input
-                        id="ev-start"
-                        type="time"
-                        value={form.data.starts_at}
-                        onChange={(e) =>
-                            form.setData('starts_at', e.target.value)
-                        }
-                    />
-                </div>
-                <div className="grid gap-2">
-                    <Label htmlFor="ev-rehearsal">Jam latihan</Label>
-                    <Input
-                        id="ev-rehearsal"
-                        type="time"
-                        value={form.data.rehearsal_at}
-                        onChange={(e) =>
-                            form.setData('rehearsal_at', e.target.value)
-                        }
-                    />
-                </div>
-                <div className="grid gap-2">
-                    <Label htmlFor="ev-arrive">Harus tiba</Label>
-                    <Input
-                        id="ev-arrive"
-                        type="time"
-                        value={form.data.arrive_by}
-                        onChange={(e) =>
-                            form.setData('arrive_by', e.target.value)
-                        }
-                    />
-                </div>
-            </div>
-        </FormDialog>
-    );
-}
-
-function ExcelTab({ team, roster, preview }: Props) {
-    const form = useForm<{ file: File | null }>({ file: null });
-    const [uploading, setUploading] = useState(false);
-
-    const upload = () =>
-        form.post(teamUrl(team.id, '/unggah', roster.month), {
-            preserveScroll: true,
-            forceFormData: true,
-            onSuccess: () => {
-                form.reset();
-                setUploading(false);
-            },
-        });
-
-    const confirm = () =>
-        router.post(
-            teamUrl(team.id, '/unggah/simpan', roster.month),
-            { token: preview?.token },
-            { preserveScroll: true },
-        );
-
-    return (
-        <div className="flex flex-col gap-6">
-            <SectionHeader
-                title="Impor dari Excel"
-                actions={
-                    <>
-                        <Button asChild variant="outline">
-                            <a
-                                href={teamUrl(
-                                    team.id,
-                                    '/template',
-                                    roster.month,
-                                )}
-                            >
-                                <Download />
-                                Unduh template {roster.label}
-                            </a>
-                        </Button>
-                        <Button onClick={() => setUploading(true)}>
-                            <Upload />
-                            Unggah Excel
-                        </Button>
-                    </>
-                }
-            />
-            <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-                <li>
-                    Pastikan ibadah dan jumlah orang per posisi sudah benar di
-                    tab Jadwal.
-                </li>
-                <li>Unduh template, isi email petugas di kolom Email.</li>
-                <li>Unggah, periksa pratinjau, lalu simpan.</li>
-            </ol>
-
-            {uploading && (
-                <FormDialog
-                    onClose={() => setUploading(false)}
-                    title="Unggah Excel"
-                    description={`Template ${roster.label} (.xlsx)`}
-                    onSubmit={upload}
-                    processing={form.processing}
-                    canSubmit={form.data.file !== null}
-                    submitLabel={
-                        <>
-                            <Upload />
-                            Unggah &amp; pratinjau
-                        </>
-                    }
-                >
-                    <Input
-                        type="file"
-                        accept=".xlsx"
-                        aria-label="Berkas Excel"
-                        onChange={(e) =>
-                            form.setData('file', e.target.files?.[0] ?? null)
-                        }
-                    />
-                    <InputError message={form.errors.file} />
-                </FormDialog>
-            )}
-
-            {!preview && (
-                <EmptyState icon={ListChecks} title="Belum ada berkas" />
-            )}
-
-            {preview && (
-                <div className="flex flex-col gap-3">
-                    <p className="text-sm">
-                        {preview.rows.length} baris · {preview.errors} kesalahan
-                        · {preview.warnings} peringatan
-                    </p>
-                    <div className="overflow-x-auto panel p-0">
-                        <table className="w-full text-sm">
-                            <thead className="border-b text-left text-xs text-muted-foreground">
-                                <tr>
-                                    <th className="px-3 py-2">Baris</th>
-                                    <th className="px-3 py-2">Ibadah</th>
-                                    <th className="px-3 py-2">Posisi</th>
-                                    <th className="px-3 py-2">Petugas</th>
-                                    <th className="px-3 py-2">Catatan</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y">
-                                {preview.rows.map((row) => (
-                                    <tr
-                                        key={row.line}
-                                        className={cn(
-                                            row.errors.length > 0 &&
-                                                'bg-destructive/5',
-                                        )}
-                                    >
-                                        <td className="px-3 py-2">
-                                            {row.line}
-                                        </td>
-                                        <td className="px-3 py-2">
-                                            {row.event ?? row.code}
-                                        </td>
-                                        <td className="px-3 py-2">
-                                            {row.position}
-                                        </td>
-                                        <td className="px-3 py-2">
-                                            {row.people
-                                                .map((p) => p.name ?? p.email)
-                                                .join(', ') || '-'}
-                                        </td>
-                                        <td className="px-3 py-2">
-                                            {row.errors.map((e) => (
-                                                <p
-                                                    key={e}
-                                                    className="text-destructive"
-                                                >
-                                                    {e}
-                                                </p>
-                                            ))}
-                                            {row.warnings.map((w) => (
-                                                <p
-                                                    key={w}
-                                                    className="text-foreground"
-                                                >
-                                                    {w}
-                                                </p>
-                                            ))}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                    {preview.token ? (
-                        <Button className="self-start" onClick={confirm}>
-                            Simpan {preview.rows.length} baris
-                        </Button>
-                    ) : (
-                        <p className="text-sm text-destructive">
-                            Perbaiki kesalahan di berkas lalu unggah ulang.
-                        </p>
-                    )}
-                </div>
-            )}
-        </div>
-    );
-}
-
-function SettingsTab({ team, positions, settings }: Props) {
-    const [addingPosition, setAddingPosition] = useState(false);
-    const [editingSettings, setEditingSettings] = useState(false);
-
-    const removePosition = (p: PositionRow) =>
-        window.confirm(
-            `Hapus posisi ${p.name}? Petugasnya di semua jadwal ikut terhapus.`,
-        ) &&
-        router.delete(`/pelayanan/tim/${team.id}/jadwal/posisi/${p.id}`, {
-            preserveScroll: true,
-        });
-
-    const summary: [string, string][] = [
-        ['Jadwal terbit', `tanggal ${settings.publish_day} bulan sebelumnya`],
-        ['Batas izin', `H-${settings.leave_deadline_days} sebelum terbit`],
-        ['Izin mendadak', `kurang dari ${settings.sudden_leave_hours} jam`],
-        [
-            'Tiba sebelum ibadah',
-            `${settings.arrive_minutes_before_service} menit`,
-        ],
-        [
-            'Tiba sebelum latihan',
-            `${settings.arrive_minutes_before_rehearsal} menit`,
-        ],
-    ];
-
-    return (
-        <div className="grid gap-6 lg:grid-cols-2">
-            <section className="flex flex-col gap-4 panel p-5">
-                <SectionHeader
-                    title="Posisi tugas"
-                    actions={
-                        positions.length > 0 && (
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setAddingPosition(true)}
-                            >
-                                <Plus />
-                                Tambah posisi
-                            </Button>
-                        )
-                    }
-                />
-                {positions.length === 0 ? (
-                    <EmptyState
-                        icon={UserPlus}
-                        title="Belum ada posisi"
-                        description="Mis. Operator Slide, Kamera."
-                        action={
-                            <Button onClick={() => setAddingPosition(true)}>
-                                <Plus />
-                                Tambah posisi
-                            </Button>
-                        }
-                    />
-                ) : (
-                    <ul className="flex flex-col divide-y">
-                        {positions.map((p) => (
-                            <li
-                                key={p.id}
-                                className="flex items-center justify-between gap-2 py-2"
-                            >
-                                <span>
-                                    {p.name}{' '}
-                                    <span className="text-muted-foreground">
-                                        · {p.defaultSlots} orang
-                                    </span>
-                                </span>
-                                <Button
-                                    size="icon"
-                                    variant="ghost"
-                                    aria-label={`Hapus ${p.name}`}
-                                    onClick={() => removePosition(p)}
-                                >
-                                    <Trash2 />
-                                </Button>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </section>
-
-            <section className="flex flex-col gap-4 panel p-5">
-                <SectionHeader
-                    title="Pengaturan jadwal"
-                    actions={
-                        <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setEditingSettings(true)}
-                        >
-                            <Settings2 />
-                            Ubah
-                        </Button>
-                    }
-                />
-                <dl className="flex flex-col divide-y text-sm">
-                    {summary.map(([label, value]) => (
-                        <div
-                            key={label}
-                            className="flex justify-between gap-4 py-2"
-                        >
-                            <dt className="text-muted-foreground">{label}</dt>
-                            <dd className="text-right font-medium">{value}</dd>
-                        </div>
-                    ))}
-                    <div className="flex justify-between gap-4 py-2">
-                        <dt className="text-muted-foreground">Ibadah rutin</dt>
-                        <dd className="text-right font-medium">
-                            {settings.services.length === 0
-                                ? 'Belum ada'
-                                : settings.services
-                                      .map(
-                                          (service) =>
-                                              `${service.name} (${weekdays[service.weekday]} ${service.time})`,
-                                      )
-                                      .join(', ')}
-                        </dd>
-                    </div>
-                </dl>
-            </section>
-
-            {addingPosition && (
-                <PositionDialog
-                    teamId={team.id}
-                    sort={positions.length}
-                    onClose={() => setAddingPosition(false)}
-                />
-            )}
-            {editingSettings && (
-                <SettingsDialog
-                    teamId={team.id}
-                    settings={settings}
-                    onClose={() => setEditingSettings(false)}
-                />
-            )}
-        </div>
-    );
-}
-
-function PositionDialog({
-    teamId,
-    sort,
-    onClose,
-}: {
-    teamId: number;
-    sort: number;
-    onClose: () => void;
-}) {
-    const form = useForm({ name: '', default_slots: 1, sort });
-
-    return (
-        <FormDialog
-            onClose={onClose}
-            title="Tambah posisi"
-            onSubmit={() =>
-                form.post(`/pelayanan/tim/${teamId}/jadwal/posisi`, {
-                    preserveScroll: true,
-                    onSuccess: onClose,
-                })
-            }
-            processing={form.processing}
-            size="sm"
-        >
-            <div className="grid gap-2">
-                <Label htmlFor="pos-name">Nama posisi</Label>
-                <Input
-                    id="pos-name"
-                    value={form.data.name}
-                    placeholder="mis. Operator Slide"
-                    onChange={(e) => form.setData('name', e.target.value)}
-                />
-                <InputError message={form.errors.name} />
-            </div>
-            <div className="grid gap-2">
-                <Label htmlFor="pos-slots">Jumlah orang</Label>
-                <Input
-                    id="pos-slots"
-                    type="number"
-                    min={1}
-                    value={form.data.default_slots}
-                    onChange={(e) =>
-                        form.setData('default_slots', Number(e.target.value))
-                    }
-                />
-                <InputError message={form.errors.default_slots} />
-            </div>
         </FormDialog>
     );
 }

@@ -36,6 +36,20 @@ class MyScheduleController extends Controller
         ]);
     }
 
+    /** Izin and tukar jadwal the servant sent or answered, with their progress. */
+    public function history(Request $request): Response
+    {
+        $mine = $this->view->mine($request->user());
+
+        return Inertia::render('schedules/history', [
+            'leaves' => $mine['leaves'],
+            'outgoing' => $mine['outgoing'],
+            'answered' => $mine['answered'],
+            'teams' => $mine['teams'],
+            'flash' => $request->session()->get('status'),
+        ]);
+    }
+
     public function requestSwap(Request $request): RedirectResponse
     {
         $this->swapFrom($request);

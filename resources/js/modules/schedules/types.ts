@@ -39,7 +39,31 @@ export type LeaveRow = {
     isLate: boolean;
     isSudden: boolean;
     reviewNote: string | null;
+    reviewer?: string | null;
+    reviewedAt?: string | null;
     sentAt: string | null;
+};
+
+export type SwapRow = {
+    id: number;
+    from: string | null;
+    to: string | null;
+    duty: string | null;
+    exchange: string | null;
+    message: string | null;
+    status: 'pending' | 'accepted' | 'declined' | 'cancelled';
+    statusLabel: string;
+    warnings: string[];
+    sentAt: string | null;
+    respondedAt?: string | null;
+};
+
+export type TeamOption = {
+    id: number;
+    name: string;
+    members: { userId: number; name: string }[];
+    duties: { assignmentId: number; userId: number; label: string }[];
+    leaveDeadline: string;
 };
 
 export type RosterData = {
@@ -127,3 +151,14 @@ export const dateLabel = (value: string) =>
         month: 'long',
         year: 'numeric',
     });
+
+/** Short date and time, e.g. "12 Des, 09.30". */
+export const stamp = (value?: string | null) =>
+    value
+        ? new Date(value).toLocaleString('id-ID', {
+              day: 'numeric',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit',
+          })
+        : undefined;

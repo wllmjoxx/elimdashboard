@@ -57,7 +57,7 @@ class LeaveController extends Controller
 
         return [
             'pending' => $query()->where('status', LeaveStatus::Pending->value)->orderBy('starts_on')->get()->map(fn (Leave $l) => $this->view->leave($l)),
-            'decided' => $query()->whereIn('status', [LeaveStatus::Approved->value, LeaveStatus::Rejected->value])->latest('reviewed_at')->limit(30)->get()->map(fn (Leave $l) => $this->view->leave($l)),
+            'decided' => $query()->with('reviewer:id,name')->whereIn('status', [LeaveStatus::Approved->value, LeaveStatus::Rejected->value])->latest('reviewed_at')->limit(30)->get()->map(fn (Leave $l) => $this->view->leave($l)),
         ];
     }
 

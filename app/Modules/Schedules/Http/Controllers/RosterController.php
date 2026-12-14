@@ -118,7 +118,8 @@ class RosterController extends Controller
             return back()->withErrors(['date' => 'Tanggal harus di bulan '.$roster->label().'.']);
         }
 
-        $positions = Position::query()->where('team_id', $team->id)->pluck('default_slots', 'id')->all();
+        $positions = $this->needsFrom($request, $team)
+            ?? Position::query()->where('team_id', $team->id)->pluck('default_slots', 'id')->all();
         $this->rosters->addEvent($roster, $name, $startsAt, $rehearsal, $arrive, $positions);
 
         return back()->with('status', "{$name} ditambahkan.");
@@ -137,6 +138,10 @@ class RosterController extends Controller
             'notes' => $request->input('notes'),
         ]);
 
+        foreach ($this->needsFrom($request, $team) ?? [] as $positionId => $needed) {
+            $this->rosters->setNeed($event, Position::query()->findOrFail($positionId), $needed);
+        }
+
         return back()->with('status', "{$name} diperbarui.");
     }
 
@@ -146,6 +151,31 @@ class RosterController extends Controller
         $event->delete();
 
         return back()->with('status', "{$event->name} dihapus.");
+    }
+
+    /**
+     * Optional "needs" sent with the service form: how many people each of
+     * the team's positions takes at this service (0 = not used).
+     *
+     * @return array<int, int>|null
+     */
+    private function needsFrom(Request $request, Team $team): ?array
+    {
+        if (! $request->has('needs')) {
+            return null;
+        }
+
+        $data = $request->validate([
+            'needs' => ['array'],
+            'needs.*.position_id' => ['required', 'integer'],
+            'needs.*.needed' => ['required', 'integer', 'between:0,50'],
+        ]);
+        $ids = Position::query()->where('team_id', $team->id)->pluck('id')->all();
+
+        return collect($data['needs'])
+            ->filter(fn (array $need) => in_array((int) $need['position_id'], $ids, true))
+            ->mapWithKeys(fn (array $need) => [(int) $need['position_id'] => (int) $need['needed']])
+            ->all();
     }
 
     public function need(Request $request, Team $team, ScheduleEvent $event): RedirectResponse

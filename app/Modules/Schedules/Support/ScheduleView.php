@@ -151,6 +151,8 @@ class ScheduleView
             'isLate' => $leave->is_late,
             'isSudden' => $leave->is_sudden,
             'reviewNote' => $leave->review_note,
+            'reviewer' => $leave->reviewer?->name,
+            'reviewedAt' => $leave->reviewed_at?->toIso8601String(),
             'sentAt' => $leave->created_at?->toIso8601String(),
         ];
     }
@@ -216,7 +218,8 @@ class ScheduleView
             ]),
             'incoming' => $swapQuery()->where('target_user_id', $user->id)->where('status', SwapStatus::Pending->value)->latest()->get()->map(fn (Swap $s) => $this->swap($s)),
             'outgoing' => $swapQuery()->where('requester_id', $user->id)->latest()->limit(20)->get()->map(fn (Swap $s) => $this->swap($s)),
-            'leaves' => Leave::query()->where('user_id', $user->id)->whereIn('team_id', $teamIds)->latest()->limit(20)->get()->map(fn (Leave $l) => $this->leave($l) + ['team' => $memberships->firstWhere('team_id', $l->team_id)?->team->name]),
+            'answered' => $swapQuery()->where('target_user_id', $user->id)->where('status', '!=', SwapStatus::Pending->value)->latest()->limit(20)->get()->map(fn (Swap $s) => $this->swap($s)),
+            'leaves' => Leave::query()->with('reviewer:id,name')->where('user_id', $user->id)->whereIn('team_id', $teamIds)->latest()->limit(20)->get()->map(fn (Leave $l) => $this->leave($l) + ['team' => $memberships->firstWhere('team_id', $l->team_id)?->team->name]),
             'teams' => $teams,
         ];
     }
@@ -239,6 +242,7 @@ class ScheduleView
                 ? $this->swaps->warnings($swap->assignment, $swap->target_user_id, $swap->targetAssignment)
                 : [],
             'sentAt' => $swap->created_at?->toIso8601String(),
+            'respondedAt' => $swap->responded_at?->toIso8601String(),
         ];
     }
 }
