@@ -80,6 +80,13 @@ export default function TeamShow({ team, tab, emailCheck, flash }: Props) {
                                 Jadwal tim
                             </Link>
                         </Button>
+                        {team.abilities.includes('kpi') && (
+                            <Button asChild size="sm" variant="outline">
+                                <Link href={`/pelayanan/tim/${team.id}/kpi`}>
+                                    KPI
+                                </Link>
+                            </Button>
+                        )}
                         {team.abilities.includes('attendance') && (
                             <Button asChild size="sm" variant="outline">
                                 <Link

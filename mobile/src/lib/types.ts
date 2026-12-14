@@ -428,3 +428,64 @@ export interface AttendanceDuty {
         method: 'gps' | 'wifi' | 'manual';
     } | null;
 }
+
+export interface KpiDeduction {
+    label: string;
+    points: number;
+}
+
+export interface KpiSummary {
+    members: number;
+    average: number | null;
+    attention: number;
+    late: number;
+    absent: number;
+}
+
+export interface LeaderDashboardData {
+    month: string;
+    label: string;
+    previous: string;
+    next: string;
+    teams: {
+        id: number;
+        name: string;
+        summary: KpiSummary;
+        attention: {
+            name: string | null;
+            score: number;
+            deductions: KpiDeduction[];
+        }[];
+        swaps: {
+            id: number;
+            from: string | null;
+            to: string | null;
+            duty: string | null;
+            when: string | null;
+        }[];
+        pendingLeaves: number;
+    }[];
+}
+
+export interface TeamKpiData {
+    team: { id: number; name: string };
+    month: string;
+    label: string;
+    previous: string;
+    next: string;
+    weights: { base: number; attention_below: number };
+    summary: KpiSummary;
+    rows: {
+        userId: number;
+        name: string | null;
+        level: string;
+        duties: number;
+        present: number;
+        late: number;
+        absent: number;
+        excused: number;
+        deductions: KpiDeduction[];
+        score: number;
+        attention: boolean;
+    }[];
+}

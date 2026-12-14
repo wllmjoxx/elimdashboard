@@ -135,6 +135,11 @@ function Navigation() {
             />
             <Stack.Screen name="tim/[id]" options={{ title: 'Tim' }} />
             <Stack.Screen
+                name="dasbor"
+                options={{ title: 'Dasbor Pimpinan' }}
+            />
+            <Stack.Screen name="kpi/[id]" options={{ title: 'Laporan KPI' }} />
+            <Stack.Screen
                 name="jadwal-tim/[id]/index"
                 options={{ title: 'Jadwal Tim' }}
             />

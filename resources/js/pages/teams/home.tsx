@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     CalendarClock,
+    ChartColumn,
     IdCard,
     MapPinCheck,
     UsersRound,
@@ -115,6 +116,20 @@ export default function ServiceHome({
                         </p>
                     )}
                 </section>
+
+                {teams.some((team) => team.abilities.includes('kpi')) && (
+                    <Link
+                        href="/pelayanan/dasbor"
+                        className="flex items-center gap-3 rounded-2xl border border-flame/40 bg-flame/5 p-5 hover:border-flame"
+                    >
+                        <ChartColumn className="size-5 text-flame-strong" />
+                        <span className="font-medium">
+                            Dasbor Pimpinan: laporan KPI, tukar jadwal &amp;
+                            izin
+                        </span>
+                        <ArrowRight className="ml-auto size-4" />
+                    </Link>
+                )}
 
                 <section className="grid gap-4 md:grid-cols-3">
                     <Link

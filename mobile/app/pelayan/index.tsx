@@ -84,12 +84,17 @@ export default function ServiceHomeScreen() {
                     </View>
                 </Panel>
             ))}
-            <Panel>
-                <Label>Segera hadir</Label>
-                <Body muted>
-                    Jadwal tugas, tukar jadwal, izin, dan absensi di gereja.
-                </Body>
-            </Panel>
+            {data?.teams.some((team) => team.abilities.includes('kpi')) ? (
+                <Panel
+                    style={{ borderColor: c.flame }}
+                    onPress={() => router.push('/dasbor')}
+                >
+                    <Label>Dasbor Pimpinan</Label>
+                    <Body muted>
+                        Laporan KPI, tukar jadwal, dan izin yang menunggu.
+                    </Body>
+                </Panel>
+            ) : null}
         </Screen>
     );
 }
