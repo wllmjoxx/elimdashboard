@@ -1,6 +1,5 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import {
-    ArrowLeftRight,
     CalendarCheck,
     CalendarHeart,
     CalendarOff,
@@ -64,12 +63,6 @@ export default function MySchedule({ duties, incoming, teams, flash }: Props) {
                     title="Jadwal Saya"
                     actions={
                         <>
-                            <Button variant="outline" asChild>
-                                <Link href="/pelayanan/jadwal/riwayat">
-                                    <ArrowLeftRight />
-                                    Izin & Tukar
-                                </Link>
-                            </Button>
                             <Button
                                 onClick={() => setRequestingLeave(true)}
                                 disabled={teams.length === 0}

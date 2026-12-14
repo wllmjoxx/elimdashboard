@@ -250,12 +250,29 @@ class SchedulesTest extends TeamsTestCase
         $this->assertTrue(Leave::query()->latest('id')->firstOrFail()->is_sudden);
 
         // The servant follows each izin on its own page.
-        $this->actingAs($a)->get(route('schedules.history'))
+        $this->actingAs($a)->get(route('schedules.leaves.mine'))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('schedules/history')
+            ->assertInertia(fn (Assert $page) => $page->component('schedules/my-leaves')
                 ->has('leaves', 2)
                 ->where('leaves.1.status', 'approved')
                 ->where('leaves.1.reviewer', $this->leader->name));
+    }
+
+    public function test_izin_needs_a_service_on_those_dates(): void
+    {
+        $a = $this->serving(TeamLevel::Member);
+        $this->published($a);
+
+        $this->actingAs($a)->post(route('schedules.leaves.store'), [
+            'team_id' => $this->team->id, 'starts_on' => '2027-01-05', 'ends_on' => '2027-01-06', 'reason' => 'Ke luar kota',
+        ])->assertSessionHasErrors('starts_on');
+
+        $this->actingAs($a)->post(route('schedules.leaves.store'), [
+            'team_id' => $this->team->id, 'starts_on' => '2027-01-03', 'ends_on' => '2027-01-03', 'reason' => '',
+        ])->assertSessionHasErrors('reason');
+
+        $this->actingAs($a)->get(route('schedules.swaps.mine'))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('schedules/my-swaps'));
     }
 
     public function test_service_form_sets_people_per_position(): void

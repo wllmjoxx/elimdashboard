@@ -8,6 +8,7 @@ use App\Modules\Schedules\Enums\AssignmentStatus;
 use App\Modules\Schedules\Enums\LeaveStatus;
 use App\Modules\Schedules\Models\Assignment;
 use App\Modules\Schedules\Models\Leave;
+use App\Modules\Schedules\Models\ScheduleEvent;
 use App\Modules\Schedules\Notifications\ScheduleNotification;
 use App\Modules\Teams\Enums\TeamMemberStatus;
 use App\Modules\Teams\Models\Team;
@@ -45,6 +46,19 @@ class Leaves
 
         if ($to->copy()->endOfDay()->lt($now)) {
             throw ValidationException::withMessages(['starts_on' => 'Tanggal izin sudah lewat.']);
+        }
+
+        // Izin only makes sense on dates the team serves.
+        $services = ScheduleEvent::query()
+            ->where('team_id', $team->id)
+            ->whereBetween('starts_at', [
+                Carbon::parse($from->toDateString(), $tz)->startOfDay()->utc(),
+                Carbon::parse($to->toDateString(), $tz)->endOfDay()->utc(),
+            ])
+            ->exists();
+
+        if (! $services) {
+            throw ValidationException::withMessages(['starts_on' => 'Tidak ada jadwal pelayanan di tanggal itu.']);
         }
 
         $leave = new Leave(['starts_on' => $from->toDateString(), 'ends_on' => $to->toDateString(), 'reason' => $reason]);

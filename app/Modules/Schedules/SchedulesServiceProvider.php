@@ -30,7 +30,8 @@ class SchedulesServiceProvider extends ModuleServiceProvider
     {
         return [
             ['title' => 'Jadwal Saya', 'route' => 'schedules.mine', 'icon' => 'mine', 'group' => 'Pelayanan', 'portal' => 'pelayanan', 'order' => 20],
-            ['title' => 'Izin & Tukar', 'route' => 'schedules.history', 'icon' => 'history', 'group' => 'Pelayanan', 'portal' => 'pelayanan', 'order' => 21],
+            ['title' => 'Izin', 'route' => 'schedules.leaves.mine', 'icon' => 'history', 'group' => 'Pelayanan', 'portal' => 'pelayanan', 'order' => 21, 'parent' => 'Izin & Tukar'],
+            ['title' => 'Tukar jadwal', 'route' => 'schedules.swaps.mine', 'icon' => 'history', 'group' => 'Pelayanan', 'portal' => 'pelayanan', 'order' => 22, 'parent' => 'Izin & Tukar'],
         ];
     }
 

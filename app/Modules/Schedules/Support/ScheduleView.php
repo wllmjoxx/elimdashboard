@@ -196,6 +196,18 @@ class ScheduleView
                     ->get()
                     ->map(fn (Assignment $a) => ['assignmentId' => $a->id, 'userId' => $a->user_id, 'label' => $this->swaps->describe($a)])
                     ->values(),
+                // Coming services of the team, to ask izin only on real dates.
+                'services' => ScheduleEvent::query()
+                    ->where('team_id', $team->id)
+                    ->where('starts_at', '>=', now()->startOfDay())
+                    ->orderBy('starts_at')
+                    ->limit(60)
+                    ->get()
+                    ->map(fn (ScheduleEvent $event) => [
+                        'date' => $event->local('starts_at')->toDateString(),
+                        'label' => $event->local('starts_at')->translatedFormat('D, j M').' · '.$event->name,
+                    ])
+                    ->values(),
                 'leaveDeadline' => ScheduleSettings::leaveDeadline($team, now(ScheduleSettings::timezone())->addMonthNoOverflow()->startOfMonth())->toDateString(),
             ];
         })->values();

@@ -63,6 +63,7 @@ export type TeamOption = {
     name: string;
     members: { userId: number; name: string }[];
     duties: { assignmentId: number; userId: number; label: string }[];
+    services: { date: string; label: string }[];
     leaveDeadline: string;
 };
 
