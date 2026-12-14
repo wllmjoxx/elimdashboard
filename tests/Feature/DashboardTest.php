@@ -95,7 +95,9 @@ class DashboardTest extends TestCase
     {
         $cards = [];
 
+        // Staff pick the "Staf" portal after sign-in (Teams module).
         $this->actingAs($user)
+            ->withSession(['portal' => 'staf'])
             ->get(route('dashboard'))
             ->assertInertia(function (Assert $page) use (&$cards) {
                 $cards = collect($page->toArray()['props']['cards'])->keyBy('key')->all();

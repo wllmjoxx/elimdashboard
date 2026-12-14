@@ -79,7 +79,7 @@ final class ModuleRegistry
      *
      * @return list<array{module: string, key: string, title: string, description: string|null, value: int, href: string, icon: string|null, highlight: bool}>
      */
-    public function dashboardCards(?Authenticatable $user): array
+    public function dashboardCards(?Authenticatable $user, ?string $portal = null): array
     {
         $cards = [];
 
@@ -88,6 +88,10 @@ final class ModuleRegistry
                 $permission = $card['permission'] ?? null;
 
                 if ($permission !== null && ! ($user instanceof Authorizable && $user->can($permission))) {
+                    continue;
+                }
+
+                if (! $this->inPortal($card['portal'] ?? null, $permission, $portal)) {
                     continue;
                 }
 
@@ -149,11 +153,17 @@ final class ModuleRegistry
     }
 
     /**
-     * Sidebar items from enabled modules that the given user may see.
+     * Sidebar items from enabled modules that the given user may see, in the
+     * portal they chose after signing in (see the Teams module):
+     *
+     * - null: no choice made; every item except those reserved for a portal
+     * - "jemaat": only items open to everyone (no permission)
+     * - "staf": every item except those reserved for another portal
+     * - any other: only the items reserved for that portal ('portal' => ...)
      *
      * @return list<array{module: string, title: string, href: string, icon: string|null, group: string}>
      */
-    public function navigation(?Authenticatable $user): array
+    public function navigation(?Authenticatable $user, ?string $portal = null): array
     {
         $items = [];
 
@@ -162,6 +172,10 @@ final class ModuleRegistry
                 $permission = $item['permission'] ?? null;
 
                 if ($permission !== null && ! ($user instanceof Authorizable && $user->can($permission))) {
+                    continue;
+                }
+
+                if (! $this->inPortal($item['portal'] ?? null, $permission, $portal)) {
                     continue;
                 }
 
@@ -183,5 +197,18 @@ final class ModuleRegistry
 
             return $item;
         }, $items);
+    }
+
+    /**
+     * Whether a sidebar item or card belongs in the chosen portal; see navigation().
+     */
+    private function inPortal(?string $itemPortal, ?string $permission, ?string $portal): bool
+    {
+        return match (true) {
+            $itemPortal !== null => $portal === null || $portal === $itemPortal,
+            $portal === null, $portal === 'staf' => true,
+            $portal === 'jemaat' => $permission === null,
+            default => false,
+        };
     }
 }

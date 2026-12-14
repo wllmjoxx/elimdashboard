@@ -36,8 +36,10 @@ abstract class ModuleServiceProvider extends ServiceProvider
      * - permission: hide the item unless the user can($permission)
      * - group: sidebar group label
      * - order: lower comes first (ties are sorted by title)
+     * - portal: show the item only in this portal (e.g. "pelayanan"), see
+     *   ModuleRegistry::navigation()
      *
-     * @return list<array{title: string, route: string, icon?: string|null, permission?: string|null, group?: string, order?: int}>
+     * @return list<array{title: string, route: string, icon?: string|null, permission?: string|null, group?: string, order?: int, portal?: string}>
      */
     public function navigation(): array
     {

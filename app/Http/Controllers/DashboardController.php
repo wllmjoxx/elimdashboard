@@ -16,7 +16,7 @@ class DashboardController extends Controller
     public function __invoke(Request $request, ModuleRegistry $modules): Response
     {
         return Inertia::render('dashboard', [
-            'cards' => $modules->dashboardCards($request->user()),
+            'cards' => $modules->dashboardCards($request->user(), $request->session()->get('portal')),
         ]);
     }
 }

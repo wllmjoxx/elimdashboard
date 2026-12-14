@@ -44,9 +44,19 @@ class HandleInertiaRequests extends Middleware
             ],
             // Sidebar items contributed by app/Modules/* (see ModuleServiceProvider::navigation()).
             'navigation' => fn () => $request->user()
-                ? app(ModuleRegistry::class)->navigation($request->user())
+                ? app(ModuleRegistry::class)->navigation($request->user(), $this->portal($request))
                 : [],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    /**
+     * The portal chosen after sign-in ("jemaat", "pelayanan", "staf"), if any.
+     */
+    private function portal(Request $request): ?string
+    {
+        $portal = $request->hasSession() ? $request->session()->get('portal') : null;
+
+        return is_string($portal) ? $portal : null;
     }
 }

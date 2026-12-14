@@ -27,7 +27,7 @@ class StaffIdleTimeoutTest extends TestCase
         $admin = $this->userWithRole(Role::Admin);
 
         $this->actingAs($admin)
-            ->withSession([LogOutIdleStaff::SESSION_KEY => now()->subMinutes(10)->getTimestamp()])
+            ->withSession(['portal' => 'staf', LogOutIdleStaff::SESSION_KEY => now()->subMinutes(10)->getTimestamp()])
             ->get('/dashboard')
             ->assertOk();
 
@@ -37,7 +37,7 @@ class StaffIdleTimeoutTest extends TestCase
     public function test_idle_staff_are_signed_out(): void
     {
         $this->actingAs($this->userWithRole(Role::PrayerTeam))
-            ->withSession([LogOutIdleStaff::SESSION_KEY => now()->subMinutes(31)->getTimestamp()])
+            ->withSession(['portal' => 'staf', LogOutIdleStaff::SESSION_KEY => now()->subMinutes(31)->getTimestamp()])
             ->get('/dashboard')
             ->assertRedirect(route('login'))
             ->assertSessionHas('status');
@@ -50,7 +50,7 @@ class StaffIdleTimeoutTest extends TestCase
         $member = $this->userWithRole(Role::Member);
 
         $this->actingAs($member)
-            ->withSession([LogOutIdleStaff::SESSION_KEY => now()->subHours(3)->getTimestamp()])
+            ->withSession(['portal' => 'staf', LogOutIdleStaff::SESSION_KEY => now()->subHours(3)->getTimestamp()])
             ->get('/dashboard')
             ->assertOk();
 
@@ -96,7 +96,7 @@ class StaffIdleTimeoutTest extends TestCase
         $admin = $this->userWithRole(Role::Admin);
 
         $this->actingAs($admin)
-            ->withSession([LogOutIdleStaff::SESSION_KEY => now()->subDay()->getTimestamp()])
+            ->withSession(['portal' => 'staf', LogOutIdleStaff::SESSION_KEY => now()->subDay()->getTimestamp()])
             ->get('/dashboard')
             ->assertOk();
     }
