@@ -26,6 +26,6 @@ class SaveRoleRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['name' => 'nama peran', 'description' => 'keterangan', 'abilities' => 'akses'];
+        return ['name' => 'nama akses', 'description' => 'keterangan', 'abilities' => 'akses'];
     }
 }

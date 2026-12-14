@@ -285,7 +285,7 @@ function DivisionDialog({
         <FormDialog
             onClose={onClose}
             title={division ? `Ubah ${division.name}` : 'Bidang baru'}
-            description="Kepala Bidang memimpin semua tim di bidang ini dan dapat menyetujui peran khusus."
+            description="Kepala Bidang memimpin semua tim di bidang ini dan dapat menyetujui akses lanjutan."
             onSubmit={submit}
             processing={form.processing}
         >

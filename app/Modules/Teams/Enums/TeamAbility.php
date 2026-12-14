@@ -24,7 +24,7 @@ enum TeamAbility: string
     {
         return match ($this) {
             self::Members => 'Kelola anggota',
-            self::Roles => 'Buat peran khusus',
+            self::Roles => 'Buat akses lanjutan',
             self::Schedule => 'Atur jadwal & posisi',
             self::Leave => 'Setujui izin',
             self::Swaps => 'Pantau tukar jadwal',

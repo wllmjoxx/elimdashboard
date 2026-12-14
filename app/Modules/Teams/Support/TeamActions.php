@@ -132,8 +132,8 @@ class TeamActions
         $role = $this->roles->save($team, $role, $data['name'], $data['description'] ?? null, $data['abilities'], $user);
 
         return $role->isApproved()
-            ? "Peran \"{$role->name}\" tersimpan dan aktif."
-            : "Peran \"{$role->name}\" dikirim ke Koordinator untuk disetujui.";
+            ? "Akses lanjutan \"{$role->name}\" tersimpan dan aktif."
+            : "Akses lanjutan \"{$role->name}\" dikirim ke Koordinator untuk disetujui.";
     }
 
     public function reviewRole(Team $team, TeamRole $role, User $user, bool $approve, ?string $note): string
@@ -146,7 +146,7 @@ class TeamActions
 
         $this->roles->review($role, $approve, $note, $user);
 
-        return $approve ? "Peran \"{$role->name}\" disetujui." : "Peran \"{$role->name}\" ditolak.";
+        return $approve ? "Akses lanjutan \"{$role->name}\" disetujui." : "Akses lanjutan \"{$role->name}\" ditolak.";
     }
 
     public function deleteRole(Team $team, TeamRole $role, User $user): string
@@ -157,7 +157,7 @@ class TeamActions
         $role->delete();
         $this->access->flush();
 
-        return "Peran \"{$role->name}\" dihapus.";
+        return "Akses lanjutan \"{$role->name}\" dihapus.";
     }
 
     /**
@@ -197,7 +197,7 @@ class TeamActions
         }
 
         if (! $team->roles()->whereKey((int) $id)->exists()) {
-            throw ValidationException::withMessages(['team_role_id' => 'Peran tidak ditemukan di tim ini.']);
+            throw ValidationException::withMessages(['team_role_id' => 'Akses lanjutan tidak ditemukan di tim ini.']);
         }
 
         return (int) $id;

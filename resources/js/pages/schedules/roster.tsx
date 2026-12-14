@@ -52,7 +52,7 @@ type Tab = 'jadwal' | 'excel' | 'pengaturan';
 
 const statusStyle: Record<RosterData['status'], string> = {
     draft: 'bg-muted text-muted-foreground',
-    submitted: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
+    submitted: 'bg-foreground/12 text-foreground',
     published: 'bg-green-600/15 text-green-700 dark:text-green-400',
     rejected: 'bg-destructive/15 text-destructive',
 };
@@ -136,7 +136,7 @@ export default function RosterPage(props: Props) {
                     </p>
                 )}
                 {warnings.length > 0 && (
-                    <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">
+                    <div className="rounded-xl border border-foreground/25 bg-foreground/5 px-4 py-3 text-sm">
                         <p className="font-medium">
                             Perhatian (tetap tersimpan):
                         </p>
@@ -386,7 +386,7 @@ function ScheduleTab({ team, roster, members }: Props) {
                                         {need.people.filter(
                                             (p) => p.status === 'assigned',
                                         ).length < need.needed && (
-                                            <span className="text-xs text-amber-600">
+                                            <span className="text-xs font-medium text-foreground">
                                                 kurang{' '}
                                                 {need.needed -
                                                     need.people.filter(
@@ -771,7 +771,7 @@ function ExcelTab({ team, roster, preview }: Props) {
                                             {row.warnings.map((w) => (
                                                 <p
                                                     key={w}
-                                                    className="text-amber-600"
+                                                    className="text-foreground"
                                                 >
                                                     {w}
                                                 </p>

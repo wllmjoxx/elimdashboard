@@ -28,6 +28,6 @@ class AddMembersRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['emails' => 'email', 'level' => 'tingkatan', 'team_role_id' => 'peran'];
+        return ['emails' => 'email', 'level' => 'tingkatan', 'team_role_id' => 'akses lanjutan'];
     }
 }

@@ -49,7 +49,8 @@ export default function ServiceHomeScreen() {
             ) : null}
             {data && data.pendingRoles > 0 ? (
                 <Notice>
-                    {data.pendingRoles} peran khusus menunggu persetujuan Anda.
+                    {data.pendingRoles} akses lanjutan menunggu persetujuan
+                    Anda.
                 </Notice>
             ) : null}
             {data && data.teams.length === 0 ? (
@@ -78,7 +79,7 @@ export default function ServiceHomeScreen() {
                         </Body>
                         {team.pendingRoles > 0 ? (
                             <Body size={13}>
-                                · {team.pendingRoles} peran menunggu
+                                · {team.pendingRoles} akses menunggu
                             </Body>
                         ) : null}
                     </View>

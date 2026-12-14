@@ -11,14 +11,14 @@ class TeamRoleReviewed extends TeamNotification
 
     protected function title(): string
     {
-        return "Peran {$this->role->name}: {$this->role->status->label()}";
+        return "Akses lanjutan {$this->role->name}: {$this->role->status->label()}";
     }
 
     protected function body(): string
     {
         $note = $this->role->review_note ? " Catatan: {$this->role->review_note}" : '';
 
-        return "Peran \"{$this->role->name}\" di {$this->team->name} {$this->role->status->label()}.{$note}";
+        return "Akses lanjutan \"{$this->role->name}\" di {$this->team->name} {$this->role->status->label()}.{$note}";
     }
 
     protected function url(): string
