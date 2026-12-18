@@ -9,13 +9,34 @@ Fortify (auth) · Wayfinder (route bertipe) · MySQL/MariaDB (produksi), SQLite 
 
 ## Mulai
 
-Butuh PHP 8.3+, Composer 2, dan Node 22+.
+Laptop baru? Clone repo ini, lalu jalankan satu skrip. Skrip memasang alat
+yang belum ada (Git, Node 22+, PHP 8.3+, Composer), lalu menyiapkan `.env`,
+database SQLite dengan data contoh, dan build tampilan. Aman diulang.
+
+```powershell
+# Windows (PowerShell biasa, bukan Administrator)
+git clone https://github.com/wllmjoxx/elimdashboard.git
+cd elimdashboard
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1     # tambah -Mobile untuk app Expo
+```
 
 ```bash
-composer setup                     # install dependensi, .env, key, migrate, build
-php artisan migrate:fresh --seed   # data dummy dari semua modul
+# macOS / Ubuntu
+bash scripts/setup.sh                                          # tambah --mobile untuk app Expo
+```
+
+Setelah itu:
+
+```bash
 composer dev                       # http://localhost:8000
 ```
+
+Kalau `composer dev` bermasalah di Windows, buka dua jendela:
+`php artisan serve` dan `npm run dev`.
+
+Manual tanpa skrip: butuh PHP 8.3+ (ekstensi pdo_sqlite, mbstring, intl,
+gd, zip, xmlreader), Composer 2 dan Node 22+, lalu `composer setup` dan
+`php artisan migrate:fresh --seed`.
 
 Akun dummy: `test@example.com` / `password`.
 
