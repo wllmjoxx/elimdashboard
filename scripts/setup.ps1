@@ -22,7 +22,9 @@ function Has($name) { [bool](Get-Command $name -ErrorAction SilentlyContinue) }
 function Refresh-Path {
     $machine = [Environment]::GetEnvironmentVariable('Path', 'Machine')
     $user = [Environment]::GetEnvironmentVariable('Path', 'User')
-    $env:Path = "$machine;$user"
+    # Where php.new puts php.exe and composer.
+    $herd = Join-Path $env:USERPROFILE '.config\herd-lite\bin'
+    $env:Path = "$machine;$user;$herd"
 }
 
 function Run($file, [string[]]$arguments) {
@@ -50,6 +52,7 @@ function Winget-Install($id) {
     Refresh-Path
 }
 
+Refresh-Path
 Step 'Cek alat (Git, Node 22+, PHP 8.3+, Composer)'
 
 if (-not (Has 'git')) { Step 'Pasang Git'; Winget-Install 'Git.Git' }
@@ -59,7 +62,14 @@ if (-not (Php-Ok) -or -not (Has 'composer')) {
     # Installer resmi Laravel: PHP + Composer tanpa Administrator.
     Step 'Pasang PHP dan Composer (php.new)'
     [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072
-    Invoke-Expression ((New-Object System.Net.WebClient).DownloadString('https://php.new/install/windows/8.4'))
+    try {
+        Invoke-Expression ((New-Object System.Net.WebClient).DownloadString('https://php.new/install/windows/8.4'))
+    } catch {
+        # Its last step (Laravel installer) sometimes gets a Cloudflare check
+        # page instead of the script. PHP and Composer are already in place by
+        # then, and this project does not need the Laravel installer.
+        Write-Host "Langkah tambahan php.new gagal (tidak dipakai proyek ini): $($_.Exception.Message.Split([Environment]::NewLine)[0])" -ForegroundColor Yellow
+    }
     Refresh-Path
 }
 

@@ -38,5 +38,12 @@ if (Test-Path (Join-Path $target '.git')) {
 Set-Location $target
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $target 'scripts\setup.ps1')
 
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "`nSetup belum selesai. Tutup PowerShell, buka lagi, lalu jalankan:" -ForegroundColor Yellow
+    Write-Host '    cd ~\elimdashboard' -ForegroundColor Yellow
+    Write-Host '    .\elim setup' -ForegroundColor Yellow
+    return
+}
+
 Write-Host "`nFolder proyek: $target" -ForegroundColor Green
 Write-Host 'Mulai kerja: cd ~\elimdashboard lalu .\elim dev' -ForegroundColor Green
