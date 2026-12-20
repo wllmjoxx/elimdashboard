@@ -298,7 +298,7 @@ export default function PublicLayout({
                 so bands never end in a hard line. */}
             <div
                 aria-hidden="true"
-                className="grain pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-ember"
+                className="grain pointer-events-none fixed inset-0 -z-10 transform-gpu overflow-hidden bg-ember"
             />
             <a
                 href="#konten"
