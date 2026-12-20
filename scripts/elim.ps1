@@ -34,6 +34,7 @@ switch ($Command) {
         Run 'composer' @('install', '--no-interaction')
         Run 'npm' @('ci', '--no-audit', '--no-fund')
         Run 'php' @('artisan', 'migrate', '--force')
+        Run 'php' @('artisan', 'core:sync-permissions')
         Run 'php' @('artisan', 'wayfinder:generate', '--with-form')
         Run 'npm' @('run', 'build')
         Write-Host "`nSudah terbaru. Jalankan: elim dev" -ForegroundColor Green

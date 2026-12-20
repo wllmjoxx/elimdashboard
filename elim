@@ -16,6 +16,7 @@ case "$cmd" in
         run composer install --no-interaction
         run npm ci --no-audit --no-fund
         run php artisan migrate --force
+        run php artisan core:sync-permissions
         run php artisan wayfinder:generate --with-form
         run npm run build
         echo; echo "Sudah terbaru. Jalankan: ./elim dev" ;;
