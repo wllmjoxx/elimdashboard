@@ -22,14 +22,20 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1     # tambah -Mobile 
 
 ```bash
 # macOS / Ubuntu
-bash scripts/setup.sh                                          # tambah --mobile untuk app Expo
+./elim setup                                                   # tambah --mobile untuk app Expo
 ```
 
-Setelah itu:
+Setelah itu pakai CLI `elim` (Windows: `elim ...`, macOS/Linux: `./elim ...`):
 
-```bash
-composer dev                       # http://localhost:8000
-```
+| Perintah      | Fungsi                                                    |
+| ------------- | --------------------------------------------------------- |
+| `elim setup`  | Pasang alat yang belum ada dan siapkan proyek (sekali)    |
+| `elim dev`    | Jalankan web di http://localhost:8000                     |
+| `elim update` | Ambil kode terbaru dari GitHub, pasang, migrasi, build    |
+| `elim reset`  | Kosongkan database dan isi ulang data contoh              |
+| `elim cek`    | Cek seperti CI (format, lint, tipe, tes)                  |
+| `elim tes`    | Jalankan tes                                              |
+| `elim zip`    | Buat paket upload cPanel di `deploy-folder`               |
 
 Kalau `composer dev` bermasalah di Windows, buka dua jendela:
 `php artisan serve` dan `npm run dev`.

@@ -24,3 +24,6 @@ package-lock.json linguist-generated=true
 
 CHANGELOG.md export-ignore
 README.md export-ignore
+
+# Windows batch files need CRLF.
+*.cmd text eol=crlf

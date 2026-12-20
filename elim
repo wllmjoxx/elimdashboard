@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# CLI proyek GGP Elim (macOS/Linux): ./elim setup | dev | update | reset | cek | tes | zip | bantuan
+set -euo pipefail
+cd "$(dirname "$0")"
+
+run() { printf '> %s\n' "$*"; "$@"; }
+
+cmd="${1:-bantuan}"
+[ $# -gt 0 ] && shift
+
+case "$cmd" in
+    setup) bash scripts/setup.sh "$@" ;;
+    dev) run composer dev ;;
+    update)
+        run git pull --ff-only
+        run composer install --no-interaction
+        run npm ci --no-audit --no-fund
+        run php artisan migrate --force
+        run php artisan wayfinder:generate --with-form
+        run npm run build
+        echo; echo "Sudah terbaru. Jalankan: ./elim dev" ;;
+    reset) run php artisan migrate:fresh --seed --force ;;
+    cek) run composer ci:check ;;
+    tes) run php artisan test "$@" ;;
+    zip) run composer package ;;
+    *)
+        cat <<'HELP'
+CLI GGP Elim
+
+  ./elim setup     Pasang alat yang belum ada dan siapkan proyek (sekali di laptop baru)
+                   Tambah --mobile untuk app Expo, --no-seed tanpa data contoh
+  ./elim dev       Jalankan web di http://localhost:8000
+  ./elim update    Ambil kode terbaru dari GitHub lalu pasang, migrasi dan build
+  ./elim reset     Kosongkan database dan isi ulang data contoh
+  ./elim cek       Cek seperti CI: format, lint, tipe, tes
+  ./elim tes       Jalankan tes (bisa tambah nama folder, mis. tests/Modules/Schedules)
+  ./elim zip       Buat paket upload cPanel di deploy-folder
+HELP
+        ;;
+esac
