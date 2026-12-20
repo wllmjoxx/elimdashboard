@@ -9,6 +9,22 @@ Only when the user asks in this conversation ("merge ke main", "rilis",
 "buat zip"). Merging without review is the user's decision; do it when
 asked and mention it in the report.
 
+## Deploy in a fresh session
+
+Some teams start a new Claude session for every deploy ("buat room baru
+setiap mau deploy"). Such a session has no work branch of its own, so:
+
+1. Start from GitHub: `git fetch origin main && git checkout main &&
+   git reset --hard origin/main`. Say which commit is being shipped
+   (`git log -1 --oneline`) and what changed since the last zip
+   (`git log --oneline <last-release-tag>..HEAD` when tags exist).
+2. Skip the merge steps; run the checks (step 1 below) on main.
+3. Build the zip (step 4), send it, and tag the commit
+   (`git tag release-YYYYMMDD-HHMM && git push origin --tags`) so the next
+   deploy session can list what is new.
+4. Give the upload steps from the project's deploy guide, including any
+   commands to run on the host after upload (migrations, cache clear).
+
 ## Steps
 
 1. **Checks pass on the branch**: the same commands as CI (formatter,

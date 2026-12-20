@@ -38,7 +38,9 @@ this repo; follow CONTRIBUTING.md (Bahasa Indonesia) to avoid merge conflicts.
   personal data) run the `security-check` skill, or ask the user whether
   to. Merging and the zip follow the `release` skill; here the zip is
   `composer package` → `deploy-folder/ggpelim-live-*.zip` (upload with
-  `deploy/CPANEL.md`).
+  `deploy/CPANEL.md`). Every deploy runs in a new session ("room baru"):
+  open a session on this repo and type `/release` (or "deploy"); it ships
+  GitHub `main` as described in the skill.
 - Product requirements: PRD "Website GGP Elim – Semua Tahap" (Tahap 1 is in scope).
 
 ## Commands
