@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CLI proyek GGP Elim (macOS/Linux): ./elim setup | dev | update | reset | cek | tes | zip | bantuan
+# CLI proyek GGP Elim (macOS/Linux): ./elim setup | dev | mobile | update | reset | cek | tes | zip | bantuan
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -11,6 +11,17 @@ cmd="${1:-bantuan}"
 case "$cmd" in
     setup) bash scripts/setup.sh "$@" ;;
     dev) run composer dev ;;
+    mobile)
+        ip="$( (ipconfig getifaddr en0 || ipconfig getifaddr en1 || hostname -I | awk '{print $1}') 2>/dev/null | head -1)"
+        [ -n "$ip" ] || { echo "IP laptop tidak ditemukan. Pastikan tersambung ke Wi-Fi."; exit 1; }
+        [ -f mobile/.env ] || cp mobile/.env.example mobile/.env
+        grep -v '^EXPO_PUBLIC_API_URL=' mobile/.env > mobile/.env.tmp || true
+        echo "EXPO_PUBLIC_API_URL=http://$ip:8000" >> mobile/.env.tmp && mv mobile/.env.tmp mobile/.env
+        (cd mobile && run npm install --no-audit --no-fund)
+        php artisan serve --host=0.0.0.0 --port=8000 > storage/logs/serve-mobile.log 2>&1 &
+        trap 'kill $! 2>/dev/null' EXIT
+        echo; echo "IP laptop: $ip (HP harus di Wi-Fi yang sama). Scan QR: iPhone pakai Kamera, Android pakai Expo Go."
+        cd mobile && run npx expo start --lan --clear ;;
     update)
         run git pull --ff-only
         run composer install --no-interaction
@@ -31,6 +42,7 @@ CLI GGP Elim
   ./elim setup     Pasang alat yang belum ada dan siapkan proyek (sekali di laptop baru)
                    Tambah --mobile untuk app Expo, --no-seed tanpa data contoh
   ./elim dev       Jalankan web di http://localhost:8000
+  ./elim mobile    Coba app di HP: isi IP laptop, nyalakan server, tampilkan QR Expo
   ./elim update    Ambil kode terbaru dari GitHub lalu pasang, migrasi dan build
   ./elim reset     Kosongkan database dan isi ulang data contoh
   ./elim cek       Cek seperti CI: format, lint, tipe, tes

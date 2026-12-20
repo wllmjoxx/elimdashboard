@@ -5,6 +5,10 @@ modul `Mobile` (`/api/v1`, lihat `app/Modules/Mobile/routes/api.php`).
 
 ## Jalankan di lokal
 
+Cara cepat: `.\elim mobile` (Windows) atau `./elim mobile` dari root proyek.
+Perintah ini mengisi IP laptop, menyalakan server web dan menampilkan QR Expo.
+Cara manual:
+
 1. Jalankan web di laptop dan buka untuk jaringan lokal:
 
     ```bash
