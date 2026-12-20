@@ -8,8 +8,11 @@ use App\Modules\Core\Models\Church;
 use App\Modules\Core\Support\CurrentChurch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Logo and browser-tab icon of a branch. Admin manages their own branch,
@@ -41,7 +44,7 @@ class BrandingController extends Controller
             }
 
             if ($request->hasFile($field)) {
-                $church->{$field} = $request->file($field)->store($config['directory'], $config['disk']);
+                $church->{$field} = $this->storeClean($request->file($field), $config);
             }
         }
 
@@ -54,6 +57,36 @@ class BrandingController extends Controller
         AuditLog::record('core.branding.updated', $church);
 
         return back()->with('status', 'Logo dan ikon tab disimpan.');
+    }
+
+    /**
+     * Saves the picture re-drawn as a fresh PNG, which drops camera data
+     * (EXIF, location) and anything hidden in the file besides the pixels.
+     *
+     * @param  array<string, mixed>  $config
+     */
+    private function storeClean(UploadedFile $file, array $config): string
+    {
+        if (! function_exists('imagecreatefromstring')) {
+            return $file->store($config['directory'], $config['disk']);
+        }
+
+        $image = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
+
+        if ($image === false) {
+            throw ValidationException::withMessages(['logo' => 'Gambar tidak bisa dibaca. Coba file lain.']);
+        }
+
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        ob_start();
+        imagepng($image, null, 9);
+        $png = (string) ob_get_clean();
+
+        $path = $config['directory'].'/'.Str::random(40).'.png';
+        Storage::disk($config['disk'])->put($path, $png);
+
+        return $path;
     }
 
     private function authorizeChurch(Church $church, CurrentChurch $current): void

@@ -107,4 +107,19 @@ class BrandingTest extends TestCase
         auth()->logout();
         $this->get(route('home'))->assertInertia(fn (Assert $p) => $p->where('site.logoAdaptive', false));
     }
+
+    public function test_uploads_are_redrawn_as_png_without_extra_data(): void
+    {
+        // A JPEG with text appended after the picture data.
+        $jpeg = UploadedFile::fake()->image('logo.jpg', 600, 200);
+        file_put_contents($jpeg->getRealPath(), file_get_contents($jpeg->getRealPath()).'<script>alert(1)</script>');
+
+        $this->upload($this->elim, ['logo' => $jpeg])->assertSessionHasNoErrors();
+
+        $path = $this->elim->fresh()->logo;
+        $this->assertStringEndsWith('.png', $path);
+        $stored = Storage::disk('public')->get($path);
+        $this->assertStringStartsWith("\x89PNG", $stored);
+        $this->assertStringNotContainsString('<script>', $stored);
+    }
 }

@@ -26,6 +26,6 @@ Route::middleware(['auth', 'verified', 'can:core.view'])
     ->group(function () {
         Route::get('/', [CoreController::class, 'index'])->name('index');
         Route::post('/cabang/{church}/identitas', [BrandingController::class, 'update'])
-            ->middleware('can:core.branding.manage')
+            ->middleware(['can:core.branding.manage', 'throttle:20,1'])
             ->name('branding.update');
     });
