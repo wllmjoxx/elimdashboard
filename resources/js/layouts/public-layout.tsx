@@ -1,11 +1,17 @@
 import { Link, usePage } from '@inertiajs/react';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
-import { Menu } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ChevronDown, Menu } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { AppearanceMenu } from '@/components/appearance-menu';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
     Sheet,
     SheetContent,
@@ -76,6 +82,136 @@ function NavLink({
         >
             {item.label}
         </Link>
+    );
+}
+
+const navLinkClass =
+    'border-b-2 border-transparent py-2 font-nav text-xs font-medium tracking-[0.06em] whitespace-nowrap text-band-muted uppercase transition-colors duration-200 hover:text-band-fg';
+const NAV_GAP = 20;
+
+/**
+ * Desktop menu that never runs into the buttons: it measures its items and
+ * moves the ones that do not fit into a "Lainnya" menu (font widths differ
+ * per computer, so a fixed breakpoint is not enough).
+ */
+function FittingNav({ nav }: { nav: PublicNavItem[] }) {
+    const box = useRef<HTMLDivElement>(null);
+    const measure = useRef<HTMLDivElement>(null);
+    const [shown, setShown] = useState(nav.length);
+    const { url } = usePage();
+    const path = url.split(/[?#]/)[0];
+
+    useLayoutEffect(() => {
+        const container = box.current;
+        const ruler = measure.current;
+
+        if (!container || !ruler) {
+            return;
+        }
+
+        const fit = () => {
+            const widths = [...ruler.children].map(
+                (child) => (child as HTMLElement).offsetWidth,
+            );
+            const more = widths.pop() ?? 0;
+            const room = container.clientWidth;
+            const total = (n: number) =>
+                widths.slice(0, n).reduce((sum, w) => sum + w, 0) +
+                Math.max(n - 1, 0) * NAV_GAP;
+
+            if (total(widths.length) <= room) {
+                setShown(widths.length);
+
+                return;
+            }
+
+            let n = widths.length - 1;
+
+            while (n > 0 && total(n) + NAV_GAP + more > room) {
+                n--;
+            }
+
+            setShown(n);
+        };
+
+        fit();
+        const observer = new ResizeObserver(fit);
+        observer.observe(container);
+        void document.fonts?.ready.then(fit);
+
+        return () => observer.disconnect();
+    }, [nav]);
+
+    const rest = nav.slice(shown);
+    const restActive = rest.some(
+        (item) =>
+            path === item.href ||
+            (item.href !== home.url() && path.startsWith(`${item.href}/`)),
+    );
+
+    return (
+        <div ref={box} className="relative hidden min-w-0 flex-1 xl:block">
+            {/* Invisible copy used only to measure the items. */}
+            <div
+                ref={measure}
+                aria-hidden="true"
+                className="pointer-events-none invisible absolute flex"
+            >
+                {nav.map((item) => (
+                    <span key={item.href} className={navLinkClass}>
+                        {item.label}
+                    </span>
+                ))}
+                <span className={cn(navLinkClass, 'flex items-center gap-1')}>
+                    Lainnya
+                    <ChevronDown className="size-3.5" />
+                </span>
+            </div>
+
+            <nav
+                aria-label="Menu utama"
+                className="flex items-center justify-center"
+                style={{ gap: NAV_GAP }}
+            >
+                {nav.slice(0, shown).map((item) => (
+                    <NavLink
+                        key={item.href}
+                        item={item}
+                        className={navLinkClass}
+                        activeClassName="border-flame text-band-fg"
+                    />
+                ))}
+                {rest.length > 0 && (
+                    <DropdownMenu modal={false}>
+                        <DropdownMenuTrigger
+                            className={cn(
+                                navLinkClass,
+                                'flex items-center gap-1 outline-none focus-visible:text-band-fg',
+                                restActive && 'border-flame text-band-fg',
+                            )}
+                        >
+                            Lainnya
+                            <ChevronDown className="size-3.5" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                            align="end"
+                            sideOffset={12}
+                            className="min-w-44 rounded-xl p-1.5"
+                        >
+                            {rest.map((item) => (
+                                <DropdownMenuItem
+                                    key={item.href}
+                                    asChild
+                                    className="rounded-lg px-3 py-2 font-nav text-xs font-medium tracking-[0.06em] uppercase"
+                                >
+                                    <Link href={item.href}>{item.label}</Link>
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                )}
+            </nav>
+        </div>
     );
 }
 
@@ -178,21 +314,9 @@ export default function PublicLayout({
                 <header className="pointer-events-auto mx-auto flex h-16 items-center gap-4 rounded-3xl glass-float px-4 text-band-fg sm:h-[72px] sm:px-6 lg:max-w-[calc(80rem+2.5rem)]">
                     <Wordmark />
 
-                    <nav
-                        aria-label="Menu utama"
-                        className="mx-auto hidden min-w-0 items-center gap-4 min-[1360px]:flex 2xl:gap-6"
-                    >
-                        {nav.map((item) => (
-                            <NavLink
-                                key={item.href}
-                                item={item}
-                                className="border-b-2 border-transparent py-2 font-nav text-xs font-medium tracking-[0.06em] whitespace-nowrap text-band-muted uppercase transition-colors duration-200 hover:text-band-fg 2xl:text-[13px] 2xl:tracking-[0.08em]"
-                                activeClassName="border-flame text-band-fg"
-                            />
-                        ))}
-                    </nav>
+                    <FittingNav nav={nav} />
 
-                    <div className="ml-auto flex shrink-0 items-center gap-2 min-[1360px]:ml-0">
+                    <div className="ml-auto flex shrink-0 items-center gap-2 xl:ml-0">
                         <AppearanceMenu className="rounded-xl border border-band-line bg-transparent text-band-fg shadow-none hover:bg-band-fg/10 dark:hover:bg-band-fg/10" />
                         <div className="hidden items-center gap-2 md:flex">
                             <AuthButtons className="rounded-xl px-4 py-2.5 font-nav font-medium tracking-[0.08em]" />
@@ -202,7 +326,7 @@ export default function PublicLayout({
                             <SheetTrigger asChild>
                                 <button
                                     type="button"
-                                    className="flex size-11 items-center justify-center rounded-xl border border-band-line text-band-fg transition-colors hover:bg-band-fg/10 min-[1360px]:hidden"
+                                    className="flex size-11 items-center justify-center rounded-xl border border-band-line text-band-fg transition-colors hover:bg-band-fg/10 xl:hidden"
                                     aria-label="Buka menu"
                                 >
                                     <Menu className="size-5" />
