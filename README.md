@@ -27,15 +27,15 @@ cd elimdashboard
 
 Setelah itu pakai CLI `elim` (Windows: `elim ...`, macOS/Linux: `./elim ...`):
 
-| Perintah      | Fungsi                                                    |
-| ------------- | --------------------------------------------------------- |
-| `elim setup`  | Pasang alat yang belum ada dan siapkan proyek (sekali)    |
-| `elim dev`    | Jalankan web di http://localhost:8000                     |
-| `elim update` | Ambil kode terbaru dari GitHub, pasang, migrasi, build    |
-| `elim reset`  | Kosongkan database dan isi ulang data contoh              |
-| `elim cek`    | Cek seperti CI (format, lint, tipe, tes)                  |
-| `elim tes`    | Jalankan tes                                              |
-| `elim zip`    | Buat paket upload cPanel di `deploy-folder`               |
+| Perintah      | Fungsi                                                 |
+| ------------- | ------------------------------------------------------ |
+| `elim setup`  | Pasang alat yang belum ada dan siapkan proyek (sekali) |
+| `elim dev`    | Jalankan web di http://localhost:8000                  |
+| `elim update` | Ambil kode terbaru dari GitHub, pasang, migrasi, build |
+| `elim reset`  | Kosongkan database dan isi ulang data contoh           |
+| `elim cek`    | Cek seperti CI (format, lint, tipe, tes)               |
+| `elim tes`    | Jalankan tes                                           |
+| `elim zip`    | Buat paket upload cPanel di `deploy-folder`            |
 
 Kalau `composer dev` bermasalah di Windows, buka dua jendela:
 `php artisan serve` dan `npm run dev`.
