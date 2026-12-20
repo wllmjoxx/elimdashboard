@@ -640,3 +640,11 @@
     border-radius: 0.625rem;
     box-shadow: var(--panel-shadow);
 }
+
+/* Public site: native scrolling (smoothest on every device), eased only for
+   in-page links. */
+@media (prefers-reduced-motion: no-preference) {
+    html:has([data-public-site]) {
+        scroll-behavior: smooth;
+    }
+}

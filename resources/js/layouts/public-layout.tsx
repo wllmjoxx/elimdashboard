@@ -1,8 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
-import Lenis from 'lenis';
-import 'lenis/dist/lenis.css';
 import { ChevronDown, Menu } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { AppearanceMenu } from '@/components/appearance-menu';
@@ -276,24 +274,15 @@ export default function PublicLayout({
     children,
     nav = [],
 }: PublicLayoutProps) {
-    // Smooth, eased scrolling for wheel, touchpad and in-page anchors.
-    // Skipped for visitors who ask for reduced motion.
-    useEffect(() => {
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            return;
-        }
-
-        const lenis = new Lenis({ autoRaf: true, anchors: true });
-
-        return () => lenis.destroy();
-    }, []);
-
     // The layout stays mounted between pages, so close the mobile menu
     // after a link is chosen.
     const [menuOpen, setMenuOpen] = useState(false);
 
     return (
-        <div className="relative isolate min-h-screen bg-band text-foreground">
+        <div
+            data-public-site
+            className="relative isolate min-h-screen bg-band text-foreground"
+        >
             {/* One background for the whole page, fixed behind every section,
                 so bands never end in a hard line. */}
             <div
