@@ -80,23 +80,22 @@ function NavLink({
 }
 
 function Wordmark() {
+    const custom = Boolean(usePage().props.site?.logoUrl);
+
     return (
         <Link
             href={home()}
-            className="flex shrink-0 items-center gap-3 focus-visible:ring-[3px] focus-visible:ring-flame/50 focus-visible:outline-none"
+            className="flex shrink-0 items-center focus-visible:ring-[3px] focus-visible:ring-flame/50 focus-visible:outline-none"
             aria-label="GGP Elim, ke Beranda"
         >
-            <span className="flex size-10 items-center justify-center rounded-full border border-band-line">
-                <AppLogoIcon className="size-6 fill-flame" />
-            </span>
-            <span className="flex flex-col leading-none">
-                <span className="font-display text-lg font-extrabold tracking-wide">
-                    GGP ELIM
+            {custom ? (
+                // Uploaded logo (Admin › Cabang & Akses), cropped to fit here.
+                <AppLogoIcon className="h-10 w-auto max-w-44" />
+            ) : (
+                <span className="flex size-10 items-center justify-center rounded-full border border-band-line">
+                    <AppLogoIcon className="size-6 fill-flame" />
                 </span>
-                <span className="mt-1 font-condensed text-[10px] tracking-[0.24em] text-band-muted">
-                    RUMAH KASIH KARUNIA
-                </span>
-            </span>
+            )}
         </Link>
     );
 }
@@ -176,34 +175,34 @@ export default function PublicLayout({
                 floats over each page's top band (spacing is padding, not
                 margin, so nothing leaks above the band). */}
             <div className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-5">
-                <header className="pointer-events-auto mx-auto flex h-16 items-center gap-6 rounded-2xl glass-float px-4 text-band-fg sm:h-[72px] sm:px-6 lg:max-w-[calc(80rem+2.5rem)]">
+                <header className="pointer-events-auto mx-auto flex h-16 items-center gap-4 rounded-2xl glass-float px-4 text-band-fg sm:h-[72px] sm:px-6 lg:max-w-[calc(80rem+2.5rem)]">
                     <Wordmark />
 
                     <nav
                         aria-label="Menu utama"
-                        className="mx-auto hidden items-center gap-5 xl:flex 2xl:gap-7"
+                        className="mx-auto hidden min-w-0 items-center gap-4 min-[1360px]:flex 2xl:gap-6"
                     >
                         {nav.map((item) => (
                             <NavLink
                                 key={item.href}
                                 item={item}
-                                className="border-b-2 border-transparent py-2 text-[13px] font-semibold tracking-[0.1em] whitespace-nowrap text-band-muted uppercase transition-colors duration-200 hover:text-band-fg"
+                                className="border-b-2 border-transparent py-2 font-nav text-xs font-medium tracking-[0.06em] whitespace-nowrap text-band-muted uppercase transition-colors duration-200 hover:text-band-fg 2xl:text-[13px] 2xl:tracking-[0.08em]"
                                 activeClassName="border-flame text-band-fg"
                             />
                         ))}
                     </nav>
 
-                    <div className="ml-auto flex items-center gap-3 xl:ml-0">
+                    <div className="ml-auto flex shrink-0 items-center gap-2 min-[1360px]:ml-0">
                         <AppearanceMenu className="rounded-lg border border-band-line bg-transparent text-band-fg shadow-none hover:bg-band-fg/10 dark:hover:bg-band-fg/10" />
                         <div className="hidden items-center gap-2 md:flex">
-                            <AuthButtons className="rounded-lg px-4 py-2.5" />
+                            <AuthButtons className="rounded-lg px-4 py-2.5 font-nav font-medium tracking-[0.08em]" />
                         </div>
 
                         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
                             <SheetTrigger asChild>
                                 <button
                                     type="button"
-                                    className="flex size-11 items-center justify-center rounded-lg border border-band-line text-band-fg transition-colors hover:bg-band-fg/10 xl:hidden"
+                                    className="flex size-11 items-center justify-center rounded-lg border border-band-line text-band-fg transition-colors hover:bg-band-fg/10 min-[1360px]:hidden"
                                     aria-label="Buka menu"
                                 >
                                     <Menu className="size-5" />
