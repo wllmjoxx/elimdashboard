@@ -26,7 +26,7 @@ class GallerySourceController extends Controller
         Gate::authorize('manage', Album::class);
 
         $data = $request->validate([
-            'source' => ['required', Rule::in([GallerySetting::SOURCE_MANUAL, GallerySetting::SOURCE_INSTAGRAM])],
+            'source' => ['required', Rule::in([GallerySetting::SOURCE_MANUAL, GallerySetting::SOURCE_INSTAGRAM, GallerySetting::SOURCE_BOTH])],
             'token' => ['nullable', 'string', 'max:1000'],
         ], [], ['source' => 'sumber galeri', 'token' => 'access token']);
 
@@ -50,7 +50,7 @@ class GallerySourceController extends Controller
             ]);
         }
 
-        if ($data['source'] === GallerySetting::SOURCE_INSTAGRAM && blank($setting->instagram_token)) {
+        if ($data['source'] !== GallerySetting::SOURCE_MANUAL && blank($setting->instagram_token)) {
             throw ValidationException::withMessages(['token' => 'Tempel access token Instagram untuk memakai mode Instagram.']);
         }
 
@@ -58,9 +58,11 @@ class GallerySourceController extends Controller
         $setting->save();
         $this->instagram->forget();
 
-        return back()->with('status', $setting->source === GallerySetting::SOURCE_INSTAGRAM
-            ? "Galeri menampilkan postingan Instagram @{$setting->instagram_username}."
-            : 'Galeri menampilkan album yang diunggah di sini.');
+        return back()->with('status', match ($setting->source) {
+            GallerySetting::SOURCE_INSTAGRAM => "Galeri menampilkan postingan Instagram @{$setting->instagram_username}.",
+            GallerySetting::SOURCE_BOTH => "Galeri menampilkan album dan postingan Instagram @{$setting->instagram_username}.",
+            default => 'Galeri menampilkan album yang diunggah di sini.',
+        });
     }
 
     public function disconnect(): RedirectResponse

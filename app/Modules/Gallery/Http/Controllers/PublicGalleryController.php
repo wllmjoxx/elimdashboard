@@ -22,30 +22,26 @@ class PublicGalleryController extends Controller
     {
         $setting = GallerySetting::current();
 
-        if ($setting->usesInstagram()) {
-            return Inertia::render('gallery/public/index', [
-                'albums' => null,
-                'instagram' => [
-                    'username' => $setting->instagram_username,
-                    'profileUrl' => 'https://www.instagram.com/'.$setting->instagram_username.'/',
-                    'posts' => $instagram->posts($setting),
-                ],
-            ])->withViewData('seo', [
-                'title' => 'Galeri',
-                'description' => 'Momen ibadah dan kegiatan jemaat GGP Elim Ciputat dari Instagram.',
-            ]);
-        }
+        $albums = $setting->usesAlbums()
+            ? Album::query()->visible()
+                ->whereHas('activePhotos')
+                ->with('cover')
+                ->withCount('activePhotos')
+                ->paginate(12)
+                ->through(fn (Album $album) => $this->feed->album($album, $album->active_photos_count))
+            : null;
 
-        $albums = Album::query()->visible()
-            ->whereHas('activePhotos')
-            ->with('cover')
-            ->withCount('activePhotos')
-            ->paginate(12)
-            ->through(fn (Album $album) => $this->feed->album($album, $album->active_photos_count));
+        $feed = $setting->usesInstagram() ? [
+            'username' => $setting->instagram_username,
+            'profileUrl' => 'https://www.instagram.com/'.$setting->instagram_username.'/',
+            'posts' => $instagram->posts($setting),
+        ] : null;
 
-        return Inertia::render('gallery/public/index', ['albums' => $albums, 'instagram' => null])->withViewData('seo', [
+        return Inertia::render('gallery/public/index', ['albums' => $albums, 'instagram' => $feed])->withViewData('seo', [
             'title' => 'Galeri',
-            'description' => 'Album foto kegiatan GGP Elim Ciputat.',
+            'description' => $albums === null
+                ? 'Momen ibadah dan kegiatan jemaat GGP Elim Ciputat dari Instagram.'
+                : 'Album foto kegiatan GGP Elim Ciputat.',
         ]);
     }
 

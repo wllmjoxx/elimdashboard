@@ -20,6 +20,9 @@ class GallerySetting extends Model
 
     public const SOURCE_INSTAGRAM = 'instagram';
 
+    /** Albums and Instagram posts together. */
+    public const SOURCE_BOTH = 'both';
+
     protected $fillable = [
         'church_id',
         'source',
@@ -49,6 +52,14 @@ class GallerySetting extends Model
 
     public function usesInstagram(): bool
     {
-        return $this->source === self::SOURCE_INSTAGRAM && filled($this->instagram_token);
+        return in_array($this->source, [self::SOURCE_INSTAGRAM, self::SOURCE_BOTH], true) && filled($this->instagram_token);
+    }
+
+    /**
+     * Albums show unless Instagram alone was chosen (and is connected).
+     */
+    public function usesAlbums(): bool
+    {
+        return ! ($this->source === self::SOURCE_INSTAGRAM && $this->usesInstagram());
     }
 }

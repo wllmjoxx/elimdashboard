@@ -168,10 +168,31 @@ class InstagramGalleryTest extends TestCase
         Http::assertNothingSent();
     }
 
-    private function connect(int $expiresInDays = 60): void
+    public function test_both_mode_shows_albums_and_instagram_posts(): void
+    {
+        $this->connect(source: 'both');
+
+        $this->get('/galeri')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('albums.data')
+                ->where('instagram.username', 'ggpelim')
+                ->has('instagram.posts', 2));
+
+        $this->getJson('/api/v1/gallery')->assertJsonPath('source', 'both')->assertJsonPath('instagram.username', 'ggpelim');
+    }
+
+    public function test_both_mode_needs_a_token(): void
+    {
+        $this->actingAs($this->admin)
+            ->put('/admin/gallery/sumber', ['source' => 'both'])
+            ->assertSessionHasErrors('token');
+    }
+
+    private function connect(int $expiresInDays = 60, string $source = 'instagram'): void
     {
         GallerySetting::current()->update([
-            'source' => 'instagram',
+            'source' => $source,
             'instagram_token' => 'valid-token',
             'instagram_user_id' => '17841400000',
             'instagram_username' => 'ggpelim',

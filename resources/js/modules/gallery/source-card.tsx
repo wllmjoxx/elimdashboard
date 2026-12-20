@@ -15,7 +15,7 @@ import { Label } from '@/components/ui/label';
 import { disconnect, update } from '@/routes/gallery/source';
 
 export type GallerySource = {
-    mode: 'manual' | 'instagram';
+    mode: 'manual' | 'instagram' | 'both';
     connected: boolean;
     username: string | null;
     expiresOn: string | null;
@@ -32,6 +32,11 @@ const options = [
         label: 'Instagram',
         description:
             'Postingan terbaru akun Instagram gereja, diperbarui setiap jam.',
+    },
+    {
+        value: 'both',
+        label: 'Keduanya',
+        description: 'Album di atas, lalu postingan Instagram di bawahnya.',
     },
 ] as const;
 
@@ -58,11 +63,13 @@ export function GallerySourceCard({ source }: { source: GallerySource }) {
             <CardHeader>
                 <div className="flex flex-wrap items-center gap-2">
                     <CardTitle>Sumber galeri</CardTitle>
-                    {source.mode === 'instagram' ? (
-                        <Badge>Instagram @{source.username}</Badge>
-                    ) : (
-                        <Badge variant="outline">Album</Badge>
-                    )}
+                    <Badge variant="outline">
+                        {source.mode === 'manual'
+                            ? 'Album'
+                            : source.mode === 'both'
+                              ? `Album + Instagram @${source.username}`
+                              : `Instagram @${source.username}`}
+                    </Badge>
                 </div>
                 <CardDescription>
                     Menentukan isi halaman Galeri dan galeri di Beranda.
@@ -70,7 +77,7 @@ export function GallerySourceCard({ source }: { source: GallerySource }) {
             </CardHeader>
             <CardContent>
                 <form onSubmit={submit} className="grid gap-5">
-                    <fieldset className="grid gap-3 sm:grid-cols-2">
+                    <fieldset className="grid gap-3 sm:grid-cols-3">
                         <legend className="sr-only">Sumber galeri</legend>
                         {options.map((option) => (
                             <label
@@ -99,7 +106,7 @@ export function GallerySourceCard({ source }: { source: GallerySource }) {
                         ))}
                     </fieldset>
 
-                    {form.data.source === 'instagram' && (
+                    {form.data.source !== 'manual' && (
                         <div className="grid gap-2">
                             <Label htmlFor="ig-token">
                                 Access token Instagram

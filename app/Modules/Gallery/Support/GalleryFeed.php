@@ -21,8 +21,13 @@ class GalleryFeed
     public function forHome(?int $albumId): array
     {
         $setting = GallerySetting::current();
+        $albums = $setting->usesAlbums() ? $this->albumForHome($albumId) : null;
 
-        // Instagram mode: the newest posts, linking to the account.
+        if ($albums !== null) {
+            return $albums;
+        }
+
+        // Instagram (alone, or when no album has photos): the newest posts.
         if ($setting->usesInstagram()) {
             $posts = array_slice(app(InstagramFeed::class)->posts($setting), 0, (int) config('modules.gallery.home_limit'));
 
@@ -42,6 +47,14 @@ class GalleryFeed
             ];
         }
 
+        return ['album' => null, 'photos' => []];
+    }
+
+    /**
+     * @return array{album: array<string, mixed>, photos: list<array<string, mixed>>}|null
+     */
+    private function albumForHome(?int $albumId): ?array
+    {
         $album = $albumId
             ? Album::query()->visible()->whereKey($albumId)->first()
             : null;
@@ -49,7 +62,7 @@ class GalleryFeed
         $album ??= Album::query()->visible()->whereHas('activePhotos')->first();
 
         if (! $album) {
-            return ['album' => null, 'photos' => []];
+            return null;
         }
 
         $photos = $album->activePhotos()->limit((int) config('modules.gallery.home_limit'))->get();

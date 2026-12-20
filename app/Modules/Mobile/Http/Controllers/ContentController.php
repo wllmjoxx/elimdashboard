@@ -141,13 +141,13 @@ class ContentController extends Controller
     }
 
     /**
-     * Albums, or Instagram posts when Admin chose Instagram as the source.
+     * Albums, Instagram posts, or both, following the source Admin chose.
      */
     public function albums(GalleryFeed $feed, InstagramFeed $instagram): JsonResponse
     {
         $setting = GallerySetting::current();
 
-        if ($setting->usesInstagram()) {
+        if (! $setting->usesAlbums()) {
             return response()->json([
                 'source' => 'instagram',
                 'instagram' => [
@@ -163,8 +163,12 @@ class ContentController extends Controller
         $albums = Album::query()->visible()->whereHas('activePhotos')->with('cover')->withCount('activePhotos')->paginate(12);
 
         return response()->json([
-            'source' => 'albums',
-            'instagram' => null,
+            'source' => $setting->usesInstagram() ? 'both' : 'albums',
+            'instagram' => $setting->usesInstagram() ? [
+                'username' => $setting->instagram_username,
+                'profileUrl' => 'https://www.instagram.com/'.$setting->instagram_username.'/',
+                'posts' => $instagram->posts($setting),
+            ] : null,
             ...$this->pageOf($albums, fn (Album $album) => $feed->album($album, $album->active_photos_count)),
         ]);
     }
