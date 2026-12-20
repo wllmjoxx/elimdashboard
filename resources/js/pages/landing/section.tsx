@@ -127,6 +127,12 @@ const simpleFields: Record<string, FieldSpec[]> = {
             placeholder: '0858 8385 8048',
         },
         {
+            name: 'email',
+            label: 'Email',
+            optional: true,
+            placeholder: 'sekretariat@ggpelim.org',
+        },
+        {
             name: 'hours',
             label: 'Jam operasional',
             optional: true,

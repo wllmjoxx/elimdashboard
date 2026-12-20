@@ -1,6 +1,7 @@
 import {
     Clock,
     ExternalLink,
+    Mail,
     HandHeart,
     ImageIcon,
     MapPin,
@@ -8,6 +9,7 @@ import {
     Quote,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { publicButton } from '@/layouts/public-layout';
 import {
     Panel,
     SampleBadge,
@@ -387,11 +389,13 @@ export function TestimoniesSection({
     );
 }
 
-function whatsappLink(number: string): string {
+function whatsappLink(number: string, text?: string): string {
     const digits = number.replace(/\D/g, '').replace(/^0/, '62');
 
-    return `https://wa.me/${digits}`;
+    return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 }
+
+const greeting = 'Shalom GGP Elim, saya ingin bertanya tentang ';
 
 export function ContactSection({ content }: { content: ContactContent }) {
     const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(content.maps_query)}`;
@@ -420,16 +424,28 @@ export function ContactSection({ content }: { content: ContactContent }) {
                 </div>
                 <div className="flex gap-3">
                     <MessageCircle className="mt-1 size-5 shrink-0 text-flame-strong" />
-                    <div>
-                        <h3 className="font-semibold">WhatsApp</h3>
-                        <a
-                            href={whatsappLink(content.whatsapp)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-primary underline-offset-4 hover:underline"
-                        >
-                            {content.whatsapp}
-                        </a>
+                    <div className="grid gap-1">
+                        <h3 className="font-semibold">
+                            {content.email ? 'WhatsApp & email' : 'WhatsApp'}
+                        </h3>
+                        {content.whatsapp && (
+                            <a
+                                href={whatsappLink(content.whatsapp)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-primary underline-offset-4 hover:underline"
+                            >
+                                {content.whatsapp}
+                            </a>
+                        )}
+                        {content.email && (
+                            <a
+                                href={`mailto:${content.email}`}
+                                className="break-all text-primary underline-offset-4 hover:underline"
+                            >
+                                {content.email}
+                            </a>
+                        )}
                     </div>
                 </div>
                 <div className="flex gap-3">
@@ -439,6 +455,31 @@ export function ContactSection({ content }: { content: ContactContent }) {
                         <p className="text-muted-foreground">{content.hours}</p>
                     </div>
                 </div>
+
+                {(content.whatsapp || content.email) && (
+                    <div className="flex flex-wrap gap-3 border-t border-foreground/10 pt-6 md:col-span-3">
+                        {content.whatsapp && (
+                            <a
+                                href={whatsappLink(content.whatsapp, greeting)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={publicButton.solid}
+                            >
+                                <MessageCircle className="size-4" />
+                                Kirim WhatsApp
+                            </a>
+                        )}
+                        {content.email && (
+                            <a
+                                href={`mailto:${content.email}?subject=${encodeURIComponent('Pertanyaan dari website GGP Elim')}`}
+                                className={publicButton.outline}
+                            >
+                                <Mail className="size-4" />
+                                Kirim email
+                            </a>
+                        )}
+                    </div>
+                )}
             </Panel>
         </SectionShell>
     );

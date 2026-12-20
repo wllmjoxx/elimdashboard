@@ -128,6 +128,7 @@ export type ContactContent = {
     title: string;
     address: string;
     whatsapp: string;
+    email?: string | null;
     hours: string;
     maps_query: string;
 };

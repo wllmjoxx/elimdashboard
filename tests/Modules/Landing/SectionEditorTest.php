@@ -131,14 +131,15 @@ class SectionEditorTest extends TestCase
     public function test_contact_is_validated_and_saved(): void
     {
         $this->actingAs($this->admin)
-            ->put(route('landing.sections.update', 'contact'), ['title' => 'Kontak', 'address' => '', 'whatsapp' => 'abc'])
-            ->assertSessionHasErrors(['address', 'whatsapp']);
+            ->put(route('landing.sections.update', 'contact'), ['title' => 'Kontak', 'address' => '', 'whatsapp' => 'abc', 'email' => 'bukan-email'])
+            ->assertSessionHasErrors(['address', 'whatsapp', 'email']);
 
         $this->actingAs($this->admin)
             ->put(route('landing.sections.update', 'contact'), [
                 'title' => 'Kontak',
                 'address' => 'Jl. Baru 1, Ciputat',
                 'whatsapp' => '0812 0000 1111',
+                'email' => 'sekretariat@example.org',
                 'hours' => 'Setiap hari',
                 'maps_query' => 'GGP Elim Ciputat',
             ])
@@ -146,7 +147,8 @@ class SectionEditorTest extends TestCase
 
         $this->get('/kontak')->assertInertia(fn (Assert $page) => $page
             ->where('sections.0.content.address', 'Jl. Baru 1, Ciputat')
-            ->where('sections.0.content.whatsapp', '0812 0000 1111'));
+            ->where('sections.0.content.whatsapp', '0812 0000 1111')
+            ->where('sections.0.content.email', 'sekretariat@example.org'));
     }
 
     public function test_sections_can_be_reordered_and_hidden(): void
