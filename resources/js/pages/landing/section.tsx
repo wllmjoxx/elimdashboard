@@ -79,7 +79,7 @@ const simpleFields: Record<string, FieldSpec[]> = {
     devotional: [
         {
             name: 'label',
-            label: 'Label di sorotan Home',
+            label: 'Label di sorotan Beranda',
             placeholder: 'Renungan Harian',
         },
     ],
@@ -442,7 +442,7 @@ export default function LandingSectionEditor({ section, flash }: Props) {
                     {section.key === 'hero' && (
                         <>
                             <Card>
-                                <CardContent className="grid gap-4 pt-6">
+                                <CardContent className="grid gap-4">
                                     <Field
                                         id="headline"
                                         label="Judul besar"
@@ -640,7 +640,7 @@ export default function LandingSectionEditor({ section, flash }: Props) {
                     {section.key === 'about' && (
                         <>
                             <Card>
-                                <CardContent className="grid gap-4 pt-6">
+                                <CardContent className="grid gap-4">
                                     <Field
                                         id="title"
                                         label="Judul"
@@ -993,7 +993,7 @@ export default function LandingSectionEditor({ section, flash }: Props) {
                     {section.key === 'privacy' && (
                         <>
                             <Card>
-                                <CardContent className="grid gap-4 pt-6">
+                                <CardContent className="grid gap-4">
                                     <Field
                                         id="title"
                                         label="Judul"
@@ -1112,7 +1112,7 @@ export default function LandingSectionEditor({ section, flash }: Props) {
 
                     {simpleFields[section.key] && (
                         <Card>
-                            <CardContent className="grid gap-4 pt-6">
+                            <CardContent className="grid gap-4">
                                 {simpleFields[section.key].map((field) => (
                                     <Field
                                         key={field.name}

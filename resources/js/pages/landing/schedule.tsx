@@ -252,7 +252,7 @@ export default function LandingSchedule({
                 <PageHeader
                     icon={CalendarClock}
                     title="Jadwal ibadah"
-                    description="Tampil di Home dan halaman Jadwal. Jadwal yang disembunyikan tidak tampil di situs."
+                    description="Tampil di Beranda dan halaman Jadwal. Jadwal yang disembunyikan tidak tampil di situs."
                     actions={
                         <>
                             {!adding && (

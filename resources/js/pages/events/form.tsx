@@ -115,7 +115,7 @@ export default function EventForm({ event }: Props) {
 
                 <form onSubmit={submit} className="grid max-w-3xl gap-6">
                     <Card>
-                        <CardContent className="grid gap-4 pt-6">
+                        <CardContent className="grid gap-4">
                             {field('title', 'Judul')}
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="grid gap-2">
@@ -203,7 +203,7 @@ export default function EventForm({ event }: Props) {
                     </Card>
 
                     <Card>
-                        <CardContent className="grid gap-4 pt-6">
+                        <CardContent className="grid gap-4">
                             <div className="grid gap-2">
                                 <Label htmlFor="image">
                                     Gambar atau poster

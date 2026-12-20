@@ -7,6 +7,7 @@ import {
     Plus,
     Trash2,
 } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -37,7 +38,7 @@ export default function AnnouncementsIndex({ announcements, flash }: Props) {
                 <PageHeader
                     icon={Megaphone}
                     title="Pengumuman"
-                    description="Tampil di halaman Pengumuman dari tanggal tayang sampai tanggal berakhir. Yang disematkan tampil paling atas."
+                    description="Tampil di situs sesuai tanggal tayang. Yang disematkan selalu paling atas."
                     actions={
                         <>
                             <Button asChild>
@@ -60,9 +61,19 @@ export default function AnnouncementsIndex({ announcements, flash }: Props) {
                 )}
 
                 {announcements.length === 0 ? (
-                    <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-                        Belum ada pengumuman.
-                    </p>
+                    <EmptyState
+                        icon={Megaphone}
+                        title="Belum ada pengumuman"
+                        description="Pengumuman yang Anda buat tampil di situs dan app jemaat."
+                        action={
+                            <Button asChild>
+                                <Link href={create()}>
+                                    <Plus />
+                                    Pengumuman baru
+                                </Link>
+                            </Button>
+                        }
+                    />
                 ) : (
                     <ul className="grid gap-3">
                         {announcements.map((item) => (

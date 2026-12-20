@@ -108,7 +108,7 @@ function GalleryHomeForm({ gallery }: { gallery: GallerySettings }) {
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Galeri di Home</CardTitle>
+                <CardTitle>Galeri di Beranda</CardTitle>
                 <CardDescription>
                     Pilih album dan tata letak section Galeri. Foto diunggah
                     dari menu Galeri.
@@ -191,7 +191,7 @@ function GalleryHomeForm({ gallery }: { gallery: GallerySettings }) {
                         <div className="rounded-xl border bg-muted/30 p-3">
                             {thumbnails.length === 0 ? (
                                 <p className="grid aspect-video place-items-center text-center text-sm text-muted-foreground">
-                                    Belum ada foto. Home menampilkan kotak
+                                    Belum ada foto. Beranda menampilkan kotak
                                     contoh.
                                 </p>
                             ) : form.data.layout === 'carousel' ? (
@@ -369,8 +369,8 @@ function SegmentForm({
             <CardHeader>
                 <CardTitle>{segment.label}</CardTitle>
                 <CardDescription>
-                    Banner lebar di halaman Home dengan gambar latar, judul,
-                    teks, dan tombol.
+                    Banner lebar di Beranda dengan gambar latar, judul, teks,
+                    dan tombol.
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -488,7 +488,7 @@ function SegmentForm({
                                     }
                                 />
                                 <Label htmlFor={id('is_active')}>
-                                    Tampilkan di Home
+                                    Tampilkan di Beranda
                                 </Label>
                             </div>
                         </div>
@@ -589,8 +589,8 @@ export default function LandingSegments({
                 <LandingAdminNav />
                 <PageHeader
                     icon={Rows3}
-                    title="Segmen Home"
-                    description="Atur tiga banner bergambar yang tampil di halaman Home."
+                    title="Segmen Beranda"
+                    description="Atur tiga banner bergambar yang tampil di Beranda."
                 />
                 <UploadRules rules={imageRules} />
                 {segments.map((segment) => (

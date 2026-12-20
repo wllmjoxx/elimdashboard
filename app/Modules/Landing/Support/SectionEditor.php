@@ -53,21 +53,21 @@ class SectionEditor
      * Where each section appears on the public site.
      */
     public const PLACES = [
-        'hero' => 'Home',
-        'segment_1' => 'Home',
+        'hero' => 'Beranda',
+        'segment_1' => 'Beranda',
         'about' => 'Tentang',
         'mission' => 'Tentang',
-        'devotional' => 'Home (sorotan)',
-        'schedule' => 'Home (sorotan) dan Jadwal',
-        'segment_2' => 'Home',
+        'devotional' => 'Beranda (sorotan)',
+        'schedule' => 'Beranda (sorotan) dan Jadwal',
+        'segment_2' => 'Beranda',
         'prayer' => 'Form Doa',
-        'gallery' => 'Home',
-        'segment_3' => 'Home',
-        'testimonies' => 'Home',
-        'contact' => 'Contact',
+        'gallery' => 'Beranda',
+        'segment_3' => 'Beranda',
+        'testimonies' => 'Beranda',
+        'contact' => 'Kontak',
         'privacy' => 'Kebijakan Privasi',
-        'pastor' => 'Home dan Tentang',
-        'events' => 'Home',
+        'pastor' => 'Beranda dan Tentang',
+        'events' => 'Beranda',
     ];
 
     public static function label(string $key): string

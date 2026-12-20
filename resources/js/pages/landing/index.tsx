@@ -93,7 +93,7 @@ export default function LandingLayout({ sections, flash }: Props) {
                 <PageHeader
                     icon={LayoutTemplate}
                     title="Tata letak & konten"
-                    description="Seret untuk mengubah urutan, sembunyikan section, atau ubah isinya. Perubahan langsung tampil di situs."
+                    description="Seret untuk mengubah urutan, sembunyikan bagian, atau ubah isinya. Perubahan langsung tampil di situs."
                 />
 
                 {flash && (
@@ -105,7 +105,7 @@ export default function LandingLayout({ sections, flash }: Props) {
                     </p>
                 )}
 
-                <ol className="grid gap-2" aria-label="Urutan section">
+                <ol className="grid gap-2" aria-label="Urutan bagian">
                     {items.map((item, index) => (
                         <li
                             key={item.key}
@@ -204,9 +204,8 @@ export default function LandingLayout({ sections, flash }: Props) {
                 </ol>
 
                 <p className="text-xs text-muted-foreground">
-                    Urutan berlaku untuk section di halaman Home. Section
-                    Tentang, Misi, Form Doa, dan Contact tampil di halamannya
-                    masing-masing.
+                    Urutan hanya berlaku untuk bagian di Beranda. Tentang, Misi,
+                    Form Doa, dan Kontak tampil di halamannya sendiri.
                 </p>
             </div>
         </>

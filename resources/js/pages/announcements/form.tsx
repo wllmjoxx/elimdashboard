@@ -64,13 +64,13 @@ export default function AnnouncementForm({ announcement, today }: Props) {
                     <PageHeader
                         icon={Megaphone}
                         title={title}
-                        description="Setiap baris kosong di isi menjadi paragraf baru."
+                        description="Tampil di situs dan app jemaat sesuai tanggal tayang."
                     />
                 </div>
 
                 <form onSubmit={submit} className="grid max-w-3xl gap-6">
                     <Card>
-                        <CardContent className="grid gap-4 pt-6">
+                        <CardContent className="grid gap-4">
                             <div className="grid gap-2">
                                 <Label htmlFor="title">Judul</Label>
                                 <Input
@@ -93,6 +93,9 @@ export default function AnnouncementForm({ announcement, today }: Props) {
                                     }
                                     className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                 />
+                                <p className="text-xs text-muted-foreground">
+                                    Pisahkan paragraf dengan satu baris kosong.
+                                </p>
                                 <InputError message={form.errors.body} />
                             </div>
                             <div className="grid gap-4 sm:grid-cols-2">
@@ -165,7 +168,11 @@ export default function AnnouncementForm({ announcement, today }: Props) {
                                     }
                                 />
                                 <Label htmlFor="is_published">
-                                    Tampilkan di situs (kosongkan untuk draf)
+                                    Tampilkan di situs
+                                    <span className="font-normal text-muted-foreground">
+                                        {' '}
+                                        · matikan untuk simpan sebagai draf
+                                    </span>
                                 </Label>
                             </div>
                         </CardContent>
