@@ -1,8 +1,8 @@
 /**
  * Theme versions of an uploaded logo, made in the browser:
  * - light: near-white parts turned dark, for a light page;
- * - dark: near-black parts turned white, for a dark page.
- * Colored parts stay as they are. Only logos with a transparent background
+ * - dark: dark parts (any hue) turned white, for a dark page.
+ * Bright colored parts stay as they are. Only logos with a transparent background
  * are changed (a logo on a solid white box would turn into a black box).
  * When nothing changes, or the picture cannot be read, the original URL is
  * used for both.
@@ -111,17 +111,20 @@ async function build(url: string): Promise<LogoVariants> {
         return canvas.toDataURL('image/png');
     };
 
+    // Perceived brightness, 0–255.
+    const light = (r: number, g: number, b: number) =>
+        0.2126 * r + 0.7152 * g + 0.0722 * b;
     const grey = (r: number, g: number, b: number) =>
-        Math.max(r, g, b) - Math.min(r, g, b) < 40;
+        Math.max(r, g, b) - Math.min(r, g, b) < 50;
 
     return {
+        // White or very light grey parts disappear on a light page.
         light: recolor(
-            (r, g, b) => grey(r, g, b) && Math.min(r, g, b) > 200,
+            (r, g, b) => grey(r, g, b) && light(r, g, b) > 205,
             DARK,
         ),
-        dark: recolor(
-            (r, g, b) => grey(r, g, b) && Math.max(r, g, b) < 60,
-            WHITE,
-        ),
+        // Any dark part (black, dark grey, navy, dark brown) disappears on a
+        // dark page, whatever its hue.
+        dark: recolor((r, g, b) => light(r, g, b) < 75, WHITE),
     };
 }
