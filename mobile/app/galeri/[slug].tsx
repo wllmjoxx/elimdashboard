@@ -33,6 +33,7 @@ export default function AlbumScreen() {
     return (
         <>
             <FlatList
+                contentInsetAdjustmentBehavior="automatic"
                 style={{ backgroundColor: c.background }}
                 numColumns={3}
                 data={query.data.photos}

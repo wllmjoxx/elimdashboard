@@ -56,6 +56,7 @@ export default function InboxScreen() {
 
     return (
         <FlatList
+            contentInsetAdjustmentBehavior="automatic"
             data={items}
             keyExtractor={(item) => item.id}
             contentContainerStyle={{ padding: space.lg, gap: space.md }}

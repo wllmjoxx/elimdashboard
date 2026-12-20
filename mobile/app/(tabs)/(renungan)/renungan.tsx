@@ -25,6 +25,7 @@ export default function DevotionalsScreen() {
 
     return (
         <FlatList
+            contentInsetAdjustmentBehavior="automatic"
             style={{ backgroundColor: c.background }}
             contentContainerStyle={{ padding: space.lg, gap: space.md }}
             data={items}

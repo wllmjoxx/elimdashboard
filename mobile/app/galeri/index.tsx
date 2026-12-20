@@ -60,6 +60,7 @@ export default function GalleryScreen() {
     if (instagram && first?.source === 'instagram') {
         return (
             <FlatList
+                contentInsetAdjustmentBehavior="automatic"
                 style={{ backgroundColor: c.background }}
                 numColumns={3}
                 data={instagram.posts}
@@ -99,6 +100,7 @@ export default function GalleryScreen() {
 
     return (
         <FlatList
+            contentInsetAdjustmentBehavior="automatic"
             style={{ backgroundColor: c.background }}
             contentContainerStyle={{ padding: space.lg, gap: space.lg }}
             data={list.data.pages.flatMap((page) => page.data)}

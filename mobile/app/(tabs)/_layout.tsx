@@ -1,53 +1,46 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Tabs } from 'expo-router';
+import { AppTabs } from '@/components/navigation';
 
-import { usePalette } from '@/theme';
-
-type Icon = keyof typeof Ionicons.glyphMap;
-
-const tabs: { name: string; title: string; icon: Icon }[] = [
-    { name: 'index', title: 'Beranda', icon: 'home-outline' },
-    { name: 'renungan', title: 'Renungan', icon: 'book-outline' },
-    { name: 'kegiatan', title: 'Kegiatan', icon: 'calendar-outline' },
-    { name: 'doa', title: 'Doa', icon: 'heart-outline' },
-    { name: 'akun', title: 'Akun', icon: 'person-circle-outline' },
-];
-
+/** The Jemaat app: the phone's own tab bar. */
 export default function TabsLayout() {
-    const c = usePalette();
-
     return (
-        <Tabs
-            screenOptions={{
-                tabBarActiveTintColor: c.flame,
-                tabBarInactiveTintColor: c.muted,
-                tabBarStyle: {
-                    backgroundColor: c.card,
-                    borderTopColor: c.border,
+        <AppTabs
+            tabs={[
+                {
+                    name: '(beranda)',
+                    title: 'Beranda',
+                    sf: 'house',
+                    sfSelected: 'house.fill',
+                    md: 'home',
                 },
-                headerStyle: { backgroundColor: c.background },
-                headerTintColor: c.text,
-                headerTitleStyle: { fontWeight: '900' },
-                headerShadowVisible: false,
-            }}
-        >
-            {tabs.map((tab) => (
-                <Tabs.Screen
-                    key={tab.name}
-                    name={tab.name}
-                    options={{
-                        title: tab.name === 'index' ? 'GGP Elim' : tab.title,
-                        tabBarLabel: tab.title,
-                        tabBarIcon: ({ color, size }) => (
-                            <Ionicons
-                                name={tab.icon}
-                                color={color as string}
-                                size={size}
-                            />
-                        ),
-                    }}
-                />
-            ))}
-        </Tabs>
+                {
+                    name: '(renungan)',
+                    title: 'Renungan',
+                    sf: 'book',
+                    sfSelected: 'book.fill',
+                    md: 'menu_book',
+                },
+                {
+                    name: '(kegiatan)',
+                    title: 'Kegiatan',
+                    sf: 'calendar',
+                    sfSelected: 'calendar',
+                    md: 'calendar_month',
+                },
+                {
+                    name: '(doa)',
+                    title: 'Doa',
+                    sf: 'heart',
+                    sfSelected: 'heart.fill',
+                    md: 'favorite',
+                },
+                {
+                    name: '(akun)',
+                    title: 'Akun',
+                    sf: 'person.crop.circle',
+                    sfSelected: 'person.crop.circle.fill',
+                    md: 'account_circle',
+                },
+            ]}
+        />
     );
 }

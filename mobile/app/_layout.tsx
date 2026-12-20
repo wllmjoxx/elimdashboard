@@ -11,6 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState, Platform, View } from 'react-native';
 
+import { headerOptions } from '@/components/navigation';
 import { Band, Body, Button, Heading, Label } from '@/components/ui';
 import { isOlder } from '@/lib/api';
 import { useAppConfig } from '@/lib/config';
@@ -117,16 +118,7 @@ function Navigation() {
     useNotificationLinks();
 
     return (
-        <Stack
-            screenOptions={{
-                headerStyle: { backgroundColor: c.background },
-                headerTintColor: c.text,
-                headerTitleStyle: { fontWeight: '800' },
-                headerShadowVisible: false,
-                headerBackTitle: 'Kembali',
-                contentStyle: { backgroundColor: c.background },
-            }}
-        >
+        <Stack screenOptions={headerOptions(c)}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="pelayan" options={{ headerShown: false }} />
             <Stack.Screen
