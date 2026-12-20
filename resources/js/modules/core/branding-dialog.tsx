@@ -6,15 +6,18 @@ import {
     RotateCw,
     Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Cropper from 'react-easy-crop';
 import type { Area } from 'react-easy-crop';
 import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
 import { SegmentedTabs } from '@/components/segmented-tabs';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { logoVariants } from '@/modules/core/adaptive-logo';
+import type { LogoVariants } from '@/modules/core/adaptive-logo';
 import { cropImage, inspect } from '@/modules/core/crop-image';
 
 export type BrandedChurch = {
@@ -22,6 +25,7 @@ export type BrandedChurch = {
     name: string;
     logoUrl: string | null;
     faviconUrl: string | null;
+    logoAdaptive: boolean;
 };
 
 type Kind = 'logo' | 'favicon';
@@ -94,6 +98,23 @@ export function BrandingDialog({
     const [warning, setWarning] = useState<string | null>(null);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
+    const [adaptive, setAdaptive] = useState(church.logoAdaptive);
+    const [preview, setPreview] = useState<LogoVariants | null>(null);
+
+    useEffect(() => {
+        if (!church.logoUrl) {
+            return;
+        }
+
+        let live = true;
+        void logoVariants(church.logoUrl).then(
+            (found) => live && setPreview(found),
+        );
+
+        return () => {
+            live = false;
+        };
+    }, [church.logoUrl]);
 
     const current = editing[kind];
     const limit = limits[kind];
@@ -150,6 +171,7 @@ export function BrandingDialog({
     const save = async () => {
         setProcessing(true);
         const data: Record<string, File | boolean> = {
+            logo_adaptive: adaptive,
             remove_logo: remove.logo,
             remove_favicon: remove.favicon,
         };
@@ -178,8 +200,14 @@ export function BrandingDialog({
     };
 
     const changed = Boolean(
-        editing.logo || editing.favicon || remove.logo || remove.favicon,
+        editing.logo ||
+        editing.favicon ||
+        remove.logo ||
+        remove.favicon ||
+        adaptive !== church.logoAdaptive,
     );
+    const showPreview =
+        kind === 'logo' && !editing.logo && !remove.logo && church.logoUrl;
 
     return (
         <FormDialog
@@ -360,6 +388,58 @@ export function BrandingDialog({
                         >
                             <Trash2 />
                         </Button>
+                    )}
+                </div>
+            )}
+
+            {kind === 'logo' && (
+                <div className="grid gap-3 rounded-lg border p-4">
+                    <div className="flex items-start gap-3">
+                        <Checkbox
+                            id="branding-adaptive"
+                            checked={adaptive}
+                            onCheckedChange={(v) => setAdaptive(v === true)}
+                            className="mt-0.5"
+                        />
+                        <div className="grid gap-0.5">
+                            <Label htmlFor="branding-adaptive">
+                                Sesuaikan warna dengan tema
+                            </Label>
+                            <p className="text-xs text-muted-foreground">
+                                Bagian putih jadi hitam di tema terang, bagian
+                                hitam jadi putih di tema gelap. Hanya untuk logo
+                                berlatar transparan.
+                            </p>
+                        </div>
+                    </div>
+
+                    {showPreview && (
+                        <div className="grid grid-cols-2 gap-2">
+                            {(['light', 'dark'] as const).map((mode) => (
+                                <div
+                                    key={mode}
+                                    className={
+                                        mode === 'light'
+                                            ? 'h-16 rounded-md border bg-white p-2'
+                                            : 'h-16 rounded-md border bg-neutral-950 p-2'
+                                    }
+                                >
+                                    <img
+                                        src={
+                                            adaptive && preview
+                                                ? preview[mode]
+                                                : church.logoUrl!
+                                        }
+                                        alt={
+                                            mode === 'light'
+                                                ? 'Pratinjau tema terang'
+                                                : 'Pratinjau tema gelap'
+                                        }
+                                        className="size-full object-contain"
+                                    />
+                                </div>
+                            ))}
+                        </div>
                     )}
                 </div>
             )}

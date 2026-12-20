@@ -34,6 +34,7 @@ class CoreController extends Controller
                 'usersCount' => $church->users_count,
                 'logoUrl' => Branding::url($church, $church->logo),
                 'faviconUrl' => Branding::url($church, $church->favicon),
+                'logoAdaptive' => $church->logo_adaptive,
             ]);
 
         $permissions = SpatieRole::query()

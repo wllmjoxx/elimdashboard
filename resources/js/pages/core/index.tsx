@@ -24,6 +24,7 @@ type Church = {
     usersCount: number;
     logoUrl: string | null;
     faviconUrl: string | null;
+    logoAdaptive: boolean;
 };
 
 type Role = {

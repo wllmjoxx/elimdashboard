@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 final class Branding
 {
     /**
-     * @return array{logoUrl: string|null, faviconUrl: string|null}
+     * @return array{logoUrl: string|null, faviconUrl: string|null, logoAdaptive: bool}
      */
     public static function for(?User $user): array
     {
@@ -23,6 +23,7 @@ final class Branding
         return [
             'logoUrl' => self::url($church, $church?->logo),
             'faviconUrl' => self::url($church, $church?->favicon),
+            'logoAdaptive' => (bool) ($church->logo_adaptive ?? true),
         ];
     }
 

@@ -27,6 +27,7 @@ class BrandingController extends Controller
             'favicon' => ['nullable', 'image', 'mimes:png', 'max:'.$config['favicon_max_kb'], Rule::dimensions()->minWidth(64)->minHeight(64)->maxWidth(1024)->maxHeight(1024)->ratio(1)],
             'remove_logo' => ['boolean'],
             'remove_favicon' => ['boolean'],
+            'logo_adaptive' => ['sometimes', 'boolean'],
         ], ['favicon.dimensions' => 'Ikon tab harus persegi, 64–1024 px.'], ['logo' => 'logo', 'favicon' => 'ikon tab']);
 
         $disk = Storage::disk($config['disk']);
@@ -42,6 +43,10 @@ class BrandingController extends Controller
             if ($request->hasFile($field)) {
                 $church->{$field} = $request->file($field)->store($config['directory'], $config['disk']);
             }
+        }
+
+        if ($request->has('logo_adaptive')) {
+            $church->logo_adaptive = $request->boolean('logo_adaptive');
         }
 
         $church->save();

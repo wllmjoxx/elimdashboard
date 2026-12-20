@@ -96,4 +96,15 @@ class BrandingTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->assertNotNull($this->other->fresh()->logo);
     }
+
+    public function test_logo_follows_the_theme_unless_turned_off(): void
+    {
+        $this->get(route('home'))->assertInertia(fn (Assert $p) => $p->where('site.logoAdaptive', true));
+
+        $this->upload($this->elim, ['logo_adaptive' => '0'])->assertSessionHasNoErrors();
+        $this->assertFalse($this->elim->fresh()->logo_adaptive);
+
+        auth()->logout();
+        $this->get(route('home'))->assertInertia(fn (Assert $p) => $p->where('site.logoAdaptive', false));
+    }
 }

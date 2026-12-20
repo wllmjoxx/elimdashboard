@@ -1,16 +1,59 @@
 import { usePage } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import type { SVGAttributes } from 'react';
 import { cn } from '@/lib/utils';
+import { logoVariants } from '@/modules/core/adaptive-logo';
+import type { LogoVariants } from '@/modules/core/adaptive-logo';
 
 /**
  * Logo of the branch: the picture uploaded in Admin › Cabang & Akses, or
- * the built-in GGP Elim flame mark when there is none.
+ * the built-in GGP Elim flame mark when there is none. With "adaptive" on,
+ * white parts turn dark on a light page and black parts turn white on a
+ * dark page.
  */
 export default function AppLogoIcon({
     className,
     ...props
 }: SVGAttributes<SVGElement>) {
-    const logoUrl = usePage().props.site?.logoUrl;
+    const site = usePage().props.site;
+    const logoUrl = site?.logoUrl ?? null;
+    const adaptive = site?.logoAdaptive ?? true;
+    const [variants, setVariants] = useState<LogoVariants | null>(null);
+
+    useEffect(() => {
+        if (!logoUrl || !adaptive) {
+            return;
+        }
+
+        let live = true;
+        void logoVariants(logoUrl).then((found) => live && setVariants(found));
+
+        return () => {
+            live = false;
+        };
+    }, [logoUrl, adaptive]);
+
+    if (logoUrl && adaptive && variants && variants.light !== variants.dark) {
+        return (
+            <>
+                <img
+                    src={variants.light}
+                    alt=""
+                    aria-hidden="true"
+                    className={cn('object-contain dark:hidden', className)}
+                />
+                <img
+                    src={variants.dark}
+                    alt=""
+                    aria-hidden="true"
+                    className={cn(
+                        'hidden object-contain dark:block',
+                        className,
+                    )}
+                />
+            </>
+        );
+    }
 
     if (logoUrl) {
         return (
