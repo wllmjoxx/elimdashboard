@@ -178,7 +178,7 @@ export function PageHero({
     children?: ReactNode;
 }) {
     return (
-        <header className="grain relative isolate overflow-hidden bg-ember px-4 pt-32 pb-14 sm:px-6 sm:pt-44 sm:pb-20 lg:px-10">
+        <header className="relative isolate overflow-hidden px-4 pt-32 pb-14 text-band-fg sm:px-6 sm:pt-44 sm:pb-20 lg:px-10">
             <div className="relative mx-auto max-w-7xl">
                 {before}
                 <p className="mb-4 font-condensed text-sm tracking-[0.32em] text-band-accent uppercase">

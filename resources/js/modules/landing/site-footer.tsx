@@ -6,7 +6,7 @@ import { nav } from './nav';
 /** Dark page footer shared by every public page. */
 export function SiteFooter() {
     return (
-        <footer className="relative mt-24 overflow-hidden border-t border-band-line/40 bg-band text-band-fg">
+        <footer className="relative mt-24 overflow-hidden border-t border-band-line/40 text-band-fg">
             <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr] lg:px-10">
                 <div>
                     <div className="flex items-center gap-3">

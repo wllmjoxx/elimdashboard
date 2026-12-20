@@ -14,7 +14,7 @@ const alignment = {
 /**
  * Full-width banner with a background image (set in the admin panel), a
  * dark overlay for readable white text, and an optional button. Without an
- * image it falls back to a soft brand gradient.
+ * image the page background shows through.
  */
 export function SegmentSection({
     id,
@@ -31,18 +31,14 @@ export function SegmentSection({
                 content.image_url && 'dark bg-[#050507]',
             )}
         >
-            {content.image_url ? (
+            {/* Without a picture the page background shows through. */}
+            {content.image_url && (
                 <img
                     src={content.image_url}
                     alt=""
                     loading="lazy"
                     decoding="async"
                     className="absolute inset-0 -z-10 size-full object-cover"
-                />
-            ) : (
-                <div
-                    className="grain absolute inset-0 -z-10 bg-ember"
-                    aria-hidden="true"
                 />
             )}
             {content.image_url && (

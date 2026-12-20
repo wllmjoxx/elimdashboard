@@ -76,7 +76,7 @@ export function PastorSection({ content }: { content: PastorContent }) {
         <section
             id={sectionIds.pastor}
             aria-labelledby="gembala-nama"
-            className="grain relative isolate scroll-mt-24 overflow-hidden bg-ember lg:grid lg:min-h-[44rem] lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]"
+            className="relative isolate scroll-mt-24 overflow-hidden text-band-fg lg:grid lg:min-h-[44rem] lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]"
         >
             <div className="relative h-[28rem] sm:h-[34rem] lg:h-auto">
                 <div

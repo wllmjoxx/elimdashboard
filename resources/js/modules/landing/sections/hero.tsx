@@ -100,7 +100,7 @@ export function HeroSection({ content }: { content: HeroContent }) {
             id={sectionIds.hero}
             aria-label="Selamat datang"
             className={cn(
-                'grain relative isolate scroll-mt-24 overflow-hidden bg-ember px-4 pt-32 pb-16 sm:px-6 sm:pt-40 sm:pb-24 lg:px-10',
+                'relative isolate scroll-mt-24 overflow-hidden px-4 pt-32 pb-16 text-band-fg sm:px-6 sm:pt-40 sm:pb-24 lg:px-10',
                 background && 'flex min-h-[100svh] flex-col',
             )}
         >
