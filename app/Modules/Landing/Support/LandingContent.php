@@ -85,6 +85,13 @@ class LandingContent
     {
         $content = $section->content;
 
+        // Optional picture behind the section, with the darkness of the layer
+        // over it; the storage path itself is not sent to the browser.
+        $background = $content['background'] ?? [];
+        unset($content['background']);
+        $content['background_url'] = self::imageUrl($background['image'] ?? null, 'section_background');
+        $content['background_overlay'] = (int) ($background['overlay'] ?? config('modules.landing.section_background.default_overlay'));
+
         // The first homepage segment plays Admin's videos, or the live stream
         // while it is on air.
         if ($section->key === 'hero') {

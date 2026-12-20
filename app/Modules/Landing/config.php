@@ -25,6 +25,22 @@ return [
         'recommended' => '1920 × 1080 px (16:9)',
     ],
 
+    // Background picture behind a homepage section (Admin › Landing Page ›
+    // section › Gambar latar). A dark layer on top keeps the text readable.
+    'section_background' => [
+        'disk' => 'public',
+        'directory' => 'landing/backgrounds',
+        'mimes' => ['jpg', 'jpeg', 'png', 'webp'],
+        'max_kb' => 4096,
+        'min_width' => 1280,
+        'min_height' => 720,
+        'max_width' => 5000,
+        'max_height' => 4000,
+        'recommended' => '1920 × 1080 px',
+        // Darkness of the layer over the picture, in percent.
+        'default_overlay' => 60,
+    ],
+
     // Photo of the senior pastor (Admin › Landing Page › Gembala Sidang). A
     // portrait PNG without background blends best into the panel.
     'pastor_photo' => [

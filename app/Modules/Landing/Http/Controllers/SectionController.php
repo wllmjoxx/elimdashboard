@@ -56,6 +56,16 @@ class SectionController extends Controller
                 'place' => SectionEditor::PLACES[$model->key] ?? null,
                 'content' => array_intersect_key($model->content, array_flip(SectionEditor::fields($model->key))),
                 'photoUrl' => $model->key === 'pastor' ? LandingContent::imageUrl($model->content['photo'] ?? null, 'pastor_photo') : null,
+                'background' => in_array($model->key, SectionBackgroundController::KEYS, true) ? [
+                    'url' => LandingContent::imageUrl($model->content['background']['image'] ?? null, 'section_background'),
+                    'overlay' => (int) ($model->content['background']['overlay'] ?? config('modules.landing.section_background.default_overlay')),
+                    'rules' => [
+                        'recommended' => config('modules.landing.section_background.recommended'),
+                        'maxKb' => config('modules.landing.section_background.max_kb'),
+                        'minWidth' => config('modules.landing.section_background.min_width'),
+                        'minHeight' => config('modules.landing.section_background.min_height'),
+                    ],
+                ] : null,
             ],
             'flash' => $request->session()->get('status'),
         ]);

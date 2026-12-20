@@ -2,6 +2,8 @@ import { Head } from '@inertiajs/react';
 import { Fragment } from 'react';
 import { nav } from '@/modules/landing/nav';
 import { renderSection } from '@/modules/landing/render-section';
+import type { BackgroundFields } from '@/modules/landing/section-background';
+import { SectionBackground } from '@/modules/landing/section-background';
 import { HomeHighlights } from '@/modules/landing/sections/highlights';
 import { SiteFooter } from '@/modules/landing/site-footer';
 import type { ScheduleGroup, Section } from '@/modules/landing/types';
@@ -34,21 +36,29 @@ export default function Home({ sections, scheduleGroups }: Props) {
                     section.key === 'schedule'
                 ) {
                     return index === highlightsAt ? (
-                        <HomeHighlights
+                        <SectionBackground
                             key="highlights"
-                            devotional={
-                                devotional?.key === 'devotional'
-                                    ? devotional.content
-                                    : undefined
-                            }
-                            groups={hasSchedule ? scheduleGroups : undefined}
-                        />
+                            content={background(section)}
+                        >
+                            <HomeHighlights
+                                devotional={
+                                    devotional?.key === 'devotional'
+                                        ? devotional.content
+                                        : undefined
+                                }
+                                groups={
+                                    hasSchedule ? scheduleGroups : undefined
+                                }
+                            />
+                        </SectionBackground>
                     ) : null;
                 }
 
                 return (
                     <Fragment key={section.key}>
-                        {renderSection(section, scheduleGroups)}
+                        <SectionBackground content={background(section)}>
+                            {renderSection(section, scheduleGroups)}
+                        </SectionBackground>
                     </Fragment>
                 );
             })}
@@ -56,6 +66,11 @@ export default function Home({ sections, scheduleGroups }: Props) {
             <SiteFooter />
         </>
     );
+}
+
+/** Background picture fields every homepage section may carry. */
+function background(section: Section): BackgroundFields {
+    return section.content as BackgroundFields;
 }
 
 Home.layout = { nav };

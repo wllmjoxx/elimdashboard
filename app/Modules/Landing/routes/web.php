@@ -7,6 +7,7 @@ use App\Modules\Landing\Http\Controllers\LandingController;
 use App\Modules\Landing\Http\Controllers\PastorPhotoController;
 use App\Modules\Landing\Http\Controllers\PublicPageController;
 use App\Modules\Landing\Http\Controllers\ScheduleController;
+use App\Modules\Landing\Http\Controllers\SectionBackgroundController;
 use App\Modules\Landing\Http\Controllers\SectionController;
 use App\Modules\Landing\Http\Controllers\SegmentController;
 use App\Modules\Landing\Http\Controllers\SeoController;
@@ -56,6 +57,14 @@ Route::middleware(['auth', 'verified', 'can:landing.manage'])
         Route::post('/segments/{segment}', [SegmentController::class, 'update'])
             ->whereIn('segment', SiteSection::SEGMENT_KEYS)
             ->name('segments.update');
+
+        // Background picture behind a homepage section.
+        Route::post('/sections/{section}/latar', [SectionBackgroundController::class, 'update'])
+            ->whereIn('section', SectionBackgroundController::KEYS)
+            ->name('sections.background');
+        Route::delete('/sections/{section}/latar', [SectionBackgroundController::class, 'destroy'])
+            ->whereIn('section', SectionBackgroundController::KEYS)
+            ->name('sections.background.destroy');
 
         // Photo of the senior pastor.
         Route::post('/pastor/photo', [PastorPhotoController::class, 'update'])->name('pastor.photo');

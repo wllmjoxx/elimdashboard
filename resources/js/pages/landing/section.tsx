@@ -15,6 +15,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { LandingAdminNav } from '@/modules/landing/admin-nav';
+import type { SectionBackgroundData } from '@/modules/landing/background-card';
+import { BackgroundCard } from '@/modules/landing/background-card';
 import { index } from '@/routes/landing';
 import { index as mediaPage } from '@/routes/landing/media';
 import { photo as pastorPhoto } from '@/routes/landing/pastor';
@@ -48,6 +50,7 @@ type Props = {
         place: string | null;
         content: Content;
         photoUrl?: string | null;
+        background?: SectionBackgroundData | null;
     };
     flash: string | null;
 };
@@ -415,6 +418,13 @@ export default function LandingSectionEditor({ section, flash }: Props) {
                     >
                         {flash}
                     </p>
+                )}
+
+                {section.background && (
+                    <BackgroundCard
+                        sectionKey={section.key}
+                        background={section.background}
+                    />
                 )}
 
                 {/* Its own form: forms cannot be nested in the text form. */}
