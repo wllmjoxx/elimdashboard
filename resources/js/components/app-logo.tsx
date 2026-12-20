@@ -10,7 +10,7 @@ export default function AppLogo() {
         <>
             <div
                 className={cn(
-                    'flex aspect-square size-9 items-center justify-center rounded-lg',
+                    'flex aspect-square size-9 shrink-0 items-center justify-center rounded-lg',
                     custom ? 'bg-card' : 'bg-primary',
                 )}
             >
@@ -20,7 +20,7 @@ export default function AppLogo() {
                     }
                 />
             </div>
-            <div className="ml-1 grid flex-1 text-left leading-none">
+            <div className="ml-1 grid flex-1 text-left leading-none group-data-[collapsible=icon]:hidden">
                 <span className="truncate text-[1.0625rem] font-bold tracking-tight">
                     GGP Elim
                 </span>
