@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { DragEvent } from 'react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -88,9 +88,9 @@ export default function LandingLayout({ sections, flash }: Props) {
     return (
         <>
             <Head title="Landing Page" />
-            <div className="flex flex-1 flex-col gap-6 p-4">
+            <div className="flex flex-1 flex-col gap-6 p-6">
                 <LandingAdminNav />
-                <Heading
+                <PageHeader
                     icon={LayoutTemplate}
                     title="Tata letak & konten"
                     description="Seret untuk mengubah urutan, sembunyikan section, atau ubah isinya. Perubahan langsung tampil di situs."

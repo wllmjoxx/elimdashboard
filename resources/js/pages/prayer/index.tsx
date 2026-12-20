@@ -9,7 +9,7 @@ import {
     Sparkles,
     Trash2,
 } from 'lucide-react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -77,26 +77,28 @@ export default function PrayerIndex({
     return (
         <>
             <Head title="Doa Mingguan" />
-            <div className="flex flex-1 flex-col gap-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        icon={HandHeart}
-                        title="Doa Mingguan"
-                        description="Pokok doa jemaat dan tamu, dikelompokkan per minggu (Senin–Minggu WIB). Bersifat rahasia."
-                    />
-                    {canExport && (
-                        <Button asChild variant="outline">
-                            <a
-                                href={print.url({ query: query({}) })}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                            >
-                                <Printer />
-                                Cetak / PDF
-                            </a>
-                        </Button>
-                    )}
-                </div>
+            <div className="flex flex-1 flex-col gap-6 p-6">
+                <PageHeader
+                    icon={HandHeart}
+                    title="Doa Mingguan"
+                    description="Pokok doa jemaat dan tamu, dikelompokkan per minggu (Senin–Minggu WIB). Bersifat rahasia."
+                    actions={
+                        <>
+                            {canExport && (
+                                <Button asChild variant="outline">
+                                    <a
+                                        href={print.url({ query: query({}) })}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        <Printer />
+                                        Cetak / PDF
+                                    </a>
+                                </Button>
+                            )}
+                        </>
+                    }
+                />
 
                 {flash && (
                     <p

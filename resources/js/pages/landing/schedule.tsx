@@ -2,7 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { CalendarClock, Eye, EyeOff, Plus, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -247,21 +247,23 @@ export default function LandingSchedule({
     return (
         <>
             <Head title="Jadwal ibadah" />
-            <div className="flex flex-1 flex-col gap-6 p-4">
+            <div className="flex flex-1 flex-col gap-6 p-6">
                 <LandingAdminNav />
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        icon={CalendarClock}
-                        title="Jadwal ibadah"
-                        description="Tampil di Home dan halaman Jadwal. Jadwal yang disembunyikan tidak tampil di situs."
-                    />
-                    {!adding && (
-                        <Button onClick={() => setAdding(true)}>
-                            <Plus />
-                            Tambah jadwal
-                        </Button>
-                    )}
-                </div>
+                <PageHeader
+                    icon={CalendarClock}
+                    title="Jadwal ibadah"
+                    description="Tampil di Home dan halaman Jadwal. Jadwal yang disembunyikan tidak tampil di situs."
+                    actions={
+                        <>
+                            {!adding && (
+                                <Button onClick={() => setAdding(true)}>
+                                    <Plus />
+                                    Tambah jadwal
+                                </Button>
+                            )}
+                        </>
+                    }
+                />
 
                 {flash && (
                     <p

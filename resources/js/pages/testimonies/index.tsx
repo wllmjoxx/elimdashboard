@@ -10,7 +10,7 @@ import {
     X,
 } from 'lucide-react';
 import { useState } from 'react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -268,8 +268,8 @@ export default function TestimoniesIndex({
     return (
         <>
             <Head title="Kesaksian" />
-            <div className="flex flex-1 flex-col gap-6 p-4">
-                <Heading
+            <div className="flex flex-1 flex-col gap-6 p-6">
+                <PageHeader
                     icon={MessageSquareQuote}
                     title="Kesaksian"
                     description={`Tinjau kesaksian anonim. Target moderasi ${moderationHours} jam. Pengirim tidak dapat diketahui.`}

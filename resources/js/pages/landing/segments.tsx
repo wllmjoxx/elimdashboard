@@ -2,7 +2,7 @@ import { Head, useForm } from '@inertiajs/react';
 import { ImageIcon, Info, Rows3 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -585,9 +585,9 @@ export default function LandingSegments({
     return (
         <>
             <Head title="Segmen & Galeri" />
-            <div className="flex flex-1 flex-col gap-6 p-4">
+            <div className="flex flex-1 flex-col gap-6 p-6">
                 <LandingAdminNav />
-                <Heading
+                <PageHeader
                     icon={Rows3}
                     title="Segmen Home"
                     description="Atur tiga banner bergambar yang tampil di halaman Home."

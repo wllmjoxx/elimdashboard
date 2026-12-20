@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { BookOpen, Eye, Pencil, Plus, Send, Trash2, Undo2 } from 'lucide-react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -54,22 +54,24 @@ export default function DevotionalsIndex({
     return (
         <>
             <Head title="Renungan" />
-            <div className="flex flex-1 flex-col gap-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        icon={BookOpen}
-                        title="Renungan Harian"
-                        description="Pelayan menulis draf, Admin meninjau dan menerbitkan."
-                    />
-                    {canCreate && (
-                        <Button asChild>
-                            <Link href={create()}>
-                                <Plus />
-                                Tulis renungan
-                            </Link>
-                        </Button>
-                    )}
-                </div>
+            <div className="flex flex-1 flex-col gap-6 p-6">
+                <PageHeader
+                    icon={BookOpen}
+                    title="Renungan Harian"
+                    description="Pelayan menulis draf, Admin meninjau dan menerbitkan."
+                    actions={
+                        <>
+                            {canCreate && (
+                                <Button asChild>
+                                    <Link href={create()}>
+                                        <Plus />
+                                        Tulis renungan
+                                    </Link>
+                                </Button>
+                            )}
+                        </>
+                    }
+                />
 
                 {flash && (
                     <p

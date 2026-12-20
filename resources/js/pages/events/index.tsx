@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { CalendarDays, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { PublicEvent } from '@/modules/events/types';
@@ -24,20 +24,22 @@ export default function EventsIndex({ events, flash }: Props) {
     return (
         <>
             <Head title="Kegiatan" />
-            <div className="flex flex-1 flex-col gap-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        icon={CalendarDays}
-                        title="Kegiatan"
-                        description="Tampil di Beranda dan halaman Kegiatan: yang sedang berlangsung dan yang akan datang."
-                    />
-                    <Button asChild>
-                        <Link href={create()}>
-                            <Plus />
-                            Kegiatan baru
-                        </Link>
-                    </Button>
-                </div>
+            <div className="flex flex-1 flex-col gap-6 p-6">
+                <PageHeader
+                    icon={CalendarDays}
+                    title="Kegiatan"
+                    description="Tampil di Beranda dan halaman Kegiatan: yang sedang berlangsung dan yang akan datang."
+                    actions={
+                        <>
+                            <Button asChild>
+                                <Link href={create()}>
+                                    <Plus />
+                                    Kegiatan baru
+                                </Link>
+                            </Button>
+                        </>
+                    }
+                />
 
                 {flash && (
                     <p

@@ -1,7 +1,7 @@
 import { Head, useForm } from '@inertiajs/react';
 import { UserRound } from 'lucide-react';
 import type { FormEvent } from 'react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -56,7 +56,7 @@ export default function MemberShow({ profile, options, can, flash }: Props) {
     return (
         <>
             <Head title={profile.name} />
-            <div className="flex flex-1 flex-col gap-6 p-4">
+            <div className="flex flex-1 flex-col gap-6 p-6">
                 <div className="flex items-center gap-4">
                     <MemberAvatar
                         name={profile.name}
@@ -64,7 +64,7 @@ export default function MemberShow({ profile, options, can, flash }: Props) {
                         className="size-16 text-xl"
                     />
                     <div className="flex-1">
-                        <Heading
+                        <PageHeader
                             icon={UserRound}
                             title={profile.name}
                             description={profile.email}

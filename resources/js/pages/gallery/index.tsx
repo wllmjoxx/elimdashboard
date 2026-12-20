@@ -3,7 +3,7 @@ import { EyeOff, ImageIcon, Images, Plus, Settings2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { EmptyState } from '@/components/empty-state';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -122,28 +122,30 @@ export default function GalleryIndex({
         <>
             <Head title="Galeri" />
             <div className="flex flex-1 flex-col gap-6 p-6">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        icon={Images}
-                        title="Galeri"
-                        description="Album foto kegiatan. Pelayan dapat mengunggah foto ke album."
-                    />
-                    {canManage && (
-                        <div className="flex flex-wrap gap-2">
-                            <Button
-                                variant="outline"
-                                onClick={() => setSourceOpen(true)}
-                            >
-                                <Settings2 />
-                                Sumber galeri
-                            </Button>
-                            <Button onClick={() => setCreating(true)}>
-                                <Plus />
-                                Album baru
-                            </Button>
-                        </div>
-                    )}
-                </div>
+                <PageHeader
+                    icon={Images}
+                    title="Galeri"
+                    description="Album foto kegiatan. Pelayan dapat mengunggah foto ke album."
+                    actions={
+                        <>
+                            {canManage && (
+                                <div className="flex flex-wrap gap-2">
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => setSourceOpen(true)}
+                                    >
+                                        <Settings2 />
+                                        Sumber galeri
+                                    </Button>
+                                    <Button onClick={() => setCreating(true)}>
+                                        <Plus />
+                                        Album baru
+                                    </Button>
+                                </div>
+                            )}
+                        </>
+                    }
+                />
 
                 {flash && (
                     <p

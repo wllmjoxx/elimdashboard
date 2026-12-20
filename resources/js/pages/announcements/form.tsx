@@ -1,7 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Megaphone } from 'lucide-react';
 import type { FormEvent } from 'react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -52,7 +52,7 @@ export default function AnnouncementForm({ announcement, today }: Props) {
     return (
         <>
             <Head title={title} />
-            <div className="flex flex-1 flex-col gap-6 p-4">
+            <div className="flex flex-1 flex-col gap-6 p-6">
                 <div>
                     <Link
                         href={index()}
@@ -61,7 +61,7 @@ export default function AnnouncementForm({ announcement, today }: Props) {
                         <ArrowLeft className="size-4" />
                         Semua pengumuman
                     </Link>
-                    <Heading
+                    <PageHeader
                         icon={Megaphone}
                         title={title}
                         description="Setiap baris kosong di isi menjadi paragraf baru."

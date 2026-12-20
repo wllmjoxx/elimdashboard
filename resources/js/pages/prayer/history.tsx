@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { HandHeart } from 'lucide-react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -29,22 +29,24 @@ export default function PrayerHistory({ requests, remaining, flash }: Props) {
     return (
         <>
             <Head title="Riwayat Doa" />
-            <div className="flex flex-1 flex-col gap-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        icon={HandHeart}
-                        title="Riwayat Doa"
-                        description={`Pokok doa yang pernah Anda kirim. Sisa kiriman minggu ini: ${remaining}.`}
-                    />
-                    {remaining > 0 && (
-                        <Button asChild>
-                            <Link href={prayerForm()}>
-                                <HandHeart />
-                                Kirim pokok doa
-                            </Link>
-                        </Button>
-                    )}
-                </div>
+            <div className="flex flex-1 flex-col gap-6 p-6">
+                <PageHeader
+                    icon={HandHeart}
+                    title="Riwayat Doa"
+                    description={`Pokok doa yang pernah Anda kirim. Sisa kiriman minggu ini: ${remaining}.`}
+                    actions={
+                        <>
+                            {remaining > 0 && (
+                                <Button asChild>
+                                    <Link href={prayerForm()}>
+                                        <HandHeart />
+                                        Kirim pokok doa
+                                    </Link>
+                                </Button>
+                            )}
+                        </>
+                    }
+                />
 
                 {flash && (
                     <p

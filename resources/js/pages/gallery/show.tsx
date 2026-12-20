@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -376,8 +376,8 @@ export default function GalleryShow({
     return (
         <>
             <Head title={album.title} />
-            <div className="flex flex-1 flex-col gap-6 p-4">
-                <Heading
+            <div className="flex flex-1 flex-col gap-6 p-6">
+                <PageHeader
                     icon={Images}
                     title={album.title}
                     description={`${photos.length} foto${album.eventDateLabel ? ` · ${album.eventDateLabel}` : ''}`}

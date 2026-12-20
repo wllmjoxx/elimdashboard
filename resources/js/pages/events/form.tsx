@@ -1,7 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, CalendarDays } from 'lucide-react';
 import type { FormEvent } from 'react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -97,7 +97,7 @@ export default function EventForm({ event }: Props) {
     return (
         <>
             <Head title={event ? 'Ubah kegiatan' : 'Kegiatan baru'} />
-            <div className="flex flex-1 flex-col gap-6 p-4">
+            <div className="flex flex-1 flex-col gap-6 p-6">
                 <div>
                     <Link
                         href={index()}
@@ -106,7 +106,7 @@ export default function EventForm({ event }: Props) {
                         <ArrowLeft className="size-4" />
                         Semua kegiatan
                     </Link>
-                    <Heading
+                    <PageHeader
                         icon={CalendarDays}
                         title={event ? 'Ubah kegiatan' : 'Kegiatan baru'}
                         description="Waktu dalam WIB. Tanpa waktu selesai, kegiatan dianggap berlangsung sampai akhir hari."

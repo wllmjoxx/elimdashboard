@@ -2,7 +2,7 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -110,8 +110,8 @@ export default function Profile({
     return (
         <>
             <Head title="Profil Saya" />
-            <div className="flex flex-1 flex-col gap-6 p-4">
-                <Heading
+            <div className="flex flex-1 flex-col gap-6 p-6">
+                <PageHeader
                     icon={UserRound}
                     title="Profil Saya"
                     description="Data Anda hanya terlihat oleh Anda dan Admin cabang."

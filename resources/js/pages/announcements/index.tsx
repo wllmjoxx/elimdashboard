@@ -7,7 +7,7 @@ import {
     Plus,
     Trash2,
 } from 'lucide-react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { create, destroy, edit } from '@/routes/announcements';
@@ -33,20 +33,22 @@ export default function AnnouncementsIndex({ announcements, flash }: Props) {
     return (
         <>
             <Head title="Pengumuman" />
-            <div className="flex flex-1 flex-col gap-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        icon={Megaphone}
-                        title="Pengumuman"
-                        description="Tampil di halaman Pengumuman dari tanggal tayang sampai tanggal berakhir. Yang disematkan tampil paling atas."
-                    />
-                    <Button asChild>
-                        <Link href={create()}>
-                            <Plus />
-                            Pengumuman baru
-                        </Link>
-                    </Button>
-                </div>
+            <div className="flex flex-1 flex-col gap-6 p-6">
+                <PageHeader
+                    icon={Megaphone}
+                    title="Pengumuman"
+                    description="Tampil di halaman Pengumuman dari tanggal tayang sampai tanggal berakhir. Yang disematkan tampil paling atas."
+                    actions={
+                        <>
+                            <Button asChild>
+                                <Link href={create()}>
+                                    <Plus />
+                                    Pengumuman baru
+                                </Link>
+                            </Button>
+                        </>
+                    }
+                />
 
                 {flash && (
                     <p

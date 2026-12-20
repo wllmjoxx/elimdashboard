@@ -1,7 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { CheckCircle2, MapPinCheck } from 'lucide-react';
 import { useState } from 'react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { AttendanceRow } from '@/modules/attendance/types';
@@ -58,8 +58,8 @@ export default function MyAttendance({ duties, flash }: Props) {
     return (
         <>
             <Head title="Absen" />
-            <div className="flex flex-1 flex-col gap-6 p-4">
-                <Heading
+            <div className="flex flex-1 flex-col gap-6 p-6">
+                <PageHeader
                     icon={MapPinCheck}
                     title="Absen"
                     description="Absen dibuka 1 jam sebelum jam tiba, di gereja atau lewat WiFi gereja."

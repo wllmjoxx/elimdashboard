@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowRight, ChartColumn, Repeat2 } from 'lucide-react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import { MonthSwitcher } from '@/modules/kpi/month-nav';
 import type { Deduction, KpiSummary, MonthNav } from '@/modules/kpi/types';
 
@@ -30,15 +30,17 @@ export default function LeaderDashboard({ teams, ...nav }: Props) {
     return (
         <>
             <Head title="Dasbor Pimpinan" />
-            <div className="flex flex-1 flex-col gap-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        icon={ChartColumn}
-                        title="Dasbor Pimpinan"
-                        description="Laporan KPI hanya bahan pertimbangan. Keputusan tetap di tangan Ketua dan Koordinator."
-                    />
-                    <MonthSwitcher base="/pelayanan/dasbor" nav={nav} />
-                </div>
+            <div className="flex flex-1 flex-col gap-6 p-6">
+                <PageHeader
+                    icon={ChartColumn}
+                    title="Dasbor Pimpinan"
+                    description="Laporan KPI hanya bahan pertimbangan. Keputusan tetap di tangan Ketua dan Koordinator."
+                    actions={
+                        <>
+                            <MonthSwitcher base="/pelayanan/dasbor" nav={nav} />
+                        </>
+                    }
+                />
                 {teams.length === 0 && (
                     <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
                         Anda belum memegang tim dengan akses laporan KPI.

@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { IdCard } from 'lucide-react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { formatDate } from '@/modules/teams/types';
 import { show } from '@/routes/teams';
@@ -43,8 +43,8 @@ export default function ServantProfile({ servant }: { servant: Servant }) {
     return (
         <>
             <Head title="Profil Pelayan" />
-            <div className="flex flex-1 flex-col gap-6 p-4">
-                <Heading
+            <div className="flex flex-1 flex-col gap-6 p-6">
+                <PageHeader
                     icon={IdCard}
                     title={servant.name}
                     description={

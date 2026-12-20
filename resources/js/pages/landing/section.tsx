@@ -8,7 +8,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -387,7 +387,7 @@ export default function LandingSectionEditor({ section, flash }: Props) {
     return (
         <>
             <Head title={section.label} />
-            <div className="flex flex-1 flex-col gap-6 p-4">
+            <div className="flex flex-1 flex-col gap-6 p-6">
                 <LandingAdminNav />
                 <div>
                     <Link
@@ -397,7 +397,7 @@ export default function LandingSectionEditor({ section, flash }: Props) {
                         <ArrowLeft className="size-4" />
                         Tata letak
                     </Link>
-                    <Heading
+                    <PageHeader
                         icon={LayoutTemplate}
                         title={section.label}
                         description={

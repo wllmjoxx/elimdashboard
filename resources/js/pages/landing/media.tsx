@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -75,9 +75,9 @@ export default function LandingMedia({
     return (
         <>
             <Head title="Video & Live" />
-            <div className="flex flex-1 flex-col gap-6 p-4">
+            <div className="flex flex-1 flex-col gap-6 p-6">
                 <LandingAdminNav />
-                <Heading
+                <PageHeader
                     icon={Video}
                     title="Video & Live"
                     description="Isi segmen pertama beranda. Saat live, siaran langsung menggantikan video."

@@ -1,7 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Check, MessageSquareMore, Power, Users, X } from 'lucide-react';
 import { useState } from 'react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -168,8 +168,8 @@ export default function MembersIndex({
     return (
         <>
             <Head title="Jemaat" />
-            <div className="flex flex-1 flex-col gap-6 p-4">
-                <Heading
+            <div className="flex flex-1 flex-col gap-6 p-6">
+                <PageHeader
                     icon={Users}
                     title="Jemaat"
                     description="Tinjau pendaftaran dan kelola akun jemaat cabang Anda."
