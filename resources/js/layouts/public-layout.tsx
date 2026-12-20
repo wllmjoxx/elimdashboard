@@ -158,7 +158,13 @@ export default function PublicLayout({
     const [menuOpen, setMenuOpen] = useState(false);
 
     return (
-        <div className="relative isolate min-h-screen bg-background text-foreground">
+        <div className="relative isolate min-h-screen bg-band text-foreground">
+            {/* One background for the whole page, fixed behind every section,
+                so bands never end in a hard line. */}
+            <div
+                aria-hidden="true"
+                className="grain pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-ember"
+            />
             <a
                 href="#konten"
                 className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-background focus:px-4 focus:py-2 focus:text-foreground"
