@@ -13,6 +13,8 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             navigation: ModuleNavItem[];
+            /** Logo and tab icon of the branch; null = built-in mark. */
+            site?: { logoUrl: string | null; faviconUrl: string | null };
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

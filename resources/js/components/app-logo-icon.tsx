@@ -1,13 +1,32 @@
+import { usePage } from '@inertiajs/react';
 import type { SVGAttributes } from 'react';
+import { cn } from '@/lib/utils';
 
 /**
- * Temporary GGP Elim flame mark. Replace with the official wordmark once the
- * vector file is available (PRD 4.9, "Identitas dari logo").
+ * Logo of the branch: the picture uploaded in Admin › Cabang & Akses, or
+ * the built-in GGP Elim flame mark when there is none.
  */
-export default function AppLogoIcon(props: SVGAttributes<SVGElement>) {
+export default function AppLogoIcon({
+    className,
+    ...props
+}: SVGAttributes<SVGElement>) {
+    const logoUrl = usePage().props.site?.logoUrl;
+
+    if (logoUrl) {
+        return (
+            <img
+                src={logoUrl}
+                alt=""
+                aria-hidden="true"
+                className={cn('object-contain', className)}
+            />
+        );
+    }
+
     return (
         <svg
             {...props}
+            className={className}
             viewBox="0 0 24 24"
             xmlns="http://www.w3.org/2000/svg"
             aria-hidden="true"
