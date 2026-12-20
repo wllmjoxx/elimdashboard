@@ -86,7 +86,7 @@ node_ok || { echo "Node 22+ belum ada." >&2; exit 1; }
 step "Cek ekstensi PHP"
 missing=""
 # Wajib untuk lokal; gd/zip/xmlreader dipakai galeri dan Excel jadwal.
-for ext in pdo_sqlite mbstring openssl curl fileinfo intl gd zip xmlreader; do
+for ext in pdo_sqlite mbstring openssl curl fileinfo gd zip xmlreader; do
     php -m | grep -qi "^${ext}$" || missing="$missing $ext"
 done
 if [ -n "$missing" ]; then
@@ -94,6 +94,7 @@ if [ -n "$missing" ]; then
     echo "Aktifkan di php.ini lalu jalankan skrip ini lagi." >&2
     exit 1
 fi
+php -m | grep -qi "^intl$" || echo "Catatan: ekstensi intl tidak ada; tidak masalah untuk lokal."
 echo "Lengkap."
 
 step "Paket PHP (composer install)"

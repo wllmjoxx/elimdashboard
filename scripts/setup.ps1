@@ -80,8 +80,10 @@ if (-not (Has 'composer')) { throw 'Composer belum terbaca. Tutup PowerShell, bu
 Step 'Cek ekstensi PHP'
 $loaded = (& php -m) | ForEach-Object { $_.Trim().ToLower() }
 # Wajib untuk lokal; gd/zip/xmlreader dipakai galeri dan Excel jadwal.
-$missing = @('pdo_sqlite', 'mbstring', 'openssl', 'curl', 'fileinfo', 'intl', 'gd', 'zip', 'xmlreader') |
+$missing = @('pdo_sqlite', 'mbstring', 'openssl', 'curl', 'fileinfo', 'gd', 'zip', 'xmlreader') |
     Where-Object { $loaded -notcontains $_ }
+# intl is optional: the app runs without it (php.new builds leave it out).
+if ($loaded -notcontains 'intl') { Write-Host 'Catatan: ekstensi intl tidak ada; tidak masalah untuk lokal.' -ForegroundColor Yellow }
 if ($missing.Count -gt 0) {
     $ini = (& php -r 'echo php_ini_loaded_file();')
     throw "Ekstensi PHP belum aktif: $($missing -join ', '). Aktifkan (hapus ; di depan extension=...) di $ini, lalu jalankan skrip ini lagi."

@@ -40,8 +40,8 @@ Setelah itu pakai CLI `elim` (Windows: `elim ...`, macOS/Linux: `./elim ...`):
 Kalau `composer dev` bermasalah di Windows, buka dua jendela:
 `php artisan serve` dan `npm run dev`.
 
-Manual tanpa skrip: butuh PHP 8.3+ (ekstensi pdo_sqlite, mbstring, intl,
-gd, zip, xmlreader), Composer 2 dan Node 22+, lalu `composer setup` dan
+Manual tanpa skrip: butuh PHP 8.3+ (ekstensi pdo_sqlite, mbstring, gd,
+zip, xmlreader), Composer 2 dan Node 22+, lalu `composer setup` dan
 `php artisan migrate:fresh --seed`.
 
 Akun dummy: `test@example.com` / `password`.
