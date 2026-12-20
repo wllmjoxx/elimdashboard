@@ -251,7 +251,7 @@ function ThemeCard({ slide }: { slide: HeroSlide }) {
     return (
         <div
             key={slide.title}
-            className="max-w-xl animate-in rounded-2xl glass-float px-5 py-4 text-left text-band-fg duration-700 fade-in sm:px-6 sm:py-5"
+            className="max-w-xl animate-in rounded-3xl glass-float px-5 py-4 text-left text-band-fg duration-700 fade-in sm:px-6 sm:py-5"
             aria-live="polite"
         >
             {slide.eyebrow && (

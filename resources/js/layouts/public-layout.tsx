@@ -33,7 +33,7 @@ export const publicButton = {
     solid: 'inline-flex items-center justify-center gap-2 bg-band-solid px-5 py-3 text-[13px] font-semibold tracking-[0.12em] text-band-solid-fg uppercase transition-opacity duration-200 hover:opacity-85 focus-visible:ring-[3px] focus-visible:ring-flame/50 focus-visible:outline-none',
     outline:
         'inline-flex items-center justify-center gap-2 border border-band-line px-5 py-3 text-[13px] font-semibold tracking-[0.12em] text-band-fg uppercase transition-colors duration-200 hover:border-band-fg hover:bg-band-fg/10 focus-visible:ring-[3px] focus-visible:ring-flame/50 focus-visible:outline-none',
-    glass: 'glass-float inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-[13px] font-semibold tracking-[0.12em] text-band-fg uppercase transition-colors duration-200 hover:bg-band-fg/10 focus-visible:ring-[3px] focus-visible:ring-flame/50 focus-visible:outline-none',
+    glass: 'glass-float inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-[13px] font-semibold tracking-[0.12em] text-band-fg uppercase transition-colors duration-200 hover:bg-band-fg/10 focus-visible:ring-[3px] focus-visible:ring-flame/50 focus-visible:outline-none',
 };
 
 /**
@@ -175,7 +175,7 @@ export default function PublicLayout({
                 floats over each page's top band (spacing is padding, not
                 margin, so nothing leaks above the band). */}
             <div className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-5">
-                <header className="pointer-events-auto mx-auto flex h-16 items-center gap-4 rounded-2xl glass-float px-4 text-band-fg sm:h-[72px] sm:px-6 lg:max-w-[calc(80rem+2.5rem)]">
+                <header className="pointer-events-auto mx-auto flex h-16 items-center gap-4 rounded-3xl glass-float px-4 text-band-fg sm:h-[72px] sm:px-6 lg:max-w-[calc(80rem+2.5rem)]">
                     <Wordmark />
 
                     <nav
@@ -193,16 +193,16 @@ export default function PublicLayout({
                     </nav>
 
                     <div className="ml-auto flex shrink-0 items-center gap-2 min-[1360px]:ml-0">
-                        <AppearanceMenu className="rounded-lg border border-band-line bg-transparent text-band-fg shadow-none hover:bg-band-fg/10 dark:hover:bg-band-fg/10" />
+                        <AppearanceMenu className="rounded-xl border border-band-line bg-transparent text-band-fg shadow-none hover:bg-band-fg/10 dark:hover:bg-band-fg/10" />
                         <div className="hidden items-center gap-2 md:flex">
-                            <AuthButtons className="rounded-lg px-4 py-2.5 font-nav font-medium tracking-[0.08em]" />
+                            <AuthButtons className="rounded-xl px-4 py-2.5 font-nav font-medium tracking-[0.08em]" />
                         </div>
 
                         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
                             <SheetTrigger asChild>
                                 <button
                                     type="button"
-                                    className="flex size-11 items-center justify-center rounded-lg border border-band-line text-band-fg transition-colors hover:bg-band-fg/10 min-[1360px]:hidden"
+                                    className="flex size-11 items-center justify-center rounded-xl border border-band-line text-band-fg transition-colors hover:bg-band-fg/10 min-[1360px]:hidden"
                                     aria-label="Buka menu"
                                 >
                                     <Menu className="size-5" />

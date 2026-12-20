@@ -135,7 +135,7 @@ export function PastorSection({ content }: { content: PastorContent }) {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className={cn(
-                                        'inline-flex items-center gap-2 rounded-lg glass-float px-4 py-2.5 text-xs font-semibold tracking-[0.12em] uppercase transition-colors hover:bg-band-fg/10',
+                                        'inline-flex items-center gap-2 rounded-xl glass-float px-4 py-2.5 text-xs font-semibold tracking-[0.12em] uppercase transition-colors hover:bg-band-fg/10',
                                     )}
                                     aria-label={`${social.label} ${content.social_name ?? content.name}`}
                                 >
