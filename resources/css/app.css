@@ -255,6 +255,37 @@
     --float-solid: rgb(18 18 22 / 0.95);
 }
 
+/*
+ * Tailwind resolves the theme colors once at :root, so an element that only
+ * carries the `dark` class (a section over a photo, a video frame) would
+ * keep light cards and text. Re-point the theme colors wherever `dark` is.
+ */
+.dark {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-flame: var(--flame);
+    --color-flame-strong: var(--flame-strong);
+    --color-gold: var(--gold);
+    --color-cross: var(--cross);
+    --color-sky: var(--sky);
+    --color-iris: var(--iris);
+}
+
 @layer base {
     * {
         @apply border-border;
