@@ -51,4 +51,12 @@ return [
         'member' => [],
     ],
 
+    // Logo and browser-tab icon per branch (Admin › Cabang & Akses).
+    'branding' => [
+        'disk' => 'public',
+        'directory' => 'branding',
+        'logo_max_kb' => 2048,
+        'favicon_max_kb' => 512,
+    ],
+
 ];

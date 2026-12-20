@@ -1,0 +1,99 @@
+<?php
+
+namespace Tests\Modules\Core;
+
+use App\Models\User;
+use App\Modules\Core\Actions\SyncRolesAndPermissions;
+use App\Modules\Core\Enums\Role;
+use App\Modules\Core\Models\Church;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class BrandingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Church $elim;
+
+    private Church $other;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('public');
+        app(SyncRolesAndPermissions::class)->handle();
+        config(['modules.core.default_church' => 'ggp-elim']);
+        $this->elim = Church::query()->create(['name' => 'GGP Elim', 'slug' => 'ggp-elim']);
+        $this->other = Church::query()->create(['name' => 'GGP Lain', 'slug' => 'ggp-lain']);
+        $this->admin = User::factory()->create(['church_id' => $this->elim->id]);
+        $this->admin->assignRole(Role::Admin->value);
+    }
+
+    private function upload(Church $church, array $data)
+    {
+        return $this->actingAs($this->admin)->post(route('core.branding.update', $church), $data);
+    }
+
+    public function test_admin_sets_the_logo_and_tab_icon_of_their_branch(): void
+    {
+        $this->upload($this->elim, [
+            'logo' => UploadedFile::fake()->image('logo.png', 900, 300),
+            'favicon' => UploadedFile::fake()->image('icon.png', 512, 512),
+        ])->assertSessionHasNoErrors();
+
+        $church = $this->elim->fresh();
+        Storage::disk('public')->assertExists([$church->logo, $church->favicon]);
+
+        // Every page gets the URLs; visitors see the default branch's logo.
+        auth()->logout();
+        $page = $this->get(route('home'));
+        $page->assertInertia(fn (Assert $p) => $p
+            ->where('site.logoUrl', fn ($url) => str_contains($url, $church->logo))
+            ->where('site.faviconUrl', fn ($url) => str_contains($url, $church->favicon)));
+        $page->assertSee('rel="icon" href="'.Storage::disk('public')->url($church->favicon), false);
+
+        // Removing goes back to the built-in mark and files.
+        $this->upload($this->elim, ['remove_logo' => true, 'remove_favicon' => true])->assertSessionHasNoErrors();
+        Storage::disk('public')->assertMissing([$church->logo, $church->favicon]);
+        $this->get(route('home'))
+            ->assertInertia(fn (Assert $p) => $p->where('site.logoUrl', null)->where('site.faviconUrl', null))
+            ->assertSee('href="/favicon.ico"', false);
+    }
+
+    public function test_pictures_are_checked(): void
+    {
+        $this->upload($this->elim, [
+            'logo' => UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'),
+            'favicon' => UploadedFile::fake()->image('icon.png', 600, 300),
+        ])->assertSessionHasErrors(['logo', 'favicon']);
+
+        $this->upload($this->elim, ['logo' => UploadedFile::fake()->image('logo.png', 5000, 1000)])
+            ->assertSessionHasErrors('logo');
+        $this->assertNull($this->elim->fresh()->logo);
+    }
+
+    public function test_only_admins_change_only_their_own_branch(): void
+    {
+        // Another branch is invisible to a branch admin.
+        $this->upload($this->other, ['logo' => UploadedFile::fake()->image('logo.png', 600, 200)])->assertNotFound();
+
+        $member = User::factory()->create(['church_id' => $this->elim->id]);
+        $member->assignRole(Role::Member->value);
+        $this->actingAs($member)
+            ->post(route('core.branding.update', $this->elim), ['remove_logo' => true])
+            ->assertForbidden();
+
+        $superadmin = User::factory()->create();
+        $superadmin->assignRole(Role::Superadmin->value);
+        $this->actingAs($superadmin)
+            ->post(route('core.branding.update', $this->other), ['logo' => UploadedFile::fake()->image('logo.png', 600, 200)])
+            ->assertSessionHasNoErrors();
+        $this->assertNotNull($this->other->fresh()->logo);
+    }
+}

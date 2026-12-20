@@ -18,12 +18,13 @@ use Illuminate\Support\Carbon;
  * @property string|null $address
  * @property array{phone?: string, whatsapp?: string, email?: string}|null $contact
  * @property string|null $logo
+ * @property string|null $favicon
  * @property string $timezone
  * @property bool $is_active
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'slug', 'address', 'contact', 'logo', 'timezone', 'is_active'])]
+#[Fillable(['name', 'slug', 'address', 'contact', 'logo', 'favicon', 'timezone', 'is_active'])]
 class Church extends Model
 {
     protected function casts(): array

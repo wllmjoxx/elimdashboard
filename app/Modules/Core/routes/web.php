@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Core\Http\Controllers\BrandingController;
 use App\Modules\Core\Http\Controllers\CoreController;
 use App\Modules\Core\Http\Controllers\OtpLoginController;
 use Illuminate\Support\Facades\Route;
@@ -24,4 +25,7 @@ Route::middleware(['auth', 'verified', 'can:core.view'])
     ->name('core.')
     ->group(function () {
         Route::get('/', [CoreController::class, 'index'])->name('index');
+        Route::post('/cabang/{church}/identitas', [BrandingController::class, 'update'])
+            ->middleware('can:core.branding.manage')
+            ->name('branding.update');
     });

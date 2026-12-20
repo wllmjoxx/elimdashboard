@@ -5,6 +5,7 @@ namespace App\Modules\Core\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Core\Enums\Role;
 use App\Modules\Core\Models\Church;
+use App\Modules\Core\Support\Branding;
 use App\Modules\Core\Support\CurrentChurch;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -31,6 +32,8 @@ class CoreController extends Controller
                 'whatsapp' => $church->contact['whatsapp'] ?? null,
                 'isActive' => $church->is_active,
                 'usersCount' => $church->users_count,
+                'logoUrl' => Branding::url($church, $church->logo),
+                'faviconUrl' => Branding::url($church, $church->favicon),
             ]);
 
         $permissions = SpatieRole::query()
@@ -47,6 +50,8 @@ class CoreController extends Controller
         return Inertia::render('core/index', [
             'churches' => $churches,
             'roles' => $roles,
+            'canBrand' => (bool) request()->user()?->can('core.branding.manage'),
+            'flash' => request()->session()->get('status'),
         ]);
     }
 }

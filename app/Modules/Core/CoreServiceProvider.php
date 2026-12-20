@@ -11,6 +11,7 @@ use App\Modules\Core\Http\Middleware\LogOutIdleStaff;
 use App\Modules\Core\Http\Middleware\ScopeToCurrentChurch;
 use App\Modules\Core\Models\Church;
 use App\Modules\Core\Models\LoginOtp;
+use App\Modules\Core\Support\Branding;
 use App\Modules\Core\Support\CurrentChurch;
 use App\Support\Modules\ModuleServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -21,7 +22,10 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
+use Illuminate\View\View as ViewInstance;
+use Inertia\Inertia;
 
 class CoreServiceProvider extends ModuleServiceProvider
 {
@@ -47,6 +51,7 @@ class CoreServiceProvider extends ModuleServiceProvider
         return [
             'core.view',
             'core.churches.manage',
+            'core.branding.manage',
         ];
     }
 
@@ -92,6 +97,10 @@ class CoreServiceProvider extends ModuleServiceProvider
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('model:prune', ['--model' => [LoginOtp::class]])->daily();
         });
+
+        // Logo and tab icon of the branch, for every page and the HTML head.
+        Inertia::share('site', fn () => Branding::for(request()->user()));
+        View::composer('app', fn (ViewInstance $view) => $view->with('faviconUrl', Branding::for(request()->user())['faviconUrl']));
 
         // Superadmin works across branches and passes every check (PRD 4.2).
         Gate::before(fn ($user) => $user instanceof User && $user->hasRole(Role::Superadmin->value) ? true : null);

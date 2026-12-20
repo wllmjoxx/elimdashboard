@@ -1,9 +1,11 @@
 import { Head } from '@inertiajs/react';
 import { useState } from 'react';
-import { Building2 } from 'lucide-react';
+import { Building2, ImageIcon } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
 import { SegmentedTabs } from '@/components/segmented-tabs';
+import { BrandingDialog } from '@/modules/core/branding-dialog';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
     Card,
     CardContent,
@@ -20,6 +22,8 @@ type Church = {
     whatsapp: string | null;
     isActive: boolean;
     usersCount: number;
+    logoUrl: string | null;
+    faviconUrl: string | null;
 };
 
 type Role = {
@@ -31,10 +35,13 @@ type Role = {
 type Props = {
     churches: Church[];
     roles: Role[];
+    canBrand: boolean;
+    flash: string | null;
 };
 
-export default function CoreIndex({ churches, roles }: Props) {
+export default function CoreIndex({ churches, roles, canBrand, flash }: Props) {
     const [tab, setTab] = useState<'cabang' | 'akses'>('cabang');
+    const [branding, setBranding] = useState<Church | null>(null);
 
     return (
         <>
@@ -50,6 +57,14 @@ export default function CoreIndex({ churches, roles }: Props) {
                         onChange={setTab}
                     />
                 </PageHeader>
+                {flash && (
+                    <p
+                        role="status"
+                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
+                    >
+                        {flash}
+                    </p>
+                )}
                 {tab === 'cabang' && (
                     <section className="flex flex-col gap-4">
                         {churches.length === 0 ? (
@@ -93,6 +108,31 @@ export default function CoreIndex({ churches, roles }: Props) {
                                                 </span>
                                             )}
                                         </CardContent>
+                                        {canBrand && (
+                                            <CardContent className="flex items-center gap-3 border-t pt-4">
+                                                <div className="grid h-10 w-28 place-items-center overflow-hidden rounded-md bg-muted">
+                                                    {church.logoUrl ? (
+                                                        <img
+                                                            src={church.logoUrl}
+                                                            alt=""
+                                                            className="max-h-full max-w-full object-contain"
+                                                        />
+                                                    ) : (
+                                                        <ImageIcon className="size-4 text-muted-foreground" />
+                                                    )}
+                                                </div>
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className="ml-auto"
+                                                    onClick={() =>
+                                                        setBranding(church)
+                                                    }
+                                                >
+                                                    Logo & ikon tab
+                                                </Button>
+                                            </CardContent>
+                                        )}
                                     </Card>
                                 ))}
                             </div>
@@ -142,6 +182,12 @@ export default function CoreIndex({ churches, roles }: Props) {
                     </section>
                 )}
             </div>
+            {branding && (
+                <BrandingDialog
+                    church={branding}
+                    onClose={() => setBranding(null)}
+                />
+            )}
         </>
     );
 }
