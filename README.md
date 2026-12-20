@@ -17,7 +17,7 @@ database SQLite dengan data contoh, dan build tampilan. Aman diulang.
 # Windows (PowerShell biasa, bukan Administrator)
 git clone https://github.com/wllmjoxx/elimdashboard.git
 cd elimdashboard
-powershell -ExecutionPolicy Bypass -File scripts\setup.ps1     # tambah -Mobile untuk app Expo
+.\elim setup                                                    # tambah -Mobile untuk app Expo
 ```
 
 ```bash
