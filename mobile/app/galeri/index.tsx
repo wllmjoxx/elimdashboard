@@ -1,8 +1,8 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { Image } from "expo-image";
-import { router } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
-import { FlatList, Pressable, View } from "react-native";
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { FlatList, Pressable, View } from 'react-native';
 
 import {
     Body,
@@ -12,13 +12,13 @@ import {
     Heading,
     Label,
     Loading,
-} from "@/components/ui";
-import { api } from "@/lib/api";
-import type { Album, Paginated } from "@/lib/types";
-import { space, usePalette } from "@/theme";
+} from '@/components/ui';
+import { api } from '@/lib/api';
+import type { Album, Paginated } from '@/lib/types';
+import { space, usePalette } from '@/theme';
 
 type Gallery = Paginated<Album> & {
-    source: "albums" | "instagram" | "both";
+    source: 'albums' | 'instagram' | 'both';
     instagram: {
         username: string;
         profileUrl: string;
@@ -34,7 +34,7 @@ type Gallery = Paginated<Album> & {
 export default function GalleryScreen() {
     const c = usePalette();
     const list = useInfiniteQuery({
-        queryKey: ["gallery"],
+        queryKey: ['gallery'],
         queryFn: ({ pageParam }) => api<Gallery>(`/gallery?page=${pageParam}`),
         initialPageParam: 1,
         getNextPageParam: (last) =>
@@ -57,7 +57,7 @@ export default function GalleryScreen() {
     const first = list.data.pages[0];
     const instagram = first?.instagram;
 
-    if (instagram && first?.source === "instagram") {
+    if (instagram && first?.source === 'instagram') {
         return (
             <FlatList
                 style={{ backgroundColor: c.background }}
@@ -132,7 +132,7 @@ export default function GalleryScreen() {
                     {item.coverUrl ? (
                         <Image
                             source={item.coverUrl}
-                            style={{ width: "100%", aspectRatio: 3 / 2 }}
+                            style={{ width: '100%', aspectRatio: 3 / 2 }}
                             contentFit="cover"
                             transition={200}
                         />
