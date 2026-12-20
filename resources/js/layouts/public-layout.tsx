@@ -170,7 +170,7 @@ export default function PublicLayout({
                 floats over each page's top band (spacing is padding, not
                 margin, so nothing leaks above the band). */}
             <div className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-5">
-                <header className="pointer-events-auto mx-auto flex h-16 items-center gap-6 rounded-2xl glass-float px-4 text-band-fg sm:h-[72px] sm:px-5 lg:max-w-[calc(80rem+2.5rem)]">
+                <header className="pointer-events-auto mx-auto flex h-16 items-center gap-6 rounded-2xl glass-float px-4 text-band-fg sm:h-[72px] sm:px-6 lg:max-w-[calc(80rem+2.5rem)]">
                     <Wordmark />
 
                     <nav
@@ -189,8 +189,8 @@ export default function PublicLayout({
 
                     <div className="ml-auto flex items-center gap-3 xl:ml-0">
                         <AppearanceMenu className="rounded-lg border border-band-line bg-transparent text-band-fg shadow-none hover:bg-band-fg/10 dark:hover:bg-band-fg/10" />
-                        <div className="hidden items-center gap-3 md:flex">
-                            <AuthButtons />
+                        <div className="hidden items-center gap-2 md:flex">
+                            <AuthButtons className="rounded-lg px-4 py-2.5" />
                         </div>
 
                         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
