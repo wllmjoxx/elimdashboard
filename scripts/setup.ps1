@@ -73,6 +73,15 @@ if (-not (Php-Ok) -or -not (Has 'composer')) {
     Refresh-Path
 }
 
+# php.new adds its folder to PATH only in its very last step; make sure it
+# is saved for new windows too, so `composer` and `php` work everywhere.
+$herd = Join-Path $env:USERPROFILE '.config\herd-lite\bin'
+$userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+if ((Test-Path $herd) -and (($userPath -split ';') -notcontains $herd)) {
+    [Environment]::SetEnvironmentVariable('Path', ($userPath.TrimEnd(';') + ';' + $herd).TrimStart(';'), 'User')
+    Refresh-Path
+}
+
 if (-not (Php-Ok)) { throw 'PHP 8.3+ belum terbaca. Tutup PowerShell, buka lagi, lalu jalankan skrip ini lagi.' }
 if (-not (Node-Ok)) { throw 'Node 22+ belum terbaca. Tutup PowerShell, buka lagi, lalu jalankan skrip ini lagi.' }
 if (-not (Has 'composer')) { throw 'Composer belum terbaca. Tutup PowerShell, buka lagi, lalu jalankan skrip ini lagi.' }

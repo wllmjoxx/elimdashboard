@@ -9,6 +9,13 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
 
+# Pick up PATH changes from installers, plus php.new's folder for php and composer.
+$env:Path = @(
+    [Environment]::GetEnvironmentVariable('Path', 'Machine'),
+    [Environment]::GetEnvironmentVariable('Path', 'User'),
+    (Join-Path $env:USERPROFILE '.config\herd-lite\bin')
+) -join ';'
+
 function Run($file, [string[]]$arguments) {
     Write-Host "> $file $($arguments -join ' ')" -ForegroundColor DarkGray
     & $file @arguments
