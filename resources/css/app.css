@@ -180,7 +180,7 @@
     --float-shadow: 0 24px 48px -24px rgb(60 40 30 / 0.28);
     --float-solid: rgb(250 248 244 / 0.95);
     /* Navigation bars: clear glass, heavy blur. */
-    --nav-bg: rgb(250 248 244 / 0.16);
+    --nav-bg: rgb(250 248 244 / 0.3);
     /* Thick glass rim: light caught inside the edge, brightest top-left. */
     --nav-rim:
         inset 0 2px 1px rgb(255 255 255 / 1),
@@ -259,7 +259,7 @@
     --float-highlight: rgb(255 255 255 / 0.08);
     --float-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.7);
     --float-solid: rgb(18 18 22 / 0.95);
-    --nav-bg: rgb(20 20 24 / 0.14);
+    --nav-bg: rgb(20 20 24 / 0.3);
     --nav-rim:
         inset 0 2px 1px rgb(255 255 255 / 0.42),
         inset 0 0 0 1px rgb(255 255 255 / 0.13),
@@ -422,8 +422,9 @@
     background-color: var(--nav-bg);
     border: 0;
     box-shadow: var(--nav-rim), var(--float-shadow);
-    -webkit-backdrop-filter: blur(44px) saturate(180%);
-    backdrop-filter: blur(44px) saturate(180%);
+    /* A light blur; Chromium swaps it for a lens (liquid-lens.tsx). */
+    -webkit-backdrop-filter: blur(10px) saturate(180%);
+    backdrop-filter: blur(10px) saturate(180%);
 
     @media (prefers-reduced-transparency: reduce) {
         background-color: var(--float-solid);
