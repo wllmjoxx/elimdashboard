@@ -34,6 +34,7 @@ import {
     pickPicture,
     type Saved,
 } from '@/lib/kelola';
+import { startUpload } from '@/lib/uploads';
 import { radius, space, usePalette } from '@/theme';
 
 type Video = {
@@ -348,7 +349,6 @@ export default function MediaAdmin() {
                     <Actions>
                         <Button
                             title="Unggah"
-                            loading={busy === 'upload'}
                             onPress={async () => {
                                 const body = new FormData();
                                 body.append('video', {
@@ -360,15 +360,30 @@ export default function MediaAdmin() {
                                     body.append('title', adding.title);
                                 if (adding.poster)
                                     body.append('poster', adding.poster.part);
-                                if (
-                                    await run('upload', () =>
-                                        kelola<Saved>('/landing/video', {
-                                            method: 'POST',
-                                            body,
+                                // Runs in the background (tray above the
+                                // tabs): the admin may leave this screen.
+                                const size = adding.file.size ?? 0;
+                                setAdding(null);
+                                startUpload({
+                                    path: '/kelola/landing/video',
+                                    body,
+                                    label: 'Video beranda',
+                                    fileName: adding.file.name,
+                                    size,
+                                    returnTo: '/kelola/landing/video',
+                                })
+                                    .then(() =>
+                                        queryClient.invalidateQueries({
+                                            queryKey: [
+                                                'kelola',
+                                                'landing',
+                                                'video',
+                                            ],
                                         }),
                                     )
-                                )
-                                    setAdding(null);
+                                    .catch(() => {
+                                        // Shown in the upload tray.
+                                    });
                             }}
                         />
                         <Button

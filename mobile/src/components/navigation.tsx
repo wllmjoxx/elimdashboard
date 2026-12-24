@@ -89,6 +89,8 @@ export type AppTab = {
     title: string;
     icon: Icon;
     iconActive: Icon;
+    /** Red count on the icon (unread notifications). */
+    badge?: number;
 };
 
 type TabBarProps = Parameters<
@@ -172,7 +174,11 @@ function GlassTabBar({
                             key={route.key}
                             accessibilityRole="tab"
                             accessibilityState={{ selected: focused }}
-                            accessibilityLabel={tab.title}
+                            accessibilityLabel={
+                                tab.badge
+                                    ? `${tab.title}, ${tab.badge} belum dibaca`
+                                    : tab.title
+                            }
                             testID={options?.tabBarButtonTestID}
                             onPress={() => {
                                 tap();
@@ -208,11 +214,39 @@ function GlassTabBar({
                                     bevel={4}
                                 />
                             ) : null}
-                            <Ionicons
-                                name={focused ? tab.iconActive : tab.icon}
-                                size={23}
-                                color={focused ? c.flame : c.text}
-                            />
+                            <View>
+                                <Ionicons
+                                    name={focused ? tab.iconActive : tab.icon}
+                                    size={23}
+                                    color={focused ? c.flame : c.text}
+                                />
+                                {tab.badge ? (
+                                    <View
+                                        style={{
+                                            position: 'absolute',
+                                            top: -4,
+                                            right: -9,
+                                            minWidth: 17,
+                                            height: 17,
+                                            paddingHorizontal: 4,
+                                            borderRadius: 9,
+                                            backgroundColor: '#ff3b30',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                        }}
+                                    >
+                                        <Text
+                                            style={{
+                                                ...sf.uiBold,
+                                                fontSize: 10,
+                                                color: '#fff',
+                                            }}
+                                        >
+                                            {tab.badge > 99 ? '99+' : tab.badge}
+                                        </Text>
+                                    </View>
+                                ) : null}
+                            </View>
                             <Text
                                 numberOfLines={1}
                                 style={{

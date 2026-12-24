@@ -52,8 +52,10 @@ export default function InboxScreen() {
                 method: 'POST',
                 body: id ? { id } : {},
             }),
-        onSuccess: () =>
-            void queryClient.invalidateQueries({ queryKey: ['inbox'] }),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['inbox'] });
+            void queryClient.invalidateQueries({ queryKey: ['inbox-badge'] });
+        },
     });
     const items = list.data?.pages.flatMap((page) => page.data) ?? [];
     const unread = list.data?.pages[0]?.unread ?? 0;

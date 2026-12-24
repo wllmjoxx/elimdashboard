@@ -30,6 +30,7 @@ import {
     photoPart,
     type Saved,
 } from '@/lib/kelola';
+import { startUpload } from '@/lib/uploads';
 import { radius, space } from '@/theme';
 
 type Photo = {
@@ -127,9 +128,35 @@ export default function AlbumAdmin() {
         result.assets.forEach((asset) =>
             body.append('photos[]', photoPart(asset)),
         );
-        await run(() =>
-            kelola<Saved>(`/galeri/${id}/foto`, { method: 'POST', body }),
-        );
+        // Runs in the background (tray above the tabs): the admin may leave
+        // this screen while the photos upload.
+        startUpload({
+            path: `/kelola/galeri/${id}/foto`,
+            body,
+            label: `Galeri · ${album.data?.album.title ?? ''}`,
+            fileName:
+                result.assets.length === 1
+                    ? (result.assets[0]?.fileName ?? 'Foto')
+                    : `${result.assets.length} foto`,
+            size: result.assets.reduce(
+                (sum, asset) => sum + (asset.fileSize ?? 0),
+                0,
+            ),
+            returnTo: `/kelola/galeri/${id}`,
+        })
+            .then(() =>
+                Promise.all([
+                    queryClient.invalidateQueries({
+                        queryKey: ['kelola', 'album', id],
+                    }),
+                    queryClient.invalidateQueries({
+                        queryKey: ['kelola', 'galeri'],
+                    }),
+                ]),
+            )
+            .catch(() => {
+                // Shown in the upload tray.
+            });
     };
 
     if (album.isPending) return <Loading />;

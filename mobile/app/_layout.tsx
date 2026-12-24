@@ -22,6 +22,7 @@ import { useEffect, useRef } from 'react';
 import { Alert, AppState, Platform, View } from 'react-native';
 
 import { headerOptions } from '@/components/navigation';
+import { UploadTray } from '@/components/upload-tray';
 import { Band, Body, Button, Heading, Label } from '@/components/ui';
 import { isOlder } from '@/lib/api';
 import { useAppConfig } from '@/lib/config';
@@ -281,6 +282,7 @@ export default function RootLayout() {
                         <UpdateGate>
                             <PortalProvider>
                                 <Navigation />
+                                <UploadTray />
                             </PortalProvider>
                         </UpdateGate>
                     </View>

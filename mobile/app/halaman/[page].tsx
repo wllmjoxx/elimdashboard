@@ -52,8 +52,12 @@ export default function InfoPage() {
                     onRetry={() => void query.refetch()}
                 />
             ) : null}
-            {query.data?.sections.map((section) => (
-                <Section key={section.key} section={section} />
+            {query.data?.sections.map((section, index) => (
+                <Section
+                    key={section.key}
+                    section={section}
+                    lead={index === 0}
+                />
             ))}
             {query.data?.scheduleGroups.map((group) => (
                 <MenuList key={group.category} title={group.label}>
@@ -106,16 +110,27 @@ type Milestone = { year?: string; text?: string };
 const text = (value: unknown) =>
     typeof value === 'string' && value.trim() !== '' ? value : null;
 
-/** One landing section, laid out for its kind; unknown kinds as text. */
-function Section({ section }: { section: SectionData }) {
+/**
+ * One landing section, laid out for its kind; unknown kinds as text. The
+ * first section drops its heading (it repeated the screen title).
+ */
+function Section({
+    section,
+    lead = false,
+}: {
+    section: SectionData;
+    /** First section: the screen title already says it. */
+    lead?: boolean;
+}) {
     const c = usePalette();
     const v = section.content;
     const title = text(v.title);
-    const heading = title ? (
-        <View style={{ marginHorizontal: space.xs }}>
-            <Heading size={22}>{title}</Heading>
-        </View>
-    ) : null;
+    const heading =
+        title && !lead ? (
+            <View style={{ marginHorizontal: space.xs }}>
+                <Heading size={22}>{title}</Heading>
+            </View>
+        ) : null;
 
     if (section.key === 'contact') {
         const phone = text(v.whatsapp);
