@@ -48,12 +48,12 @@ export default function DevotionalsPublicShow({
                     {(newer || older) && (
                         <nav
                             aria-label="Renungan lain"
-                            className="grid gap-px border border-foreground/10 bg-foreground/10 sm:grid-cols-2"
+                            className="grid gap-4 sm:grid-cols-2"
                         >
                             {older ? (
                                 <Link
                                     href={older.url}
-                                    className="bg-background p-5 transition-colors hover:bg-muted"
+                                    className="overflow-hidden rounded-[1.25rem] bg-card p-5 ring-1 ring-foreground/5 transition-colors hover:bg-muted"
                                 >
                                     <span className="flex items-center gap-1 font-condensed text-xs tracking-[0.2em] text-muted-foreground uppercase">
                                         <ArrowLeft className="size-3.5" />
@@ -64,12 +64,12 @@ export default function DevotionalsPublicShow({
                                     </span>
                                 </Link>
                             ) : (
-                                <span className="bg-background" />
+                                <span className="hidden sm:block" />
                             )}
                             {newer ? (
                                 <Link
                                     href={newer.url}
-                                    className="bg-background p-5 text-right transition-colors hover:bg-muted"
+                                    className="overflow-hidden rounded-[1.25rem] bg-card p-5 text-right ring-1 ring-foreground/5 transition-colors hover:bg-muted"
                                 >
                                     <span className="flex items-center justify-end gap-1 font-condensed text-xs tracking-[0.2em] text-muted-foreground uppercase">
                                         Berikutnya
@@ -80,7 +80,7 @@ export default function DevotionalsPublicShow({
                                     </span>
                                 </Link>
                             ) : (
-                                <span className="bg-background" />
+                                <span className="hidden sm:block" />
                             )}
                         </nav>
                     )}

@@ -711,6 +711,30 @@
     border-radius: 999px;
 }
 
+/* Public site, iOS grouped look: rounded cards, grey filled fields,
+   capsule buttons. */
+[data-public-site] {
+    --ios-fill: rgb(118 118 128 / 0.12);
+}
+
+.dark [data-public-site],
+[data-public-site].dark {
+    --ios-fill: rgb(118 118 128 / 0.24);
+}
+
+[data-public-site] :is(input[data-slot='input'], textarea, select) {
+    min-height: 2.75rem;
+    border-color: transparent;
+    border-radius: 0.75rem;
+    background-color: var(--ios-fill);
+    box-shadow: none;
+}
+
+[data-public-site] [data-slot='button'],
+[data-public-site] .public-button {
+    border-radius: 999px;
+}
+
 /* Public site: native scrolling (smoothest on every device), eased only for
    in-page links. */
 @media (prefers-reduced-motion: no-preference) {

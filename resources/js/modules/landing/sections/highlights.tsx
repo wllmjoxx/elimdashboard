@@ -7,7 +7,7 @@ import { Reveal } from '../reveal';
 import type { DevotionalContent, ScheduleGroup } from '../types';
 
 const outlineButton =
-    'inline-flex items-center gap-2 border border-foreground/40 px-5 py-3 text-[13px] font-semibold tracking-[0.12em] uppercase transition-colors duration-200 hover:border-foreground hover:bg-foreground/5';
+    'inline-flex items-center gap-2 rounded-full border border-foreground/40 px-5 py-3 text-[13px] font-semibold tracking-[0.12em] uppercase transition-colors duration-200 hover:border-foreground hover:bg-foreground/5';
 
 /**
  * Homepage teasers: a strip with the Sunday services, then today's

@@ -22,8 +22,9 @@ this repo; follow CONTRIBUTING.md (Bahasa Indonesia) to avoid merge conflicts.
 - Public (visitor) pages go in `resources/js/pages/<key>/public/` and get
   `PublicLayout` automatically. Their look follows the church's event
   slides: headings `font-display` (heavy, tight), labels `font-condensed`
-  (uppercase, wide tracking), dark bands `bg-ember grain`, square buttons
-  (`publicButton` from the layout), hairline `Panel`s instead of glass.
+  (uppercase, wide tracking), dark bands `bg-ember grain`, capsule buttons
+  (`publicButton` from the layout), rounded iOS-style `Panel`s and grey
+  filled fields (rules under `[data-public-site]` in `app.css`).
   Brand colors are `flame`, `gold`, `cross`, `sky`, `iris`.
 - UI text is in Bahasa Indonesia; code and identifiers are in English.
 - Admin pages (behind the sidebar) follow the `admin-ui` skill; UI text

@@ -143,7 +143,7 @@ export function SmartLink({
 }
 
 /**
- * Square, hairline-bordered surface for content blocks on public pages
+ * Rounded iOS-style card for content blocks on public pages
  * (schedule groups, contact details, testimony cards).
  */
 export function Panel({
@@ -153,7 +153,10 @@ export function Panel({
 }: HTMLAttributes<HTMLElement> & { as?: 'div' | 'article' | 'section' }) {
     return (
         <Component
-            className={cn('border border-foreground/10 bg-card', className)}
+            className={cn(
+                'rounded-[1.25rem] bg-card ring-1 ring-foreground/5',
+                className,
+            )}
             {...props}
         />
     );

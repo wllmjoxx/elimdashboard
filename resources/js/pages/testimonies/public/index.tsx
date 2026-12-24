@@ -104,7 +104,7 @@ export default function TestimoniesPublic({
             >
                 <a
                     href="#bagikan"
-                    className="mt-8 inline-flex items-center gap-2 bg-white px-5 py-3 text-[13px] font-semibold tracking-[0.12em] text-[#0a0a0d] uppercase transition-colors hover:bg-white/85"
+                    className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-[13px] font-semibold tracking-[0.12em] text-[#0a0a0d] uppercase transition-colors hover:bg-white/85"
                 >
                     Bagikan kesaksian
                 </a>
@@ -117,9 +117,12 @@ export default function TestimoniesPublic({
                             Belum ada kesaksian yang tampil.
                         </p>
                     ) : (
-                        <ul className="grid gap-px border border-foreground/10 bg-foreground/10 sm:grid-cols-2 lg:grid-cols-3">
+                        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                             {testimonies.data.map((item) => (
-                                <li key={item.id} className="bg-background">
+                                <li
+                                    key={item.id}
+                                    className="overflow-hidden rounded-[1.25rem] bg-card ring-1 ring-foreground/5"
+                                >
                                     <Reveal className="h-full">
                                         <TestimonyCard item={item} />
                                     </Reveal>

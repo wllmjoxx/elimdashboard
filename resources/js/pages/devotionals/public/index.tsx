@@ -60,9 +60,12 @@ export default function DevotionalsPublicIndex({ latest, archive }: Props) {
                         >
                             Renungan sebelumnya
                         </h2>
-                        <ul className="grid gap-px border border-foreground/10 bg-foreground/10 sm:grid-cols-2 lg:grid-cols-3">
+                        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                             {others.map((item) => (
-                                <li key={item.id} className="bg-background">
+                                <li
+                                    key={item.id}
+                                    className="overflow-hidden rounded-[1.25rem] bg-card ring-1 ring-foreground/5"
+                                >
                                     <Reveal className="h-full">
                                         <article className="flex h-full flex-col p-6 sm:p-8">
                                             <p className="font-condensed text-xs tracking-[0.24em] text-flame-strong uppercase">

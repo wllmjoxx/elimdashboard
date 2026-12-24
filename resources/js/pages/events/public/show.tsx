@@ -39,8 +39,15 @@ export default function EventsPublicShow({ event }: Props) {
                 )}
             </PageHero>
 
-            <section className="px-4 py-16 sm:px-6 sm:py-20 lg:px-10">
-                <Reveal className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <section className="px-4 pt-2 pb-16 sm:px-6 sm:pb-20 lg:px-10">
+                <Reveal
+                    className={
+                        event.imageUrl ||
+                        (event.body && event.body !== event.summary)
+                            ? 'mx-auto grid max-w-7xl gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'
+                            : 'mx-auto grid max-w-7xl lg:grid-cols-[minmax(0,26rem)]'
+                    }
+                >
                     <div className="space-y-8">
                         {event.imageUrl && (
                             <img
@@ -49,7 +56,7 @@ export default function EventsPublicShow({ event }: Props) {
                                 className="w-full rounded-2xl border border-foreground/10 object-cover"
                             />
                         )}
-                        {event.body && (
+                        {event.body && event.body !== event.summary && (
                             <div className="space-y-5 text-lg leading-relaxed">
                                 {event.body
                                     .split(/\n{2,}|\r\n\r\n/)
@@ -64,7 +71,7 @@ export default function EventsPublicShow({ event }: Props) {
                             </div>
                         )}
                     </div>
-                    <dl className="h-fit space-y-5 rounded-2xl border border-foreground/10 bg-card p-6">
+                    <dl className="h-fit space-y-5 rounded-[1.25rem] bg-card p-6 ring-1 ring-foreground/5">
                         <div>
                             <dt className="flex items-center gap-2 font-condensed text-xs tracking-[0.2em] text-muted-foreground uppercase">
                                 <CalendarDays className="size-4" />
