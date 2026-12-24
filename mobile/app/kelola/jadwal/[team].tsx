@@ -14,6 +14,9 @@ import {
     Field,
     Heading,
     Loading,
+    MenuItem,
+    MenuList,
+    MonthBar,
     MultiChips,
     Notice,
     Panel,
@@ -23,7 +26,7 @@ import {
 } from '@/components/ui';
 import { API_URL, ApiError } from '@/lib/api';
 import { confirm, errorText, kelola, type Saved } from '@/lib/kelola';
-import { fonts, sf, radius, space, usePalette } from '@/theme';
+import { fonts, radius, sf, space, usePalette } from '@/theme';
 
 type Need = {
     positionId: number;
@@ -84,16 +87,6 @@ type EventForm = {
     rehearsal_at: string;
     arrive_by: string;
     notes: string;
-};
-
-const statusTone: Record<
-    string,
-    'muted' | 'sky' | 'success' | 'danger' | 'flame'
-> = {
-    draft: 'muted',
-    submitted: 'sky',
-    published: 'success',
-    rejected: 'danger',
 };
 
 /** Kelola › Jadwal tim: build, send and approve one team's month. */
@@ -201,124 +194,97 @@ export default function RosterBuilder() {
         >
             <Stack.Screen options={{ title: `Jadwal ${data.team.name}` }} />
 
-            <View
-                style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: space.sm,
-                }}
-            >
-                <Button
-                    size="sm"
-                    variant="outline"
-                    icon="chevron-back"
-                    title=""
-                    onPress={() => setMonth(r.previous)}
-                />
-                <Text
-                    style={{
-                        flex: 1,
-                        textAlign: 'center',
-                        ...sf.display,
-                        fontSize: 18,
-                        color: c.text,
-                    }}
-                >
-                    {r.label}
-                </Text>
-                <Button
-                    size="sm"
-                    variant="outline"
-                    icon="chevron-forward"
-                    title=""
-                    onPress={() => setMonth(r.next)}
-                />
-            </View>
+            <MonthBar
+                label={r.label}
+                onPrevious={() => setMonth(r.previous)}
+                onNext={() => setMonth(r.next)}
+            />
 
-            <Panel
-                tone={
-                    r.status === 'published'
-                        ? 'success'
-                        : r.status === 'rejected'
-                          ? 'flame'
-                          : 'plain'
+            <MenuList
+                title="Status"
+                footer={
+                    r.rejectionNote ? `Catatan: ${r.rejectionNote}` : undefined
                 }
             >
-                <Pill tone={statusTone[r.status] ?? 'muted'}>
-                    {r.statusLabel}
-                </Pill>
-                {r.rejectionNote ? (
-                    <Body size={14}>Catatan: {r.rejectionNote}</Body>
+                <MenuItem
+                    icon={
+                        r.status === 'published'
+                            ? 'checkmark-circle'
+                            : r.status === 'rejected'
+                              ? 'alert-circle'
+                              : 'document-text'
+                    }
+                    tone={
+                        r.status === 'published'
+                            ? 'success'
+                            : r.status === 'rejected'
+                              ? 'flame'
+                              : 'gold'
+                    }
+                    title="Jadwal bulan ini"
+                    value={r.statusLabel}
+                />
+                {!rejecting && r.can.submit ? (
+                    <MenuItem
+                        icon="paper-plane"
+                        tone="sky"
+                        title="Kirim untuk disetujui"
+                        value={busy ? 'Mengirim…' : undefined}
+                        onPress={() => void run(withMonth('/kirim'), 'POST')}
+                    />
                 ) : null}
-                {rejecting ? (
-                    <>
-                        <Field
-                            label="Apa yang perlu dibenahi?"
-                            multiline
-                            value={note}
-                            onChangeText={setNote}
-                        />
-                        <Actions>
-                            <Button
-                                size="sm"
-                                title="Kembalikan"
-                                loading={busy}
-                                onPress={async () => {
-                                    if (
-                                        await run(
-                                            withMonth('/kembalikan'),
-                                            'POST',
-                                            { note },
-                                        )
-                                    ) {
-                                        setRejecting(false);
-                                        setNote('');
-                                    }
-                                }}
-                            />
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                title="Batal"
-                                onPress={() => setRejecting(false)}
-                            />
-                        </Actions>
-                    </>
-                ) : (
+                {!rejecting && r.can.approve ? (
+                    <MenuItem
+                        icon="checkmark"
+                        tone="success"
+                        title="Setujui"
+                        onPress={() => void run(withMonth('/setujui'), 'POST')}
+                    />
+                ) : null}
+                {!rejecting && r.can.reject ? (
+                    <MenuItem
+                        icon="arrow-undo"
+                        tone="flame"
+                        title="Kembalikan"
+                        onPress={() => setRejecting(true)}
+                    />
+                ) : null}
+            </MenuList>
+            {rejecting ? (
+                <Panel>
+                    <Field
+                        label="Apa yang perlu dibenahi?"
+                        multiline
+                        value={note}
+                        onChangeText={setNote}
+                    />
                     <Actions>
-                        {r.can.submit ? (
-                            <Button
-                                size="sm"
-                                icon="paper-plane-outline"
-                                title="Kirim untuk disetujui"
-                                loading={busy}
-                                onPress={() =>
-                                    void run(withMonth('/kirim'), 'POST')
+                        <Button
+                            size="sm"
+                            title="Kembalikan"
+                            loading={busy}
+                            onPress={async () => {
+                                if (
+                                    await run(
+                                        withMonth('/kembalikan'),
+                                        'POST',
+                                        { note },
+                                    )
+                                ) {
+                                    setRejecting(false);
+                                    setNote('');
                                 }
-                            />
-                        ) : null}
-                        {r.can.approve ? (
-                            <Button
-                                size="sm"
-                                icon="checkmark"
-                                title="Setujui"
-                                loading={busy}
-                                onPress={() =>
-                                    void run(withMonth('/setujui'), 'POST')
-                                }
-                            />
-                        ) : null}
-                        {r.can.reject ? (
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                title="Kembalikan"
-                                onPress={() => setRejecting(true)}
-                            />
-                        ) : null}
+                            }}
+                        />
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            title="Batal"
+                            onPress={() => setRejecting(false)}
+                        />
                     </Actions>
-                )}
-            </Panel>
+                </Panel>
+            ) : null}
 
             {message ? <Notice tone="success">{message}</Notice> : null}
             {failure ? <Notice tone="error">{failure}</Notice> : null}
@@ -327,18 +293,17 @@ export default function RosterBuilder() {
             ))}
 
             {r.can.manage ? (
-                <Actions>
-                    <Button
-                        size="sm"
-                        icon="flash-outline"
+                <MenuList title="Susun jadwal">
+                    <MenuItem
+                        icon="flash"
+                        tone="flame"
                         title="Isi dari ibadah rutin"
-                        loading={busy}
+                        detail="Buat ibadah bulan ini dari pengaturan"
                         onPress={() => void run(withMonth('/buat'), 'POST')}
                     />
-                    <Button
-                        size="sm"
-                        variant="outline"
+                    <MenuItem
                         icon="add"
+                        tone="sky"
                         title="Tambah ibadah"
                         onPress={() =>
                             setEventForm({
@@ -352,34 +317,32 @@ export default function RosterBuilder() {
                             })
                         }
                     />
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        icon="document-outline"
+                    <MenuItem
+                        icon="document"
+                        tone="success"
                         title="Import Excel"
                         onPress={() => void importExcel()}
                     />
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        icon="download-outline"
-                        title="Template"
+                    <MenuItem
+                        icon="download"
+                        tone="iris"
+                        title="Unduh template Excel"
                         onPress={() =>
                             void WebBrowser.openBrowserAsync(
                                 `${API_URL}/pelayanan/tim/${team}/jadwal/template?bulan=${m}`,
                             )
                         }
                     />
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        icon="settings-outline"
+                    <MenuItem
+                        icon="settings"
+                        tone="gold"
                         title="Pengaturan"
+                        detail="Posisi dan ibadah rutin"
                         onPress={() =>
                             router.push(`/kelola/jadwal/pengaturan/${team}`)
                         }
                     />
-                </Actions>
+                </MenuList>
             ) : null}
 
             {preview ? (
