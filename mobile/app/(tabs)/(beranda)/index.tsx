@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { WebView } from 'react-native-webview';
+import { Image } from 'expo-image';
 
 import {
     AnnouncementCard,
@@ -25,6 +26,7 @@ import {
     tap,
     TopBar,
 } from '@/components/ui';
+import { LivePlayer } from '@/components/live-player';
 import { api } from '@/lib/api';
 import type { Home } from '@/lib/types';
 import { useSession } from '@/lib/session';
@@ -32,6 +34,7 @@ import { fonts, sf, type Palette, radius, space, usePalette } from '@/theme';
 
 export default function HomeScreen() {
     const c = usePalette();
+    const [liveAuthor, setLiveAuthor] = useState<string | null>(null);
     const home = useQuery({
         queryKey: ['home'],
         queryFn: () => api<Home>('/home'),
@@ -82,33 +85,97 @@ export default function HomeScreen() {
                                         overflow: 'hidden',
                                     }}
                                 >
-                                    <WebView
-                                        // The web page draws its own buttons;
-                                        // here YouTube's controls stay on so
-                                        // the sound can be turned on.
-                                        source={{
-                                            uri: data.live.embed_url.replace(
-                                                'controls=0',
-                                                'controls=1',
-                                            ),
-                                        }}
-                                        allowsInlineMediaPlayback
-                                        mediaPlaybackRequiresUserAction={false}
-                                        allowsFullscreenVideo
+                                    <LivePlayer
+                                        src={data.live.embed_url}
+                                        onAuthor={setLiveAuthor}
                                     />
                                 </View>
                             ) : null}
-                            <Label>● Live sekarang</Label>
                             <Heading color={c.bandText} size={28}>
                                 {data.live.title ?? 'Ibadah sedang berlangsung'}
                             </Heading>
+                            <View
+                                style={{
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    gap: space.sm,
+                                }}
+                            >
+                                <View
+                                    style={{
+                                        width: 34,
+                                        height: 34,
+                                        borderRadius: 17,
+                                        overflow: 'hidden',
+                                        backgroundColor:
+                                            'rgba(255,255,255,0.12)',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                    }}
+                                >
+                                    {data.logoUrl ? (
+                                        <Image
+                                            source={data.logoUrl}
+                                            contentFit="contain"
+                                            style={{ width: 26, height: 26 }}
+                                        />
+                                    ) : (
+                                        <Ionicons
+                                            name="flame"
+                                            size={18}
+                                            color={c.flame}
+                                        />
+                                    )}
+                                </View>
+                                <Text
+                                    numberOfLines={1}
+                                    style={{
+                                        ...sf.uiBold,
+                                        flex: 1,
+                                        fontSize: 15,
+                                        color: c.bandText,
+                                    }}
+                                >
+                                    {liveAuthor ?? 'GGP Elim'}
+                                </Text>
+                            </View>
                             {data.live.url ? (
-                                <Button
-                                    title="Tonton live"
-                                    onPress={() =>
-                                        void Linking.openURL(data.live.url!)
-                                    }
-                                />
+                                data.live.embed_url ? (
+                                    <Pressable
+                                        accessibilityRole="link"
+                                        onPress={() =>
+                                            void Linking.openURL(data.live.url!)
+                                        }
+                                        style={{
+                                            flexDirection: 'row',
+                                            alignItems: 'center',
+                                            gap: 6,
+                                        }}
+                                    >
+                                        <Ionicons
+                                            name="open-outline"
+                                            size={14}
+                                            color={c.bandText}
+                                        />
+                                        <Text
+                                            style={{
+                                                ...sf.ui,
+                                                fontSize: 13,
+                                                color: c.bandText,
+                                                opacity: 0.8,
+                                            }}
+                                        >
+                                            Tonton di YouTube
+                                        </Text>
+                                    </Pressable>
+                                ) : (
+                                    <Button
+                                        title="Tonton live"
+                                        onPress={() =>
+                                            void Linking.openURL(data.live.url!)
+                                        }
+                                    />
+                                )
                             ) : null}
                         </Band>
                     ) : (

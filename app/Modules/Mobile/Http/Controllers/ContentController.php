@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Announcements\Models\Announcement;
 use App\Modules\AppDownload\Support\AppVersions;
 use App\Modules\Core\Models\Church;
+use App\Modules\Core\Support\Branding;
 use App\Modules\Core\Support\Captcha;
 use App\Modules\Core\Support\CurrentChurch;
 use App\Modules\Devotionals\Models\Devotional;
@@ -85,6 +86,10 @@ class ContentController extends Controller
                 'contact' => $sections['contact']['content'] ?? null,
             ];
         });
+
+        // The branch logo stands for the church wherever the app shows a
+        // mark (e.g. the live stream's account). Per user, so not cached.
+        $data['logoUrl'] = Branding::for(request()->user())['logoUrl'] ?? null;
 
         return response()->json($data);
     }

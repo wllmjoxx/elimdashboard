@@ -128,6 +128,8 @@ export interface ScheduleGroup {
 }
 
 export interface Home {
+    /** Branch logo set by Admin; null = none uploaded. */
+    logoUrl?: string | null;
     live: {
         is_live: boolean;
         title: string | null;
