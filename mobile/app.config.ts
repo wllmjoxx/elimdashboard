@@ -65,7 +65,12 @@ const config: ExpoConfig = {
     experiments: { typedRoutes: false },
     extra: {
         apiUrl: process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000',
-        eas: { projectId: process.env.EAS_PROJECT_ID },
+        // Expo project @elimmultimediaministry/ggp-elim (not a secret).
+        eas: {
+            projectId:
+                process.env.EAS_PROJECT_ID ??
+                'e708715c-06ac-44d6-9ab5-e5678942c10b',
+        },
     },
 };
 

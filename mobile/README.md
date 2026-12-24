@@ -41,7 +41,9 @@ npm run bundle:check
 ## Build rilis
 
 Pakai EAS (`eas.json`): `eas build --platform android --profile production`.
-Isi `EAS_PROJECT_ID` agar token push Expo bisa dibuat. Versi minimum app
+Project Expo: `@elimmultimediaministry/ggp-elim` (ID di `app.config.ts`,
+bisa ditimpa `EAS_PROJECT_ID`). APK untuk Admin › Aplikasi HP:
+`eas build -p android --profile apk`. Versi minimum app
 diatur di `config/modules` lewat `modules.mobile.min_version`; app yang lebih
 lama diminta update.
 
