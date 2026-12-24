@@ -25,6 +25,12 @@ setiap mau deploy"). Such a session has no work branch of its own, so:
 4. Give the upload steps from the project's deploy guide, including any
    commands to run on the host after upload (migrations, cache clear).
 
+## Branches
+
+When the project asks for it (see its CLAUDE.md), start each new feature on
+a fresh branch from up-to-date `main` (`feat/<short-name>`), and merge that
+branch here when it is done.
+
 ## Steps
 
 1. **Checks pass on the branch**: the same commands as CI (formatter,

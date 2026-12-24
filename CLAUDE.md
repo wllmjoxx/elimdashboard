@@ -41,6 +41,9 @@ this repo; follow CONTRIBUTING.md (Bahasa Indonesia) to avoid merge conflicts.
   `deploy/CPANEL.md`). Every deploy runs in a new session ("room baru"):
   open a session on this repo and type `/release` (or "deploy"); it ships
   GitHub `main` as described in the skill.
+- Every new feature gets its own branch from `main` (`feat/<short-name>`,
+  fixes `fix/<short-name>`); commit there, then merge into `main` per the
+  `release` skill. Keep a visible work queue (task list) while working.
 - Product requirements: PRD "Website GGP Elim – Semua Tahap" (Tahap 1 is in scope).
 
 ## Commands
