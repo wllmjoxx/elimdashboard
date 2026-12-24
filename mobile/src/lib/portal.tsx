@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { storage } from '@/lib/storage';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import {
     createContext,
     type ReactNode,
@@ -61,6 +61,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
     const { ready, user } = useSession();
     const [portal, setPortal] = useState<PortalKey | null>(null);
     const [restored, setRestored] = useState(false);
+    const pathname = usePathname();
 
     useEffect(() => {
         if (!ready || restored) {
@@ -82,7 +83,9 @@ export function PortalProvider({ children }: { children: ReactNode }) {
                 // Reopen the side used last time (the app starts on Beranda).
                 setPortal(saved);
 
-                if (saved !== 'jemaat') {
+                // Only when the app opened on Beranda, not on a link
+                // (for example a notification) to a screen of its own.
+                if (saved !== 'jemaat' && pathname === '/') {
                     router.replace(portalHome(saved));
                 }
             }

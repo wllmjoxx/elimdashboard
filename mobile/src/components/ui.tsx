@@ -702,10 +702,11 @@ function Chip({
                 <Ionicons name="checkmark" size={16} color={c.onFlame} />
             ) : null}
             <Text
-                style={[
-                    type.label,
-                    { fontSize: 13, color: active ? c.onFlame : c.text },
-                ]}
+                style={{
+                    fontFamily: fonts.uiBold,
+                    fontSize: 14,
+                    color: active ? c.onFlame : c.text,
+                }}
             >
                 {label}
             </Text>
@@ -1266,7 +1267,13 @@ export function Toggle({
             }}
         >
             <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[type.label, { fontSize: 14, color: c.text }]}>
+                <Text
+                    style={{
+                        fontFamily: fonts.uiBold,
+                        fontSize: 15,
+                        color: c.text,
+                    }}
+                >
                     {label}
                 </Text>
                 {hint ? (
@@ -1289,6 +1296,8 @@ export function Toggle({
                 }}
                 trackColor={{ true: c.flame, false: c.fill }}
                 thumbColor="#ffffff"
+                // react-native-web colours the thumb with this one.
+                {...{ activeThumbColor: '#ffffff' }}
                 ios_backgroundColor={c.fill}
                 accessibilityLabel={label}
             />

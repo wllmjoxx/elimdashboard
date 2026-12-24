@@ -26,7 +26,7 @@ const look: Record<
  * Pelayanan, Staf), read from the server like the website's /akses.
  */
 export default function ChoosePortalScreen() {
-    const { user } = useSession();
+    const { ready, user } = useSession();
     const home = useServiceHome();
     const { portal, choose } = usePortal();
     const portals = home.data?.portals ?? [];
@@ -34,13 +34,17 @@ export default function ChoosePortalScreen() {
 
     // One access only: nothing to choose.
     useEffect(() => {
+        if (!ready) {
+            return;
+        }
+
         if (!user) {
             router.replace('/masuk');
         } else if (home.data && portals.length <= 1) {
             void choose(portals[0]?.key ?? 'jemaat');
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user, home.data, portals.length]);
+    }, [ready, user, home.data, portals.length]);
 
     if (home.isPending || portals.length <= 1) return <Loading />;
     if (home.isError)
