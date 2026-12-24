@@ -3,19 +3,17 @@ import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 
 import {
-    Actions,
-    Body,
-    Button,
     Empty,
     ErrorState,
     HeaderButton,
-    Heading,
     Loading,
+    MenuItem,
+    MenuList,
     Notice,
-    Panel,
-    Pill,
     Screen,
+    TrashButton,
 } from '@/components/ui';
+import { space, usePalette } from '@/theme';
 import { confirm, errorText, kelola, type Saved } from '@/lib/kelola';
 
 type Row = {
@@ -28,15 +26,9 @@ type Row = {
     expiresLabel: string | null;
 };
 
-const tones = {
-    Tayang: 'success',
-    Terjadwal: 'sky',
-    Draf: 'muted',
-    Berakhir: 'muted',
-} as const;
-
 /** Kelola › Pengumuman, pinned first. */
 export default function AnnouncementsAdmin() {
+    const c = usePalette();
     const queryClient = useQueryClient();
     const [message, setMessage] = useState<string | null>(null);
     const [failure, setFailure] = useState<string | null>(null);
@@ -90,39 +82,37 @@ export default function AnnouncementsAdmin() {
             {list.data?.announcements.length === 0 ? (
                 <Empty>Belum ada pengumuman.</Empty>
             ) : null}
-            {list.data?.announcements.map((item) => (
-                <Panel
-                    key={item.id}
-                    tone={item.isPinned ? 'flame' : 'plain'}
-                    onPress={() => router.push(`/kelola/pengumuman/${item.id}`)}
-                >
-                    <Pill tone={tones[item.state]}>
-                        {item.isPinned ? 'Disematkan · ' : ''}
-                        {item.state}
-                    </Pill>
-                    <Heading size={18}>{item.title}</Heading>
-                    <Body muted size={14}>
-                        {item.publishedLabel}
-                        {item.expiresLabel ? ` – ${item.expiresLabel}` : ''}
-                    </Body>
-                    <Actions>
-                        <Button
-                            size="sm"
-                            variant="danger"
-                            icon="trash-outline"
-                            title="Hapus"
+            {list.data && list.data.announcements.length > 0 ? (
+                <MenuList inset={space.lg}>
+                    {list.data.announcements.map((item) => (
+                        <MenuItem
+                            key={item.id}
+                            eyebrow={`${item.isPinned ? 'Disematkan · ' : ''}${item.state}`}
+                            eyebrowColor={
+                                item.isPinned ? c.flameStrong : c.muted
+                            }
+                            title={item.title}
+                            detail={`${item.publishedLabel}${item.expiresLabel ? ` – ${item.expiresLabel}` : ''}`}
                             onPress={() =>
-                                confirm(
-                                    'Hapus pengumuman?',
-                                    `"${item.title}" akan dihapus.`,
-                                    'Hapus',
-                                    () => void remove(item.id),
-                                )
+                                router.push(`/kelola/pengumuman/${item.id}`)
+                            }
+                            accessory={
+                                <TrashButton
+                                    label={`Hapus ${item.title}`}
+                                    onPress={() =>
+                                        confirm(
+                                            'Hapus pengumuman?',
+                                            `"${item.title}" akan dihapus.`,
+                                            'Hapus',
+                                            () => void remove(item.id),
+                                        )
+                                    }
+                                />
                             }
                         />
-                    </Actions>
-                </Panel>
-            ))}
+                    ))}
+                </MenuList>
+            ) : null}
         </Screen>
     );
 }

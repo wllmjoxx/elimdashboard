@@ -1601,6 +1601,7 @@ export function MenuItem({
     tone = 'flame',
     danger,
     accessory,
+    thumb,
 }: {
     /** Leave out for a text-only row (then pass `inset` to the list). */
     icon?: keyof typeof Ionicons.glyphMap;
@@ -1615,6 +1616,8 @@ export function MenuItem({
     onPress?: () => void;
     /** Small control before the chevron (e.g. an edit button). */
     accessory?: ReactNode;
+    /** Picture in place of the icon (a poster or a cover). */
+    thumb?: string | null;
     tone?: Exclude<Tone, 'plain'>;
     danger?: boolean;
     last?: boolean;
@@ -1642,7 +1645,13 @@ export function MenuItem({
                 ...(grouped ? null : { borderRadius: radius.card }),
             })}
         >
-            {icon ? (
+            {thumb ? (
+                <Image
+                    source={thumb}
+                    style={{ width: 52, height: 52, borderRadius: 10 }}
+                    contentFit="cover"
+                />
+            ) : icon ? (
                 <IconOrb icon={icon} tone={danger ? 'danger' : tone} />
             ) : null}
             <View style={{ flex: 1, gap: 1 }}>
@@ -1840,6 +1849,58 @@ export function MonthBar({
                 {label}
             </Text>
             {arrow('chevron-forward', onNext, 'Berikutnya')}
+        </View>
+    );
+}
+
+/** Red trash icon for the end of a list row. */
+export function TrashButton({
+    label,
+    onPress,
+}: {
+    label: string;
+    onPress: () => void;
+}) {
+    const c = usePalette();
+
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            hitSlop={10}
+            onPress={() => {
+                tap();
+                onPress();
+            }}
+            style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
+        >
+            <Ionicons name="trash-outline" size={20} color={c.cross} />
+        </Pressable>
+    );
+}
+
+/** Batal and Simpan side by side under a form. */
+export function FormButtons({
+    onCancel,
+    onSave,
+    busy,
+    saveTitle = 'Simpan',
+}: {
+    onCancel?: () => void;
+    onSave: () => void;
+    busy?: boolean;
+    saveTitle?: string;
+}) {
+    return (
+        <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xs }}>
+            {onCancel ? (
+                <View style={{ flex: 1 }}>
+                    <Button title="Batal" variant="outline" onPress={onCancel} />
+                </View>
+            ) : null}
+            <View style={{ flex: 1 }}>
+                <Button title={saveTitle} loading={busy} onPress={onSave} />
+            </View>
         </View>
     );
 }

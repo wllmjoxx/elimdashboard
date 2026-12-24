@@ -60,9 +60,9 @@ export default function TeamKpiScreen() {
                 </Body>
             </Panel>
             <MenuList
-                title="Anggota"
+                title="Anggota tim"
                 inset={space.lg}
-                footer="Ketuk nama untuk melihat potongan poinnya."
+                footer="Hanya anggota aktif tim ini. Ketuk nama untuk melihat potongan poinnya."
             >
                 {data.rows.map((row) => (
                     <Pressable
@@ -88,6 +88,11 @@ export default function TeamKpiScreen() {
                         >
                             <View style={{ flex: 1, gap: 1 }}>
                                 <Body>{row.name}</Body>
+                                {row.email ? (
+                                    <Body muted size={14}>
+                                        {row.email}
+                                    </Body>
+                                ) : null}
                                 <Body muted size={14}>
                                     {row.duties} tugas · telat {row.late} ·
                                     absen {row.absent} · izin {row.excused}

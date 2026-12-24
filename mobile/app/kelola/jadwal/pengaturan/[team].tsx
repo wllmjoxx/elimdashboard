@@ -2,19 +2,23 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
+import { View } from 'react-native';
 import {
-    Actions,
     Button,
     ErrorState,
     Field,
     Heading,
     Loading,
+    MenuItem,
+    MenuList,
     Notice,
     Panel,
     Screen,
     SectionTitle,
     Select,
+    TrashButton,
 } from '@/components/ui';
+import { space } from '@/theme';
 import { ApiError } from '@/lib/api';
 import { confirm, errorText, kelola, type Saved } from '@/lib/kelola';
 
@@ -135,40 +139,36 @@ export default function RosterSettings() {
             {message ? <Notice tone="success">{message}</Notice> : null}
             {failure ? <Notice tone="error">{failure}</Notice> : null}
 
-            <SectionTitle>Posisi</SectionTitle>
-            {query.data.positions.map((p) => (
-                <Panel
-                    key={p.id}
-                    style={{ flexDirection: 'row', alignItems: 'center' }}
-                >
-                    <Heading
-                        size={15}
-                    >{`${p.name} · ${p.defaultSlots} orang`}</Heading>
-                    <Actions>
-                        <Button
-                            size="sm"
-                            variant="danger"
-                            icon="trash-outline"
-                            title=""
-                            onPress={() =>
-                                confirm(
-                                    'Hapus posisi?',
-                                    p.name,
-                                    'Hapus',
-                                    () =>
-                                        void run(
-                                            `/tim/${team}/jadwal/posisi/${p.id}`,
-                                            'DELETE',
-                                        ),
-                                )
-                            }
-                        />
-                    </Actions>
-                </Panel>
-            ))}
-            <Panel tone="sky">
+            <MenuList title="Posisi" inset={space.lg}>
+                {query.data.positions.map((p) => (
+                    <MenuItem
+                        key={p.id}
+                        title={p.name}
+                        value={`${p.defaultSlots} orang`}
+                        accessory={
+                            <TrashButton
+                                label={`Hapus ${p.name}`}
+                                onPress={() =>
+                                    confirm(
+                                        'Hapus posisi?',
+                                        p.name,
+                                        'Hapus',
+                                        () =>
+                                            void run(
+                                                `/tim/${team}/jadwal/posisi/${p.id}`,
+                                                'DELETE',
+                                            ),
+                                    )
+                                }
+                            />
+                        }
+                    />
+                ))}
+            </MenuList>
+            <Panel>
+                <Heading size={19}>Posisi baru</Heading>
                 <Field
-                    label="Posisi baru"
+                    label="Nama posisi"
                     placeholder="mis. Keyboard"
                     value={newPosition.name}
                     onChangeText={(t) =>
@@ -186,7 +186,6 @@ export default function RosterSettings() {
                     error={error?.field('default_slots')}
                 />
                 <Button
-                    size="sm"
                     icon="add"
                     title="Tambah posisi"
                     loading={busy}
@@ -207,6 +206,23 @@ export default function RosterSettings() {
             <SectionTitle>Ibadah rutin</SectionTitle>
             {services.map((s, i) => (
                 <Panel key={i}>
+                    <View
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                        }}
+                    >
+                        <Heading size={17}>{s.name || 'Ibadah rutin'}</Heading>
+                        <TrashButton
+                            label="Hapus ibadah rutin"
+                            onPress={() =>
+                                setServices((list) =>
+                                    list.filter((_, j) => j !== i),
+                                )
+                            }
+                        />
+                    </View>
                     <Field
                         label="Nama"
                         value={s.name}
@@ -242,18 +258,6 @@ export default function RosterSettings() {
                             )
                         }
                     />
-                    <Actions>
-                        <Button
-                            size="sm"
-                            variant="danger"
-                            title="Hapus"
-                            onPress={() =>
-                                setServices((list) =>
-                                    list.filter((_, j) => j !== i),
-                                )
-                            }
-                        />
-                    </Actions>
                 </Panel>
             ))}
             <Button

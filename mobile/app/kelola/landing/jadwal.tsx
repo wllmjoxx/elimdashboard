@@ -4,22 +4,23 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import {
-    Actions,
     Body,
-    Button,
     ErrorState,
     Field,
+    FormButtons,
     HeaderButton,
     Heading,
     Loading,
+    MenuItem,
+    MenuList,
     Notice,
     Panel,
-    Pill,
     Screen,
-    SectionTitle,
     Select,
     Toggle,
+    TrashButton,
 } from '@/components/ui';
+import { space, usePalette } from '@/theme';
 import { ApiError } from '@/lib/api';
 import { confirm, errorText, kelola, type Saved } from '@/lib/kelola';
 
@@ -63,6 +64,7 @@ const EMPTY: Form = {
 
 /** Kelola › Landing › Jadwal ibadah: the weekly services on the website. */
 export default function ScheduleAdmin() {
+    const c = usePalette();
     const queryClient = useQueryClient();
     const query = useQuery({
         queryKey: ['kelola', 'landing', 'jadwal'],
@@ -144,7 +146,7 @@ export default function ScheduleAdmin() {
             {failure ? <Notice tone="error">{failure}</Notice> : null}
 
             {form ? (
-                <Panel tone="gold">
+                <Panel>
                     <Heading size={18}>
                         {form.id ? 'Ubah jadwal' : 'Jadwal baru'}
                     </Heading>
@@ -203,18 +205,11 @@ export default function ScheduleAdmin() {
                             setForm((f) => f && { ...f, is_active })
                         }
                     />
-                    <Actions>
-                        <Button
-                            title="Simpan"
-                            loading={busy}
-                            onPress={() => void save()}
-                        />
-                        <Button
-                            title="Batal"
-                            variant="outline"
-                            onPress={() => setForm(null)}
-                        />
-                    </Actions>
+                    <FormButtons
+                        busy={busy}
+                        onSave={() => void save()}
+                        onCancel={() => setForm(null)}
+                    />
                 </Panel>
             ) : null}
 
@@ -225,12 +220,18 @@ export default function ScheduleAdmin() {
                 if (items.length === 0) return null;
 
                 return (
-                    <View key={category.value} style={{ gap: 12 }}>
-                        <SectionTitle>{category.label}</SectionTitle>
+                    <MenuList
+                        key={category.value}
+                        title={category.label}
+                        inset={space.lg}
+                    >
                         {items.map((s) => (
-                            <Panel
+                            <MenuItem
                                 key={s.id}
-                                style={{ opacity: s.isActive ? 1 : 0.6 }}
+                                eyebrow={s.isActive ? undefined : 'Disembunyikan'}
+                                eyebrowColor={c.muted}
+                                title={s.name}
+                                detail={`${dayName(s.day)} · ${s.startTime.replace(':', '.')}${s.location ? ` · ${s.location}` : ''}`}
                                 onPress={() =>
                                     setForm({
                                         id: s.id,
@@ -242,30 +243,9 @@ export default function ScheduleAdmin() {
                                         is_active: s.isActive,
                                     })
                                 }
-                            >
-                                <View
-                                    style={{
-                                        flexDirection: 'row',
-                                        justifyContent: 'space-between',
-                                        gap: 8,
-                                    }}
-                                >
-                                    <Heading size={16}>{s.name}</Heading>
-                                    {!s.isActive ? (
-                                        <Pill tone="muted">Disembunyikan</Pill>
-                                    ) : null}
-                                </View>
-                                <Body muted size={13}>
-                                    {dayName(s.day)} ·{' '}
-                                    {s.startTime.replace(':', '.')}
-                                    {s.location ? ` · ${s.location}` : ''}
-                                </Body>
-                                <Actions>
-                                    <Button
-                                        size="sm"
-                                        variant="danger"
-                                        icon="trash-outline"
-                                        title="Hapus"
+                                accessory={
+                                    <TrashButton
+                                        label={`Hapus ${s.name}`}
                                         onPress={() =>
                                             confirm(
                                                 'Hapus jadwal?',
@@ -275,18 +255,16 @@ export default function ScheduleAdmin() {
                                                     void run(() =>
                                                         kelola<Saved>(
                                                             `/landing/jadwal/${s.id}`,
-                                                            {
-                                                                method: 'DELETE',
-                                                            },
+                                                            { method: 'DELETE' },
                                                         ),
                                                     ),
                                             )
                                         }
                                     />
-                                </Actions>
-                            </Panel>
+                                }
+                            />
                         ))}
-                    </View>
+                    </MenuList>
                 );
             })}
             {data.schedules.length === 0 ? (
