@@ -36,8 +36,8 @@ const light = {
     // soft shine, over the coloured ambient light behind every screen.
     glass: 'rgba(255,255,255,0.14)',
     glassStrong: 'rgba(255,255,255,0.3)',
-    glassRim: 'rgba(255,255,255,0.95)',
-    glassRimLow: 'rgba(255,255,255,0.35)',
+    glassRim: 'rgba(255,255,255,0.7)',
+    glassRimLow: 'rgba(255,255,255,0.22)',
     glassShine: 'rgba(255,255,255,0.65)',
     glassShadow: '#3a2350',
     ambient: ['#f6b48a', '#c9b6f2', '#a9c8ee', '#f3d7a2'] as [

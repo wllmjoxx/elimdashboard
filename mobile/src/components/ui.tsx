@@ -96,59 +96,22 @@ export function glassStyle(c: Palette, strong = false): ViewStyle {
  */
 export function GlassEdges({
     radius: corner,
-    bevel = 6,
 }: {
     radius: number;
-    /** Thickness of the slab's rim, in points. */
+    /** Kept for older callers. */
     bevel?: number;
 }) {
     const c = usePalette();
     const w = (alpha: number) =>
         `rgba(255,255,255,${(c.dark ? alpha * 0.38 : alpha).toFixed(3)})`;
-    const inner = Math.max(corner - bevel, 0);
 
     return (
         <>
             {/* Convex body: light pools at the top, a glint at the bottom. */}
             <LinearGradient
-                colors={[w(0.28), w(0), w(0), w(0.14)]}
-                locations={[0, 0.3, 0.75, 1]}
+                colors={[w(0.4), w(0.08), w(0), w(0), w(0.06), w(0.26)]}
+                locations={[0, 0.07, 0.3, 0.72, 0.93, 1]}
                 style={StyleSheet.absoluteFill}
-            />
-            {/* The thick rim: a frame of brighter glass all round. */}
-            <View
-                style={[
-                    StyleSheet.absoluteFill,
-                    {
-                        borderRadius: corner,
-                        borderWidth: bevel,
-                        borderTopColor: w(0.18),
-                        borderLeftColor: w(0.12),
-                        borderRightColor: w(0.06),
-                        borderBottomColor: w(0.12),
-                    },
-                ]}
-            />
-            {/* Step where the rim meets the flat face: bright above, a
-                little shade below, so the edge reads as bevelled. */}
-            <View
-                style={{
-                    position: 'absolute',
-                    top: bevel,
-                    left: bevel,
-                    right: bevel,
-                    bottom: bevel,
-                    borderRadius: inner,
-                    borderWidth: 1,
-                    borderTopColor: c.dark
-                        ? 'rgba(0,0,0,0.35)'
-                        : 'rgba(80,60,110,0.10)',
-                    borderLeftColor: c.dark
-                        ? 'rgba(0,0,0,0.25)'
-                        : 'rgba(80,60,110,0.07)',
-                    borderRightColor: w(0.5),
-                    borderBottomColor: w(0.7),
-                }}
             />
             {/* Sides bend away from the light. */}
             <LinearGradient
@@ -184,10 +147,10 @@ export function GlassEdges({
                     {
                         borderRadius: corner,
                         borderWidth: 1,
-                        borderTopColor: w(0.95),
-                        borderLeftColor: w(0.8),
-                        borderRightColor: w(0.4),
-                        borderBottomColor: w(0.6),
+                        borderTopColor: w(0.55),
+                        borderLeftColor: w(0.32),
+                        borderRightColor: w(0.16),
+                        borderBottomColor: w(0.28),
                     },
                 ]}
             />
