@@ -51,6 +51,10 @@ class AttendanceServiceProvider extends ModuleServiceProvider
     protected function bootModule(): void
     {
         if (class_exists(MobileApi::class)) {
+            MobileApi::webRoutes($this->path('routes/kelola.php'), 'attendance.kelola.');
+        }
+
+        if (class_exists(MobileApi::class)) {
             MobileApi::routes($this->path('routes/api.php'), 'attendance.api.');
         }
 

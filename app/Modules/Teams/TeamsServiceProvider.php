@@ -63,6 +63,10 @@ class TeamsServiceProvider extends ModuleServiceProvider
 
     protected function bootModule(): void
     {
+        if (class_exists(MobileApi::class)) {
+            MobileApi::webRoutes($this->path('routes/kelola.php'), 'teams.kelola.');
+        }
+
         $append = fn (HttpKernel $kernel) => $kernel->appendMiddlewareToGroup('web', ChoosePortal::class);
 
         if ($this->app->resolved(HttpKernelContract::class)) {

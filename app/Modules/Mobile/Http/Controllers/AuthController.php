@@ -236,6 +236,8 @@ class AuthController extends Controller
                 'manageGallery' => $this->allows($user, 'viewAny', Album::class),
                 'manageMembers' => $this->allows($user, 'viewAny', Member::class),
                 'managePrayers' => $this->allows($user, 'viewAny', PrayerRequest::class),
+                'manageTeams' => $user->can('teams.manage'),
+                'manageSites' => $user->can('attendance.manage'),
             ],
         ];
     }

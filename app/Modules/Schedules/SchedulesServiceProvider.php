@@ -47,6 +47,10 @@ class SchedulesServiceProvider extends ModuleServiceProvider
     protected function bootModule(): void
     {
         if (class_exists(MobileApi::class)) {
+            MobileApi::webRoutes($this->path('routes/kelola.php'), 'schedules.kelola.');
+        }
+
+        if (class_exists(MobileApi::class)) {
             MobileApi::routes($this->path('routes/api.php'), 'schedules.api.');
         }
     }
