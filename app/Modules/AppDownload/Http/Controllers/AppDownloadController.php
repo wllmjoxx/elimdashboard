@@ -4,6 +4,7 @@ namespace App\Modules\AppDownload\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\AppDownload\Models\AppRelease;
+use App\Modules\AppDownload\Support\ApkManifest;
 use App\Modules\Core\Models\AuditLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -65,6 +66,24 @@ class AppDownloadController extends Controller
         // An APK is a ZIP archive: refuse anything else.
         if ($magic !== "PK\x03\x04") {
             throw ValidationException::withMessages(['file' => 'File ini bukan APK yang valid.']);
+        }
+
+        // The typed version must be the one inside the APK, or the app would
+        // keep offering an update it can never reach (or never offer one).
+        $inside = ApkManifest::versionName($file->getRealPath());
+
+        if ($inside !== null && version_compare($inside, $data['version'], '!=')) {
+            throw ValidationException::withMessages([
+                'version' => "Versi di dalam APK ini {$inside}, bukan {$data['version']}. Isi {$inside}, atau unggah APK yang benar.",
+            ]);
+        }
+
+        $current = AppRelease::current();
+
+        if ($current && version_compare($data['version'], $current->version, '<')) {
+            throw ValidationException::withMessages([
+                'version' => "Versi {$data['version']} lebih lama dari yang sekarang ({$current->version}). Unggah APK yang lebih baru.",
+            ]);
         }
 
         $disk = Storage::disk('local');

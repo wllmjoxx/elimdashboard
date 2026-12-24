@@ -115,20 +115,20 @@ export default function LandingLayout({ sections, flash }: Props) {
                             onDrop={onDrop}
                             onDragEnd={() => setDragging(null)}
                             className={cn(
-                                'flex flex-wrap items-center gap-3 rounded-xl border bg-background p-3 transition-shadow',
+                                'flex flex-wrap items-center gap-3 rounded-[1.25rem] bg-card p-3 ring-1 ring-foreground/5 transition-shadow',
                                 dragging === item.key &&
                                     'opacity-60 shadow-lg ring-2 ring-primary',
                                 !item.isActive && 'bg-muted/40',
                             )}
                         >
                             <GripVertical
-                                className="size-4 shrink-0 cursor-grab text-muted-foreground"
+                                className="hidden size-4 shrink-0 cursor-grab text-muted-foreground sm:block"
                                 aria-hidden="true"
                             />
                             <span className="w-6 text-right text-sm text-muted-foreground tabular-nums">
                                 {index + 1}
                             </span>
-                            <div className="min-w-0 flex-1">
+                            <div className="min-w-[9rem] flex-1">
                                 <div
                                     className={cn(
                                         'font-medium',
@@ -147,7 +147,7 @@ export default function LandingLayout({ sections, flash }: Props) {
                             {!item.isActive && (
                                 <Badge variant="secondary">Disembunyikan</Badge>
                             )}
-                            <div className="flex items-center gap-1">
+                            <div className="ml-auto flex items-center gap-1">
                                 <Button
                                     size="icon"
                                     variant="ghost"

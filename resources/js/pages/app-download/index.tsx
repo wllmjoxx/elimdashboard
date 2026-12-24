@@ -176,7 +176,9 @@ function UploadDialog({
                     required
                 />
                 <p className="text-xs text-muted-foreground">
-                    Sama dengan versi di aplikasinya (app.config.ts).
+                    Sama dengan versi di aplikasinya (app.config.ts). Kami
+                    cocokkan dengan isi APK; versi lebih lama dari yang sekarang
+                    ditolak.
                 </p>
                 <InputError message={form.errors.version} />
             </div>

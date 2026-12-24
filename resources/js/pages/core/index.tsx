@@ -128,17 +128,20 @@ export default function CoreIndex({
                                         </CardContent>
                                         {(canBrand || canManage) && (
                                             <CardContent className="flex items-center gap-3 border-t pt-4">
-                                                <div className="grid h-10 w-28 place-items-center overflow-hidden rounded-md bg-muted">
-                                                    {church.logoUrl ? (
+                                                {church.logoUrl ? (
+                                                    <div className="grid h-10 w-28 place-items-center overflow-hidden rounded-xl bg-muted">
                                                         <img
                                                             src={church.logoUrl}
                                                             alt=""
                                                             className="max-h-full max-w-full object-contain"
                                                         />
-                                                    ) : (
-                                                        <ImageIcon className="size-4 text-muted-foreground" />
-                                                    )}
-                                                </div>
+                                                    </div>
+                                                ) : (
+                                                    <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                                                        <ImageIcon className="size-4" />
+                                                        Belum ada logo
+                                                    </span>
+                                                )}
                                                 <div className="ml-auto flex gap-2">
                                                     {canManage && (
                                                         <Button

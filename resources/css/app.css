@@ -706,6 +706,11 @@
     background-color: rgb(0 0 0 / 0.2);
 }
 
+/* Badges are small capsules, as in iOS. */
+.admin [data-slot='badge'] {
+    border-radius: 999px;
+}
+
 /* iOS 26 buttons are capsules. */
 .admin [data-slot='button']:not([data-sidebar]) {
     border-radius: 999px;
