@@ -88,6 +88,78 @@ export function glassStyle(c: Palette, strong = false): ViewStyle {
     };
 }
 
+/**
+ * The rim of a convex pane (iOS 26 liquid glass): light bends at the
+ * edges, so the top and bottom edges catch a bright line, the sides darken
+ * a little, and a thin inner rim follows the curve. Place inside a clipped,
+ * rounded parent.
+ */
+export function GlassEdges({ radius: corner }: { radius: number }) {
+    const c = usePalette();
+    const hi = c.dark ? 0.22 : 0.75;
+
+    return (
+        <>
+            {/* Convex shading, top to bottom. */}
+            <LinearGradient
+                colors={[
+                    `rgba(255,255,255,${hi * 0.55})`,
+                    'rgba(255,255,255,0)',
+                    'rgba(255,255,255,0)',
+                    `rgba(255,255,255,${hi * 0.3})`,
+                ]}
+                locations={[0, 0.28, 0.72, 1]}
+                style={StyleSheet.absoluteFill}
+            />
+            {/* Sides bend away from the light. */}
+            <LinearGradient
+                colors={[
+                    c.dark ? 'rgba(0,0,0,0.25)' : 'rgba(60,40,80,0.07)',
+                    'rgba(0,0,0,0)',
+                    'rgba(0,0,0,0)',
+                    c.dark ? 'rgba(0,0,0,0.25)' : 'rgba(60,40,80,0.07)',
+                ]}
+                locations={[0, 0.1, 0.9, 1]}
+                start={{ x: 0, y: 0.5 }}
+                end={{ x: 1, y: 0.5 }}
+                style={StyleSheet.absoluteFill}
+            />
+            {/* Outer edge: bright where the light falls, faint below. */}
+            <View
+                style={[
+                    StyleSheet.absoluteFill,
+                    {
+                        borderRadius: corner,
+                        borderWidth: 1,
+                        borderTopColor: c.glassRim,
+                        borderLeftColor: c.glassRim,
+                        borderRightColor: c.glassRimLow,
+                        borderBottomColor: c.dark
+                            ? 'rgba(255,255,255,0.14)'
+                            : 'rgba(255,255,255,0.55)',
+                    },
+                ]}
+            />
+            {/* Inner rim following the curve. */}
+            <View
+                style={{
+                    position: 'absolute',
+                    top: 1.5,
+                    left: 1.5,
+                    right: 1.5,
+                    bottom: 1.5,
+                    borderRadius: Math.max(corner - 1.5, 0),
+                    borderWidth: 1.5,
+                    borderTopColor: `rgba(255,255,255,${hi * 0.7})`,
+                    borderLeftColor: `rgba(255,255,255,${hi * 0.35})`,
+                    borderRightColor: `rgba(255,255,255,${hi * 0.2})`,
+                    borderBottomColor: `rgba(255,255,255,${hi * 0.45})`,
+                }}
+            />
+        </>
+    );
+}
+
 /** Soft drop shadow that lifts a glass surface off the page. */
 export function depth(c: Palette, level: 1 | 2 = 1): ViewStyle {
     return {
@@ -149,25 +221,7 @@ export function Glass({
                     ]}
                 />
             ) : null}
-            <LinearGradient
-                colors={[c.glassShine, 'rgba(255,255,255,0)']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 0.55, y: 0.7 }}
-                style={StyleSheet.absoluteFill}
-            />
-            <View
-                style={[
-                    StyleSheet.absoluteFill,
-                    {
-                        borderRadius: corner,
-                        borderWidth: 1,
-                        borderTopColor: c.glassRim,
-                        borderLeftColor: c.glassRim,
-                        borderRightColor: c.glassRimLow,
-                        borderBottomColor: c.glassRimLow,
-                    },
-                ]}
-            />
+            <GlassEdges radius={corner} />
         </View>
     );
     const base: ViewStyle = {

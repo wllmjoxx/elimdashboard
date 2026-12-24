@@ -3,14 +3,13 @@ import { Stack } from 'expo-router';
 import { Tabs } from 'expo-router/tabs';
 import type { ComponentProps } from 'react';
 import { BlurView } from 'expo-blur';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fonts, type Palette, space, usePalette } from '@/theme';
 
 import { TabBarInset } from './tab-inset';
-import { tap } from './ui';
+import { GlassEdges, tap } from './ui';
 
 /**
  * Header of every stack: same color as the page, no line, a short centered
@@ -119,11 +118,6 @@ function GlassTabBar({
                     paddingHorizontal: 6,
                     borderRadius: BAR_HEIGHT / 2,
                     overflow: 'hidden',
-                    borderWidth: 1,
-                    borderTopColor: c.glassRim,
-                    borderLeftColor: c.glassRim,
-                    borderRightColor: c.glassRimLow,
-                    borderBottomColor: c.glassRimLow,
                     shadowColor: c.glassShadow,
                     shadowOpacity: c.dark ? 0.5 : 0.18,
                     shadowRadius: 24,
@@ -131,8 +125,9 @@ function GlassTabBar({
                     elevation: 12,
                 }}
             >
+                {/* Clear, strongly blurred glass, like iOS Control Center. */}
                 <BlurView
-                    intensity={Platform.OS === 'ios' ? 60 : 40}
+                    intensity={Platform.OS === 'ios' ? 80 : 60}
                     tint={c.dark ? 'dark' : 'light'}
                     experimentalBlurMethod="dimezisBlurView"
                     style={StyleSheet.absoluteFill}
@@ -142,17 +137,12 @@ function GlassTabBar({
                         StyleSheet.absoluteFill,
                         {
                             backgroundColor: c.dark
-                                ? 'rgba(28,27,34,0.72)'
-                                : 'rgba(255,255,255,0.62)',
+                                ? 'rgba(40,38,48,0.28)'
+                                : 'rgba(255,255,255,0.16)',
                         },
                     ]}
                 />
-                <LinearGradient
-                    colors={[c.glassShine, 'rgba(255,255,255,0)']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 0, y: 0.8 }}
-                    style={StyleSheet.absoluteFill}
-                />
+                <GlassEdges radius={BAR_HEIGHT / 2} />
                 {state.routes.map((route, index) => {
                     const tab = tabs.find((t) => t.name === route.name);
                     const focused = state.index === index;
@@ -186,14 +176,18 @@ function GlassTabBar({
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 gap: 2,
+                                overflow: 'hidden',
                                 backgroundColor: focused
                                     ? c.dark
                                         ? 'rgba(255,255,255,0.12)'
-                                        : 'rgba(255,255,255,0.85)'
+                                        : 'rgba(255,255,255,0.42)'
                                     : 'transparent',
                                 transform: [{ scale: pressed ? 0.92 : 1 }],
                             })}
                         >
+                            {focused ? (
+                                <GlassEdges radius={(BAR_HEIGHT - 12) / 2} />
+                            ) : null}
                             <Ionicons
                                 name={focused ? tab.iconActive : tab.icon}
                                 size={23}
