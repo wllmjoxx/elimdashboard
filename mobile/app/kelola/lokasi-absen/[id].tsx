@@ -1,7 +1,9 @@
+import NetInfo from '@react-native-community/netinfo';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { Alert, Platform } from 'react-native';
 
 import {
     Actions,
@@ -27,6 +29,9 @@ type Data = {
     currentIp: string;
     defaults: { radius_m: number; max_accuracy_m: number };
 };
+
+// iOS only reads the Wi-Fi name when asked to (and with location allowed).
+NetInfo.configure({ shouldFetchWiFiSSID: true });
 
 /** One check-in site: GPS point with a radius, and the church WiFi. */
 export default function SiteForm() {
@@ -67,6 +72,59 @@ export default function SiteForm() {
 
     const set = (key: keyof typeof values) => (text: string) =>
         setValues((v) => ({ ...v, [key]: text }));
+
+    const [reading, setReading] = useState(false);
+
+    const addIp = (ip: string) =>
+        setValues((v) =>
+            v.wifi_ips.split(/[\s,]+/).includes(ip)
+                ? v
+                : {
+                      ...v,
+                      wifi_ips: [v.wifi_ips.trim(), ip]
+                          .filter(Boolean)
+                          .join('\n'),
+                  },
+        );
+
+    // The server sees the network's public IP, so that is what gets saved;
+    // the Wi-Fi name is only shown so the admin can check the network.
+    const fromWifi = async () => {
+        setReading(true);
+        try {
+            if (Platform.OS !== 'web')
+                await Location.requestForegroundPermissionsAsync();
+            // Asked separately so the form keeps what was typed.
+            const [net, fresh] = await Promise.all([
+                NetInfo.fetch('wifi'),
+                kelola<Data>('/lokasi-absen/baru').catch(() => null),
+            ]);
+            const ip = fresh?.currentIp ?? form.data?.currentIp;
+            if (!ip) return;
+            if (net.type !== 'wifi' && Platform.OS !== 'web') {
+                Alert.alert(
+                    'Belum konek Wi-Fi',
+                    'Sambungkan HP ke Wi-Fi gereja dulu, lalu coba lagi.',
+                );
+                return;
+            }
+            const ssid =
+                net.type === 'wifi' && net.details.ssid
+                    ? net.details.ssid
+                    : 'tidak terbaca';
+            const text = `Wi-Fi: ${ssid}\nIP: ${ip}\n\nBener ini Wi-Fi gereja?`;
+            if (Platform.OS === 'web') {
+                if (window.confirm(text)) addIp(ip);
+                return;
+            }
+            Alert.alert('Cek Wi-Fi', text, [
+                { text: 'Bukan', style: 'cancel' },
+                { text: 'Ya, pakai', onPress: () => addIp(ip) },
+            ]);
+        } finally {
+            setReading(false);
+        }
+    };
 
     const here = async () => {
         setLocating(true);
@@ -185,15 +243,9 @@ export default function SiteForm() {
                         size="sm"
                         variant="outline"
                         icon="wifi-outline"
-                        title={`Isi IP saat ini (${form.data.currentIp})`}
-                        onPress={() =>
-                            setValues((v) => ({
-                                ...v,
-                                wifi_ips: [v.wifi_ips, form.data!.currentIp]
-                                    .filter(Boolean)
-                                    .join('\n'),
-                            }))
-                        }
+                        title="Ambil IP dari Wi-Fi ini"
+                        loading={reading}
+                        onPress={() => void fromWifi()}
                     />
                 </Actions>
             ) : null}
