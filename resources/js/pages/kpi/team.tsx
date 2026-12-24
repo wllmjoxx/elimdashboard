@@ -148,7 +148,9 @@ export default function TeamKpi({
                                                 {row.name}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
-                                                {row.level}
+                                                {[row.email, row.level]
+                                                    .filter(Boolean)
+                                                    .join(' · ')}
                                             </p>
                                         </td>
                                         <td className="px-3 py-2 text-right tabular-nums">

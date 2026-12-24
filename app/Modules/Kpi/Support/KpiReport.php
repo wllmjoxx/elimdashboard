@@ -35,7 +35,7 @@ class KpiReport
         [$from, $to] = self::range($month);
 
         $members = TeamMember::query()
-            ->with('user:id,name')
+            ->with('user:id,name,email')
             ->where('team_id', $team->id)
             ->where('status', TeamMemberStatus::Active->value)
             ->whereNotNull('user_id')
@@ -163,6 +163,7 @@ class KpiReport
         return [
             'userId' => $member->user_id,
             'name' => $member->user?->name,
+            'email' => $member->user?->email,
             'level' => $member->level->label(),
             'duties' => array_sum($count),
             ...$count,

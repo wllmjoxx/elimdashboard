@@ -3,6 +3,7 @@ export type Deduction = { label: string; points: number };
 export type KpiRow = {
     userId: number;
     name: string | null;
+    email: string | null;
     level: string;
     duties: number;
     present: number;
