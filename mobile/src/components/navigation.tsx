@@ -16,7 +16,7 @@ import { GlassEdges, tap } from './ui';
  * title. It stays in place while the page scrolls.
  */
 // Light blur: what scrolls under a bar stays recognisable, like iOS 26.
-const NAV_BLUR = 65;
+const NAV_BLUR = 30;
 
 /** The thinnest blur material on iOS: clear glass that still hides text. */
 function clearTint(c: Palette) {
