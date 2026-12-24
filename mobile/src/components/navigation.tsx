@@ -6,7 +6,7 @@ import { BlurView } from 'expo-blur';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { fonts, type Palette, space, usePalette } from '@/theme';
+import { fonts, sf, type Palette, space, usePalette } from '@/theme';
 
 import { TabBarInset } from './tab-inset';
 import { GlassEdges, tap } from './ui';
@@ -15,6 +15,9 @@ import { GlassEdges, tap } from './ui';
  * Header of every stack: same color as the page, no line, a short centered
  * title. It stays in place while the page scrolls.
  */
+// Light blur: what scrolls under a bar stays recognisable, like iOS 26.
+const NAV_BLUR = 45;
+
 /** The thinnest blur material on iOS: clear glass that still hides text. */
 function clearTint(c: Palette) {
     if (Platform.OS === 'ios') {
@@ -38,7 +41,7 @@ export function headerOptions(
             <Text
                 numberOfLines={1}
                 style={{
-                    fontFamily: fonts.uiBold,
+                    ...sf.uiBold,
                     fontSize: 16,
                     color: c.text,
                 }}
@@ -52,7 +55,7 @@ export function headerOptions(
         headerBackground: () => (
             <View style={StyleSheet.absoluteFill}>
                 <BlurView
-                    intensity={100}
+                    intensity={NAV_BLUR}
                     tint={clearTint(c)}
                     experimentalBlurMethod="dimezisBlurView"
                     style={StyleSheet.absoluteFill}
@@ -141,7 +144,7 @@ function GlassTabBar({
             >
                 {/* Clear, strongly blurred glass, like iOS Control Center. */}
                 <BlurView
-                    intensity={100}
+                    intensity={NAV_BLUR}
                     tint={clearTint(c)}
                     experimentalBlurMethod="dimezisBlurView"
                     style={StyleSheet.absoluteFill}
@@ -213,7 +216,7 @@ function GlassTabBar({
                             <Text
                                 numberOfLines={1}
                                 style={{
-                                    fontFamily: fonts.uiBold,
+                                    ...sf.uiBold,
                                     fontSize: 10,
                                     color: focused ? c.flame : c.text,
                                 }}

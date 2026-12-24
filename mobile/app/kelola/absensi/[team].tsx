@@ -22,7 +22,7 @@ import {
 } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { errorText, kelola, type Saved } from '@/lib/kelola';
-import { fonts, radius, space, usePalette } from '@/theme';
+import { fonts, sf, radius, space, usePalette } from '@/theme';
 
 type Row = {
     assignmentId: number;
@@ -142,7 +142,7 @@ export default function TeamAttendance() {
                     style={{
                         flex: 1,
                         textAlign: 'center',
-                        fontFamily: fonts.display,
+                        ...sf.display,
                         fontSize: 18,
                         color: c.text,
                     }}
@@ -249,7 +249,7 @@ export default function TeamAttendance() {
                             <View style={{ flex: 1 }}>
                                 <Text
                                     style={{
-                                        fontFamily: fonts.uiBold,
+                                        ...sf.uiBold,
                                         fontSize: 14,
                                         color: c.text,
                                     }}
@@ -258,7 +258,7 @@ export default function TeamAttendance() {
                                 </Text>
                                 <Text
                                     style={{
-                                        fontFamily: fonts.body,
+                                        ...sf.body,
                                         fontSize: 13,
                                         color: c.muted,
                                     }}

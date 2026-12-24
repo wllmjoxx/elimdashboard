@@ -14,7 +14,7 @@ import {
 } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { Album, Photo } from '@/lib/types';
-import { fonts, space } from '@/theme';
+import { fonts, sf, space } from '@/theme';
 
 export default function AlbumScreen() {
     const contentTop = useContentTop();
@@ -99,7 +99,7 @@ export default function AlbumScreen() {
                     {open?.caption ? (
                         <Text
                             style={{
-                                fontFamily: fonts.body,
+                                ...sf.body,
                                 color: '#fff',
                                 padding: space.lg,
                                 textAlign: 'center',

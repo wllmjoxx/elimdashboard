@@ -10,7 +10,7 @@ import { ErrorState, FlameMark, Loading, Screen, tap } from '@/components/ui';
 import { usePortal, useServiceHome } from '@/lib/portal';
 import { useSession } from '@/lib/session';
 import type { Portal } from '@/lib/types';
-import { ember, fonts, radius, space, type } from '@/theme';
+import { ember, fonts, sf, radius, space, type } from '@/theme';
 
 const look: Record<
     Portal['key'],
@@ -94,7 +94,7 @@ export default function ChoosePortalScreen() {
                         <View>
                             <Text
                                 style={{
-                                    fontFamily: fonts.black,
+                                    ...sf.black,
                                     fontSize: 18,
                                     color: ember.text,
                                 }}
@@ -119,7 +119,7 @@ export default function ChoosePortalScreen() {
                         <Text
                             accessibilityRole="header"
                             style={{
-                                fontFamily: fonts.black,
+                                ...sf.black,
                                 fontSize: 58,
                                 lineHeight: 54,
                                 letterSpacing: -2.4,
@@ -130,7 +130,7 @@ export default function ChoosePortalScreen() {
                         </Text>
                         <Text
                             style={{
-                                fontFamily: fonts.uiBold,
+                                ...sf.uiBold,
                                 fontSize: 16,
                                 color: ember.text,
                             }}
@@ -188,7 +188,7 @@ export default function ChoosePortalScreen() {
                                 <View style={{ flex: 1, gap: 2 }}>
                                     <Text
                                         style={{
-                                            fontFamily: fonts.display,
+                                            ...sf.display,
                                             fontSize: 22,
                                             letterSpacing: -0.6,
                                             color: ember.text,
@@ -198,7 +198,7 @@ export default function ChoosePortalScreen() {
                                     </Text>
                                     <Text
                                         style={{
-                                            fontFamily: fonts.body,
+                                            ...sf.body,
                                             fontSize: 14,
                                             lineHeight: 19,
                                             color: ember.muted,
@@ -216,7 +216,7 @@ export default function ChoosePortalScreen() {
                         ))}
                         <Text
                             style={{
-                                fontFamily: fonts.body,
+                                ...sf.body,
                                 fontSize: 13,
                                 color: ember.muted,
                                 textAlign: 'center',

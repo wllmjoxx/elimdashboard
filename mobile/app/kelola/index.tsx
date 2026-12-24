@@ -16,7 +16,7 @@ import {
 } from '@/components/ui';
 import { kelola } from '@/lib/kelola';
 import { useSession } from '@/lib/session';
-import { fonts, radius, space, usePalette } from '@/theme';
+import { fonts, sf, radius, space, usePalette } from '@/theme';
 
 type Tile = {
     key: string;
@@ -304,7 +304,7 @@ export default function KelolaHome() {
                         <View style={{ gap: 2 }}>
                             <Text
                                 style={{
-                                    fontFamily: fonts.display,
+                                    ...sf.display,
                                     fontSize: 16,
                                     color: c.text,
                                 }}
@@ -313,7 +313,7 @@ export default function KelolaHome() {
                             </Text>
                             <Text
                                 style={{
-                                    fontFamily: fonts.body,
+                                    ...sf.body,
                                     fontSize: 13,
                                     color: c.muted,
                                 }}

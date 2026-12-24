@@ -14,7 +14,7 @@ import {
 } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { Devotional } from '@/lib/types';
-import { fonts, usePalette } from '@/theme';
+import { fonts, sf, usePalette } from '@/theme';
 
 export default function DevotionalScreen() {
     const c = usePalette();
@@ -44,7 +44,7 @@ export default function DevotionalScreen() {
                 {item.verse ? (
                     <Text
                         style={{
-                            fontFamily: fonts.bodySemi,
+                            ...sf.bodySemi,
                             color: c.text,
                             fontSize: 17,
                             lineHeight: 26,

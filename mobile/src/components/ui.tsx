@@ -4,7 +4,15 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
-import { createContext, type ReactNode, useContext, useState } from 'react';
+import {
+    Children,
+    createContext,
+    Fragment,
+    isValidElement,
+    type ReactNode,
+    useContext,
+    useState,
+} from 'react';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
 import {
     ActivityIndicator,
@@ -30,6 +38,7 @@ import { useTabBarInset } from './tab-inset';
 
 import {
     fonts,
+    sf,
     type Palette,
     ember,
     radius,
@@ -225,29 +234,31 @@ export function depth(c: Palette, level: 1 | 2 = 1): ViewStyle {
 }
 
 /**
- * A pane of glass: fill, rim, a shine across the top and a shadow under it.
- * Children sit on top; `style` sets padding, layout and size.
+ * A surface. By default a flat iOS card (white group on the grey page);
+ * with `overlay` a pane of liquid glass, for things that float over the
+ * page (bars, sheets, menus). Children sit on top; `style` sets padding,
+ * layout and size.
  */
 export function Glass({
     children,
     style,
     onPress,
     radius: corner = radius.card,
-    tintColor,
-    strong,
+    overlay,
     label,
 }: {
     children?: ReactNode;
     style?: ViewStyle;
     onPress?: () => void;
     radius?: number;
-    /** Colour washed into the glass (for coloured cards). */
+    overlay?: boolean;
+    /** Kept for older callers; cards are plain now. */
     tintColor?: string;
     strong?: boolean;
     label?: string;
 }) {
     const c = usePalette();
-    const pane = (
+    const pane = overlay ? (
         <View
             pointerEvents="none"
             style={[
@@ -256,37 +267,31 @@ export function Glass({
             ]}
         >
             <BlurView
-                intensity={Platform.OS === 'ios' ? 55 : 40}
-                tint={c.dark ? 'dark' : 'light'}
+                intensity={100}
+                tint={c.dark ? 'systemUltraThinMaterialDark' : 'default'}
                 experimentalBlurMethod="dimezisBlurView"
                 style={StyleSheet.absoluteFill}
             />
             <View
-                style={[
-                    StyleSheet.absoluteFill,
-                    { backgroundColor: strong ? c.glassStrong : c.glass },
-                ]}
+                style={[StyleSheet.absoluteFill, { backgroundColor: c.glass }]}
             />
-            {tintColor ? (
-                <View
-                    style={[
-                        StyleSheet.absoluteFill,
-                        { backgroundColor: tintColor, opacity: 0.4 },
-                    ]}
-                />
-            ) : null}
             <GlassEdges radius={corner} />
         </View>
-    );
-    const base: ViewStyle = {
+    ) : null;
+    const base = (pressed: boolean): ViewStyle => ({
         borderRadius: corner,
-        ...depth(c),
+        ...(overlay
+            ? depth(c, 2)
+            : {
+                  backgroundColor: pressed ? c.pressed : c.card,
+                  overflow: 'hidden',
+              }),
         ...style,
-    };
+    });
 
     if (!onPress) {
         return (
-            <View style={base}>
+            <View style={base(false)}>
                 {pane}
                 {children}
             </View>
@@ -301,10 +306,7 @@ export function Glass({
                 tap();
                 onPress();
             }}
-            style={({ pressed }) => [
-                base,
-                pressed && { transform: [{ scale: 0.97 }] },
-            ]}
+            style={({ pressed }) => base(pressed)}
         >
             {pane}
             {children}
@@ -326,7 +328,6 @@ export function Backdrop({ children }: { children: ReactNode }) {
 
     return (
         <View style={{ flex: 1, backgroundColor: c.background }}>
-            <Ambient />
             {children}
         </View>
     );
@@ -414,11 +415,11 @@ export const toneGradient: Record<
     danger: ['#f87171', '#dc2626'],
 };
 
-/** Round gradient badge with a white icon. */
+/** iOS settings icon: rounded square in a tone, white glyph. */
 export function IconOrb({
     icon,
     tone = 'flame',
-    size = 48,
+    size = 30,
 }: {
     icon: keyof typeof Ionicons.glyphMap;
     tone?: keyof typeof toneGradient;
@@ -428,16 +429,16 @@ export function IconOrb({
         <LinearGradient
             colors={toneGradient[tone]}
             start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
+            end={{ x: 0, y: 1 }}
             style={{
                 width: size,
                 height: size,
-                borderRadius: size / 2,
+                borderRadius: size * 0.27,
                 alignItems: 'center',
                 justifyContent: 'center',
             }}
         >
-            <Ionicons name={icon} size={size * 0.46} color="#ffffff" />
+            <Ionicons name={icon} size={size * 0.6} color="#ffffff" />
         </LinearGradient>
     );
 }
@@ -482,14 +483,13 @@ export function Screen({
             edges={top ? ['top', 'left', 'right'] : ['left', 'right']}
             style={{ flex: 1, backgroundColor: c.background }}
         >
-            <Ambient />
             <ScrollView
                 scrollIndicatorInsets={{ bottom: inset }}
                 contentContainerStyle={{
                     padding: padded ? space.lg : 0,
                     paddingTop: (padded ? space.lg : 0) + (top ? 0 : headerTop),
                     paddingBottom: space.xxl + inset,
-                    gap: space.lg,
+                    gap: space.xl,
                 }}
                 refreshControl={
                     onRefresh ? (
@@ -570,7 +570,7 @@ export function Body({
     return (
         <Text
             style={{
-                fontFamily: fonts.body,
+                ...sf.body,
                 fontSize: size,
                 lineHeight: Math.round(size * 1.45),
                 color: muted ? c.muted : c.text,
@@ -581,7 +581,7 @@ export function Body({
     );
 }
 
-/** Section title with an optional "Lihat semua" link, like "Combos ›". */
+/** Section title (iOS title 2) with an optional tinted "Lihat semua". */
 export function SectionTitle({
     children,
     action,
@@ -597,53 +597,44 @@ export function SectionTitle({
         <View
             style={{
                 flexDirection: 'row',
-                alignItems: 'center',
+                alignItems: 'baseline',
                 justifyContent: 'space-between',
-                marginTop: space.sm,
+                marginBottom: -space.sm,
             }}
         >
-            <Text style={[type.display, { fontSize: 18, color: c.text }]}>
+            <Text
+                accessibilityRole="header"
+                style={[type.display, { fontSize: 22, color: c.text }]}
+            >
                 {children}
             </Text>
             {action && onAction ? (
-                <Pressable
-                    onPress={onAction}
-                    hitSlop={10}
-                    style={{ flexDirection: 'row', alignItems: 'center' }}
-                >
-                    <Text style={[type.label, { color: c.muted }]}>
+                <Pressable onPress={onAction} hitSlop={10}>
+                    <Text style={{ ...sf.body, fontSize: 17, color: c.flame }}>
                         {action}
                     </Text>
-                    <Ionicons
-                        name="chevron-forward"
-                        size={16}
-                        color={c.muted}
-                    />
                 </Pressable>
             ) : null}
         </View>
     );
 }
 
-/** Rounded card; `tone` gives it a pastel tint. */
+/** iOS card: a white rounded group on the grey page. */
 export function Panel({
     children,
     onPress,
     style,
-    tone = 'plain',
 }: {
     children: ReactNode;
     onPress?: () => void;
     style?: ViewStyle;
+    /** Kept for older callers; cards are plain now. */
     tone?: Tone;
 }) {
-    const c = usePalette();
-
     return (
         <Glass
             onPress={onPress}
-            tintColor={tone === 'plain' ? undefined : tint(c, tone)}
-            style={{ padding: space.lg + 2, gap: space.sm, ...style }}
+            style={{ padding: space.lg, gap: space.sm, ...style }}
         >
             {children}
         </Glass>
@@ -764,7 +755,7 @@ export function TopBar({
                         accessibilityRole="header"
                         style={[
                             type.display,
-                            { fontSize: 28, lineHeight: 32, color: c.text },
+                            { fontSize: 34, lineHeight: 41, color: c.text },
                         ]}
                     >
                         {title}
@@ -794,7 +785,7 @@ export function TopBar({
                     <View>
                         <Text
                             style={{
-                                fontFamily: fonts.black,
+                                ...sf.black,
                                 fontSize: 17,
                                 letterSpacing: 0.4,
                                 color: c.text,
@@ -962,7 +953,9 @@ export function Field({
 
     return (
         <View style={{ gap: space.sm }}>
-            <Text style={[type.label, { fontSize: 13, color: c.text }]}>
+            <Text
+                style={[type.label, { color: c.muted, marginLeft: space.lg }]}
+            >
                 {label}
             </Text>
             <TextInput
@@ -979,19 +972,19 @@ export function Field({
                     input.onBlur?.(event);
                 }}
                 style={{
-                    fontFamily: fonts.body,
-                    ...glassStyle(c, true),
-                    ...(error || focused
-                        ? {
-                              borderWidth: 1.5,
-                              borderColor: error ? c.cross : c.flame,
-                          }
-                        : null),
+                    ...sf.body,
+                    backgroundColor: c.card,
+                    borderWidth: 1.5,
+                    borderColor: error
+                        ? c.cross
+                        : focused
+                          ? c.flame
+                          : 'transparent',
                     borderRadius: radius.field,
                     color: c.text,
                     paddingHorizontal: space.lg,
-                    paddingVertical: 14,
-                    fontSize: 16,
+                    paddingVertical: 13,
+                    fontSize: 17,
                     minHeight: input.multiline ? 120 : undefined,
                     textAlignVertical: input.multiline ? 'top' : 'center',
                 }}
@@ -999,7 +992,7 @@ export function Field({
             {error ? (
                 <Text
                     style={{
-                        fontFamily: fonts.body,
+                        ...sf.body,
                         color: c.cross,
                         fontSize: 14,
                     }}
@@ -1010,7 +1003,7 @@ export function Field({
             {hint && !error ? (
                 <Text
                     style={{
-                        fontFamily: fonts.body,
+                        ...sf.body,
                         color: c.muted,
                         fontSize: 14,
                     }}
@@ -1066,7 +1059,7 @@ function Chip({
             ) : null}
             <Text
                 style={{
-                    fontFamily: fonts.uiBold,
+                    ...sf.uiBold,
                     fontSize: 14,
                     color: active ? c.onFlame : c.text,
                 }}
@@ -1160,10 +1153,9 @@ export function Segmented<T extends string>({
             accessibilityRole="tablist"
             style={{
                 flexDirection: 'row',
-                ...glassStyle(c, true),
-                ...depth(c),
+                backgroundColor: c.fill,
                 borderRadius: radius.pill,
-                padding: 4,
+                padding: 2,
             }}
         >
             {options.map((option) => {
@@ -1182,18 +1174,28 @@ export function Segmented<T extends string>({
                             flex: 1,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            height: 42,
+                            height: 32,
                             paddingHorizontal: space.sm,
                             borderRadius: radius.pill,
-                            backgroundColor: active ? c.ink : 'transparent',
+                            backgroundColor: active
+                                ? c.dark
+                                    ? '#636366'
+                                    : '#ffffff'
+                                : 'transparent',
+                            ...(active
+                                ? {
+                                      boxShadow:
+                                          '0 3px 8px rgba(0,0,0,0.12), 0 3px 1px rgba(0,0,0,0.04)',
+                                  }
+                                : null),
                         }}
                     >
                         <Text
                             numberOfLines={1}
                             style={{
-                                fontFamily: fonts.uiBold,
-                                fontSize: 14,
-                                color: active ? c.onInk : c.muted,
+                                ...(active ? sf.uiBold : sf.ui),
+                                fontSize: 13,
+                                color: c.text,
                             }}
                         >
                             {option.label}
@@ -1229,7 +1231,9 @@ export function Select<T extends string>({
 
     return (
         <View style={{ gap: space.sm }}>
-            <Text style={[type.label, { fontSize: 13, color: c.text }]}>
+            <Text
+                style={[type.label, { color: c.muted, marginLeft: space.lg }]}
+            >
                 {label}
             </Text>
             <Pressable
@@ -1242,31 +1246,30 @@ export function Select<T extends string>({
                 style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    ...glassStyle(c, true),
-                    ...(error
-                        ? { borderWidth: 1.5, borderColor: c.cross }
-                        : null),
+                    backgroundColor: c.card,
+                    borderWidth: 1.5,
+                    borderColor: error ? c.cross : 'transparent',
                     borderRadius: radius.field,
                     paddingHorizontal: space.lg,
-                    height: 52,
+                    height: 50,
                 }}
             >
                 <Text
                     style={{
                         flex: 1,
-                        fontFamily: fonts.body,
-                        fontSize: 16,
-                        color: current ? c.text : c.muted,
+                        ...sf.body,
+                        fontSize: 17,
+                        color: current ? c.text : c.tertiary,
                     }}
                 >
                     {current?.label ?? placeholder}
                 </Text>
-                <Ionicons name="chevron-down" size={18} color={c.muted} />
+                <Ionicons name="chevron-expand" size={18} color={c.tertiary} />
             </Pressable>
             {error ? (
                 <Text
                     style={{
-                        fontFamily: fonts.body,
+                        ...sf.body,
                         color: c.cross,
                         fontSize: 14,
                     }}
@@ -1282,26 +1285,29 @@ export function Select<T extends string>({
                 onRequestClose={() => setOpen(false)}
             >
                 <Pressable
-                    style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }}
+                    style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.2)' }}
                     onPress={() => setOpen(false)}
                     accessibilityLabel="Tutup"
                 />
                 <SafeAreaView
                     edges={['bottom']}
                     style={{
-                        backgroundColor: c.card,
-                        borderTopLeftRadius: radius.band,
-                        borderTopRightRadius: radius.band,
+                        margin: space.sm,
+                        marginTop: 0,
+                        borderRadius: 36,
                         paddingTop: space.sm,
+                        paddingBottom: space.sm,
+                        ...depth(c, 2),
                     }}
                 >
+                    <SheetGlass />
                     <View
                         style={{
                             alignSelf: 'center',
                             width: 40,
                             height: 5,
                             borderRadius: 3,
-                            backgroundColor: c.border,
+                            backgroundColor: c.tertiary,
                             marginBottom: space.md,
                         }}
                     />
@@ -1336,7 +1342,7 @@ export function Select<T extends string>({
                                         flexDirection: 'row',
                                         alignItems: 'center',
                                         paddingHorizontal: space.xl,
-                                        paddingVertical: space.lg,
+                                        minHeight: 50,
                                         backgroundColor: pressed
                                             ? c.fill
                                             : 'transparent',
@@ -1345,9 +1351,7 @@ export function Select<T extends string>({
                                     <Text
                                         style={{
                                             flex: 1,
-                                            fontFamily: active
-                                                ? fonts.bodySemi
-                                                : fonts.body,
+                                            ...(active ? sf.bodySemi : sf.body),
                                             fontSize: 17,
                                             color: c.text,
                                         }}
@@ -1356,7 +1360,7 @@ export function Select<T extends string>({
                                     </Text>
                                     {active ? (
                                         <Ionicons
-                                            name="checkmark-circle"
+                                            name="checkmark"
                                             size={22}
                                             color={c.flame}
                                         />
@@ -1414,7 +1418,7 @@ export function Notice({
             <Text
                 style={{
                     flex: 1,
-                    fontFamily: fonts.body,
+                    ...sf.body,
                     color: c.text,
                     fontSize: 15,
                     lineHeight: 21,
@@ -1484,7 +1488,7 @@ export function Empty({ children }: { children: ReactNode }) {
             </View>
             <Text
                 style={{
-                    fontFamily: fonts.body,
+                    ...sf.body,
                     fontSize: 16,
                     color: c.muted,
                     textAlign: 'center',
@@ -1496,41 +1500,87 @@ export function Empty({ children }: { children: ReactNode }) {
     );
 }
 
-/** Card that holds a list of menu rows (settings style). */
+// Rows inside a MenuList draw as plain rows, the list draws the group.
+const InGroup = createContext(false);
+
+/** iOS inset grouped list: footnote header, white group, hairlines. */
 export function MenuList({
     title,
+    footer,
     children,
 }: {
     title?: string;
+    footer?: string;
     children: ReactNode;
 }) {
     const c = usePalette();
+    const rows = Children.toArray(children).filter(isValidElement);
 
     return (
-        <View style={{ gap: space.sm }}>
+        <View style={{ gap: 7 }}>
             {title ? (
                 <Text
                     style={[
                         type.label,
-                        { color: c.muted, marginLeft: space.sm },
+                        { color: c.muted, marginLeft: space.lg },
                     ]}
                 >
                     {title}
                 </Text>
             ) : null}
-            <View style={{ gap: space.sm + 2 }}>{children}</View>
+            <View
+                style={{
+                    backgroundColor: c.card,
+                    borderRadius: radius.card,
+                    overflow: 'hidden',
+                }}
+            >
+                <InGroup.Provider value={true}>
+                    {rows.map((row, index) => (
+                        <Fragment key={row.key ?? index}>
+                            {index > 0 ? (
+                                <View
+                                    style={{
+                                        height: StyleSheet.hairlineWidth,
+                                        backgroundColor: c.border,
+                                        marginLeft: ROW_TEXT_INSET,
+                                    }}
+                                />
+                            ) : null}
+                            {row}
+                        </Fragment>
+                    ))}
+                </InGroup.Provider>
+            </View>
+            {footer ? (
+                <Text
+                    style={{
+                        ...sf.body,
+                        fontSize: 13,
+                        lineHeight: 18,
+                        color: c.muted,
+                        marginHorizontal: space.lg,
+                    }}
+                >
+                    {footer}
+                </Text>
+            ) : null}
         </View>
     );
 }
 
+// Separators start where the row's text starts (after the icon).
+const ROW_TEXT_INSET = space.lg + 30 + space.md;
+
 /**
- * One menu card (as on Pilih akses): gradient icon, title, optional
- * detail and an arrow. `last` is kept for older callers.
+ * One row of a MenuList (iOS settings row): icon square, title, optional
+ * detail under it, and a chevron. `last` is kept for older callers.
  */
 export function MenuItem({
     icon,
     title,
     detail,
+    value,
     onPress,
     tone = 'flame',
     danger,
@@ -1538,30 +1588,41 @@ export function MenuItem({
     icon: keyof typeof Ionicons.glyphMap;
     title: string;
     detail?: string;
+    /** Short value on the right, like iOS "Aktif". */
+    value?: string;
     onPress: () => void;
     tone?: Exclude<Tone, 'plain'>;
     danger?: boolean;
     last?: boolean;
 }) {
     const c = usePalette();
+    const grouped = useContext(InGroup);
 
     return (
-        <Glass
-            label={title}
-            onPress={onPress}
-            style={{
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={title}
+            onPress={() => {
+                tap();
+                onPress();
+            }}
+            style={({ pressed }) => ({
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: space.lg,
-                padding: space.lg,
-            }}
+                gap: space.md,
+                minHeight: detail ? 64 : 52,
+                paddingHorizontal: space.lg,
+                paddingVertical: space.sm,
+                backgroundColor: pressed ? c.pressed : c.card,
+                ...(grouped ? null : { borderRadius: radius.card }),
+            })}
         >
             <IconOrb icon={icon} tone={danger ? 'danger' : tone} />
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flex: 1, gap: 1 }}>
                 <Text
                     style={{
-                        fontFamily: fonts.display,
-                        fontSize: 18,
+                        ...sf.body,
+                        fontSize: 17,
                         letterSpacing: -0.4,
                         color: danger ? c.cross : c.text,
                     }}
@@ -1571,8 +1632,8 @@ export function MenuItem({
                 {detail ? (
                     <Text
                         style={{
-                            fontFamily: fonts.body,
-                            fontSize: 14,
+                            ...sf.body,
+                            fontSize: 15,
                             lineHeight: 19,
                             color: c.muted,
                         }}
@@ -1581,10 +1642,48 @@ export function MenuItem({
                     </Text>
                 ) : null}
             </View>
+            {value ? (
+                <Text style={{ ...sf.body, fontSize: 17, color: c.muted }}>
+                    {value}
+                </Text>
+            ) : null}
             {danger ? null : (
-                <Ionicons name="arrow-forward" size={22} color={c.text} />
+                <Ionicons name="chevron-forward" size={18} color={c.tertiary} />
             )}
-        </Glass>
+        </Pressable>
+    );
+}
+
+/** Liquid glass filling a sheet or menu that floats over the page. */
+export function SheetGlass({ radius: corner = 36 }: { radius?: number }) {
+    const c = usePalette();
+
+    return (
+        <View
+            pointerEvents="none"
+            style={[
+                StyleSheet.absoluteFill,
+                { borderRadius: corner, overflow: 'hidden' },
+            ]}
+        >
+            <BlurView
+                intensity={100}
+                tint={c.dark ? 'systemUltraThinMaterialDark' : 'default'}
+                experimentalBlurMethod="dimezisBlurView"
+                style={StyleSheet.absoluteFill}
+            />
+            <View
+                style={[
+                    StyleSheet.absoluteFill,
+                    {
+                        backgroundColor: c.dark
+                            ? 'rgba(30,30,34,0.55)'
+                            : 'rgba(255,255,255,0.6)',
+                    },
+                ]}
+            />
+            <GlassEdges radius={corner} />
+        </View>
     );
 }
 
@@ -1608,17 +1707,19 @@ export function Toggle({
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: space.md,
-                ...glassStyle(c, true),
-                borderRadius: radius.field,
+                backgroundColor: c.card,
+                borderRadius: radius.card,
+                minHeight: 52,
                 paddingHorizontal: space.lg,
-                paddingVertical: space.md,
+                paddingVertical: space.sm + 2,
             }}
         >
             <View style={{ flex: 1, gap: 2 }}>
                 <Text
                     style={{
-                        fontFamily: fonts.uiBold,
-                        fontSize: 15,
+                        ...sf.body,
+                        fontSize: 17,
+                        letterSpacing: -0.4,
                         color: c.text,
                     }}
                 >
@@ -1627,7 +1728,7 @@ export function Toggle({
                 {hint ? (
                     <Text
                         style={{
-                            fontFamily: fonts.body,
+                            ...sf.body,
                             fontSize: 13,
                             color: c.muted,
                         }}
@@ -1642,7 +1743,7 @@ export function Toggle({
                     tap();
                     onChange(next);
                 }}
-                trackColor={{ true: c.flame, false: c.fill }}
+                trackColor={{ true: '#34c759', false: c.fill }}
                 thumbColor="#ffffff"
                 // react-native-web colours the thumb with this one.
                 {...{ activeThumbColor: '#ffffff' }}
@@ -1681,7 +1782,7 @@ export function Pill({
                 alignSelf: 'flex-start',
             }}
         >
-            <Text style={{ fontFamily: fonts.uiBold, fontSize: 11, color }}>
+            <Text style={{ ...sf.uiBold, fontSize: 11, color }}>
                 {children}
             </Text>
         </View>
@@ -1785,7 +1886,7 @@ export function Avatar({
         >
             <Text
                 style={{
-                    fontFamily: fonts.display,
+                    ...sf.display,
                     fontSize: size * 0.38,
                     color: c.text,
                 }}
@@ -1796,7 +1897,7 @@ export function Avatar({
     );
 }
 
-/** Small number tile, like "860 PTS" in a card. */
+/** Small number tile, like an iOS widget: big number, caption. */
 export function Stat({
     value,
     label,
@@ -1814,17 +1915,33 @@ export function Stat({
         <Glass
             onPress={onPress}
             label={label}
-            tintColor={tint(c, tone)}
             style={{ flex: 1, padding: space.lg, gap: 2 }}
         >
             <Text
-                style={{ fontFamily: fonts.black, fontSize: 28, color: c.text }}
+                style={{
+                    ...sf.display,
+                    fontSize: 28,
+                    letterSpacing: -0.6,
+                    color: toneColor(c, tone),
+                }}
             >
                 {value}
             </Text>
-            <Text style={[type.label, { color: c.muted }]}>{label}</Text>
+            <Text style={{ ...sf.body, fontSize: 15, color: c.muted }}>
+                {label}
+            </Text>
         </Glass>
     );
+}
+
+function toneColor(c: Palette, tone: Exclude<Tone, 'plain'>): string {
+    return {
+        flame: c.flame,
+        gold: c.gold,
+        iris: c.iris,
+        sky: c.sky,
+        success: c.success,
+    }[tone];
 }
 
 // Many faint rings read as one soft light (no blur needed).
@@ -1917,7 +2034,7 @@ export function BackButton({
             <Ionicons name="arrow-back" size={18} color={c.muted} />
             <Text
                 style={{
-                    fontFamily: fonts.uiBold,
+                    ...sf.uiBold,
                     fontSize: 15,
                     color: c.muted,
                 }}

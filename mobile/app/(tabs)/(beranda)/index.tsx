@@ -30,7 +30,7 @@ import {
 import { api } from '@/lib/api';
 import type { Home } from '@/lib/types';
 import { useSession } from '@/lib/session';
-import { fonts, type Palette, radius, space, usePalette } from '@/theme';
+import { fonts, sf, type Palette, radius, space, usePalette } from '@/theme';
 
 export default function HomeScreen() {
     const c = usePalette();
@@ -114,7 +114,7 @@ export default function HomeScreen() {
                                 <Text
                                     accessibilityRole="header"
                                     style={{
-                                        fontFamily: fonts.black,
+                                        ...sf.black,
                                         fontSize: 44,
                                         lineHeight: 42,
                                         letterSpacing: -1.6,
@@ -127,7 +127,7 @@ export default function HomeScreen() {
                                 </Text>
                                 <Text
                                     style={{
-                                        fontFamily: fonts.uiBold,
+                                        ...sf.uiBold,
                                         fontSize: 15,
                                         color: '#ffffff',
                                     }}
@@ -150,7 +150,7 @@ export default function HomeScreen() {
                                 {slide?.verse ? (
                                     <Text
                                         style={{
-                                            fontFamily: fonts.body,
+                                            ...sf.body,
                                             color: c.muted,
                                             fontSize: 15,
                                             lineHeight: 22,
@@ -234,8 +234,7 @@ export default function HomeScreen() {
                                                 >
                                                     <Text
                                                         style={{
-                                                            fontFamily:
-                                                                fonts.uiBold,
+                                                            ...sf.uiBold,
                                                             fontSize: 12,
                                                             color: c.flameStrong,
                                                         }}
@@ -428,7 +427,7 @@ function QuickMenu({ c }: { c: Palette }) {
                     />
                     <Text
                         style={{
-                            fontFamily: fonts.uiBold,
+                            ...sf.uiBold,
                             fontSize: 13,
                             color: c.text,
                         }}

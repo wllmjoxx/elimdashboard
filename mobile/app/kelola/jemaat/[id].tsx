@@ -21,7 +21,7 @@ import {
 } from '@/components/ui';
 import { API_URL, ApiError, authHeaders } from '@/lib/api';
 import { kelola, type Saved } from '@/lib/kelola';
-import { fonts, space, usePalette } from '@/theme';
+import { fonts, sf, space, usePalette } from '@/theme';
 
 type Data = {
     profile: {
@@ -63,7 +63,7 @@ function Row({ label, value }: { label: string; value: string | null }) {
         >
             <Text
                 style={{
-                    fontFamily: fonts.ui,
+                    ...sf.ui,
                     fontSize: 13,
                     color: c.muted,
                     width: 110,
@@ -73,7 +73,7 @@ function Row({ label, value }: { label: string; value: string | null }) {
             </Text>
             <Text
                 style={{
-                    fontFamily: fonts.body,
+                    ...sf.body,
                     fontSize: 15,
                     color: c.text,
                     flex: 1,

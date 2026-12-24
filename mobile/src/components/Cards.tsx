@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import type { Announcement, ChurchEvent, Devotional } from '@/lib/types';
-import { fonts, radius, space, usePalette } from '@/theme';
+import { fonts, sf, radius, space, usePalette } from '@/theme';
 
 import { Body, Heading, Label, Panel } from './ui';
 
@@ -40,7 +40,7 @@ export function EventCard({ item }: { item: ChurchEvent }) {
                 </Badge>
                 <Text
                     style={{
-                        fontFamily: fonts.uiBold,
+                        ...sf.uiBold,
                         color: c.muted,
                         fontSize: 12,
                     }}
@@ -96,7 +96,7 @@ function Badge({
                 alignSelf: 'flex-start',
             }}
         >
-            <Text style={{ fontFamily: fonts.uiBold, fontSize: 11, color }}>
+            <Text style={{ ...sf.uiBold, fontSize: 11, color }}>
                 {children}
             </Text>
         </View>
