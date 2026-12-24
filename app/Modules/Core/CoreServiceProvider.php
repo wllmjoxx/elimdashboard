@@ -13,6 +13,7 @@ use App\Modules\Core\Models\Church;
 use App\Modules\Core\Models\LoginOtp;
 use App\Modules\Core\Support\Branding;
 use App\Modules\Core\Support\CurrentChurch;
+use App\Modules\Mobile\Support\MobileApi;
 use App\Support\Modules\ModuleServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
@@ -76,6 +77,10 @@ class CoreServiceProvider extends ModuleServiceProvider
 
     protected function bootModule(): void
     {
+        if (class_exists(MobileApi::class)) {
+            MobileApi::webRoutes($this->path('routes/kelola.php'), 'core.kelola.');
+        }
+
         // The HTTP kernel rewrites the router's groups when it is resolved, so
         // the middleware goes on the kernel's "web" group.
         // It must run before route model binding, or a URL could load a

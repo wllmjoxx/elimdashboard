@@ -5,6 +5,7 @@ namespace App\Modules\Landing;
 use App\Modules\Landing\Database\Seeders\LandingSeeder;
 use App\Modules\Landing\Models\SiteSection;
 use App\Modules\Landing\Support\SeoMeta;
+use App\Modules\Mobile\Support\MobileApi;
 use App\Support\Modules\ModuleServiceProvider;
 use Illuminate\Support\Facades\View;
 use Illuminate\View\View as ViewInstance;
@@ -64,6 +65,10 @@ class LandingServiceProvider extends ModuleServiceProvider
     protected function bootModule(): void
     {
         $this->loadViewsFrom($this->path('resources/views'), 'landing');
+
+        if (class_exists(MobileApi::class)) {
+            MobileApi::webRoutes($this->path('routes/kelola.php'), 'landing.kelola.');
+        }
 
         // Head tags for the root view. Other modules describe their public
         // pages with ->withViewData('seo', [...]); see SeoMeta.

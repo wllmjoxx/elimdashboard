@@ -238,6 +238,8 @@ class AuthController extends Controller
                 'managePrayers' => $this->allows($user, 'viewAny', PrayerRequest::class),
                 'manageTeams' => $user->can('teams.manage'),
                 'manageSites' => $user->can('attendance.manage'),
+                'viewCore' => $user->can('core.view'),
+                'manageLanding' => $user->can('landing.manage'),
             ],
         ];
     }

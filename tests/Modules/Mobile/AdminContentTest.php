@@ -68,5 +68,14 @@ class AdminContentTest extends MobileTestCase
             ->assertJson(['message' => '1 foto diunggah.']);
 
         $this->getJson("/api/v1/kelola/galeri/{$album->id}", $headers)->assertOk()->assertJsonCount(1, 'photos');
+
+        // Second photo moved in front of the first.
+        $this->post("/api/v1/kelola/galeri/{$album->id}/foto", ['photos' => [UploadedFile::fake()->image('b.jpg', 800, 600)]], ['Accept' => 'application/json', ...$headers])->assertOk();
+        $last = $album->photos()->get()->last();
+        $this->postJson("/api/v1/kelola/galeri/{$album->id}/foto/{$last->id}/pindah", ['direction' => 'up'], $headers)->assertOk();
+        $this->getJson("/api/v1/kelola/galeri/{$album->id}", $headers)->assertJsonPath('photos.0.id', $last->id);
+
+        $this->putJson('/api/v1/kelola/galeri/sumber', ['source' => 'instagram'], $headers)->assertJsonValidationErrors('token');
+        $this->putJson('/api/v1/kelola/galeri/sumber', ['source' => 'manual'], $headers)->assertOk()->assertJsonPath('message', 'Galeri menampilkan album yang diunggah di sini.');
     }
 }
