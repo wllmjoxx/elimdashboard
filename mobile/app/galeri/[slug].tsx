@@ -7,10 +7,9 @@ import { FlatList, Modal, Pressable, Text, View } from 'react-native';
 import { Body, ErrorState, Heading, Loading } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { Album, Photo } from '@/lib/types';
-import { space, usePalette } from '@/theme';
+import { fonts, space } from '@/theme';
 
 export default function AlbumScreen() {
-    const c = usePalette();
     const { slug } = useLocalSearchParams<{ slug: string }>();
     const query = useQuery({
         queryKey: ['album', slug],
@@ -34,7 +33,7 @@ export default function AlbumScreen() {
         <>
             <FlatList
                 contentInsetAdjustmentBehavior="automatic"
-                style={{ backgroundColor: c.background }}
+                style={{ backgroundColor: 'transparent' }}
                 numColumns={3}
                 data={query.data.photos}
                 keyExtractor={(item) => String(item.id)}
@@ -84,6 +83,7 @@ export default function AlbumScreen() {
                     {open?.caption ? (
                         <Text
                             style={{
+                                fontFamily: fonts.body,
                                 color: '#fff',
                                 padding: space.lg,
                                 textAlign: 'center',

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import * as SecureStore from 'expo-secure-store';
+import { storage } from '@/lib/storage';
 import {
     createContext,
     type ReactNode,
@@ -38,7 +38,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const forget = useCallback(async () => {
         setToken(null);
         setUser(null);
-        await SecureStore.deleteItemAsync(TOKEN_KEY);
+        await storage.deleteItemAsync(TOKEN_KEY);
         queryClient.clear();
     }, [queryClient]);
 
@@ -46,7 +46,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setUnauthorizedHandler(() => void forget());
 
         void (async () => {
-            const saved = await SecureStore.getItemAsync(TOKEN_KEY);
+            const saved = await storage.getItemAsync(TOKEN_KEY);
 
             if (saved) {
                 setToken(saved);
@@ -69,7 +69,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
     const signIn = useCallback(
         async (token: string, signedIn: User) => {
-            await SecureStore.setItemAsync(TOKEN_KEY, token);
+            await storage.setItemAsync(TOKEN_KEY, token);
             setToken(token);
             setUser(signedIn);
             queryClient.clear();

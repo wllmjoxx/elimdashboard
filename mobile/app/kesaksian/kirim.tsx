@@ -2,15 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { Captcha } from '@/components/Captcha';
-import {
-    Body,
-    Button,
-    Chips,
-    Field,
-    Label,
-    Notice,
-    Screen,
-} from '@/components/ui';
+import { Body, Button, Field, Notice, Screen, Select } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useAppConfig } from '@/lib/config';
 
@@ -58,8 +50,9 @@ export default function SendTestimonyScreen() {
                 onChangeText={set('title')}
                 error={error?.field('title')}
             />
-            <Label>Kategori</Label>
-            <Chips
+            <Select
+                label="Kategori"
+                placeholder="Pilih kategori"
                 options={config.data?.testimonies.categories ?? []}
                 value={values.category || null}
                 onChange={set('category')}

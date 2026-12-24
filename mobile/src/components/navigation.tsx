@@ -1,82 +1,175 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Stack } from 'expo-router';
-import { NativeTabs } from 'expo-router/native-tabs';
-import type { AndroidSymbol } from 'expo-symbols';
+import { Tabs } from 'expo-router/tabs';
 import type { ComponentProps } from 'react';
-import type { SFSymbol } from 'sf-symbols-typescript';
+import { Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { isIOS, type Palette, usePalette } from '@/theme';
+import { fonts, type Palette, space, usePalette } from '@/theme';
+
+import { tap } from './ui';
 
 /**
- * Header options shared by every stack: the system header of each phone
- * (iOS bar with large titles where asked, Material top app bar on Android).
+ * Header of every stack: same color as the page, no line, a short centered
+ * title. It stays in place while the page scrolls.
  */
 export function headerOptions(
     c: Palette,
 ): ComponentProps<typeof Stack>['screenOptions'] {
     return {
-        headerTintColor: isIOS ? c.flame : c.text,
-        headerTitleStyle: { color: c.text },
-        headerLargeTitleStyle: { color: c.text },
+        headerTintColor: c.text,
+        headerTitle: ({ children }) => (
+            <Text
+                numberOfLines={1}
+                style={{
+                    fontFamily: fonts.uiBold,
+                    fontSize: 16,
+                    color: c.text,
+                }}
+            >
+                {children}
+            </Text>
+        ),
         headerStyle: { backgroundColor: c.background },
-        headerShadowVisible: !isIOS ? false : undefined,
-        headerLargeTitleShadowVisible: false,
+        headerShadowVisible: false,
         headerBackButtonDisplayMode: 'minimal',
+        headerTitleAlign: 'center',
         contentStyle: { backgroundColor: c.background },
     };
 }
+
+type Icon = keyof typeof Ionicons.glyphMap;
 
 export type AppTab = {
     /** Route group of the tab, e.g. "(beranda)". */
     name: string;
     title: string;
-    sf: SFSymbol;
-    sfSelected: SFSymbol;
-    md: AndroidSymbol;
+    icon: Icon;
+    iconActive: Icon;
 };
 
+type TabBarProps = Parameters<
+    NonNullable<ComponentProps<typeof Tabs>['tabBar']>
+>[0];
+
 /**
- * The phone's own tab bar: UITabBar on iPhone, Material navigation bar on
- * Android.
+ * Floating dark pill at the bottom with round icon buttons; the open tab
+ * sits in an orange circle. Fixed in place: pages scroll above it.
  */
+function FloatingTabBar({
+    state,
+    descriptors,
+    emitter,
+    navigateToTab,
+    tabs,
+}: TabBarProps & { tabs: AppTab[] }) {
+    const c = usePalette();
+    const insets = useSafeAreaInsets();
+
+    return (
+        <View
+            style={{
+                backgroundColor: c.background,
+                alignItems: 'center',
+                paddingTop: space.sm,
+                paddingBottom: Math.max(insets.bottom, space.md),
+            }}
+        >
+            <View
+                accessibilityRole="tablist"
+                style={{
+                    flexDirection: 'row',
+                    gap: 6,
+                    backgroundColor: c.ink,
+                    borderRadius: 999,
+                    padding: 6,
+                    shadowColor: '#000',
+                    shadowOpacity: 0.22,
+                    shadowRadius: 18,
+                    shadowOffset: { width: 0, height: 8 },
+                    elevation: 10,
+                }}
+            >
+                {state.routes.map((route, index) => {
+                    const tab = tabs.find((t) => t.name === route.name);
+                    const focused = state.index === index;
+                    const options = descriptors[route.key]?.options;
+
+                    if (!tab) return null;
+
+                    return (
+                        <Pressable
+                            key={route.key}
+                            accessibilityRole="tab"
+                            accessibilityState={{ selected: focused }}
+                            accessibilityLabel={tab.title}
+                            testID={options?.tabBarButtonTestID}
+                            hitSlop={4}
+                            onPress={() => {
+                                tap();
+                                const event = emitter.emit({
+                                    type: 'tabPress',
+                                    target: route.key,
+                                    canPreventDefault: true,
+                                });
+
+                                if (!focused && !event.defaultPrevented) {
+                                    navigateToTab(route.key);
+                                }
+                            }}
+                            style={({ pressed }) => ({
+                                width: 52,
+                                height: 52,
+                                borderRadius: 26,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                backgroundColor: focused
+                                    ? c.flame
+                                    : pressed
+                                      ? 'rgba(255,255,255,0.12)'
+                                      : 'transparent',
+                            })}
+                        >
+                            <Ionicons
+                                name={focused ? tab.iconActive : tab.icon}
+                                size={22}
+                                color={
+                                    focused
+                                        ? c.onFlame
+                                        : 'rgba(255,255,255,0.72)'
+                                }
+                            />
+                        </Pressable>
+                    );
+                })}
+            </View>
+        </View>
+    );
+}
+
 export function AppTabs({ tabs }: { tabs: AppTab[] }) {
     const c = usePalette();
 
     return (
-        <NativeTabs
-            tintColor={c.flame}
-            backgroundColor={isIOS ? undefined : c.card}
-            indicatorColor={isIOS ? undefined : c.fill}
-            iconColor={
-                isIOS ? undefined : { default: c.muted, selected: c.text }
-            }
-            labelStyle={
-                isIOS
-                    ? undefined
-                    : {
-                          default: { color: c.muted },
-                          selected: { color: c.text },
-                      }
-            }
+        <Tabs
+            tabBar={(props) => <FloatingTabBar {...props} tabs={tabs} />}
+            screenOptions={{
+                headerShown: false,
+                sceneStyle: { backgroundColor: c.background },
+            }}
         >
             {tabs.map((tab) => (
-                <NativeTabs.Trigger key={tab.name} name={tab.name}>
-                    <NativeTabs.Trigger.Icon
-                        sf={{ default: tab.sf, selected: tab.sfSelected }}
-                        md={tab.md}
-                    />
-                    <NativeTabs.Trigger.Label>
-                        {tab.title}
-                    </NativeTabs.Trigger.Label>
-                </NativeTabs.Trigger>
+                <Tabs.Screen
+                    key={tab.name}
+                    name={tab.name}
+                    options={{ title: tab.title }}
+                />
             ))}
-        </NativeTabs>
+        </Tabs>
     );
 }
 
-/**
- * Stack inside one tab, so the tab gets the system header with a large
- * title on iPhone.
- */
+/** Stack inside one tab, so the tab gets the app header. */
 export function TabStack({
     title,
     screen = 'index',
@@ -89,10 +182,7 @@ export function TabStack({
 
     return (
         <Stack screenOptions={headerOptions(c)}>
-            <Stack.Screen
-                name={screen}
-                options={{ title, headerLargeTitle: isIOS }}
-            />
+            <Stack.Screen name={screen} options={{ title }} />
         </Stack>
     );
 }

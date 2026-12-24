@@ -1,6 +1,6 @@
 import { AppTabs } from '@/components/navigation';
 
-/** The Jemaat app: the phone's own tab bar. */
+/** The Jemaat app, with the floating tab bar. */
 export default function TabsLayout() {
     return (
         <AppTabs
@@ -8,37 +8,32 @@ export default function TabsLayout() {
                 {
                     name: '(beranda)',
                     title: 'Beranda',
-                    sf: 'house',
-                    sfSelected: 'house.fill',
-                    md: 'home',
+                    icon: 'home-outline',
+                    iconActive: 'home',
                 },
                 {
                     name: '(renungan)',
                     title: 'Renungan',
-                    sf: 'book',
-                    sfSelected: 'book.fill',
-                    md: 'menu_book',
+                    icon: 'book-outline',
+                    iconActive: 'book',
                 },
                 {
                     name: '(kegiatan)',
                     title: 'Kegiatan',
-                    sf: 'calendar',
-                    sfSelected: 'calendar',
-                    md: 'calendar_month',
+                    icon: 'calendar-outline',
+                    iconActive: 'calendar',
                 },
                 {
                     name: '(doa)',
                     title: 'Doa',
-                    sf: 'heart',
-                    sfSelected: 'heart.fill',
-                    md: 'favorite',
+                    icon: 'heart-outline',
+                    iconActive: 'heart',
                 },
                 {
                     name: '(akun)',
                     title: 'Akun',
-                    sf: 'person.crop.circle',
-                    sfSelected: 'person.crop.circle.fill',
-                    md: 'account_circle',
+                    icon: 'person-circle-outline',
+                    iconActive: 'person-circle',
                 },
             ]}
         />

@@ -51,11 +51,7 @@ export default function ChoosePortalScreen() {
                 <Panel
                     key={item.key}
                     onPress={() => void choose(item.key)}
-                    style={
-                        portal === item.key
-                            ? { borderColor: c.flame }
-                            : undefined
-                    }
+                    tone={portal === item.key ? 'flame' : 'plain'}
                 >
                     <Heading size={20}>{item.title}</Heading>
                     <Body muted>{item.description}</Body>

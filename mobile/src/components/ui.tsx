@@ -1,8 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { type ReactNode, useState } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
+import { createContext, type ReactNode, useContext, useState } from 'react';
 import {
     ActivityIndicator,
+    Modal,
+    Platform,
     Pressable,
     RefreshControl,
     ScrollView,
@@ -14,16 +17,63 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { isIOS, radius, space, type, usePalette } from '@/theme';
+import {
+    fonts,
+    type Palette,
+    radius,
+    space,
+    type,
+    usePalette as usePagePalette,
+} from '@/theme';
 
-// Building blocks that look like the phone's own apps: iOS grouped cards,
-// filled buttons and a light tap feel on iPhone; Material 3 cards, pill
-// buttons, outlined fields and ripples on Android.
+// Building blocks of the app: soft rounded cards, pastel tints, pill
+// buttons and chips, in GGP Elim's orange with Archivo headings.
 
-/** Light tap feedback on iPhone, like system controls. */
+/** Card tints a screen can pick for a Panel. */
+export type Tone = 'plain' | 'flame' | 'gold' | 'iris' | 'sky' | 'success';
+
+// Inside a Band (orange banner) text and buttons switch to light colors.
+const InBand = createContext(false);
+
+function usePalette(): Palette {
+    const page = usePagePalette();
+    const inBand = useContext(InBand);
+
+    if (!inBand) return page;
+
+    return {
+        ...page,
+        text: '#ffffff',
+        muted: 'rgba(255,255,255,0.86)',
+        flame: '#ffffff',
+        flameStrong: '#ffe2cc',
+        fill: 'rgba(255,255,255,0.18)',
+        onFlame: '#c2410c',
+        border: 'rgba(255,255,255,0.3)',
+    };
+}
+
+/** Light tap feedback on iPhone. */
 export function tap() {
-    if (isIOS) {
+    if (Platform.OS === 'ios') {
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+}
+
+function tint(c: Palette, tone: Tone): string {
+    switch (tone) {
+        case 'flame':
+            return c.flameSoft;
+        case 'gold':
+            return c.goldSoft;
+        case 'iris':
+            return c.irisSoft;
+        case 'sky':
+            return c.skySoft;
+        case 'success':
+            return c.successSoft;
+        default:
+            return c.card;
     }
 }
 
@@ -46,7 +96,6 @@ export function Screen({
             style={{ flex: 1, backgroundColor: c.background }}
         >
             <ScrollView
-                contentInsetAdjustmentBehavior="automatic"
                 contentContainerStyle={{
                     padding: padded ? space.lg : 0,
                     paddingBottom: space.xxl,
@@ -57,12 +106,12 @@ export function Screen({
                         <RefreshControl
                             refreshing={!!refreshing}
                             onRefresh={onRefresh}
-                            tintColor={isIOS ? undefined : c.flame}
+                            tintColor={c.flame}
                             colors={[c.flame]}
-                            progressBackgroundColor={c.card}
                         />
                     ) : undefined
                 }
+                showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="interactive"
             >
@@ -83,7 +132,7 @@ export function Label({
     const c = usePalette();
 
     return (
-        <Text style={[type.label, { color: color ?? c.flame }]}>
+        <Text style={[type.label, { color: color ?? c.flameStrong }]}>
             {children}
         </Text>
     );
@@ -91,7 +140,7 @@ export function Label({
 
 export function Heading({
     children,
-    size = 26,
+    size = 24,
     color,
 }: {
     children: ReactNode;
@@ -107,7 +156,7 @@ export function Heading({
                 type.display,
                 {
                     fontSize: size,
-                    lineHeight: Math.round(size * 1.22),
+                    lineHeight: Math.round(size * 1.18),
                     color: color ?? c.text,
                 },
             ]}
@@ -120,7 +169,7 @@ export function Heading({
 export function Body({
     children,
     muted,
-    size = isIOS ? 17 : 16,
+    size = 16,
 }: {
     children: ReactNode;
     muted?: boolean;
@@ -131,10 +180,10 @@ export function Body({
     return (
         <Text
             style={{
+                fontFamily: fonts.body,
                 fontSize: size,
-                lineHeight: Math.round(size * 1.4),
+                lineHeight: Math.round(size * 1.45),
                 color: muted ? c.muted : c.text,
-                letterSpacing: isIOS ? -0.2 : 0.25,
             }}
         >
             {children}
@@ -142,28 +191,69 @@ export function Body({
     );
 }
 
-/**
- * Card: an inset grouped cell on iOS (grey highlight when tapped), a
- * Material filled card with ripple on Android.
- */
+/** Section title with an optional "Lihat semua" link, like "Combos ›". */
+export function SectionTitle({
+    children,
+    action,
+    onAction,
+}: {
+    children: ReactNode;
+    action?: string;
+    onAction?: () => void;
+}) {
+    const c = usePalette();
+
+    return (
+        <View
+            style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginTop: space.sm,
+            }}
+        >
+            <Text style={[type.display, { fontSize: 18, color: c.text }]}>
+                {children}
+            </Text>
+            {action && onAction ? (
+                <Pressable
+                    onPress={onAction}
+                    hitSlop={10}
+                    style={{ flexDirection: 'row', alignItems: 'center' }}
+                >
+                    <Text style={[type.label, { color: c.muted }]}>
+                        {action}
+                    </Text>
+                    <Ionicons
+                        name="chevron-forward"
+                        size={16}
+                        color={c.muted}
+                    />
+                </Pressable>
+            ) : null}
+        </View>
+    );
+}
+
+/** Rounded card; `tone` gives it a pastel tint. */
 export function Panel({
     children,
     onPress,
     style,
+    tone = 'plain',
 }: {
     children: ReactNode;
     onPress?: () => void;
     style?: ViewStyle;
+    tone?: Tone;
 }) {
     const c = usePalette();
     const panel: ViewStyle = {
-        backgroundColor: c.card,
+        backgroundColor: tint(c, tone),
         borderRadius: radius.card,
-        overflow: 'hidden',
-        padding: space.lg,
-        gap: space.sm - 2,
-        // A highlight color passed by a screen draws a thin outline.
-        borderWidth: style?.borderColor ? 1.5 : 0,
+        padding: space.lg + 2,
+        gap: space.sm,
+        ...(style?.borderColor ? { borderWidth: 1.5 } : null),
         ...style,
     };
 
@@ -174,52 +264,64 @@ export function Panel({
     return (
         <Pressable
             onPress={onPress}
-            android_ripple={{ color: c.pressed }}
             style={({ pressed }) => [
                 panel,
-                isIOS && pressed && { backgroundColor: c.pressed },
+                pressed && { transform: [{ scale: 0.98 }], opacity: 0.92 },
             ]}
             accessibilityRole="button"
         >
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <View style={{ flex: 1, gap: space.sm - 2 }}>{children}</View>
-                {isIOS ? (
-                    <Ionicons
-                        name="chevron-forward"
-                        size={17}
-                        color={c.border}
-                        style={{ marginLeft: space.sm }}
-                    />
-                ) : null}
-            </View>
+            {children}
         </Pressable>
     );
 }
 
 /**
- * Highlighted card in the church's dark color, for a welcome or an important
- * call to action.
+ * Orange banner for a welcome or a key call to action, with soft circles in
+ * the corner.
  */
 export function Band({ children }: { children: ReactNode }) {
-    const c = usePalette();
-
     return (
-        <View
-            style={{
-                backgroundColor: c.band,
-                borderRadius: radius.card,
-                padding: space.xl,
-                gap: space.md,
-            }}
-        >
-            {children}
+        <View style={{ borderRadius: radius.band, overflow: 'hidden' }}>
+            <LinearGradient
+                colors={['#fb923c', '#ea580c', '#c2410c']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={{ position: 'absolute', inset: 0 }}
+            />
+            <View
+                pointerEvents="none"
+                style={{
+                    position: 'absolute',
+                    right: -50,
+                    top: -40,
+                    width: 170,
+                    height: 170,
+                    borderRadius: 85,
+                    backgroundColor: 'rgba(255,255,255,0.14)',
+                }}
+            />
+            <View
+                pointerEvents="none"
+                style={{
+                    position: 'absolute',
+                    right: 40,
+                    bottom: -60,
+                    width: 120,
+                    height: 120,
+                    borderRadius: 60,
+                    backgroundColor: 'rgba(255,255,255,0.1)',
+                }}
+            />
+            <View style={{ padding: space.xl, gap: space.md }}>
+                <InBand.Provider value={true}>{children}</InBand.Provider>
+            </View>
         </View>
     );
 }
 
 /**
- * Button: iOS filled / grey ("tinted") button with a light tap; Material 3
- * filled / outlined pill with ripple on Android.
+ * Pill button: orange (primary), soft (outline) or red (danger). Inside a
+ * Band the primary button turns white.
  */
 export function Button({
     title,
@@ -227,66 +329,67 @@ export function Button({
     variant = 'primary',
     loading,
     disabled,
+    icon,
 }: {
     title: string;
     onPress: () => void;
     variant?: 'primary' | 'outline' | 'danger';
     loading?: boolean;
     disabled?: boolean;
+    icon?: keyof typeof Ionicons.glyphMap;
 }) {
     const c = usePalette();
-    const filled = variant === 'primary';
-    const tint = variant === 'danger' ? c.cross : c.flame;
-    const background = filled ? c.flame : isIOS ? c.fill : 'transparent';
-    const foreground = filled ? c.onFlame : tint;
+    const background =
+        variant === 'primary'
+            ? c.flame
+            : variant === 'danger'
+              ? c.crossSoft
+              : c.fill;
+    const foreground =
+        variant === 'primary'
+            ? c.onFlame
+            : variant === 'danger'
+              ? c.cross
+              : c.text;
 
     return (
-        <View
-            style={{
-                borderRadius: radius.control,
-                overflow: 'hidden',
-                opacity: disabled ? 0.4 : 1,
+        <Pressable
+            onPress={() => {
+                tap();
+                onPress();
             }}
+            disabled={disabled || loading}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: disabled || loading }}
+            style={({ pressed }) => ({
+                flexDirection: 'row',
+                gap: space.sm,
+                backgroundColor: background,
+                borderRadius: radius.pill,
+                minHeight: 50,
+                paddingHorizontal: space.xl,
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: disabled ? 0.45 : 1,
+                transform: [{ scale: pressed ? 0.97 : 1 }],
+            })}
         >
-            <Pressable
-                onPress={() => {
-                    tap();
-                    onPress();
-                }}
-                disabled={disabled || loading}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: disabled || loading }}
-                android_ripple={{
-                    color: filled ? 'rgba(255,255,255,0.25)' : c.pressed,
-                }}
-                style={({ pressed }) => ({
-                    backgroundColor: background,
-                    borderWidth: !isIOS && !filled ? 1 : 0,
-                    borderColor: c.border,
-                    borderRadius: radius.control,
-                    minHeight: isIOS ? 50 : 48,
-                    paddingHorizontal: space.xl,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    opacity: isIOS && pressed ? 0.6 : 1,
-                })}
-            >
-                {loading ? (
-                    <ActivityIndicator color={foreground} />
-                ) : (
+            {loading ? (
+                <ActivityIndicator color={foreground} />
+            ) : (
+                <>
+                    {icon ? (
+                        <Ionicons name={icon} size={18} color={foreground} />
+                    ) : null}
                     <Text style={[type.button, { color: foreground }]}>
                         {title}
                     </Text>
-                )}
-            </Pressable>
-        </View>
+                </>
+            )}
+        </Pressable>
     );
 }
 
-/**
- * Text field: rounded grey-free field on iOS, Material outlined field (the
- * outline turns orange while typing) on Android.
- */
 export function Field({
     label,
     error,
@@ -295,19 +398,10 @@ export function Field({
 }: TextInputProps & { label: string; error?: string; hint?: string }) {
     const c = usePalette();
     const [focused, setFocused] = useState(false);
-    const outline = error ? c.cross : focused ? c.flame : c.border;
 
     return (
-        <View style={{ gap: space.xs + 2 }}>
-            <Text
-                style={{
-                    color: error ? c.cross : focused ? c.flame : c.muted,
-                    fontSize: isIOS ? 13 : 12,
-                    fontWeight: isIOS ? '400' : '500',
-                    marginLeft: isIOS ? space.md : 0,
-                    letterSpacing: isIOS ? -0.08 : 0.4,
-                }}
-            >
+        <View style={{ gap: space.sm }}>
+            <Text style={[type.label, { fontSize: 13, color: c.text }]}>
                 {label}
             </Text>
             <TextInput
@@ -324,14 +418,15 @@ export function Field({
                     input.onBlur?.(event);
                 }}
                 style={{
-                    backgroundColor: isIOS ? c.card : 'transparent',
+                    fontFamily: fonts.body,
+                    backgroundColor: c.card,
+                    borderWidth: 1.5,
+                    borderColor: error ? c.cross : focused ? c.flame : c.border,
                     borderRadius: radius.field,
-                    borderWidth: isIOS ? (error ? 1 : 0) : focused ? 2 : 1,
-                    borderColor: outline,
                     color: c.text,
-                    paddingHorizontal: space.lg - (!isIOS && focused ? 1 : 0),
-                    paddingVertical: isIOS ? 12 : 14,
-                    fontSize: isIOS ? 17 : 16,
+                    paddingHorizontal: space.lg,
+                    paddingVertical: 14,
+                    fontSize: 16,
                     minHeight: input.multiline ? 120 : undefined,
                     textAlignVertical: input.multiline ? 'top' : 'center',
                 }}
@@ -339,9 +434,9 @@ export function Field({
             {error ? (
                 <Text
                     style={{
+                        fontFamily: fonts.body,
                         color: c.cross,
-                        fontSize: 13,
-                        marginLeft: isIOS ? space.md : space.lg,
+                        fontSize: 14,
                     }}
                 >
                     {error}
@@ -350,9 +445,9 @@ export function Field({
             {hint && !error ? (
                 <Text
                     style={{
+                        fontFamily: fonts.body,
                         color: c.muted,
-                        fontSize: 13,
-                        marginLeft: isIOS ? space.md : space.lg,
+                        fontSize: 14,
                     }}
                 >
                     {hint}
@@ -362,7 +457,6 @@ export function Field({
     );
 }
 
-/** One chip of a choice group; see Chips and MultiChips. */
 function Chip({
     label,
     active,
@@ -378,59 +472,42 @@ function Chip({
 }) {
     const c = usePalette();
 
-    // iOS: capsules, filled orange when on. Android: Material filter chips
-    // with a check mark when on.
-    const background = active
-        ? isIOS
-            ? c.flame
-            : c.fill
-        : isIOS
-          ? c.fill
-          : 'transparent';
-    const foreground = active ? (isIOS ? c.onFlame : c.text) : c.text;
-
     return (
-        <View style={{ borderRadius: radius.chip, overflow: 'hidden' }}>
-            <Pressable
-                onPress={() => {
-                    tap();
-                    onPress();
-                }}
-                disabled={disabled}
-                accessibilityRole={role}
-                accessibilityState={
-                    role === 'radio'
-                        ? { selected: active, disabled }
-                        : { checked: active, disabled }
-                }
-                android_ripple={{ color: c.pressed }}
-                style={({ pressed }) => ({
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 6,
-                    backgroundColor: background,
-                    borderRadius: radius.chip,
-                    borderWidth: isIOS || active ? 0 : 1,
-                    borderColor: c.border,
-                    paddingHorizontal: isIOS ? 14 : active ? 12 : 16,
-                    height: isIOS ? 34 : 32,
-                    opacity: disabled ? 0.5 : isIOS && pressed ? 0.6 : 1,
-                })}
+        <Pressable
+            onPress={() => {
+                tap();
+                onPress();
+            }}
+            disabled={disabled}
+            accessibilityRole={role}
+            accessibilityState={
+                role === 'radio'
+                    ? { selected: active, disabled }
+                    : { checked: active, disabled }
+            }
+            style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                borderRadius: radius.pill,
+                backgroundColor: active ? c.flame : c.fill,
+                paddingHorizontal: space.lg,
+                height: 38,
+                opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
+            })}
+        >
+            {role === 'checkbox' && active ? (
+                <Ionicons name="checkmark" size={16} color={c.onFlame} />
+            ) : null}
+            <Text
+                style={[
+                    type.label,
+                    { fontSize: 13, color: active ? c.onFlame : c.text },
+                ]}
             >
-                {!isIOS && active ? (
-                    <Ionicons name="checkmark" size={18} color={c.text} />
-                ) : null}
-                <Text
-                    style={{
-                        color: foreground,
-                        fontSize: isIOS ? 15 : 14,
-                        fontWeight: isIOS ? (active ? '600' : '400') : '500',
-                    }}
-                >
-                    {label}
-                </Text>
-            </Pressable>
-        </View>
+                {label}
+            </Text>
+        </Pressable>
     );
 }
 
@@ -500,6 +577,232 @@ export function MultiChips({
     );
 }
 
+/** Pill switcher for 2–4 views (like "Deals · Redeem · Reward"). */
+export function Segmented<T extends string>({
+    options,
+    value,
+    onChange,
+}: {
+    options: { value: T; label: string }[];
+    value: T;
+    onChange: (value: T) => void;
+}) {
+    const c = usePalette();
+
+    return (
+        <View
+            accessibilityRole="tablist"
+            style={{
+                flexDirection: 'row',
+                backgroundColor: c.card,
+                borderRadius: radius.pill,
+                padding: 4,
+            }}
+        >
+            {options.map((option) => {
+                const active = option.value === value;
+
+                return (
+                    <Pressable
+                        key={option.value}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: active }}
+                        onPress={() => {
+                            tap();
+                            onChange(option.value);
+                        }}
+                        style={{
+                            flex: 1,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            height: 38,
+                            borderRadius: radius.pill,
+                            backgroundColor: active ? c.ink : 'transparent',
+                        }}
+                    >
+                        <Text
+                            style={[
+                                type.label,
+                                {
+                                    fontSize: 13,
+                                    color: active ? c.onInk : c.muted,
+                                },
+                            ]}
+                        >
+                            {option.label}
+                        </Text>
+                    </Pressable>
+                );
+            })}
+        </View>
+    );
+}
+
+/**
+ * Dropdown: a field that opens a bottom sheet with the choices.
+ */
+export function Select<T extends string>({
+    label,
+    value,
+    options,
+    onChange,
+    placeholder = 'Pilih',
+    error,
+}: {
+    label: string;
+    value: T | null;
+    options: { value: T; label: string }[];
+    onChange: (value: T) => void;
+    placeholder?: string;
+    error?: string;
+}) {
+    const c = usePalette();
+    const [open, setOpen] = useState(false);
+    const current = options.find((option) => option.value === value);
+
+    return (
+        <View style={{ gap: space.sm }}>
+            <Text style={[type.label, { fontSize: 13, color: c.text }]}>
+                {label}
+            </Text>
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${label}: ${current?.label ?? placeholder}`}
+                onPress={() => {
+                    tap();
+                    setOpen(true);
+                }}
+                style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    backgroundColor: c.card,
+                    borderWidth: 1.5,
+                    borderColor: error ? c.cross : c.border,
+                    borderRadius: radius.field,
+                    paddingHorizontal: space.lg,
+                    height: 52,
+                }}
+            >
+                <Text
+                    style={{
+                        flex: 1,
+                        fontFamily: fonts.body,
+                        fontSize: 16,
+                        color: current ? c.text : c.muted,
+                    }}
+                >
+                    {current?.label ?? placeholder}
+                </Text>
+                <Ionicons name="chevron-down" size={18} color={c.muted} />
+            </Pressable>
+            {error ? (
+                <Text
+                    style={{
+                        fontFamily: fonts.body,
+                        color: c.cross,
+                        fontSize: 14,
+                    }}
+                >
+                    {error}
+                </Text>
+            ) : null}
+
+            <Modal
+                visible={open}
+                transparent
+                animationType="slide"
+                onRequestClose={() => setOpen(false)}
+            >
+                <Pressable
+                    style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }}
+                    onPress={() => setOpen(false)}
+                    accessibilityLabel="Tutup"
+                />
+                <SafeAreaView
+                    edges={['bottom']}
+                    style={{
+                        backgroundColor: c.card,
+                        borderTopLeftRadius: radius.band,
+                        borderTopRightRadius: radius.band,
+                        paddingTop: space.sm,
+                    }}
+                >
+                    <View
+                        style={{
+                            alignSelf: 'center',
+                            width: 40,
+                            height: 5,
+                            borderRadius: 3,
+                            backgroundColor: c.border,
+                            marginBottom: space.md,
+                        }}
+                    />
+                    <Text
+                        style={[
+                            type.display,
+                            {
+                                fontSize: 18,
+                                color: c.text,
+                                paddingHorizontal: space.xl,
+                                marginBottom: space.sm,
+                            },
+                        ]}
+                    >
+                        {label}
+                    </Text>
+                    <ScrollView style={{ maxHeight: 420 }}>
+                        {options.map((option) => {
+                            const active = option.value === value;
+
+                            return (
+                                <Pressable
+                                    key={option.value}
+                                    accessibilityRole="radio"
+                                    accessibilityState={{ selected: active }}
+                                    onPress={() => {
+                                        tap();
+                                        onChange(option.value);
+                                        setOpen(false);
+                                    }}
+                                    style={({ pressed }) => ({
+                                        flexDirection: 'row',
+                                        alignItems: 'center',
+                                        paddingHorizontal: space.xl,
+                                        paddingVertical: space.lg,
+                                        backgroundColor: pressed
+                                            ? c.fill
+                                            : 'transparent',
+                                    })}
+                                >
+                                    <Text
+                                        style={{
+                                            flex: 1,
+                                            fontFamily: active
+                                                ? fonts.bodySemi
+                                                : fonts.body,
+                                            fontSize: 17,
+                                            color: c.text,
+                                        }}
+                                    >
+                                        {option.label}
+                                    </Text>
+                                    {active ? (
+                                        <Ionicons
+                                            name="checkmark-circle"
+                                            size={22}
+                                            color={c.flame}
+                                        />
+                                    ) : null}
+                                </Pressable>
+                            );
+                        })}
+                    </ScrollView>
+                </SafeAreaView>
+            </Modal>
+        </View>
+    );
+}
+
 export function Notice({
     children,
     tone = 'info',
@@ -509,7 +812,17 @@ export function Notice({
 }) {
     const c = usePalette();
     const color =
-        tone === 'success' ? c.success : tone === 'error' ? c.cross : c.flame;
+        tone === 'success'
+            ? c.success
+            : tone === 'error'
+              ? c.cross
+              : c.flameStrong;
+    const background =
+        tone === 'success'
+            ? c.successSoft
+            : tone === 'error'
+              ? c.crossSoft
+              : c.flameSoft;
     const icon =
         tone === 'success'
             ? 'checkmark-circle'
@@ -522,9 +835,10 @@ export function Notice({
             accessibilityRole={tone === 'error' ? 'alert' : undefined}
             style={{
                 flexDirection: 'row',
+                alignItems: 'flex-start',
                 gap: space.md,
-                backgroundColor: c.card,
-                borderRadius: radius.card,
+                backgroundColor: background,
+                borderRadius: radius.field + 2,
                 padding: space.lg,
             }}
         >
@@ -532,9 +846,10 @@ export function Notice({
             <Text
                 style={{
                     flex: 1,
+                    fontFamily: fonts.body,
                     color: c.text,
-                    fontSize: isIOS ? 15 : 14,
-                    lineHeight: isIOS ? 20 : 20,
+                    fontSize: 15,
+                    lineHeight: 21,
                 }}
             >
                 {children}
@@ -548,10 +863,7 @@ export function Loading() {
 
     return (
         <View style={{ padding: space.xxl, alignItems: 'center' }}>
-            <ActivityIndicator
-                size="large"
-                color={isIOS ? undefined : c.flame}
-            />
+            <ActivityIndicator size="large" color={c.flame} />
         </View>
     );
 }
@@ -579,16 +891,148 @@ export function Empty({ children }: { children: ReactNode }) {
     const c = usePalette();
 
     return (
-        <View style={{ paddingVertical: space.xxl, alignItems: 'center' }}>
+        <View
+            style={{
+                paddingVertical: space.xxl,
+                alignItems: 'center',
+                gap: space.md,
+            }}
+        >
+            <View
+                style={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: 28,
+                    backgroundColor: c.flameSoft,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                }}
+            >
+                <Ionicons
+                    name="sparkles-outline"
+                    size={24}
+                    color={c.flameStrong}
+                />
+            </View>
             <Text
                 style={{
+                    fontFamily: fonts.body,
+                    fontSize: 16,
                     color: c.muted,
-                    fontSize: isIOS ? 17 : 16,
                     textAlign: 'center',
                 }}
             >
                 {children}
             </Text>
         </View>
+    );
+}
+
+/** Card that holds a list of menu rows (settings style). */
+export function MenuList({
+    title,
+    children,
+}: {
+    title?: string;
+    children: ReactNode;
+}) {
+    const c = usePalette();
+
+    return (
+        <View style={{ gap: space.sm }}>
+            {title ? (
+                <Text
+                    style={[
+                        type.label,
+                        { color: c.muted, marginLeft: space.sm },
+                    ]}
+                >
+                    {title}
+                </Text>
+            ) : null}
+            <View
+                style={{
+                    backgroundColor: c.card,
+                    borderRadius: radius.card,
+                    overflow: 'hidden',
+                }}
+            >
+                {children}
+            </View>
+        </View>
+    );
+}
+
+/** One row of a MenuList: round icon, label, optional detail and ›. */
+export function MenuItem({
+    icon,
+    title,
+    detail,
+    onPress,
+    tone = 'flame',
+    danger,
+    last,
+}: {
+    icon: keyof typeof Ionicons.glyphMap;
+    title: string;
+    detail?: string;
+    onPress: () => void;
+    tone?: Exclude<Tone, 'plain'>;
+    danger?: boolean;
+    last?: boolean;
+}) {
+    const c = usePalette();
+    const color = danger ? c.cross : c.text;
+
+    return (
+        <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+                tap();
+                onPress();
+            }}
+            style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.md,
+                paddingHorizontal: space.lg,
+                paddingVertical: space.md + 2,
+                backgroundColor: pressed ? c.fill : 'transparent',
+                borderBottomWidth: last ? 0 : 1,
+                borderBottomColor: c.border,
+            })}
+        >
+            <View
+                style={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: 12,
+                    backgroundColor: danger ? c.crossSoft : tint(c, tone),
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                }}
+            >
+                <Ionicons name={icon} size={19} color={color} />
+            </View>
+            <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: fonts.uiBold, fontSize: 15, color }}>
+                    {title}
+                </Text>
+                {detail ? (
+                    <Text
+                        style={{
+                            fontFamily: fonts.body,
+                            fontSize: 13,
+                            color: c.muted,
+                        }}
+                    >
+                        {detail}
+                    </Text>
+                ) : null}
+            </View>
+            {danger ? null : (
+                <Ionicons name="chevron-forward" size={18} color={c.muted} />
+            )}
+        </Pressable>
     );
 }

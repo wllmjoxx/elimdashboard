@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import type { Announcement, ChurchEvent, Devotional } from '@/lib/types';
-import { space, usePalette } from '@/theme';
+import { fonts, radius, space, usePalette } from '@/theme';
 
 import { Body, Heading, Label, Panel } from './ui';
 
@@ -30,10 +30,21 @@ export function EventCard({ item }: { item: ChurchEvent }) {
                     gap: space.sm,
                 }}
             >
-                <Label color={item.state === 'ongoing' ? c.success : undefined}>
+                <Badge
+                    color={item.state === 'ongoing' ? c.success : c.flameStrong}
+                    background={
+                        item.state === 'ongoing' ? c.successSoft : c.flameSoft
+                    }
+                >
                     {item.stateLabel}
-                </Label>
-                <Text style={{ color: c.muted, fontSize: 12 }}>
+                </Badge>
+                <Text
+                    style={{
+                        fontFamily: fonts.uiBold,
+                        color: c.muted,
+                        fontSize: 12,
+                    }}
+                >
                     {item.timeLabel}
                 </Text>
             </View>
@@ -50,7 +61,10 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
     const c = usePalette();
 
     return (
-        <Panel onPress={() => router.push(`/pengumuman/${item.slug}`)}>
+        <Panel
+            tone={item.isPinned ? 'flame' : 'plain'}
+            onPress={() => router.push(`/pengumuman/${item.slug}`)}
+        >
             <Label color={item.isPinned ? c.cross : c.gold}>
                 {item.isPinned ? 'Disematkan' : item.dateLabel}
             </Label>
@@ -59,5 +73,32 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
                 {item.excerpt}
             </Body>
         </Panel>
+    );
+}
+
+/** Small rounded status pill. */
+function Badge({
+    children,
+    color,
+    background,
+}: {
+    children: React.ReactNode;
+    color: string;
+    background: string;
+}) {
+    return (
+        <View
+            style={{
+                backgroundColor: background,
+                borderRadius: radius.pill,
+                paddingHorizontal: 10,
+                paddingVertical: 4,
+                alignSelf: 'flex-start',
+            }}
+        >
+            <Text style={{ fontFamily: fonts.uiBold, fontSize: 11, color }}>
+                {children}
+            </Text>
+        </View>
     );
 }

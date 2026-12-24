@@ -5,10 +5,9 @@ import { AnnouncementCard } from '@/components/Cards';
 import { Empty, ErrorState, Loading } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { Announcement, Paginated } from '@/lib/types';
-import { space, usePalette } from '@/theme';
+import { space } from '@/theme';
 
 export default function AnnouncementsScreen() {
-    const c = usePalette();
     const list = useInfiniteQuery({
         queryKey: ['announcements'],
         queryFn: ({ pageParam }) =>
@@ -25,7 +24,7 @@ export default function AnnouncementsScreen() {
     return (
         <FlatList
             contentInsetAdjustmentBehavior="automatic"
-            style={{ backgroundColor: c.background }}
+            style={{ backgroundColor: 'transparent' }}
             contentContainerStyle={{ padding: space.lg, gap: space.md }}
             data={list.data?.pages.flatMap((page) => page.data) ?? []}
             keyExtractor={(item) => String(item.id)}

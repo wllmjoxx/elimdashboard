@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import * as SecureStore from 'expo-secure-store';
+import { storage } from '@/lib/storage';
 import { router } from 'expo-router';
 import {
     createContext,
@@ -73,7 +73,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
             return;
         }
 
-        void SecureStore.getItemAsync(PORTAL_KEY).then((saved) => {
+        void storage.getItemAsync(PORTAL_KEY).then((saved) => {
             if (
                 saved === 'pelayanan' ||
                 saved === 'staf' ||
@@ -91,13 +91,13 @@ export function PortalProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         if (ready && !user) {
             setPortal(null);
-            void SecureStore.deleteItemAsync(PORTAL_KEY);
+            void storage.deleteItemAsync(PORTAL_KEY);
         }
     }, [ready, user]);
 
     const choose = useCallback(async (next: PortalKey) => {
         setPortal(next);
-        await SecureStore.setItemAsync(PORTAL_KEY, next);
+        await storage.setItemAsync(PORTAL_KEY, next);
         router.replace(portalHome(next));
     }, []);
 

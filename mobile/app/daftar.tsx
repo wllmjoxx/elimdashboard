@@ -5,12 +5,12 @@ import { useEffect, useState } from 'react';
 import {
     Body,
     Button,
-    Chips,
     Field,
     Heading,
     Label,
     Notice,
     Screen,
+    Select,
 } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useAppConfig } from '@/lib/config';
@@ -90,8 +90,9 @@ export default function RegisterScreen() {
             />
             {churches.length > 1 ? (
                 <>
-                    <Label>Cabang</Label>
-                    <Chips
+                    <Select
+                        label="Cabang"
+                        placeholder="Pilih cabang"
                         options={churches.map((church) => ({
                             value: String(church.id),
                             label: church.name,

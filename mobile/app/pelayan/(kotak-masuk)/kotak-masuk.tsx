@@ -60,7 +60,7 @@ export default function InboxScreen() {
             data={items}
             keyExtractor={(item) => item.id}
             contentContainerStyle={{ padding: space.lg, gap: space.md }}
-            style={{ backgroundColor: c.background }}
+            style={{ backgroundColor: 'transparent' }}
             refreshing={list.isRefetching}
             onRefresh={() => void list.refetch()}
             onEndReached={() => list.hasNextPage && void list.fetchNextPage()}
@@ -81,7 +81,7 @@ export default function InboxScreen() {
             ListEmptyComponent={<Empty>Belum ada notifikasi.</Empty>}
             renderItem={({ item }) => (
                 <Panel
-                    style={item.read ? undefined : { borderColor: c.flame }}
+                    tone={item.read ? 'plain' : 'flame'}
                     onPress={() => {
                         if (!item.read) read.mutate(item.id);
                         if (item.screen) router.push(item.screen as Href);

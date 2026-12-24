@@ -14,7 +14,7 @@ import {
 } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { Devotional } from '@/lib/types';
-import { usePalette } from '@/theme';
+import { fonts, usePalette } from '@/theme';
 
 export default function DevotionalScreen() {
     const c = usePalette();
@@ -40,14 +40,14 @@ export default function DevotionalScreen() {
         <Screen>
             <Label>{item.dateLabel}</Label>
             <Heading size={28}>{item.title}</Heading>
-            <Panel style={{ borderLeftWidth: 3, borderLeftColor: c.gold }}>
+            <Panel tone="gold">
                 {item.verse ? (
                     <Text
                         style={{
+                            fontFamily: fonts.bodySemi,
                             color: c.text,
-                            fontStyle: 'italic',
-                            fontSize: 16,
-                            lineHeight: 25,
+                            fontSize: 17,
+                            lineHeight: 26,
                         }}
                     >
                         “{item.verse}”

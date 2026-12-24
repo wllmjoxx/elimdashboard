@@ -107,9 +107,7 @@ export default function AttendanceScreen() {
             {query.data.duties.map((duty) => (
                 <Panel
                     key={duty.assignmentId}
-                    style={
-                        duty.canCheckIn ? { borderColor: c.flame } : undefined
-                    }
+                    tone={duty.canCheckIn ? 'flame' : 'plain'}
                 >
                     <Label color={c.gold}>
                         {duty.dateLabel} · {duty.statusLabel}

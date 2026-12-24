@@ -12,6 +12,7 @@ import {
     Notice,
     Panel,
     Screen,
+    SectionTitle,
 } from '@/components/ui';
 import { useServiceHome } from '@/lib/portal';
 import { useSession } from '@/lib/session';
@@ -56,7 +57,9 @@ export default function ServiceHomeScreen() {
             {data && data.teams.length === 0 ? (
                 <Empty>Anda belum tercatat di tim mana pun.</Empty>
             ) : null}
-            <Label>Tim saya</Label>
+            {data && data.teams.length > 0 ? (
+                <SectionTitle>Tim saya</SectionTitle>
+            ) : null}
             {data?.teams.map((team) => (
                 <Panel
                     key={team.id}
@@ -86,10 +89,7 @@ export default function ServiceHomeScreen() {
                 </Panel>
             ))}
             {data?.teams.some((team) => team.abilities.includes('kpi')) ? (
-                <Panel
-                    style={{ borderColor: c.flame }}
-                    onPress={() => router.push('/dasbor')}
-                >
+                <Panel tone="flame" onPress={() => router.push('/dasbor')}>
                     <Label>Dasbor Pimpinan</Label>
                     <Body muted>
                         Laporan KPI, tukar jadwal, dan izin yang menunggu.

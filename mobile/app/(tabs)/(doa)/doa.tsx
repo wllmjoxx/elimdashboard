@@ -6,12 +6,12 @@ import { Captcha } from '@/components/Captcha';
 import {
     Body,
     Button,
-    Chips,
     Field,
     Heading,
     Label,
     Notice,
     Screen,
+    Select,
 } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -140,8 +140,9 @@ export default function PrayerScreen() {
                 error={error?.field('address')}
             />
 
-            <Label color={undefined}>Kategori</Label>
-            <Chips
+            <Select
+                label="Kategori"
+                placeholder="Pilih kategori"
                 options={config.data?.prayer.categories ?? []}
                 value={values.category || null}
                 onChange={set('category')}

@@ -87,7 +87,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
         const first = Object.values(data.errors ?? {})[0]?.[0];
 
         throw new ApiError(
-            first ?? data.message ?? messageFor(response.status),
+            first || data.message || messageFor(response.status),
             response.status,
             data.errors ?? {},
         );

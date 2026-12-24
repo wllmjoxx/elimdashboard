@@ -17,6 +17,7 @@ import {
     Notice,
     Panel,
     Screen,
+    Segmented,
 } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import type {
@@ -81,7 +82,7 @@ export default function TeamScreen() {
                 onPress={() => router.push(`/jadwal-tim/${team.id}`)}
             />
             {message ? <Notice tone="success">{message}</Notice> : null}
-            <Chips
+            <Segmented
                 options={[
                     {
                         value: 'anggota',
@@ -89,9 +90,9 @@ export default function TeamScreen() {
                     },
                     {
                         value: 'peran',
-                        label: `Akses lanjutan${team.pendingRoles > 0 ? ` (${team.pendingRoles})` : ''}`,
+                        label: `Peran${team.pendingRoles > 0 ? ` (${team.pendingRoles})` : ''}`,
                     },
-                    { value: 'akses', label: 'Akses Pengurus' },
+                    { value: 'akses', label: 'Pengurus' },
                 ]}
                 value={tab}
                 onChange={(value) => {

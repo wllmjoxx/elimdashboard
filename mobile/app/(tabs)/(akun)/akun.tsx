@@ -8,6 +8,8 @@ import {
     Button,
     Heading,
     Label,
+    MenuItem,
+    MenuList,
     Panel,
     Screen,
 } from '@/components/ui';
@@ -61,105 +63,129 @@ export default function AccountScreen() {
                 </Body>
             </Panel>
 
-            {portals.length > 1 ? (
-                <Button
-                    title="Ganti akses (Jemaat / Pelayanan / Staf)"
-                    onPress={() => router.push('/akses')}
+            <MenuList title="Akun">
+                {portals.length > 1 ? (
+                    <MenuItem
+                        icon="swap-horizontal-outline"
+                        title="Ganti akses"
+                        detail="Jemaat, Pelayanan, atau Staf"
+                        onPress={() => router.push('/akses')}
+                    />
+                ) : null}
+                <MenuItem
+                    icon="person-outline"
+                    title="Profil saya"
+                    tone="sky"
+                    onPress={() => router.push('/profil')}
                 />
-            ) : null}
-            <Button
-                title="Profil saya"
-                variant="outline"
-                onPress={() => router.push('/profil')}
-            />
-            <Button
-                title="Riwayat doa"
-                variant="outline"
-                onPress={() => router.push('/riwayat-doa')}
-            />
+                <MenuItem
+                    icon="heart-outline"
+                    title="Riwayat doa"
+                    tone="iris"
+                    last
+                    onPress={() => router.push('/riwayat-doa')}
+                />
+            </MenuList>
 
             {user.isStaff ? (
-                <Panel>
-                    <Label color={c.gold}>Pelayanan</Label>
+                <MenuList title="Pelayanan">
                     {user.can.viewPrayers ? (
-                        <Button
-                            title="Doa mingguan (Tim Doa)"
+                        <MenuItem
+                            icon="book-outline"
+                            title="Doa mingguan"
+                            detail="Tim Doa"
+                            tone="gold"
                             onPress={() => router.push('/pelayanan/doa')}
                         />
                     ) : null}
                     {user.can.approveMembers ? (
-                        <Button
+                        <MenuItem
+                            icon="people-outline"
                             title="Pendaftaran jemaat"
+                            tone="success"
                             onPress={() =>
                                 router.push('/pelayanan/pendaftaran')
                             }
                         />
                     ) : null}
-                    <Button
-                        title="Buka panel admin (web)"
-                        variant="outline"
+                    <MenuItem
+                        icon="grid-outline"
+                        title="Panel admin"
+                        detail="Dibuka di browser"
+                        tone="sky"
+                        last
                         onPress={() =>
                             void WebBrowser.openBrowserAsync(
                                 `${API_URL}/dashboard`,
                             )
                         }
                     />
-                </Panel>
+                </MenuList>
             ) : null}
 
             <Links />
 
-            <Button
-                title="Keluar"
-                variant="danger"
-                onPress={() =>
-                    Alert.alert('Keluar', 'Keluar dari akun ini?', [
-                        { text: 'Batal', style: 'cancel' },
-                        {
-                            text: 'Keluar',
-                            style: 'destructive',
-                            onPress: () => void signOut(),
-                        },
-                    ])
-                }
-            />
+            <MenuList>
+                <MenuItem
+                    icon="log-out-outline"
+                    title="Keluar"
+                    danger
+                    last
+                    onPress={() =>
+                        Alert.alert('Keluar', 'Keluar dari akun ini?', [
+                            { text: 'Batal', style: 'cancel' },
+                            {
+                                text: 'Keluar',
+                                style: 'destructive',
+                                onPress: () => void signOut(),
+                            },
+                        ])
+                    }
+                />
+            </MenuList>
         </Screen>
     );
 }
 
 function Links() {
     return (
-        <>
-            <Button
+        <MenuList title="Lainnya">
+            <MenuItem
+                icon="notifications-outline"
                 title="Pengaturan notifikasi"
-                variant="outline"
                 onPress={() => router.push('/notifikasi')}
             />
-            <Button
+            <MenuItem
+                icon="images-outline"
                 title="Galeri"
-                variant="outline"
+                tone="sky"
                 onPress={() => router.push('/galeri')}
             />
-            <Button
+            <MenuItem
+                icon="chatbubble-ellipses-outline"
                 title="Kesaksian"
-                variant="outline"
+                tone="iris"
                 onPress={() => router.push('/kesaksian')}
             />
-            <Button
+            <MenuItem
+                icon="time-outline"
                 title="Jadwal ibadah"
-                variant="outline"
+                tone="gold"
                 onPress={() => router.push('/halaman/schedule')}
             />
-            <Button
+            <MenuItem
+                icon="call-outline"
                 title="Kontak"
-                variant="outline"
+                tone="success"
                 onPress={() => router.push('/halaman/contact')}
             />
-            <Button
+            <MenuItem
+                icon="shield-checkmark-outline"
                 title="Kebijakan privasi"
-                variant="outline"
+                tone="sky"
+                last
                 onPress={() => router.push('/halaman/privacy')}
             />
-        </>
+        </MenuList>
     );
 }

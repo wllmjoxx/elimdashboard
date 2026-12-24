@@ -34,7 +34,7 @@ export default function TestimoniesScreen() {
     return (
         <FlatList
             contentInsetAdjustmentBehavior="automatic"
-            style={{ backgroundColor: c.background }}
+            style={{ backgroundColor: 'transparent' }}
             contentContainerStyle={{ padding: space.lg, gap: space.md }}
             data={list.data?.pages.flatMap((page) => page.data) ?? []}
             keyExtractor={(item) => String(item.id)}

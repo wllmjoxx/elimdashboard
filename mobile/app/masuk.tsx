@@ -6,12 +6,12 @@ import { useState } from 'react';
 import {
     Body,
     Button,
-    Chips,
     Field,
     Heading,
     Label,
     Notice,
     Screen,
+    Segmented,
 } from '@/components/ui';
 import { api, API_URL, ApiError } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -187,7 +187,7 @@ export default function SignInScreen() {
         <Screen>
             <Label>Akun jemaat</Label>
             <Heading>Masuk</Heading>
-            <Chips
+            <Segmented
                 options={[
                     { value: 'code' as const, label: 'Kode email' },
                     { value: 'password' as const, label: 'Password' },

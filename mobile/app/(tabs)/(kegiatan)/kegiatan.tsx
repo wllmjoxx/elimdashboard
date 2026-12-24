@@ -4,7 +4,8 @@ import { View } from 'react-native';
 
 import { EventCard } from '@/components/Cards';
 import {
-    Button,
+    MenuItem,
+    MenuList,
     Empty,
     ErrorState,
     Heading,
@@ -33,11 +34,15 @@ export default function EventsScreen() {
             refreshing={events.isRefetching}
             onRefresh={() => void events.refetch()}
         >
-            <Button
-                title="Pengumuman"
-                variant="outline"
-                onPress={() => router.push('/pengumuman')}
-            />
+            <MenuList>
+                <MenuItem
+                    icon="megaphone-outline"
+                    title="Pengumuman"
+                    detail="Kabar terbaru dari gereja"
+                    last
+                    onPress={() => router.push('/pengumuman')}
+                />
+            </MenuList>
             {events.isPending ? <Loading /> : null}
             {events.isError ? (
                 <ErrorState

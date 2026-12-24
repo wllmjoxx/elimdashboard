@@ -3,10 +3,26 @@ import {
     QueryClient,
     QueryClientProvider,
 } from '@tanstack/react-query';
+import {
+    Archivo_800ExtraBold,
+    Archivo_900Black,
+} from '@expo-google-fonts/archivo';
+import {
+    Montserrat_500Medium,
+    Montserrat_600SemiBold,
+} from '@expo-google-fonts/montserrat';
+import {
+    SourceSans3_400Regular,
+    SourceSans3_600SemiBold,
+    SourceSans3_700Bold,
+} from '@expo-google-fonts/source-sans-3';
 import * as Application from 'expo-application';
+import { useFonts } from 'expo-font';
 import * as Linking from 'expo-linking';
 import * as Notifications from 'expo-notifications';
-import { type Href, router, Stack } from 'expo-router';
+import { type Href, router, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme } from 'expo-router/react-navigation';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState, Platform, View } from 'react-native';
@@ -57,6 +73,10 @@ function useNotificationLinks() {
             }
         };
 
+        if (Platform.OS === 'web') {
+            return;
+        }
+
         const last = Notifications.getLastNotificationResponse();
         if (last) {
             open(last.notification.request.content.data);
@@ -85,7 +105,6 @@ function UpdateGate({ children }: { children: React.ReactNode }) {
             <View
                 style={{
                     flex: 1,
-                    backgroundColor: c.background,
                     justifyContent: 'center',
                     padding: space.xl,
                 }}
@@ -189,16 +208,58 @@ function Navigation() {
     );
 }
 
+// Keep the splash screen until the app fonts are ready.
+void SplashScreen.preventAutoHideAsync();
+
 export default function RootLayout() {
+    const c = usePalette();
+    const [fontsLoaded, fontError] = useFonts({
+        Archivo_800ExtraBold,
+        Archivo_900Black,
+        Montserrat_500Medium,
+        Montserrat_600SemiBold,
+        SourceSans3_400Regular,
+        SourceSans3_600SemiBold,
+        SourceSans3_700Bold,
+    });
+    const ready = fontsLoaded || !!fontError;
+
+    useEffect(() => {
+        if (ready) {
+            void SplashScreen.hideAsync();
+        }
+    }, [ready]);
+
+    if (!ready) {
+        return null;
+    }
+
+    const base = c.dark ? DarkTheme : DefaultTheme;
+    const theme = {
+        ...base,
+        colors: {
+            ...base.colors,
+            primary: c.flame,
+            background: c.background,
+            card: c.background,
+            text: c.text,
+            border: c.border,
+        },
+    };
+
     return (
         <QueryClientProvider client={queryClient}>
             <SessionProvider>
-                <StatusBar style="auto" />
-                <UpdateGate>
-                    <PortalProvider>
-                        <Navigation />
-                    </PortalProvider>
-                </UpdateGate>
+                <ThemeProvider value={theme}>
+                    <View style={{ flex: 1, backgroundColor: c.background }}>
+                        <StatusBar style={c.dark ? 'light' : 'dark'} />
+                        <UpdateGate>
+                            <PortalProvider>
+                                <Navigation />
+                            </PortalProvider>
+                        </UpdateGate>
+                    </View>
+                </ThemeProvider>
             </SessionProvider>
         </QueryClientProvider>
     );

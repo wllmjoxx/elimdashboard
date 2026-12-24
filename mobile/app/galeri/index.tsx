@@ -61,7 +61,7 @@ export default function GalleryScreen() {
         return (
             <FlatList
                 contentInsetAdjustmentBehavior="automatic"
-                style={{ backgroundColor: c.background }}
+                style={{ backgroundColor: 'transparent' }}
                 numColumns={3}
                 data={instagram.posts}
                 keyExtractor={(item) => item.id}
@@ -101,7 +101,7 @@ export default function GalleryScreen() {
     return (
         <FlatList
             contentInsetAdjustmentBehavior="automatic"
-            style={{ backgroundColor: c.background }}
+            style={{ backgroundColor: 'transparent' }}
             contentContainerStyle={{ padding: space.lg, gap: space.lg }}
             data={list.data.pages.flatMap((page) => page.data)}
             keyExtractor={(item) => String(item.id)}

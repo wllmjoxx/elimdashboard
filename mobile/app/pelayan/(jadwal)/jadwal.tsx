@@ -15,6 +15,7 @@ import {
     Notice,
     Panel,
     Screen,
+    Select,
 } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import type { Duty, MySchedule } from '@/lib/types';
@@ -75,7 +76,7 @@ export default function MyScheduleScreen() {
             {answer.isError ? <ErrorState error={answer.error} /> : null}
 
             {data.incoming.map((swap) => (
-                <Panel key={swap.id} style={{ borderColor: c.flame }}>
+                <Panel key={swap.id} tone="flame">
                     <Label color={c.flame}>Permintaan tukar</Label>
                     <Body>
                         {swap.from} meminta Anda menggantikan: {swap.duty}
@@ -216,8 +217,9 @@ function SwapForm({
 
     return (
         <View style={{ gap: space.sm }}>
-            <Label>Rekan pengganti</Label>
-            <Chips
+            <Select
+                label="Rekan pengganti"
+                placeholder="Pilih rekan"
                 options={(team?.members ?? []).map((m) => ({
                     value: String(m.userId),
                     label: m.name,
@@ -231,8 +233,8 @@ function SwapForm({
             />
             {theirs.length > 0 ? (
                 <>
-                    <Label>Ambil tugasnya (opsional)</Label>
-                    <Chips
+                    <Select
+                        label="Ambil tugasnya (opsional)"
                         options={[
                             { value: '', label: 'Tidak' },
                             ...theirs.map((d) => ({

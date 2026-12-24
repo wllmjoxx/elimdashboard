@@ -5,10 +5,9 @@ import { DevotionalCard } from '@/components/Cards';
 import { Empty, ErrorState, Loading } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { Devotional, Paginated } from '@/lib/types';
-import { space, usePalette } from '@/theme';
+import { space } from '@/theme';
 
 export default function DevotionalsScreen() {
-    const c = usePalette();
     const list = useInfiniteQuery({
         queryKey: ['devotionals'],
         queryFn: ({ pageParam }) =>
@@ -26,7 +25,7 @@ export default function DevotionalsScreen() {
     return (
         <FlatList
             contentInsetAdjustmentBehavior="automatic"
-            style={{ backgroundColor: c.background }}
+            style={{ backgroundColor: 'transparent' }}
             contentContainerStyle={{ padding: space.lg, gap: space.md }}
             data={items}
             keyExtractor={(item) => String(item.id)}
