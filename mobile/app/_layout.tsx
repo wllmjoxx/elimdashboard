@@ -221,10 +221,7 @@ function Navigation() {
             />
             <Stack.Screen name="daftar" options={{ title: 'Daftar Akun' }} />
             <Stack.Screen name="profil" options={{ title: 'Profil Saya' }} />
-            <Stack.Screen
-                name="pengaturan"
-                options={{ title: 'Pengaturan' }}
-            />
+            <Stack.Screen name="pengaturan" options={{ title: 'Pengaturan' }} />
             <Stack.Screen
                 name="riwayat-doa"
                 options={{ title: 'Riwayat Doa' }}

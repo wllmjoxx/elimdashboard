@@ -1,15 +1,15 @@
-import { useQuery } from "@tanstack/react-query";
-import * as Linking from "expo-linking";
-import { router } from "expo-router";
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { Pressable, ScrollView, Text, View } from "react-native";
-import { WebView } from "react-native-webview";
+import { useQuery } from '@tanstack/react-query';
+import * as Linking from 'expo-linking';
+import { router } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { WebView } from 'react-native-webview';
 
 import {
     AnnouncementCard,
     DevotionalCard,
     EventCard,
-} from "@/components/Cards";
+} from '@/components/Cards';
 import {
     Band,
     Body,
@@ -23,17 +23,17 @@ import {
     SectionTitle,
     tap,
     TopBar,
-} from "@/components/ui";
-import { api } from "@/lib/api";
-import type { Home } from "@/lib/types";
-import { useSession } from "@/lib/session";
-import { fonts, type Palette, radius, space, usePalette } from "@/theme";
+} from '@/components/ui';
+import { api } from '@/lib/api';
+import type { Home } from '@/lib/types';
+import { useSession } from '@/lib/session';
+import { fonts, type Palette, radius, space, usePalette } from '@/theme';
 
 export default function HomeScreen() {
     const c = usePalette();
     const home = useQuery({
-        queryKey: ["home"],
-        queryFn: () => api<Home>("/home"),
+        queryKey: ['home'],
+        queryFn: () => api<Home>('/home'),
         staleTime: 30_000,
     });
     const { user } = useSession();
@@ -49,14 +49,14 @@ export default function HomeScreen() {
             <TopBar
                 actions={[
                     {
-                        icon: user ? "person-outline" : "log-in-outline",
-                        label: user ? "Profil saya" : "Masuk",
-                        onPress: () => router.push(user ? "/profil" : "/masuk"),
+                        icon: user ? 'person-outline' : 'log-in-outline',
+                        label: user ? 'Profil saya' : 'Masuk',
+                        onPress: () => router.push(user ? '/profil' : '/masuk'),
                     },
                     {
-                        icon: "settings-outline",
-                        label: "Pengaturan",
-                        onPress: () => router.push("/pengaturan"),
+                        icon: 'settings-outline',
+                        label: 'Pengaturan',
+                        onPress: () => router.push('/pengaturan'),
                     },
                 ]}
             />
@@ -74,15 +74,15 @@ export default function HomeScreen() {
                         <Band>
                             <Label>● Live sekarang</Label>
                             <Heading color={c.bandText} size={22}>
-                                {data.live.title ?? "Ibadah sedang berlangsung"}
+                                {data.live.title ?? 'Ibadah sedang berlangsung'}
                             </Heading>
                             {data.live.embed_url ? (
                                 <View
                                     style={{
                                         aspectRatio: 16 / 9,
-                                        backgroundColor: "#000",
+                                        backgroundColor: '#000',
                                         borderRadius: radius.field,
-                                        overflow: "hidden",
+                                        overflow: 'hidden',
                                     }}
                                 >
                                     <WebView
@@ -115,18 +115,18 @@ export default function HomeScreen() {
                                         fontSize: 44,
                                         lineHeight: 42,
                                         letterSpacing: -1.6,
-                                        color: "#ffffff",
+                                        color: '#ffffff',
                                     }}
                                 >
                                     {user
-                                        ? `Shalom,\n${user.name.split(" ")[0]}!`
-                                        : "Selamat\nDatang"}
+                                        ? `Shalom,\n${user.name.split(' ')[0]}!`
+                                        : 'Selamat\nDatang'}
                                 </Text>
                                 <Text
                                     style={{
                                         fontFamily: fonts.uiBold,
                                         fontSize: 15,
-                                        color: "#ffffff",
+                                        color: '#ffffff',
                                     }}
                                 >
                                     di GGP ELIM Rumah Kasih Karunia
@@ -137,12 +137,12 @@ export default function HomeScreen() {
                                 <Label>
                                     {slide?.eyebrow ??
                                         data.hero.headline ??
-                                        "Tema"}
+                                        'Tema'}
                                 </Label>
                                 <Heading size={22}>
                                     {slide?.title ??
                                         data.hero.subheadline ??
-                                        "GGP Elim Ciputat"}
+                                        'GGP Elim Ciputat'}
                                 </Heading>
                                 {slide?.verse ? (
                                     <Text
@@ -153,10 +153,10 @@ export default function HomeScreen() {
                                             lineHeight: 22,
                                         }}
                                     >
-                                        “{slide.verse}”{" "}
+                                        “{slide.verse}”{' '}
                                         {slide.reference
                                             ? `— ${slide.reference}`
-                                            : ""}
+                                            : ''}
                                     </Text>
                                 ) : null}
                             </Panel>
@@ -168,7 +168,7 @@ export default function HomeScreen() {
                     {data.announcements.length > 0 ? (
                         <Section
                             title="Pengumuman"
-                            more={() => router.push("/pengumuman")}
+                            more={() => router.push('/pengumuman')}
                         >
                             {data.announcements.map((item) => (
                                 <AnnouncementCard key={item.id} item={item} />
@@ -179,7 +179,7 @@ export default function HomeScreen() {
                     {data.devotional ? (
                         <Section
                             title="Renungan Harian"
-                            more={() => router.push("/renungan")}
+                            more={() => router.push('/renungan')}
                         >
                             <DevotionalCard item={data.devotional} />
                         </Section>
@@ -188,7 +188,7 @@ export default function HomeScreen() {
                     {data.events.length > 0 ? (
                         <Section
                             title="Kegiatan"
-                            more={() => router.push("/kegiatan")}
+                            more={() => router.push('/kegiatan')}
                         >
                             {data.events.map((item) => (
                                 <EventCard key={item.id} item={item} />
@@ -214,8 +214,8 @@ export default function HomeScreen() {
                                             <View
                                                 key={item.id}
                                                 style={{
-                                                    flexDirection: "row",
-                                                    alignItems: "center",
+                                                    flexDirection: 'row',
+                                                    alignItems: 'center',
                                                     gap: space.md,
                                                 }}
                                             >
@@ -259,7 +259,7 @@ export default function HomeScreen() {
                     {data.testimonies.length > 0 ? (
                         <Section
                             title="Kesaksian"
-                            more={() => router.push("/kesaksian")}
+                            more={() => router.push('/kesaksian')}
                         >
                             {data.testimonies.slice(0, 2).map((item) => (
                                 <Panel key={item.id} tone="iris">
@@ -279,7 +279,7 @@ export default function HomeScreen() {
                     {data.contact ? (
                         <Panel tone="gold">
                             <Label color={c.gold}>
-                                {data.contact.title ?? "Kontak"}
+                                {data.contact.title ?? 'Kontak'}
                             </Label>
                             {data.contact.address ? (
                                 <Body>{data.contact.address}</Body>
@@ -288,7 +288,7 @@ export default function HomeScreen() {
                                 <Body muted>{data.contact.hours}</Body>
                             ) : null}
                             <View
-                                style={{ flexDirection: "row", gap: space.sm }}
+                                style={{ flexDirection: 'row', gap: space.sm }}
                             >
                                 {data.contact.whatsapp ? (
                                     <View style={{ flex: 1 }}>
@@ -296,7 +296,7 @@ export default function HomeScreen() {
                                             title="WhatsApp"
                                             onPress={() =>
                                                 void Linking.openURL(
-                                                    `https://wa.me/${data.contact!.whatsapp!.replace(/\D/g, "").replace(/^0/, "62")}`,
+                                                    `https://wa.me/${data.contact!.whatsapp!.replace(/\D/g, '').replace(/^0/, '62')}`,
                                                 )
                                             }
                                         />
@@ -336,7 +336,7 @@ function Section({
     return (
         <View style={{ gap: space.md }}>
             <SectionTitle
-                action={more ? "Lihat semua" : undefined}
+                action={more ? 'Lihat semua' : undefined}
                 onAction={more}
             >
                 {title}
@@ -350,37 +350,37 @@ const quick: {
     title: string;
     icon: keyof typeof Ionicons.glyphMap;
     href: string;
-    tone: "flameSoft" | "skySoft" | "irisSoft" | "successSoft";
+    tone: 'flameSoft' | 'skySoft' | 'irisSoft' | 'successSoft';
 }[] = [
     {
-        title: "Pengumuman",
-        icon: "megaphone-outline",
-        href: "/pengumuman",
-        tone: "flameSoft",
+        title: 'Pengumuman',
+        icon: 'megaphone-outline',
+        href: '/pengumuman',
+        tone: 'flameSoft',
     },
     {
-        title: "Galeri",
-        icon: "images-outline",
-        href: "/galeri",
-        tone: "skySoft",
+        title: 'Galeri',
+        icon: 'images-outline',
+        href: '/galeri',
+        tone: 'skySoft',
     },
     {
-        title: "Kesaksian",
-        icon: "chatbubble-ellipses-outline",
-        href: "/kesaksian",
-        tone: "irisSoft",
+        title: 'Kesaksian',
+        icon: 'chatbubble-ellipses-outline',
+        href: '/kesaksian',
+        tone: 'irisSoft',
     },
     {
-        title: "Tentang",
-        icon: "information-circle-outline",
-        href: "/halaman/about",
-        tone: "successSoft",
+        title: 'Tentang',
+        icon: 'information-circle-outline',
+        href: '/halaman/about',
+        tone: 'successSoft',
     },
     {
-        title: "Kontak",
-        icon: "call-outline",
-        href: "/halaman/contact",
-        tone: "flameSoft",
+        title: 'Kontak',
+        icon: 'call-outline',
+        href: '/halaman/contact',
+        tone: 'flameSoft',
     },
 ];
 
@@ -404,8 +404,8 @@ function QuickMenu({ c }: { c: Palette }) {
                         router.push(item.href as never);
                     }}
                     style={({ pressed }) => ({
-                        flexDirection: "row",
-                        alignItems: "center",
+                        flexDirection: 'row',
+                        alignItems: 'center',
                         gap: space.sm,
                         paddingLeft: 6,
                         paddingRight: space.lg,
@@ -423,8 +423,8 @@ function QuickMenu({ c }: { c: Palette }) {
                             height: 32,
                             borderRadius: 16,
                             backgroundColor: c[item.tone],
-                            alignItems: "center",
-                            justifyContent: "center",
+                            alignItems: 'center',
+                            justifyContent: 'center',
                         }}
                     >
                         <Ionicons name={item.icon} size={17} color={c.text} />

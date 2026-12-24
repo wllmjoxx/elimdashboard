@@ -817,19 +817,19 @@ export function Segmented<T extends string>({
                             flex: 1,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            height: 38,
+                            height: 42,
+                            paddingHorizontal: space.sm,
                             borderRadius: radius.pill,
                             backgroundColor: active ? c.ink : 'transparent',
                         }}
                     >
                         <Text
-                            style={[
-                                type.label,
-                                {
-                                    fontSize: 13,
-                                    color: active ? c.onInk : c.muted,
-                                },
-                            ]}
+                            numberOfLines={1}
+                            style={{
+                                fontFamily: fonts.uiBold,
+                                fontSize: 14,
+                                color: active ? c.onInk : c.muted,
+                            }}
                         >
                             {option.label}
                         </Text>

@@ -8,7 +8,9 @@ import { useSession } from '@/lib/session';
 /** Staf tab "Administrasi": the admin screens of this group. */
 export default function AdministrasiTab() {
     const { user } = useSession();
-    const tiles = staffTiles(user).filter((tile) => tile.group === 'administrasi');
+    const tiles = staffTiles(user).filter(
+        (tile) => tile.group === 'administrasi',
+    );
 
     return (
         <Screen top>

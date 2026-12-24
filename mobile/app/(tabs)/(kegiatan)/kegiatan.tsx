@@ -1,14 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { EventCard } from '@/components/Cards';
 import {
     MenuItem,
+    Segmented,
     MenuList,
     Empty,
     ErrorState,
-    Heading,
     Loading,
     Screen,
     PageTop,
@@ -29,6 +30,10 @@ export default function EventsScreen() {
         queryFn: () => api<Events>('/events'),
     });
     const data = events.data;
+    const [picked, setPicked] = useState<Period | null>(null);
+    // Opens on what is happening now, else what comes next.
+    const period: Period =
+        picked ?? (data && data.ongoing.length === 0 ? 'upcoming' : 'ongoing');
 
     return (
         <Screen
@@ -37,6 +42,24 @@ export default function EventsScreen() {
             onRefresh={() => void events.refetch()}
         >
             <PageTop title="Kegiatan" />
+            <Segmented
+                options={PERIODS.map(({ value, label }) => ({ value, label }))}
+                value={period}
+                onChange={setPicked}
+            />
+            {events.isPending ? <Loading /> : null}
+            {events.isError ? (
+                <ErrorState
+                    error={events.error}
+                    onRetry={() => void events.refetch()}
+                />
+            ) : null}
+            {data ? (
+                <Group
+                    items={data[period]}
+                    empty={PERIODS.find((p) => p.value === period)?.empty}
+                />
+            ) : null}
             <MenuList>
                 <MenuItem
                     icon="megaphone-outline"
@@ -46,42 +69,33 @@ export default function EventsScreen() {
                     onPress={() => router.push('/pengumuman')}
                 />
             </MenuList>
-            {events.isPending ? <Loading /> : null}
-            {events.isError ? (
-                <ErrorState
-                    error={events.error}
-                    onRetry={() => void events.refetch()}
-                />
-            ) : null}
-            {data ? (
-                <>
-                    <Group title="Sedang berlangsung" items={data.ongoing} />
-                    <Group
-                        title="Akan datang"
-                        items={data.upcoming}
-                        empty="Belum ada kegiatan terjadwal."
-                    />
-                    <Group title="Sudah lewat" items={data.past} />
-                </>
-            ) : null}
         </Screen>
     );
 }
 
-function Group({
-    title,
-    items,
-    empty,
-}: {
-    title: string;
-    items: ChurchEvent[];
-    empty?: string;
-}) {
-    if (items.length === 0 && !empty) return null;
+type Period = 'ongoing' | 'upcoming' | 'past';
 
+const PERIODS: { value: Period; label: string; empty: string }[] = [
+    {
+        value: 'ongoing',
+        label: 'Berlangsung',
+        empty: 'Tidak ada kegiatan yang sedang berlangsung.',
+    },
+    {
+        value: 'upcoming',
+        label: 'Akan datang',
+        empty: 'Belum ada kegiatan terjadwal.',
+    },
+    {
+        value: 'past',
+        label: 'Sudah lewat',
+        empty: 'Belum ada kegiatan yang lewat.',
+    },
+];
+
+function Group({ items, empty }: { items: ChurchEvent[]; empty?: string }) {
     return (
         <View style={{ gap: space.sm }}>
-            <Heading size={20}>{title}</Heading>
             {items.length === 0 ? (
                 <Empty>{empty}</Empty>
             ) : (

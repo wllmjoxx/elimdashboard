@@ -62,7 +62,10 @@ export default function SettingsScreen() {
                         Lihat riwayat doa, ubah profil, dan terima kabar dari
                         gereja.
                     </Body>
-                    <Button title="Masuk" onPress={() => router.push('/masuk')} />
+                    <Button
+                        title="Masuk"
+                        onPress={() => router.push('/masuk')}
+                    />
                     <Button
                         title="Daftar akun"
                         variant="outline"
