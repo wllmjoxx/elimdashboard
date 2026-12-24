@@ -3,6 +3,7 @@
 namespace Tests\Modules\Mobile;
 
 use App\Modules\Announcements\Models\Announcement;
+use App\Modules\Core\Enums\Role;
 use App\Modules\Devotionals\Enums\DevotionalStatus;
 use App\Modules\Devotionals\Models\Devotional;
 use App\Modules\Mobile\Models\MobileDevice;
@@ -53,6 +54,30 @@ class PushTest extends MobileTestCase
         Http::assertSent(fn (Request $request) => $request->data()[0]['to'] === 'ExponentPushToken[elim]'
             && count($request->data()) === 1
             && $request->data()[0]['title'] === 'Pengumuman: Ibadah Natal');
+    }
+
+    public function test_turning_the_live_stream_on_is_pushed_once(): void
+    {
+        $this->device('ExponentPushToken[elim]', $this->elim->id);
+        $this->device('ExponentPushToken[mati]', $this->elim->id, ['notify_live' => false]);
+        $admin = $this->user(Role::Admin);
+        $live = ['url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'title' => 'Ibadah Malam Natal', 'is_live' => true];
+
+        $this->actingAs($admin)->put(route('landing.live.update'), $live)->assertSessionHasNoErrors();
+        // Saving again while still on air does not repeat it.
+        $this->actingAs($admin)->put(route('landing.live.update'), [...$live, 'title' => 'Ibadah Natal'])->assertSessionHasNoErrors();
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request) => count($request->data()) === 1
+            && $request->data()[0]['to'] === 'ExponentPushToken[elim]'
+            && $request->data()[0]['title'] === 'Sedang live: Ibadah Malam Natal'
+            && $request->data()[0]['data']['type'] === 'live');
+
+        // Off, then on again: a new broadcast, a new message.
+        $this->actingAs($admin)->put(route('landing.live.update'), [...$live, 'is_live' => false]);
+        $this->travel(5)->minutes();
+        $this->actingAs($admin)->put(route('landing.live.update'), $live);
+        Http::assertSentCount(2);
     }
 
     public function test_scheduled_content_waits_for_its_day(): void

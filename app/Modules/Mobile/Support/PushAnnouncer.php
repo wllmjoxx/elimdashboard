@@ -6,6 +6,8 @@ use App\Modules\Announcements\Models\Announcement;
 use App\Modules\Devotionals\Enums\DevotionalStatus;
 use App\Modules\Devotionals\Models\Devotional;
 use App\Modules\Events\Models\Event;
+use App\Modules\Landing\Models\SiteSection;
+use App\Modules\Landing\Support\LiveStream;
 use App\Modules\Mobile\Jobs\SendPushNotification;
 use App\Modules\Prayer\Enums\PrayerStatus;
 use App\Modules\Prayer\Models\PrayerRequest;
@@ -72,6 +74,30 @@ class PushAnnouncer
             Str::limit($when.($event->location ? " · {$event->location}" : ''), 170),
             ['type' => 'event', 'slug' => $event->slug],
             $event->church_id,
+        ));
+    }
+
+    /**
+     * "Sedang live": once each time Admin turns the homepage live stream on
+     * (a new start time), to phones that keep the live topic on.
+     */
+    public function live(SiteSection $section): void
+    {
+        $live = $section->content['live'] ?? [];
+        $before = $section->getOriginal('content')['live'] ?? [];
+
+        if ($section->key !== 'hero' || ! LiveStream::isOn($live) || ($before['started_at'] ?? null) === ($live['started_at'] ?? null)) {
+            return;
+        }
+
+        $title = trim((string) ($live['title'] ?? '')) ?: 'Ibadah sedang berlangsung';
+
+        $this->once('live', (int) sprintf('%u', crc32($section->id.'|'.$live['started_at'])), fn () => SendPushNotification::dispatch(
+            'live',
+            'Sedang live: '.$title,
+            'Tonton siaran langsung GGP Elim sekarang.',
+            ['type' => 'live'],
+            $section->church_id,
         ));
     }
 

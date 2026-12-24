@@ -18,12 +18,13 @@ use Illuminate\Support\Carbon;
  * @property bool $notify_announcements
  * @property bool $notify_events
  * @property bool $notify_prayer
+ * @property bool $notify_live
  * @property bool $notify_service
  * @property Carbon|null $last_seen_at
  */
 class MobileDevice extends Model
 {
-    public const TOPICS = ['devotionals', 'announcements', 'events', 'prayer', 'service'];
+    public const TOPICS = ['devotionals', 'announcements', 'events', 'prayer', 'live', 'service'];
 
     protected $guarded = [];
 
@@ -32,6 +33,7 @@ class MobileDevice extends Model
         'notify_announcements' => true,
         'notify_events' => true,
         'notify_prayer' => true,
+        'notify_live' => true,
         'notify_service' => true,
     ];
 
@@ -42,6 +44,7 @@ class MobileDevice extends Model
             'notify_announcements' => 'boolean',
             'notify_events' => 'boolean',
             'notify_prayer' => 'boolean',
+            'notify_live' => 'boolean',
             'notify_service' => 'boolean',
             'last_seen_at' => 'datetime',
         ];

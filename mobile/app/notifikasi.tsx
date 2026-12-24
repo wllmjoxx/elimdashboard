@@ -20,6 +20,11 @@ const labels: {
         title: 'Pengumuman',
         text: 'Pengumuman gereja di hari tayangnya.',
     },
+    {
+        key: 'live',
+        title: 'Sedang live',
+        text: 'Saat ibadah mulai disiarkan langsung.',
+    },
     { key: 'events', title: 'Kegiatan', text: 'Saat kegiatan baru diumumkan.' },
     {
         key: 'prayer',

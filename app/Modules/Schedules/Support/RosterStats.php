@@ -111,7 +111,8 @@ class RosterStats
     }
 
     /**
-     * Each person's most held positions over the last few months.
+     * Each person's most held positions over the last few months: the top
+     * three, leaving out positions held only once.
      *
      * @return array<int, list<array{position: string, count: int}>>
      */
@@ -131,7 +132,8 @@ class RosterStats
             ->groupBy('schedule_assignments.user_id', 'schedule_positions.name')
             ->get()
             ->groupBy('user_id')
-            ->map(fn (Collection $rows) => $rows->sortByDesc('aggregate')->take($limit)
+            // Only positions held more than once, the top three.
+            ->map(fn (Collection $rows) => $rows->where('aggregate', '>=', 2)->sortByDesc('aggregate')->take($limit)
                 ->map(fn ($row) => ['position' => (string) $row->position, 'count' => (int) $row->aggregate])
                 ->values()
                 ->all())

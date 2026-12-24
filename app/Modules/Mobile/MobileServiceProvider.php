@@ -6,6 +6,7 @@ use App\Modules\Announcements\Models\Announcement;
 use App\Modules\Core\Http\Middleware\ScopeToCurrentChurch;
 use App\Modules\Devotionals\Models\Devotional;
 use App\Modules\Events\Models\Event;
+use App\Modules\Landing\Models\SiteSection;
 use App\Modules\Mobile\Console\PushScheduledContent;
 use App\Modules\Mobile\Http\Middleware\UseMobileGuard;
 use App\Modules\Mobile\Models\MobileToken;
@@ -118,6 +119,10 @@ class MobileServiceProvider extends ModuleServiceProvider
 
         if (class_exists(PrayerRequest::class) && config('modules.prayer.enabled', true)) {
             PrayerRequest::updated($announce('prayer'));
+        }
+
+        if (class_exists(SiteSection::class)) {
+            SiteSection::saved($announce('live'));
         }
     }
 }

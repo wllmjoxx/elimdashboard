@@ -297,9 +297,10 @@ export function KomisiPanel({
 }
 
 /**
- * Counters beside the sheet: how often each person serves per week (two or
- * more is marked), per regular service and in total, and the positions
- * they hold most often in the last months.
+ * Counters for the schedule makers: how many times each person serves in
+ * the month (the main number), split per regular service and komisi, the
+ * weeks they serve (a week with two or more is marked) and their top three
+ * positions of the last months (positions held only once left out).
  */
 export function PeopleStats({ roster }: { roster: RosterData }) {
     const groups = [
@@ -313,24 +314,22 @@ export function PeopleStats({ roster }: { roster: RosterData }) {
     return (
         <section className="overflow-x-auto panel p-0">
             <div className="border-b px-4 py-3">
-                <h2 className="font-medium">Hitungan per orang</h2>
+                <h2 className="font-medium">
+                    Jumlah jadwal per orang · {roster.label}
+                </h2>
                 <p className="text-xs text-muted-foreground">
-                    Angka oranye: bertugas 2× atau lebih di minggu itu. Posisi
-                    tersering dihitung dari 6 bulan terakhir.
+                    Total = berapa kali bertugas sebulan. Minggu bertanda
+                    oranye: 2× atau lebih di minggu itu. Posisi tersering dari 6
+                    bulan terakhir.
                 </p>
             </div>
-            <table className="w-full min-w-[900px] text-sm">
+            <table className="w-full min-w-[860px] text-sm">
                 <thead>
                     <tr className="border-b text-left text-xs text-muted-foreground">
                         <th className="px-4 py-2 font-medium">Nama</th>
-                        {roster.weeks.map((week) => (
-                            <th
-                                key={week.key}
-                                className="px-2 py-2 text-center font-medium"
-                            >
-                                {shortDate(week.sunday)}
-                            </th>
-                        ))}
+                        <th className="px-3 py-2 text-center font-medium">
+                            Total sebulan
+                        </th>
                         {groups.map((group) => (
                             <th
                                 key={group}
@@ -339,9 +338,7 @@ export function PeopleStats({ roster }: { roster: RosterData }) {
                                 {group}
                             </th>
                         ))}
-                        <th className="px-2 py-2 text-center font-medium">
-                            Total
-                        </th>
+                        <th className="px-3 py-2 font-medium">Per minggu</th>
                         <th className="px-4 py-2 font-medium">
                             Posisi tersering
                         </th>
@@ -353,24 +350,11 @@ export function PeopleStats({ roster }: { roster: RosterData }) {
                             <td className="px-4 py-2 font-medium whitespace-nowrap">
                                 {person.name}
                             </td>
-                            {roster.weeks.map((week) => {
-                                const times = person.weeks[week.key] ?? 0;
-
-                                return (
-                                    <td
-                                        key={week.key}
-                                        className={cn(
-                                            'px-2 py-2 text-center tabular-nums',
-                                            times === 0 &&
-                                                'text-muted-foreground/40',
-                                            times >= 2 &&
-                                                'font-semibold text-flame-strong',
-                                        )}
-                                    >
-                                        {times}
-                                    </td>
-                                );
-                            })}
+                            <td className="px-3 py-2 text-center">
+                                <span className="inline-flex min-w-9 justify-center rounded-full bg-flame/12 px-2.5 py-0.5 text-base font-semibold text-flame-strong tabular-nums">
+                                    {person.total}×
+                                </span>
+                            </td>
                             {groups.map((group) => (
                                 <td
                                     key={group}
@@ -379,20 +363,52 @@ export function PeopleStats({ roster }: { roster: RosterData }) {
                                     {person.services[group] ?? 0}
                                 </td>
                             ))}
-                            <td className="px-2 py-2 text-center font-semibold tabular-nums">
-                                {person.total}
+                            <td className="px-3 py-2">
+                                <div className="flex gap-1">
+                                    {roster.weeks.map((week) => {
+                                        const times =
+                                            person.weeks[week.key] ?? 0;
+
+                                        return (
+                                            <span
+                                                key={week.key}
+                                                title={`${week.label} (${shortDate(week.sunday)}): ${times}×`}
+                                                className={cn(
+                                                    'flex size-6 items-center justify-center rounded-md text-[11px] tabular-nums',
+                                                    times === 0 &&
+                                                        'bg-muted/50 text-muted-foreground/50',
+                                                    times === 1 &&
+                                                        'bg-muted text-foreground',
+                                                    times >= 2 &&
+                                                        'bg-flame text-white',
+                                                )}
+                                            >
+                                                {times}
+                                            </span>
+                                        );
+                                    })}
+                                </div>
                             </td>
                             <td className="px-4 py-2">
-                                <div className="flex gap-1 whitespace-nowrap">
-                                    {person.topPositions.map((top) => (
-                                        <span
-                                            key={top.position}
-                                            className="rounded-full bg-muted px-2 py-0.5 text-xs"
-                                        >
-                                            {top.position} · {top.count}
-                                        </span>
-                                    ))}
-                                </div>
+                                {person.topPositions.length === 0 ? (
+                                    <span className="text-xs text-muted-foreground">
+                                        Belum ada yang berulang
+                                    </span>
+                                ) : (
+                                    <ol className="flex gap-1 whitespace-nowrap">
+                                        {person.topPositions.map((top, i) => (
+                                            <li
+                                                key={top.position}
+                                                className="rounded-full bg-muted px-2 py-0.5 text-xs"
+                                            >
+                                                {i + 1}. {top.position}{' '}
+                                                <span className="text-muted-foreground">
+                                                    {top.count}×
+                                                </span>
+                                            </li>
+                                        ))}
+                                    </ol>
+                                )}
                             </td>
                         </tr>
                     ))}

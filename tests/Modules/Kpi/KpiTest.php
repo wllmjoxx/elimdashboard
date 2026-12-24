@@ -3,8 +3,8 @@
 namespace Tests\Modules\Kpi;
 
 use App\Models\User;
-use App\Modules\Core\Enums\Role;
 use App\Modules\Attendance\Models\Checkin;
+use App\Modules\Core\Enums\Role;
 use App\Modules\Kpi\Models\KpiNote;
 use App\Modules\Kpi\Support\KpiReport;
 use App\Modules\Mobile\Support\MobileTokens;

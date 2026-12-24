@@ -86,7 +86,10 @@ class ScheduleView
             'events' => $events->map(fn (ScheduleEvent $event) => $this->event($event, $regular))->values(),
             // Per-week view and the counters beside it.
             'weeks' => $this->stats->weeks($roster),
-            'people' => $this->stats->people($team, $roster, $events),
+            // Counters are for those who make or approve the schedule.
+            'people' => $this->canManage($user, $team) || $this->access->rank($user, $team) >= TeamLevel::Leader->rank()
+                ? $this->stats->people($team, $roster, $events)
+                : [],
             'leaves' => Leave::query()->with('user:id,name')
                 ->where('team_id', $team->id)
                 ->whereIn('status', [LeaveStatus::Approved->value, LeaveStatus::Pending->value])

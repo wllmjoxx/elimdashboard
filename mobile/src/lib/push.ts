@@ -22,7 +22,7 @@ export function currentPushToken(): string | null {
 }
 
 export type Topics = Record<
-    'devotionals' | 'announcements' | 'events' | 'prayer',
+    'devotionals' | 'announcements' | 'events' | 'prayer' | 'live',
     boolean
 >;
 

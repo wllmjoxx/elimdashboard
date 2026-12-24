@@ -60,6 +60,9 @@ function useNotificationLinks() {
                     return slug && router.push(`/kegiatan/${slug}`);
                 case 'prayer':
                     return router.push('/riwayat-doa');
+                case 'live':
+                    // The live player is at the top of Beranda.
+                    return router.push('/');
                 case 'screen':
                     return (
                         typeof data.screen === 'string' &&

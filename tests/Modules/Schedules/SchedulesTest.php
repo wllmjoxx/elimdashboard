@@ -499,6 +499,11 @@ class SchedulesTest extends TeamsTestCase
                 ->where('roster.people.0.weeks', ['2026-12-28' => 1, '2027-01-04' => 2])
                 ->where('roster.people.0.services', ['Ibadah Raya' => 2, 'Komisi & lainnya' => 1])
                 ->where('roster.people.0.topPositions.0', ['position' => 'Operator Slide', 'count' => 3]));
+
+        // Members see the published month, without the counters.
+        Roster::query()->whereKey($roster->id)->update(['status' => RosterStatus::Published->value]);
+        $this->actingAs($a)->get(route('schedules.roster', ['team' => $this->team, 'bulan' => '2027-01']))
+            ->assertInertia(fn (Assert $page) => $page->has('roster.events', 6)->where('roster.people', []));
     }
 
     public function test_app_endpoints(): void

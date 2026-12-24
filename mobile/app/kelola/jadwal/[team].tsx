@@ -624,7 +624,7 @@ export default function RosterBuilder() {
                                         color: c.text,
                                     }}
                                 >
-                                    {person.total}×
+                                    {person.total}× sebulan
                                 </Text>
                             </View>
                             <View
