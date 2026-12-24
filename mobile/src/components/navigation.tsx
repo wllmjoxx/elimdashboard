@@ -2,11 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { Stack } from 'expo-router';
 import { Tabs } from 'expo-router/tabs';
 import type { ComponentProps } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fonts, type Palette, space, usePalette } from '@/theme';
 
+import { TabBarInset } from './tab-inset';
 import { tap } from './ui';
 
 /**
@@ -52,11 +54,14 @@ type TabBarProps = Parameters<
     NonNullable<ComponentProps<typeof Tabs>['tabBar']>
 >[0];
 
+const BAR_HEIGHT = 50;
+
 /**
- * Floating dark pill at the bottom with round icon buttons; the open tab
- * sits in an orange circle. Fixed in place: pages scroll above it.
+ * Slim bar fixed to the bottom edge, like Instagram: small outline icons,
+ * the open tab filled in orange, frosted glass so the page shows faintly
+ * behind it.
  */
-function FloatingTabBar({
+function GlassTabBar({
     state,
     descriptors,
     emitter,
@@ -69,25 +74,41 @@ function FloatingTabBar({
     return (
         <View
             style={{
-                backgroundColor: c.background,
-                alignItems: 'center',
-                paddingTop: space.sm,
-                paddingBottom: Math.max(insets.bottom, space.md),
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: 0,
+                borderTopWidth: StyleSheet.hairlineWidth,
+                borderTopColor: c.border,
+                overflow: 'hidden',
             }}
         >
+            <BlurView
+                intensity={Platform.OS === 'ios' ? 60 : 40}
+                tint={
+                    c.dark
+                        ? 'systemChromeMaterialDark'
+                        : 'systemChromeMaterialLight'
+                }
+                experimentalBlurMethod="dimezisBlurView"
+                style={StyleSheet.absoluteFill}
+            />
+            <View
+                style={[
+                    StyleSheet.absoluteFill,
+                    {
+                        backgroundColor: c.dark
+                            ? 'rgba(14,13,18,0.55)'
+                            : 'rgba(246,244,250,0.6)',
+                    },
+                ]}
+            />
             <View
                 accessibilityRole="tablist"
                 style={{
                     flexDirection: 'row',
-                    gap: 6,
-                    backgroundColor: c.ink,
-                    borderRadius: 999,
-                    padding: 6,
-                    shadowColor: '#000',
-                    shadowOpacity: 0.22,
-                    shadowRadius: 18,
-                    shadowOffset: { width: 0, height: 8 },
-                    elevation: 10,
+                    height: BAR_HEIGHT,
+                    marginBottom: insets.bottom,
                 }}
             >
                 {state.routes.map((route, index) => {
@@ -104,7 +125,6 @@ function FloatingTabBar({
                             accessibilityState={{ selected: focused }}
                             accessibilityLabel={tab.title}
                             testID={options?.tabBarButtonTestID}
-                            hitSlop={4}
                             onPress={() => {
                                 tap();
                                 const event = emitter.emit({
@@ -118,26 +138,16 @@ function FloatingTabBar({
                                 }
                             }}
                             style={({ pressed }) => ({
-                                width: 52,
-                                height: 52,
-                                borderRadius: 26,
+                                flex: 1,
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                backgroundColor: focused
-                                    ? c.flame
-                                    : pressed
-                                      ? 'rgba(255,255,255,0.12)'
-                                      : 'transparent',
+                                opacity: pressed ? 0.6 : 1,
                             })}
                         >
                             <Ionicons
                                 name={focused ? tab.iconActive : tab.icon}
-                                size={22}
-                                color={
-                                    focused
-                                        ? c.onFlame
-                                        : 'rgba(255,255,255,0.72)'
-                                }
+                                size={24}
+                                color={focused ? c.flame : c.text}
                             />
                         </Pressable>
                     );
@@ -149,23 +159,26 @@ function FloatingTabBar({
 
 export function AppTabs({ tabs }: { tabs: AppTab[] }) {
     const c = usePalette();
+    const insets = useSafeAreaInsets();
 
     return (
-        <Tabs
-            tabBar={(props) => <FloatingTabBar {...props} tabs={tabs} />}
-            screenOptions={{
-                headerShown: false,
-                sceneStyle: { backgroundColor: c.background },
-            }}
-        >
-            {tabs.map((tab) => (
-                <Tabs.Screen
-                    key={tab.name}
-                    name={tab.name}
-                    options={{ title: tab.title }}
-                />
-            ))}
-        </Tabs>
+        <TabBarInset.Provider value={BAR_HEIGHT + insets.bottom}>
+            <Tabs
+                tabBar={(props) => <GlassTabBar {...props} tabs={tabs} />}
+                screenOptions={{
+                    headerShown: false,
+                    sceneStyle: { backgroundColor: c.background },
+                }}
+            >
+                {tabs.map((tab) => (
+                    <Tabs.Screen
+                        key={tab.name}
+                        name={tab.name}
+                        options={{ title: tab.title }}
+                    />
+                ))}
+            </Tabs>
+        </TabBarInset.Provider>
     );
 }
 

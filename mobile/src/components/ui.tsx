@@ -17,6 +17,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useTabBarInset } from './tab-inset';
+
 import {
     fonts,
     type Palette,
@@ -89,6 +91,7 @@ export function Screen({
     padded?: boolean;
 }) {
     const c = usePalette();
+    const inset = useTabBarInset();
 
     return (
         <SafeAreaView
@@ -96,9 +99,10 @@ export function Screen({
             style={{ flex: 1, backgroundColor: c.background }}
         >
             <ScrollView
+                scrollIndicatorInsets={{ bottom: inset }}
                 contentContainerStyle={{
                     padding: padded ? space.lg : 0,
-                    paddingBottom: space.xxl,
+                    paddingBottom: space.xxl + inset,
                     gap: space.lg,
                 }}
                 refreshControl={

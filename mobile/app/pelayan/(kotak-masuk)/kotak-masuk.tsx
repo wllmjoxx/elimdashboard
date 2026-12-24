@@ -16,6 +16,7 @@ import {
     Loading,
     Panel,
 } from '@/components/ui';
+import { useTabBarInset } from '@/components/tab-inset';
 import { api } from '@/lib/api';
 import type { InboxItem, Paginated } from '@/lib/types';
 import { space, usePalette } from '@/theme';
@@ -27,6 +28,7 @@ type Inbox = Paginated<InboxItem> & { unread: number };
  * to review, and later schedules, swaps, leave and attendance.
  */
 export default function InboxScreen() {
+    const inset = useTabBarInset();
     const c = usePalette();
     const queryClient = useQueryClient();
     const list = useInfiniteQuery({
@@ -59,7 +61,12 @@ export default function InboxScreen() {
             contentInsetAdjustmentBehavior="automatic"
             data={items}
             keyExtractor={(item) => item.id}
-            contentContainerStyle={{ padding: space.lg, gap: space.md }}
+            contentContainerStyle={{
+                padding: space.lg,
+                paddingBottom: space.lg + inset,
+                gap: space.md,
+            }}
+            scrollIndicatorInsets={{ bottom: inset }}
             style={{ backgroundColor: 'transparent' }}
             refreshing={list.isRefetching}
             onRefresh={() => void list.refetch()}

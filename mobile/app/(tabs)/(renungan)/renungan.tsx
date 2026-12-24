@@ -3,11 +3,13 @@ import { FlatList, View } from 'react-native';
 
 import { DevotionalCard } from '@/components/Cards';
 import { Empty, ErrorState, Loading } from '@/components/ui';
+import { useTabBarInset } from '@/components/tab-inset';
 import { api } from '@/lib/api';
 import type { Devotional, Paginated } from '@/lib/types';
 import { space } from '@/theme';
 
 export default function DevotionalsScreen() {
+    const inset = useTabBarInset();
     const list = useInfiniteQuery({
         queryKey: ['devotionals'],
         queryFn: ({ pageParam }) =>
@@ -26,7 +28,12 @@ export default function DevotionalsScreen() {
         <FlatList
             contentInsetAdjustmentBehavior="automatic"
             style={{ backgroundColor: 'transparent' }}
-            contentContainerStyle={{ padding: space.lg, gap: space.md }}
+            contentContainerStyle={{
+                padding: space.lg,
+                paddingBottom: space.lg + inset,
+                gap: space.md,
+            }}
+            scrollIndicatorInsets={{ bottom: inset }}
             data={items}
             keyExtractor={(item) => String(item.id)}
             renderItem={({ item }) => <DevotionalCard item={item} />}
