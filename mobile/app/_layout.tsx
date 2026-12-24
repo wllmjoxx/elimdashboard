@@ -25,7 +25,6 @@ import { headerOptions } from '@/components/navigation';
 import { Band, Body, Button, Heading, Label } from '@/components/ui';
 import { isOlder } from '@/lib/api';
 import { useAppConfig } from '@/lib/config';
-import { ModeProvider } from '@/lib/mode';
 import { PortalProvider } from '@/lib/portal';
 import { SessionProvider } from '@/lib/session';
 import { space, usePalette } from '@/theme';
@@ -164,15 +163,11 @@ function Navigation() {
     return (
         <Stack screenOptions={headerOptions(c)}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen
-                name="mulai"
-                options={{ headerShown: false, animation: 'fade' }}
-            />
             <Stack.Screen name="staf" options={{ headerShown: false }} />
             <Stack.Screen name="pelayan" options={{ headerShown: false }} />
             <Stack.Screen
                 name="akses"
-                options={{ title: 'Masuk sebagai', headerBackVisible: false }}
+                options={{ headerShown: false, animation: 'fade' }}
             />
             <Stack.Screen name="tim/[id]" options={{ title: 'Tim' }} />
             <Stack.Screen
@@ -285,9 +280,7 @@ export default function RootLayout() {
                         <StatusBar style={c.dark ? 'light' : 'dark'} />
                         <UpdateGate>
                             <PortalProvider>
-                                <ModeProvider>
-                                    <Navigation />
-                                </ModeProvider>
+                                <Navigation />
                             </PortalProvider>
                         </UpdateGate>
                     </View>

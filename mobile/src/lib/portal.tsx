@@ -40,7 +40,7 @@ export function useServiceHome() {
 }
 
 /**
- * Where a portal starts in the app. Staff tools live in the Akun tab.
+ * Where a portal starts in the app.
  */
 export function portalHome(portal: PortalKey) {
     switch (portal) {
@@ -79,8 +79,12 @@ export function PortalProvider({ children }: { children: ReactNode }) {
                 saved === 'staf' ||
                 saved === 'jemaat'
             ) {
-                // Which side opens on start is up to ModeProvider.
+                // Reopen the side used last time (the app starts on Beranda).
                 setPortal(saved);
+
+                if (saved !== 'jemaat') {
+                    router.replace(portalHome(saved));
+                }
             }
         });
     }, [ready, restored, user]);
@@ -113,4 +117,28 @@ export function usePortal(): PortalState {
     }
 
     return value;
+}
+
+/**
+ * After sign-in: ask which access to open when the account has more than
+ * one (like the website), else stay on the Jemaat side.
+ */
+export async function afterSignIn(): Promise<void> {
+    try {
+        const home = await api<ServiceHome>('/pelayanan');
+
+        if (home.portals.length > 1) {
+            router.replace('/akses');
+
+            return;
+        }
+    } catch {
+        // No portal list (offline or no access): Jemaat side.
+    }
+
+    if (router.canGoBack()) {
+        router.back();
+    } else {
+        router.replace('/');
+    }
 }
