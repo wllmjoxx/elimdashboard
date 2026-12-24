@@ -15,7 +15,11 @@
         <meta http-equiv="refresh" content="30">
     @endif
     <title>{{ $title }} · GGP Elim</title>
-    <link rel="icon" href="/favicon.ico">
+    @php
+        // Tab icon from Admin › Cabang & Akses when there is one.
+        $errorFavicon = rescue(fn () => \App\Modules\Core\Support\Branding::for(auth()->user())['faviconUrl'], null, false);
+    @endphp
+    <link rel="icon" href="{{ $errorFavicon ?: '/favicon.ico' }}">
     @php
         try {
             echo app(\Illuminate\Foundation\Vite::class)(['resources/css/app.css'])->toHtml();
