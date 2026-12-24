@@ -34,8 +34,8 @@ const light = {
     bandText: '#ffffff',
     // Liquid glass (iOS 26): a see-through fill, a bright top-left rim and a
     // soft shine, over the coloured ambient light behind every screen.
-    glass: 'rgba(255,255,255,0.34)',
-    glassStrong: 'rgba(255,255,255,0.52)',
+    glass: 'rgba(255,255,255,0.14)',
+    glassStrong: 'rgba(255,255,255,0.3)',
     glassRim: 'rgba(255,255,255,0.95)',
     glassRimLow: 'rgba(255,255,255,0.35)',
     glassShine: 'rgba(255,255,255,0.65)',
@@ -73,7 +73,7 @@ const dark: typeof light = {
     skySoft: 'rgba(96,165,250,0.16)',
     successSoft: 'rgba(74,222,128,0.14)',
     crossSoft: 'rgba(248,113,113,0.16)',
-    glass: 'rgba(255,255,255,0.05)',
+    glass: 'rgba(255,255,255,0.03)',
     glassStrong: 'rgba(255,255,255,0.12)',
     glassRim: 'rgba(255,255,255,0.32)',
     glassRimLow: 'rgba(255,255,255,0.08)',

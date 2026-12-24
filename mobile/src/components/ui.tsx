@@ -94,79 +94,160 @@ export function glassStyle(c: Palette, strong = false): ViewStyle {
  * a little, and a thin inner rim follows the curve. Place inside a clipped,
  * rounded parent.
  */
-export function GlassEdges({ radius: corner }: { radius: number }) {
+export function GlassEdges({
+    radius: corner,
+    bevel = 6,
+}: {
+    radius: number;
+    /** Thickness of the slab's rim, in points. */
+    bevel?: number;
+}) {
     const c = usePalette();
-    const hi = c.dark ? 0.22 : 0.75;
+    const w = (alpha: number) =>
+        `rgba(255,255,255,${(c.dark ? alpha * 0.38 : alpha).toFixed(3)})`;
+    const inner = Math.max(corner - bevel, 0);
 
     return (
         <>
-            {/* Convex shading, top to bottom. */}
+            {/* Convex body: light pools at the top, a glint at the bottom. */}
             <LinearGradient
-                colors={[
-                    `rgba(255,255,255,${hi * 0.55})`,
-                    'rgba(255,255,255,0)',
-                    'rgba(255,255,255,0)',
-                    `rgba(255,255,255,${hi * 0.3})`,
-                ]}
-                locations={[0, 0.28, 0.72, 1]}
+                colors={[w(0.28), w(0), w(0), w(0.14)]}
+                locations={[0, 0.3, 0.75, 1]}
                 style={StyleSheet.absoluteFill}
+            />
+            {/* The thick rim: a frame of brighter glass all round. */}
+            <View
+                style={[
+                    StyleSheet.absoluteFill,
+                    {
+                        borderRadius: corner,
+                        borderWidth: bevel,
+                        borderTopColor: w(0.18),
+                        borderLeftColor: w(0.12),
+                        borderRightColor: w(0.06),
+                        borderBottomColor: w(0.12),
+                    },
+                ]}
+            />
+            {/* Step where the rim meets the flat face: bright above, a
+                little shade below, so the edge reads as bevelled. */}
+            <View
+                style={{
+                    position: 'absolute',
+                    top: bevel,
+                    left: bevel,
+                    right: bevel,
+                    bottom: bevel,
+                    borderRadius: inner,
+                    borderWidth: 1,
+                    borderTopColor: c.dark
+                        ? 'rgba(0,0,0,0.35)'
+                        : 'rgba(80,60,110,0.10)',
+                    borderLeftColor: c.dark
+                        ? 'rgba(0,0,0,0.25)'
+                        : 'rgba(80,60,110,0.07)',
+                    borderRightColor: w(0.5),
+                    borderBottomColor: w(0.7),
+                }}
             />
             {/* Sides bend away from the light. */}
             <LinearGradient
                 colors={[
-                    c.dark ? 'rgba(0,0,0,0.25)' : 'rgba(60,40,80,0.07)',
+                    c.dark ? 'rgba(0,0,0,0.28)' : 'rgba(60,40,80,0.08)',
                     'rgba(0,0,0,0)',
                     'rgba(0,0,0,0)',
-                    c.dark ? 'rgba(0,0,0,0.25)' : 'rgba(60,40,80,0.07)',
+                    c.dark ? 'rgba(0,0,0,0.28)' : 'rgba(60,40,80,0.08)',
                 ]}
-                locations={[0, 0.1, 0.9, 1]}
+                locations={[0, 0.08, 0.92, 1]}
                 start={{ x: 0, y: 0.5 }}
                 end={{ x: 1, y: 0.5 }}
                 style={StyleSheet.absoluteFill}
             />
-            {/* Outer edge: bright where the light falls, faint below. */}
+            {/* Specular glints on two corners. */}
+            <Glint
+                size={corner * 2.2}
+                top={-corner * 0.6}
+                left={-corner * 0.6}
+                c={c}
+            />
+            <Glint
+                size={corner * 1.6}
+                bottom={-corner * 0.5}
+                right={-corner * 0.5}
+                c={c}
+                soft
+            />
+            {/* Crisp outer edge. */}
             <View
                 style={[
                     StyleSheet.absoluteFill,
                     {
                         borderRadius: corner,
                         borderWidth: 1,
-                        borderTopColor: c.glassRim,
-                        borderLeftColor: c.glassRim,
-                        borderRightColor: c.glassRimLow,
-                        borderBottomColor: c.dark
-                            ? 'rgba(255,255,255,0.14)'
-                            : 'rgba(255,255,255,0.55)',
+                        borderTopColor: w(0.95),
+                        borderLeftColor: w(0.8),
+                        borderRightColor: w(0.4),
+                        borderBottomColor: w(0.6),
                     },
                 ]}
-            />
-            {/* Inner rim following the curve. */}
-            <View
-                style={{
-                    position: 'absolute',
-                    top: 1.5,
-                    left: 1.5,
-                    right: 1.5,
-                    bottom: 1.5,
-                    borderRadius: Math.max(corner - 1.5, 0),
-                    borderWidth: 1.5,
-                    borderTopColor: `rgba(255,255,255,${hi * 0.7})`,
-                    borderLeftColor: `rgba(255,255,255,${hi * 0.35})`,
-                    borderRightColor: `rgba(255,255,255,${hi * 0.2})`,
-                    borderBottomColor: `rgba(255,255,255,${hi * 0.45})`,
-                }}
             />
         </>
     );
 }
 
+function Glint({
+    size,
+    c,
+    soft,
+    ...place
+}: {
+    size: number;
+    c: Palette;
+    soft?: boolean;
+    top?: number;
+    left?: number;
+    right?: number;
+    bottom?: number;
+}) {
+    const peak = (c.dark ? 0.1 : 0.32) * (soft ? 0.6 : 1);
+
+    return (
+        <View
+            style={{
+                position: 'absolute',
+                width: size,
+                height: size,
+                alignItems: 'center',
+                justifyContent: 'center',
+                ...place,
+            }}
+        >
+            {GLINT_RINGS.map((scale) => (
+                <View
+                    key={scale}
+                    style={{
+                        position: 'absolute',
+                        width: size * scale,
+                        height: size * scale,
+                        borderRadius: size,
+                        backgroundColor: '#ffffff',
+                        opacity: peak / GLINT_RINGS.length,
+                    }}
+                />
+            ))}
+        </View>
+    );
+}
+
+const GLINT_RINGS = Array.from({ length: 10 }, (_, i) => 1 - i * 0.09);
+
 /** Soft drop shadow that lifts a glass surface off the page. */
 export function depth(c: Palette, level: 1 | 2 = 1): ViewStyle {
     return {
         shadowColor: c.glassShadow,
-        shadowOpacity: c.dark ? 0.45 : level === 1 ? 0.1 : 0.16,
-        shadowRadius: level === 1 ? 18 : 28,
-        shadowOffset: { width: 0, height: level === 1 ? 8 : 14 },
+        shadowOpacity: c.dark ? 0.55 : level === 1 ? 0.16 : 0.22,
+        shadowRadius: level === 1 ? 24 : 34,
+        shadowOffset: { width: 0, height: level === 1 ? 12 : 18 },
     };
 }
 
@@ -202,7 +283,7 @@ export function Glass({
             ]}
         >
             <BlurView
-                intensity={Platform.OS === 'ios' ? 40 : 28}
+                intensity={Platform.OS === 'ios' ? 55 : 40}
                 tint={c.dark ? 'dark' : 'light'}
                 experimentalBlurMethod="dimezisBlurView"
                 style={StyleSheet.absoluteFill}

@@ -142,7 +142,7 @@ function GlassTabBar({
                         },
                     ]}
                 />
-                <GlassEdges radius={BAR_HEIGHT / 2} />
+                <GlassEdges radius={BAR_HEIGHT / 2} bevel={6} />
                 {state.routes.map((route, index) => {
                     const tab = tabs.find((t) => t.name === route.name);
                     const focused = state.index === index;
@@ -186,7 +186,10 @@ function GlassTabBar({
                             })}
                         >
                             {focused ? (
-                                <GlassEdges radius={(BAR_HEIGHT - 12) / 2} />
+                                <GlassEdges
+                                    radius={(BAR_HEIGHT - 12) / 2}
+                                    bevel={4}
+                                />
                             ) : null}
                             <Ionicons
                                 name={focused ? tab.iconActive : tab.icon}
