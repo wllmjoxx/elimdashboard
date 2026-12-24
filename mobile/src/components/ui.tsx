@@ -24,6 +24,7 @@ import { useTabBarInset } from './tab-inset';
 import {
     fonts,
     type Palette,
+    ember,
     radius,
     space,
     type,
@@ -50,10 +51,11 @@ function usePalette(): Palette {
         text: '#ffffff',
         muted: 'rgba(255,255,255,0.86)',
         flame: '#ffffff',
-        flameStrong: '#ffe2cc',
-        fill: 'rgba(255,255,255,0.18)',
-        onFlame: '#c2410c',
-        border: 'rgba(255,255,255,0.3)',
+        flameStrong: ember.accent,
+        fill: 'rgba(255,255,255,0.14)',
+        onFlame: '#141318',
+        border: 'rgba(255,255,255,0.22)',
+        card: 'rgba(255,255,255,0.08)',
     };
 }
 
@@ -86,18 +88,21 @@ export function Screen({
     refreshing,
     onRefresh,
     padded = true,
+    top,
 }: {
     children: ReactNode;
     refreshing?: boolean;
     onRefresh?: () => void;
     padded?: boolean;
+    /** Tab root without a system header: keep clear of the status bar. */
+    top?: boolean;
 }) {
     const c = usePalette();
     const inset = useTabBarInset();
 
     return (
         <SafeAreaView
-            edges={['left', 'right']}
+            edges={top ? ['top', 'left', 'right'] : ['left', 'right']}
             style={{ flex: 1, backgroundColor: c.background }}
         >
             <ScrollView
@@ -282,46 +287,221 @@ export function Panel({
 }
 
 /**
- * Orange banner for a welcome or a key call to action, with soft circles in
- * the corner.
+ * The website's dark "ember" band: near-black with soft orange, magenta
+ * and gold light, for a welcome, a theme or a key call to action. Text and
+ * buttons inside switch to light colors.
  */
-export function Band({ children }: { children: ReactNode }) {
+export function Band({
+    children,
+    padding = space.xl,
+}: {
+    children: ReactNode;
+    padding?: number;
+}) {
     return (
-        <View style={{ borderRadius: radius.band, overflow: 'hidden' }}>
+        <View
+            style={{
+                borderRadius: radius.band,
+                overflow: 'hidden',
+                backgroundColor: ember.base,
+            }}
+        >
+            <Glow color={ember.glowA} size={300} left={-120} bottom={-150} />
+            <Glow color={ember.glowB} size={240} right={-100} top={-120} />
+            <Glow color={ember.glowC} size={180} right={-40} bottom={-110} />
             <LinearGradient
-                colors={['#fb923c', '#ea580c', '#c2410c']}
+                colors={['rgba(11,10,15,0)', 'rgba(11,10,15,0.35)']}
                 start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
+                end={{ x: 0, y: 1 }}
                 style={{ position: 'absolute', inset: 0 }}
             />
-            <View
-                pointerEvents="none"
-                style={{
-                    position: 'absolute',
-                    right: -50,
-                    top: -40,
-                    width: 170,
-                    height: 170,
-                    borderRadius: 85,
-                    backgroundColor: 'rgba(255,255,255,0.14)',
-                }}
-            />
-            <View
-                pointerEvents="none"
-                style={{
-                    position: 'absolute',
-                    right: 40,
-                    bottom: -60,
-                    width: 120,
-                    height: 120,
-                    borderRadius: 60,
-                    backgroundColor: 'rgba(255,255,255,0.1)',
-                }}
-            />
-            <View style={{ padding: space.xl, gap: space.md }}>
+            <View style={{ padding, gap: space.md }}>
                 <InBand.Provider value={true}>{children}</InBand.Provider>
             </View>
         </View>
+    );
+}
+
+/** A soft round light, layered rings so it fades out without a blur. */
+function Glow({
+    color,
+    size,
+    ...place
+}: {
+    color: string;
+    size: number;
+    left?: number;
+    right?: number;
+    top?: number;
+    bottom?: number;
+}) {
+    return (
+        <View
+            pointerEvents="none"
+            style={{
+                position: 'absolute',
+                width: size,
+                height: size,
+                alignItems: 'center',
+                justifyContent: 'center',
+                ...place,
+            }}
+        >
+            {RINGS.map((scale) => (
+                <View
+                    key={scale}
+                    style={{
+                        position: 'absolute',
+                        width: size * scale,
+                        height: size * scale,
+                        borderRadius: size,
+                        backgroundColor: color,
+                        opacity: 0.11,
+                    }}
+                />
+            ))}
+        </View>
+    );
+}
+
+/**
+ * Top of a tab screen, in place of the system header: the GGP ELIM
+ * wordmark (or a title) on the left, round icon buttons on the right.
+ */
+export function TopBar({
+    title,
+    subtitle,
+    actions = [],
+}: {
+    title?: string;
+    subtitle?: string;
+    actions?: {
+        icon: keyof typeof Ionicons.glyphMap;
+        label: string;
+        onPress: () => void;
+        badge?: boolean;
+    }[];
+}) {
+    const c = usePalette();
+
+    return (
+        <View
+            style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.md,
+                paddingTop: space.xs,
+            }}
+        >
+            {title ? (
+                <View style={{ flex: 1 }}>
+                    {subtitle ? <Label>{subtitle}</Label> : null}
+                    <Text
+                        accessibilityRole="header"
+                        style={[
+                            type.display,
+                            { fontSize: 28, lineHeight: 32, color: c.text },
+                        ]}
+                    >
+                        {title}
+                    </Text>
+                </View>
+            ) : (
+                <View
+                    style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: space.sm + 2,
+                    }}
+                >
+                    <View
+                        style={{
+                            width: 40,
+                            height: 40,
+                            borderRadius: 20,
+                            backgroundColor: c.ink,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                        }}
+                    >
+                        <FlameMark size={20} />
+                    </View>
+                    <View>
+                        <Text
+                            style={{
+                                fontFamily: fonts.black,
+                                fontSize: 17,
+                                letterSpacing: 0.4,
+                                color: c.text,
+                            }}
+                        >
+                            GGP ELIM
+                        </Text>
+                        <Text
+                            style={[
+                                type.label,
+                                { fontSize: 9, color: c.muted, marginTop: -1 },
+                            ]}
+                        >
+                            Rumah Kasih Karunia
+                        </Text>
+                    </View>
+                </View>
+            )}
+            {actions.map((action) => (
+                <Pressable
+                    key={action.label}
+                    accessibilityRole="button"
+                    accessibilityLabel={action.label}
+                    hitSlop={6}
+                    onPress={() => {
+                        tap();
+                        action.onPress();
+                    }}
+                    style={({ pressed }) => ({
+                        width: 44,
+                        height: 44,
+                        borderRadius: 22,
+                        backgroundColor: c.card,
+                        borderWidth: 1,
+                        borderColor: c.border,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        transform: [{ scale: pressed ? 0.94 : 1 }],
+                    })}
+                >
+                    <Ionicons name={action.icon} size={20} color={c.text} />
+                    {action.badge ? (
+                        <View
+                            style={{
+                                position: 'absolute',
+                                top: 10,
+                                right: 11,
+                                width: 8,
+                                height: 8,
+                                borderRadius: 4,
+                                backgroundColor: c.flame,
+                                borderWidth: 1.5,
+                                borderColor: c.card,
+                            }}
+                        />
+                    ) : null}
+                </Pressable>
+            ))}
+        </View>
+    );
+}
+
+/** GGP Elim's flame (the app icon's mark), orange to gold. */
+export function FlameMark({ size = 20 }: { size?: number }) {
+    return (
+        <Image
+            source={require('../../assets/splash-icon.png')}
+            style={{ width: size, height: size }}
+            contentFit="contain"
+            accessibilityIgnoresInvertColors
+        />
     );
 }
 
@@ -1292,3 +1472,6 @@ export function Stat({
         </Pressable>
     );
 }
+
+// Many faint rings read as one soft light (no blur needed).
+const RINGS = Array.from({ length: 14 }, (_, i) => 1 - i * 0.065);

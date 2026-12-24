@@ -1,15 +1,15 @@
-import { useQuery } from '@tanstack/react-query';
-import * as Linking from 'expo-linking';
-import { router } from 'expo-router';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, Text, View } from 'react-native';
-import { WebView } from 'react-native-webview';
+import { useQuery } from "@tanstack/react-query";
+import * as Linking from "expo-linking";
+import { router } from "expo-router";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { WebView } from "react-native-webview";
 
 import {
     AnnouncementCard,
     DevotionalCard,
     EventCard,
-} from '@/components/Cards';
+} from "@/components/Cards";
 import {
     Band,
     Body,
@@ -22,17 +22,18 @@ import {
     Screen,
     SectionTitle,
     tap,
-} from '@/components/ui';
-import { api } from '@/lib/api';
-import type { Home } from '@/lib/types';
-import { useSession } from '@/lib/session';
-import { fonts, type Palette, radius, space, usePalette } from '@/theme';
+    TopBar,
+} from "@/components/ui";
+import { api } from "@/lib/api";
+import type { Home } from "@/lib/types";
+import { useSession } from "@/lib/session";
+import { fonts, type Palette, radius, space, usePalette } from "@/theme";
 
 export default function HomeScreen() {
     const c = usePalette();
     const home = useQuery({
-        queryKey: ['home'],
-        queryFn: () => api<Home>('/home'),
+        queryKey: ["home"],
+        queryFn: () => api<Home>("/home"),
         staleTime: 30_000,
     });
     const { user } = useSession();
@@ -41,9 +42,24 @@ export default function HomeScreen() {
 
     return (
         <Screen
+            top
             refreshing={home.isRefetching}
             onRefresh={() => void home.refetch()}
         >
+            <TopBar
+                actions={[
+                    {
+                        icon: user ? "person-outline" : "log-in-outline",
+                        label: user ? "Profil saya" : "Masuk",
+                        onPress: () => router.push(user ? "/profil" : "/masuk"),
+                    },
+                    {
+                        icon: "settings-outline",
+                        label: "Pengaturan",
+                        onPress: () => router.push("/pengaturan"),
+                    },
+                ]}
+            />
             {home.isPending ? <Loading /> : null}
             {home.isError ? (
                 <ErrorState
@@ -52,23 +68,21 @@ export default function HomeScreen() {
                 />
             ) : null}
 
-            <Greeting c={c} name={user?.name ?? null} />
-
             {data ? (
                 <>
                     {data.live.is_live ? (
                         <Band>
                             <Label>● Live sekarang</Label>
                             <Heading color={c.bandText} size={22}>
-                                {data.live.title ?? 'Ibadah sedang berlangsung'}
+                                {data.live.title ?? "Ibadah sedang berlangsung"}
                             </Heading>
                             {data.live.embed_url ? (
                                 <View
                                     style={{
                                         aspectRatio: 16 / 9,
-                                        backgroundColor: '#000',
+                                        backgroundColor: "#000",
                                         borderRadius: radius.field,
-                                        overflow: 'hidden',
+                                        overflow: "hidden",
                                     }}
                                 >
                                     <WebView
@@ -89,34 +103,64 @@ export default function HomeScreen() {
                             ) : null}
                         </Band>
                     ) : (
-                        <Band>
-                            <Label>
-                                {slide?.eyebrow ??
-                                    data.hero.headline ??
-                                    'Selamat datang'}
-                            </Label>
-                            <Heading color={c.bandText}>
-                                {slide?.title ??
-                                    data.hero.subheadline ??
-                                    'GGP Elim Ciputat'}
-                            </Heading>
-                            {slide?.verse ? (
+                        <>
+                            <Band padding={space.xl + 4}>
+                                <Label>
+                                    Gereja Gerakan Pentakosta · Ciputat
+                                </Label>
                                 <Text
+                                    accessibilityRole="header"
                                     style={{
-                                        fontFamily: fonts.body,
-                                        color: c.bandText,
-                                        opacity: 0.9,
-                                        fontSize: 15,
-                                        lineHeight: 22,
+                                        fontFamily: fonts.black,
+                                        fontSize: 44,
+                                        lineHeight: 42,
+                                        letterSpacing: -1.6,
+                                        color: "#ffffff",
                                     }}
                                 >
-                                    “{slide.verse}”{' '}
-                                    {slide.reference
-                                        ? `— ${slide.reference}`
-                                        : ''}
+                                    {user
+                                        ? `Shalom,\n${user.name.split(" ")[0]}!`
+                                        : "Selamat\nDatang"}
                                 </Text>
-                            ) : null}
-                        </Band>
+                                <Text
+                                    style={{
+                                        fontFamily: fonts.uiBold,
+                                        fontSize: 15,
+                                        color: "#ffffff",
+                                    }}
+                                >
+                                    di GGP ELIM Rumah Kasih Karunia
+                                </Text>
+                            </Band>
+
+                            <Panel tone="flame">
+                                <Label>
+                                    {slide?.eyebrow ??
+                                        data.hero.headline ??
+                                        "Tema"}
+                                </Label>
+                                <Heading size={22}>
+                                    {slide?.title ??
+                                        data.hero.subheadline ??
+                                        "GGP Elim Ciputat"}
+                                </Heading>
+                                {slide?.verse ? (
+                                    <Text
+                                        style={{
+                                            fontFamily: fonts.body,
+                                            color: c.muted,
+                                            fontSize: 15,
+                                            lineHeight: 22,
+                                        }}
+                                    >
+                                        “{slide.verse}”{" "}
+                                        {slide.reference
+                                            ? `— ${slide.reference}`
+                                            : ""}
+                                    </Text>
+                                ) : null}
+                            </Panel>
+                        </>
                     )}
 
                     <QuickMenu c={c} />
@@ -124,7 +168,7 @@ export default function HomeScreen() {
                     {data.announcements.length > 0 ? (
                         <Section
                             title="Pengumuman"
-                            more={() => router.push('/pengumuman')}
+                            more={() => router.push("/pengumuman")}
                         >
                             {data.announcements.map((item) => (
                                 <AnnouncementCard key={item.id} item={item} />
@@ -135,7 +179,7 @@ export default function HomeScreen() {
                     {data.devotional ? (
                         <Section
                             title="Renungan Harian"
-                            more={() => router.push('/renungan')}
+                            more={() => router.push("/renungan")}
                         >
                             <DevotionalCard item={data.devotional} />
                         </Section>
@@ -144,7 +188,7 @@ export default function HomeScreen() {
                     {data.events.length > 0 ? (
                         <Section
                             title="Kegiatan"
-                            more={() => router.push('/kegiatan')}
+                            more={() => router.push("/kegiatan")}
                         >
                             {data.events.map((item) => (
                                 <EventCard key={item.id} item={item} />
@@ -154,33 +198,68 @@ export default function HomeScreen() {
 
                     {data.schedule.length > 0 ? (
                         <Section title="Jadwal Ibadah">
-                            {data.schedule.map((group) => (
-                                <Panel key={group.category} tone="sky">
-                                    <Label color={c.sky}>{group.label}</Label>
-                                    {group.items.map((item) => (
-                                        <View
-                                            key={item.id}
-                                            style={{
-                                                flexDirection: 'row',
-                                                justifyContent: 'space-between',
-                                                gap: space.md,
-                                            }}
-                                        >
-                                            <Body>{item.name}</Body>
-                                            <Body muted>
-                                                {item.day} · {item.time}
-                                            </Body>
-                                        </View>
-                                    ))}
-                                </Panel>
-                            ))}
+                            <Panel>
+                                {data.schedule.map((group, g) => (
+                                    <View
+                                        key={group.category}
+                                        style={{
+                                            gap: space.sm,
+                                            paddingTop: g ? space.md : 0,
+                                            borderTopWidth: g ? 1 : 0,
+                                            borderTopColor: c.border,
+                                        }}
+                                    >
+                                        <Label>{group.label}</Label>
+                                        {group.items.map((item) => (
+                                            <View
+                                                key={item.id}
+                                                style={{
+                                                    flexDirection: "row",
+                                                    alignItems: "center",
+                                                    gap: space.md,
+                                                }}
+                                            >
+                                                <View
+                                                    style={{
+                                                        backgroundColor:
+                                                            c.flameSoft,
+                                                        borderRadius:
+                                                            radius.pill,
+                                                        paddingHorizontal: 10,
+                                                        paddingVertical: 4,
+                                                    }}
+                                                >
+                                                    <Text
+                                                        style={{
+                                                            fontFamily:
+                                                                fonts.uiBold,
+                                                            fontSize: 12,
+                                                            color: c.flameStrong,
+                                                        }}
+                                                    >
+                                                        {item.time}
+                                                    </Text>
+                                                </View>
+                                                <View style={{ flex: 1 }}>
+                                                    <Body size={15}>
+                                                        {item.name}
+                                                    </Body>
+                                                </View>
+                                                <Body muted size={14}>
+                                                    {item.day}
+                                                </Body>
+                                            </View>
+                                        ))}
+                                    </View>
+                                ))}
+                            </Panel>
                         </Section>
                     ) : null}
 
                     {data.testimonies.length > 0 ? (
                         <Section
                             title="Kesaksian"
-                            more={() => router.push('/kesaksian')}
+                            more={() => router.push("/kesaksian")}
                         >
                             {data.testimonies.slice(0, 2).map((item) => (
                                 <Panel key={item.id} tone="iris">
@@ -200,7 +279,7 @@ export default function HomeScreen() {
                     {data.contact ? (
                         <Panel tone="gold">
                             <Label color={c.gold}>
-                                {data.contact.title ?? 'Kontak'}
+                                {data.contact.title ?? "Kontak"}
                             </Label>
                             {data.contact.address ? (
                                 <Body>{data.contact.address}</Body>
@@ -209,7 +288,7 @@ export default function HomeScreen() {
                                 <Body muted>{data.contact.hours}</Body>
                             ) : null}
                             <View
-                                style={{ flexDirection: 'row', gap: space.sm }}
+                                style={{ flexDirection: "row", gap: space.sm }}
                             >
                                 {data.contact.whatsapp ? (
                                     <View style={{ flex: 1 }}>
@@ -217,7 +296,7 @@ export default function HomeScreen() {
                                             title="WhatsApp"
                                             onPress={() =>
                                                 void Linking.openURL(
-                                                    `https://wa.me/${data.contact!.whatsapp!.replace(/\D/g, '').replace(/^0/, '62')}`,
+                                                    `https://wa.me/${data.contact!.whatsapp!.replace(/\D/g, "").replace(/^0/, "62")}`,
                                                 )
                                             }
                                         />
@@ -257,7 +336,7 @@ function Section({
     return (
         <View style={{ gap: space.md }}>
             <SectionTitle
-                action={more ? 'Lihat semua' : undefined}
+                action={more ? "Lihat semua" : undefined}
                 onAction={more}
             >
                 {title}
@@ -267,114 +346,54 @@ function Section({
     );
 }
 
-/** Top card: who is signed in, like a profile chip, with today's date. */
-function Greeting({ c, name }: { c: Palette; name: string | null }) {
-    const first = name?.split(' ')[0];
-    const today = new Date().toLocaleDateString('id-ID', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-    });
-
-    return (
-        <Panel
-            tone="gold"
-            style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.md,
-            }}
-            onPress={name ? undefined : () => router.push('/masuk')}
-        >
-            <View
-                style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 24,
-                    backgroundColor: c.flame,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                }}
-            >
-                {first ? (
-                    <Text
-                        style={{
-                            fontFamily: fonts.black,
-                            fontSize: 20,
-                            color: c.onFlame,
-                        }}
-                    >
-                        {first.charAt(0).toUpperCase()}
-                    </Text>
-                ) : (
-                    <Ionicons name="flame" size={24} color={c.onFlame} />
-                )}
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-                <Text
-                    style={{
-                        fontFamily: fonts.display,
-                        fontSize: 18,
-                        color: c.text,
-                    }}
-                >
-                    {first ? `Shalom, ${first}!` : 'Shalom!'}
-                </Text>
-                <Text
-                    style={{
-                        fontFamily: fonts.body,
-                        fontSize: 14,
-                        color: c.muted,
-                    }}
-                >
-                    {name ? today : 'Masuk untuk fitur lengkap'}
-                </Text>
-            </View>
-            <Ionicons
-                name={name ? 'sunny-outline' : 'log-in-outline'}
-                size={22}
-                color={c.gold}
-            />
-        </Panel>
-    );
-}
-
 const quick: {
     title: string;
     icon: keyof typeof Ionicons.glyphMap;
     href: string;
-    tone: 'flameSoft' | 'skySoft' | 'irisSoft' | 'successSoft';
+    tone: "flameSoft" | "skySoft" | "irisSoft" | "successSoft";
 }[] = [
     {
-        title: 'Pengumuman',
-        icon: 'megaphone-outline',
-        href: '/pengumuman',
-        tone: 'flameSoft',
+        title: "Pengumuman",
+        icon: "megaphone-outline",
+        href: "/pengumuman",
+        tone: "flameSoft",
     },
     {
-        title: 'Galeri',
-        icon: 'images-outline',
-        href: '/galeri',
-        tone: 'skySoft',
+        title: "Galeri",
+        icon: "images-outline",
+        href: "/galeri",
+        tone: "skySoft",
     },
     {
-        title: 'Kesaksian',
-        icon: 'chatbubble-ellipses-outline',
-        href: '/kesaksian',
-        tone: 'irisSoft',
+        title: "Kesaksian",
+        icon: "chatbubble-ellipses-outline",
+        href: "/kesaksian",
+        tone: "irisSoft",
     },
     {
-        title: 'Tentang',
-        icon: 'information-circle-outline',
-        href: '/halaman/about',
-        tone: 'successSoft',
+        title: "Tentang",
+        icon: "information-circle-outline",
+        href: "/halaman/about",
+        tone: "successSoft",
+    },
+    {
+        title: "Kontak",
+        icon: "call-outline",
+        href: "/halaman/contact",
+        tone: "flameSoft",
     },
 ];
 
-/** Round shortcut tiles to the other pages. */
+/** Shortcuts to the other pages, as pills like the website's menu. */
 function QuickMenu({ c }: { c: Palette }) {
     return (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: space.sm }}
+            style={{ marginHorizontal: -space.lg }}
+        >
+            <View style={{ width: space.lg - space.sm }} />
             {quick.map((item) => (
                 <Pressable
                     key={item.href}
@@ -385,29 +404,35 @@ function QuickMenu({ c }: { c: Palette }) {
                         router.push(item.href as never);
                     }}
                     style={({ pressed }) => ({
-                        alignItems: 'center',
+                        flexDirection: "row",
+                        alignItems: "center",
                         gap: space.sm,
-                        width: '24%',
-                        transform: [{ scale: pressed ? 0.95 : 1 }],
+                        paddingLeft: 6,
+                        paddingRight: space.lg,
+                        height: 44,
+                        borderRadius: radius.pill,
+                        backgroundColor: c.card,
+                        borderWidth: 1,
+                        borderColor: c.border,
+                        transform: [{ scale: pressed ? 0.96 : 1 }],
                     })}
                 >
                     <View
                         style={{
-                            width: 60,
-                            height: 60,
-                            borderRadius: 20,
+                            width: 32,
+                            height: 32,
+                            borderRadius: 16,
                             backgroundColor: c[item.tone],
-                            alignItems: 'center',
-                            justifyContent: 'center',
+                            alignItems: "center",
+                            justifyContent: "center",
                         }}
                     >
-                        <Ionicons name={item.icon} size={26} color={c.text} />
+                        <Ionicons name={item.icon} size={17} color={c.text} />
                     </View>
                     <Text
-                        numberOfLines={1}
                         style={{
                             fontFamily: fonts.uiBold,
-                            fontSize: 11,
+                            fontSize: 13,
                             color: c.text,
                         }}
                     >
@@ -415,6 +440,7 @@ function QuickMenu({ c }: { c: Palette }) {
                     </Text>
                 </Pressable>
             ))}
-        </View>
+            <View style={{ width: space.lg - space.sm }} />
+        </ScrollView>
     );
 }

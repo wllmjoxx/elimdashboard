@@ -29,12 +29,6 @@ export default function TabsLayout() {
                     icon: 'heart-outline',
                     iconActive: 'heart',
                 },
-                {
-                    name: '(akun)',
-                    title: 'Akun',
-                    icon: 'person-circle-outline',
-                    iconActive: 'person-circle',
-                },
             ]}
         />
     );
