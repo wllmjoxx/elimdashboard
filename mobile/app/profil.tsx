@@ -1,13 +1,13 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
-import { Alert, Switch, View } from 'react-native';
+import { Alert, Pressable, Switch, Text, View } from 'react-native';
 
 import {
     Body,
     Button,
-    Chips,
     ErrorState,
     Field,
     Heading,
@@ -16,6 +16,7 @@ import {
     Notice,
     Panel,
     Screen,
+    Segmented,
 } from '@/components/ui';
 import { api, ApiError, authHeaders } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -148,36 +149,42 @@ export default function ProfileScreen() {
             {save.isSuccess ? (
                 <Notice tone="success">Profil tersimpan.</Notice>
             ) : null}
-            <View
-                style={{
-                    flexDirection: 'row',
-                    gap: space.lg,
-                    alignItems: 'center',
-                }}
-            >
+            <Panel style={{ alignItems: 'center', gap: space.sm }}>
                 <View
-                    style={{ width: 88, height: 88, backgroundColor: c.border }}
+                    style={{
+                        width: 96,
+                        height: 96,
+                        borderRadius: 48,
+                        overflow: 'hidden',
+                        backgroundColor: c.fill,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                    }}
                 >
                     {photoSource ? (
                         <Image
                             source={photoSource}
-                            style={{ flex: 1 }}
+                            style={{ width: 96, height: 96 }}
                             contentFit="cover"
                         />
-                    ) : null}
+                    ) : (
+                        <Ionicons name="person" size={44} color={c.muted} />
+                    )}
                 </View>
-                <View style={{ flex: 1, gap: space.sm }}>
-                    <Button
-                        title="Ganti foto"
-                        variant="outline"
-                        onPress={() => void pick()}
-                    />
-                    <Body muted size={12}>
-                        JPG/PNG/WebP, maks. {query.data.photoRules.maxMb} MB,
-                        min. {query.data.photoRules.minSize} px.
+                <Pressable
+                    accessibilityRole="button"
+                    hitSlop={8}
+                    onPress={() => void pick()}
+                >
+                    <Body size={17}>
+                        <Text style={{ color: c.flame }}>Ganti foto</Text>
                     </Body>
-                </View>
-            </View>
+                </Pressable>
+                <Body muted size={13}>
+                    JPG/PNG/WebP, maks. {query.data.photoRules.maxMb} MB, min.{' '}
+                    {query.data.photoRules.minSize} px.
+                </Body>
+            </Panel>
             {error?.field('photo') ? (
                 <Notice tone="error">{error.field('photo')}</Notice>
             ) : null}
@@ -208,12 +215,16 @@ export default function ProfileScreen() {
                 placeholder="1990-05-17"
                 error={error?.field('birth_date')}
             />
-            <Label>Jenis kelamin</Label>
-            <Chips
+            <View style={{ gap: space.sm }}>
+                <View style={{ marginLeft: space.lg }}>
+                    <Label color={c.muted}>Jenis kelamin</Label>
+                </View>
+                <Segmented
                 options={query.data.options.genders}
-                value={values.gender || null}
+                value={values.gender}
                 onChange={set('gender')}
             />
+            </View>
             <Field
                 label="Alamat"
                 value={values.address}
@@ -320,7 +331,9 @@ function Toggle({
             <Switch
                 value={value}
                 onValueChange={onChange}
-                trackColor={{ true: c.flame }}
+                trackColor={{ true: '#34c759', false: c.fill }}
+                thumbColor="#ffffff"
+                {...{ activeThumbColor: '#ffffff' }}
             />
         </View>
     );

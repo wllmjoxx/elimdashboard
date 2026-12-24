@@ -1853,6 +1853,41 @@ export function MonthBar({
     );
 }
 
+/** Small tinted icon button for the end of a list row. */
+export function RowIcon({
+    icon,
+    label,
+    onPress,
+    disabled,
+    color,
+}: {
+    icon: keyof typeof Ionicons.glyphMap;
+    label: string;
+    onPress: () => void;
+    disabled?: boolean;
+    color?: string;
+}) {
+    const c = usePalette();
+
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            disabled={disabled}
+            hitSlop={8}
+            onPress={() => {
+                tap();
+                onPress();
+            }}
+            style={({ pressed }) => ({
+                opacity: disabled ? 0.25 : pressed ? 0.5 : 1,
+            })}
+        >
+            <Ionicons name={icon} size={20} color={color ?? c.flame} />
+        </Pressable>
+    );
+}
+
 /** Red trash icon for the end of a list row. */
 export function TrashButton({
     label,

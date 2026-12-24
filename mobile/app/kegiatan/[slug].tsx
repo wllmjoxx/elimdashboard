@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { Share } from 'react-native';
+import { Share, View } from 'react-native';
 
 import {
     Body,
@@ -11,12 +11,14 @@ import {
     Heading,
     Label,
     Loading,
+    MenuItem,
+    MenuList,
     Panel,
     Screen,
 } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { ChurchEvent } from '@/lib/types';
-import { usePalette } from '@/theme';
+import { radius, space, usePalette } from '@/theme';
 
 export default function EventScreen() {
     const c = usePalette();
@@ -43,22 +45,40 @@ export default function EventScreen() {
             {item.imageUrl ? (
                 <Image
                     source={item.imageUrl}
-                    style={{ width: '100%', aspectRatio: 16 / 9 }}
+                    style={{
+                        width: '100%',
+                        aspectRatio: 16 / 9,
+                        borderRadius: radius.card,
+                    }}
                     contentFit="cover"
                     transition={200}
                 />
             ) : null}
-            <Label color={item.state === 'ongoing' ? c.success : undefined}>
-                {item.stateLabel}
-            </Label>
-            <Heading size={28}>{item.title}</Heading>
-            <Panel>
-                <Body>{item.dateLabel}</Body>
-                <Body muted>{item.timeLabel}</Body>
-                {item.location ? <Body muted>{item.location}</Body> : null}
-            </Panel>
-            {item.summary ? <Body size={16}>{item.summary}</Body> : null}
-            {item.body ? <Body>{item.body}</Body> : null}
+            <View style={{ gap: space.xs, marginHorizontal: space.xs }}>
+                <Label color={item.state === 'ongoing' ? c.success : undefined}>
+                    {item.stateLabel}
+                </Label>
+                <Heading size={28}>{item.title}</Heading>
+            </View>
+            <MenuList>
+                <MenuItem icon="calendar" tone="flame" title={item.dateLabel} />
+                <MenuItem icon="time" tone="sky" title={item.timeLabel} />
+                {item.location ? (
+                    <MenuItem
+                        icon="location"
+                        tone="success"
+                        title={item.location}
+                    />
+                ) : null}
+            </MenuList>
+            {item.summary || item.body ? (
+                <Panel>
+                    {item.summary ? (
+                        <Body size={17}>{item.summary}</Body>
+                    ) : null}
+                    {item.body ? <Body>{item.body}</Body> : null}
+                </Panel>
+            ) : null}
             {item.registrationUrl && item.state !== 'past' ? (
                 <Button
                     title="Daftar kegiatan"
