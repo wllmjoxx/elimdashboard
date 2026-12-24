@@ -72,7 +72,7 @@ export default function AppDownloadPublic({ release }: Props) {
                             <>
                                 <Steps
                                     steps={[
-                                        'Ketuk Unduh untuk Android dari HP Anda.',
+                                        'Ketuk Unduh untuk Android di atas, dari HP Anda.',
                                         'Buka file yang terunduh, lalu pilih Pasang.',
                                         'Bila HP meminta izin "Instal aplikasi tidak dikenal", izinkan untuk browser Anda.',
                                         'Buka GGP Elim, lalu masuk dengan email dan password akun website.',
@@ -88,17 +88,9 @@ export default function AppDownloadPublic({ release }: Props) {
                                         </p>
                                     </div>
                                 )}
-                                <a
-                                    href={download.url()}
-                                    className="inline-flex items-center gap-2 self-start bg-foreground px-5 py-3 text-[13px] font-semibold tracking-[0.12em] text-background uppercase transition-opacity hover:opacity-85"
-                                >
-                                    <Download className="size-4" />
-                                    Unduh APK
-                                </a>
                                 <p className="text-xs text-muted-foreground">
-                                    Butuh Android 7.0 atau lebih baru. Saat ada
-                                    versi baru, aplikasi menawarkan pembaruan
-                                    sendiri. Data dan login Anda tetap
+                                    Saat ada versi baru, aplikasi menawarkan
+                                    pembaruan sendiri. Data dan login Anda tetap
                                     tersimpan.
                                 </p>
                             </>

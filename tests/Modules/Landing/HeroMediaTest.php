@@ -142,7 +142,7 @@ class HeroMediaTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('sections.0.content.live.is_live', true)
                 ->where('sections.0.content.live.title', 'Ibadah Raya I')
-                ->where('sections.0.content.live.embed_url', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&mute=1&playsinline=1&rel=0'));
+                ->where('sections.0.content.live.embed_url', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&mute=1&playsinline=1&rel=0&controls=0&modestbranding=1&iv_load_policy=3&disablekb=1&enablejsapi=1'));
     }
 
     public function test_marking_live_needs_a_link(): void
@@ -186,10 +186,10 @@ class HeroMediaTest extends TestCase
     public static function links(): array
     {
         return [
-            'watch' => ['https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&mute=1&playsinline=1&rel=0'],
-            'short link' => ['https://youtu.be/dQw4w9WgXcQ', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&mute=1&playsinline=1&rel=0'],
-            'live path' => ['https://youtube.com/live/dQw4w9WgXcQ?feature=share', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&mute=1&playsinline=1&rel=0'],
-            'channel' => ['https://www.youtube.com/channel/UC1234567890abcdefghijkl/live', 'https://www.youtube.com/embed/live_stream?channel=UC1234567890abcdefghijkl&autoplay=1&mute=1&playsinline=1'],
+            'watch' => ['https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&mute=1&playsinline=1&rel=0&controls=0&modestbranding=1&iv_load_policy=3&disablekb=1&enablejsapi=1'],
+            'short link' => ['https://youtu.be/dQw4w9WgXcQ', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&mute=1&playsinline=1&rel=0&controls=0&modestbranding=1&iv_load_policy=3&disablekb=1&enablejsapi=1'],
+            'live path' => ['https://youtube.com/live/dQw4w9WgXcQ?feature=share', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&mute=1&playsinline=1&rel=0&controls=0&modestbranding=1&iv_load_policy=3&disablekb=1&enablejsapi=1'],
+            'channel' => ['https://www.youtube.com/channel/UC1234567890abcdefghijkl/live', 'https://www.youtube.com/embed/live_stream?channel=UC1234567890abcdefghijkl&autoplay=1&mute=1&playsinline=1&rel=0&controls=0&modestbranding=1&iv_load_policy=3&disablekb=1&enablejsapi=1'],
             'handle' => ['https://www.youtube.com/@ggpelim/live', null],
             'other site' => ['https://www.facebook.com/ggpelim/live', null],
         ];

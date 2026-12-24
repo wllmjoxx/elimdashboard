@@ -7,6 +7,8 @@ import { cn } from '@/lib/utils';
 import { index as devotionals } from '@/routes/devotionals/public';
 import { prayer } from '@/routes/landing';
 import { sectionIds, SmartLink } from '../components';
+import { LiveCaption, LivePlayer } from '../live-player';
+import type { LiveInfo } from '../live-player';
 import type { HeroContent, HeroLive, HeroSlide, HeroVideo } from '../types';
 
 /** Time each theme slide stays on screen. */
@@ -31,6 +33,7 @@ export function HeroSection({ content }: { content: HeroContent }) {
     const slides = content.slides ?? [];
     const videos = content.videos ?? [];
     const live = content.live?.is_live ? content.live : null;
+    const [liveInfo, setLiveInfo] = useState<LiveInfo | null>(null);
     const background = content.video_mode === 'background' && videos.length > 0;
 
     const [playing, setPlaying] = useState(true);
@@ -108,9 +111,13 @@ export function HeroSection({ content }: { content: HeroContent }) {
                 <BackgroundVideo videos={videos} playing={playing} />
             )}
 
+            {/* Corner ornament; the live caption takes that spot. */}
             <div
                 aria-hidden="true"
-                className="absolute bottom-8 left-6 hidden h-28 w-52 border-r border-b border-band-line bg-[linear-gradient(var(--band-line)_1px,transparent_1px),linear-gradient(90deg,var(--band-line)_1px,transparent_1px)] bg-[size:22px_20px] sm:block lg:left-10"
+                className={cn(
+                    'absolute bottom-8 left-6 hidden h-28 w-52 border-r border-b border-band-line bg-[linear-gradient(var(--band-line)_1px,transparent_1px),linear-gradient(90deg,var(--band-line)_1px,transparent_1px)] bg-[size:22px_20px] lg:left-10',
+                    !live && 'sm:block',
+                )}
             />
 
             <div className="relative mx-auto w-full max-w-7xl text-center">
@@ -133,6 +140,7 @@ export function HeroSection({ content }: { content: HeroContent }) {
                 {(!background || live) && (
                     <MediaFrame
                         live={live}
+                        onLiveInfo={setLiveInfo}
                         videos={background ? [] : videos}
                         playing={playing}
                     >
@@ -146,6 +154,18 @@ export function HeroSection({ content }: { content: HeroContent }) {
                             </div>
                         )}
                     </MediaFrame>
+                )}
+
+                {live && (
+                    <LiveCaption
+                        title={
+                            live.title ??
+                            liveInfo?.title ??
+                            'Ibadah sedang berlangsung'
+                        }
+                        author={liveInfo?.author ?? null}
+                        url={live.url}
+                    />
                 )}
             </div>
 
@@ -185,11 +205,13 @@ export function HeroSection({ content }: { content: HeroContent }) {
  */
 function MediaFrame({
     live,
+    onLiveInfo,
     videos,
     playing,
     children,
 }: {
     live: HeroLive | null;
+    onLiveInfo?: (info: LiveInfo) => void;
     videos: HeroVideo[];
     playing: boolean;
     children?: ReactNode;
@@ -201,14 +223,18 @@ function MediaFrame({
     return (
         <div
             className={cn(
-                'relative mx-auto mt-10 aspect-[4/5] max-w-6xl overflow-hidden rounded-2xl text-left text-band-fg sm:mt-14 sm:aspect-video lg:aspect-[16/7]',
+                'relative mx-auto mt-10 max-w-6xl overflow-hidden rounded-2xl text-left text-band-fg sm:mt-14',
+                // A live stream keeps the video's own shape, nothing cut off.
+                live
+                    ? 'aspect-video'
+                    : 'aspect-[4/5] sm:aspect-video lg:aspect-[16/7]',
                 hasMedia
                     ? 'dark border border-white/15 bg-[#121218]'
                     : 'border border-band-line bg-band/40 bg-[radial-gradient(70%_80%_at_85%_15%,var(--ember-4),transparent_70%),radial-gradient(60%_70%_at_10%_95%,var(--ember-1),transparent_70%)]',
             )}
         >
             {live ? (
-                <LiveFrame live={live} />
+                <LiveFrame live={live} onInfo={onLiveInfo} />
             ) : (
                 videos.length > 0 && (
                     <VideoPlaylist
@@ -326,45 +352,42 @@ function VideoPlaylist({
     );
 }
 
-/** The live stream: an embedded YouTube player, else a button to it. */
-function LiveFrame({ live }: { live: HeroLive }) {
+/** The live stream: our own player, else a button to the link. */
+function LiveFrame({
+    live,
+    onInfo,
+}: {
+    live: HeroLive;
+    onInfo?: (info: LiveInfo) => void;
+}) {
+    if (live.embed_url) {
+        return (
+            <LivePlayer
+                src={live.embed_url}
+                title={
+                    live.title
+                        ? `Siaran langsung: ${live.title}`
+                        : 'Siaran langsung GGP Elim'
+                }
+                onInfo={onInfo}
+            />
+        );
+    }
+
     return (
-        <>
-            {live.embed_url ? (
-                <iframe
-                    src={live.embed_url}
-                    title={
-                        live.title
-                            ? `Siaran langsung: ${live.title}`
-                            : 'Siaran langsung GGP Elim'
-                    }
-                    className="absolute inset-0 size-full"
-                    allow="autoplay; encrypted-media; picture-in-picture"
-                    allowFullScreen
-                    referrerPolicy="strict-origin-when-cross-origin"
-                />
-            ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-6 p-6 text-center">
-                    <p className="font-display text-3xl font-extrabold tracking-tight sm:text-5xl">
-                        {live.title ?? 'Ibadah sedang berlangsung'}
-                    </p>
-                    {live.url && (
-                        <a
-                            href={live.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={publicButton.solid}
-                        >
-                            <Play className="size-4" />
-                            Tonton live
-                        </a>
-                    )}
-                </div>
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-6 p-6 text-center">
+            <Radio className="size-10 text-[#ff453a] motion-safe:animate-pulse" />
+            {live.url && (
+                <a
+                    href={live.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={publicButton.solid}
+                >
+                    <Play className="size-4" />
+                    Tonton live
+                </a>
             )}
-            <span className="pointer-events-none absolute top-4 left-4 inline-flex items-center gap-2 rounded-lg bg-[#e5241b] px-3 py-1.5 font-condensed text-xs tracking-[0.2em] text-white">
-                <Radio className="size-3.5 motion-safe:animate-pulse" />
-                LIVE{live.title ? ` · ${live.title.toUpperCase()}` : ''}
-            </span>
-        </>
+        </div>
     );
 }

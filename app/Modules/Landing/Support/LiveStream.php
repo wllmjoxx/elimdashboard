@@ -14,6 +14,13 @@ class LiveStream
      * Embeddable player address for a YouTube link, or null when the link
      * cannot be embedded (another site, a @handle page).
      */
+    /**
+     * Player without YouTube's own bar, title or suggestions: the page draws
+     * its own sound and full-screen buttons (enablejsapi lets them talk to
+     * the player).
+     */
+    private const PLAYER = 'autoplay=1&mute=1&playsinline=1&rel=0&controls=0&modestbranding=1&iv_load_policy=3&disablekb=1&enablejsapi=1';
+
     public static function embedUrl(?string $url): ?string
     {
         if ($url === null || $url === '') {
@@ -31,7 +38,7 @@ class LiveStream
             parse_str($parts['query'] ?? '', $query);
 
             if (preg_match('#^/channel/(UC[A-Za-z0-9_-]{22})#', $path, $match)) {
-                return 'https://www.youtube.com/embed/live_stream?channel='.$match[1].'&autoplay=1&mute=1&playsinline=1';
+                return 'https://www.youtube.com/embed/live_stream?channel='.$match[1].'&'.self::PLAYER;
             }
 
             $id = is_string($query['v'] ?? null)
@@ -43,7 +50,7 @@ class LiveStream
             return null;
         }
 
-        return 'https://www.youtube-nocookie.com/embed/'.$id.'?autoplay=1&mute=1&playsinline=1&rel=0';
+        return 'https://www.youtube-nocookie.com/embed/'.$id.'?'.self::PLAYER;
     }
 
     /**

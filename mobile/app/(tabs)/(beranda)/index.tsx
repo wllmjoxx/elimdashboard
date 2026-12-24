@@ -73,10 +73,6 @@ export default function HomeScreen() {
                 <>
                     {data.live.is_live ? (
                         <Band>
-                            <Label>● Live sekarang</Label>
-                            <Heading color={c.bandText} size={22}>
-                                {data.live.title ?? 'Ibadah sedang berlangsung'}
-                            </Heading>
                             {data.live.embed_url ? (
                                 <View
                                     style={{
@@ -87,13 +83,25 @@ export default function HomeScreen() {
                                     }}
                                 >
                                     <WebView
-                                        source={{ uri: data.live.embed_url }}
+                                        // The web page draws its own buttons;
+                                        // here YouTube's controls stay on so
+                                        // the sound can be turned on.
+                                        source={{
+                                            uri: data.live.embed_url.replace(
+                                                'controls=0',
+                                                'controls=1',
+                                            ),
+                                        }}
                                         allowsInlineMediaPlayback
                                         mediaPlaybackRequiresUserAction={false}
                                         allowsFullscreenVideo
                                     />
                                 </View>
                             ) : null}
+                            <Label>● Live sekarang</Label>
+                            <Heading color={c.bandText} size={28}>
+                                {data.live.title ?? 'Ibadah sedang berlangsung'}
+                            </Heading>
                             {data.live.url ? (
                                 <Button
                                     title="Tonton live"

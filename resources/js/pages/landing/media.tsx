@@ -13,7 +13,7 @@ import {
     Upload,
     Video,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { PageHeader } from '@/components/page-header';
 import InputError from '@/components/input-error';
@@ -103,6 +103,45 @@ export default function LandingMedia({
     );
 }
 
+/**
+ * Same rules as LiveStream::embedUrl on the server, for the preview only:
+ * the YouTube video id or channel of a link, else null.
+ */
+function youtubePreview(url: string): string | null {
+    let parsed: URL;
+
+    try {
+        parsed = new URL(url.trim());
+    } catch {
+        return null;
+    }
+
+    const host = parsed.hostname.replace(/^(www\.|m\.)/, '');
+    const player = 'playsinline=1&rel=0&mute=1';
+    let id: string | null = null;
+
+    if (host === 'youtu.be') {
+        id = parsed.pathname.replace(/\//g, '');
+    } else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+        const channel = parsed.pathname.match(
+            /^\/channel\/(UC[A-Za-z0-9_-]{22})/,
+        );
+
+        if (channel) {
+            return `https://www.youtube.com/embed/live_stream?channel=${channel[1]}&${player}`;
+        }
+
+        id =
+            parsed.searchParams.get('v') ??
+            parsed.pathname.match(/^\/(?:live|embed|shorts)\/([^/?]+)/)?.[1] ??
+            null;
+    }
+
+    return id && /^[A-Za-z0-9_-]{11}$/.test(id)
+        ? `https://www.youtube-nocookie.com/embed/${id}?${player}`
+        : null;
+}
+
 function LiveCard({ live }: { live: Live }) {
     const form = useForm({
         url: live.url,
@@ -114,6 +153,29 @@ function LiveCard({ live }: { live: Live }) {
         event.preventDefault();
         form.put(liveUpdate.url(), { preserveScroll: true });
     };
+
+    // Preview follows the typed link, after a short pause.
+    const [previewUrl, setPreviewUrl] = useState(form.data.url);
+    useEffect(() => {
+        const timer = setTimeout(() => setPreviewUrl(form.data.url), 600);
+
+        return () => clearTimeout(timer);
+    }, [form.data.url]);
+    const preview = youtubePreview(previewUrl);
+
+    const remove = () =>
+        window.confirm(
+            'Hapus live dari beranda? Tautan dan judulnya ikut dihapus.',
+        ) &&
+        router.put(
+            liveUpdate.url(),
+            { url: '', title: '', is_live: false },
+            {
+                preserveScroll: true,
+                onSuccess: () =>
+                    form.setData({ url: '', title: '', is_live: false }),
+            },
+        );
 
     return (
         <Card>
@@ -151,12 +213,31 @@ function LiveCard({ live }: { live: Live }) {
                             }
                         />
                         <InputError message={form.errors.url} />
-                        {live.url && !live.embeddable && (
-                            <p className="text-sm text-muted-foreground">
-                                Tautan ini tidak bisa disematkan, jadi tampil
-                                sebagai tombol yang membuka tab baru.
-                            </p>
-                        )}
+                        {previewUrl.trim() !== '' &&
+                            (preview ? (
+                                <div className="mt-1 grid gap-1.5">
+                                    <span className="text-xs font-medium text-muted-foreground">
+                                        Pratinjau, belum tampil di beranda
+                                        sebelum disimpan
+                                    </span>
+                                    <div className="aspect-video w-full max-w-xl overflow-hidden rounded-xl bg-black">
+                                        <iframe
+                                            key={preview}
+                                            src={preview}
+                                            title="Pratinjau live streaming"
+                                            className="size-full"
+                                            allow="encrypted-media; picture-in-picture"
+                                            referrerPolicy="strict-origin-when-cross-origin"
+                                        />
+                                    </div>
+                                </div>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">
+                                    Tautan ini tidak bisa disematkan, jadi
+                                    tampil sebagai tombol &ldquo;Tonton
+                                    live&rdquo; yang membuka tab baru.
+                                </p>
+                            ))}
                     </div>
                     <div className="grid gap-2">
                         <Label htmlFor="live-title">
@@ -192,10 +273,21 @@ function LiveCard({ live }: { live: Live }) {
                             Tampil sejak {live.startedAt}.
                         </p>
                     )}
-                    <div>
+                    <div className="flex flex-wrap gap-2">
                         <Button type="submit" disabled={form.processing}>
                             {form.processing ? 'Menyimpan…' : 'Simpan'}
                         </Button>
+                        {(live.isOn || live.url !== '') && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="text-destructive"
+                                onClick={remove}
+                            >
+                                <Trash2 />
+                                {live.isOn ? 'Hapus dari beranda' : 'Hapus'}
+                            </Button>
+                        )}
                     </div>
                 </form>
             </CardContent>
