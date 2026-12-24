@@ -50,6 +50,7 @@ class AppDownloadController extends Controller
             'file' => ['required', 'file', 'extensions:apk', 'max:'.((int) config('modules.app-download.max_mb') * 1024)],
         ], [
             'version.regex' => 'Tulis versi seperti 1.0.1 (angka dan titik), sama dengan versi di aplikasinya.',
+            'file.uploaded' => 'File gagal diunggah. Biasanya karena lebih besar dari batas upload PHP di hosting (upload_max_filesize dan post_max_size).',
         ], [
             'version' => 'versi',
             'notes' => 'catatan',
