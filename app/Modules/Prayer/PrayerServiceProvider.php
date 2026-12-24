@@ -2,6 +2,7 @@
 
 namespace App\Modules\Prayer;
 
+use App\Modules\Mobile\Support\MobileApi;
 use App\Modules\Prayer\Database\Seeders\PrayerSeeder;
 use App\Modules\Prayer\Enums\PrayerStatus;
 use App\Modules\Prayer\Models\PrayerRequest;
@@ -95,6 +96,10 @@ class PrayerServiceProvider extends ModuleServiceProvider
 
     protected function bootModule(): void
     {
+        if (class_exists(MobileApi::class)) {
+            MobileApi::webRoutes($this->path('routes/api.php'), 'prayer.api.');
+        }
+
         Gate::policy(PrayerRequest::class, PrayerRequestPolicy::class);
         $this->loadViewsFrom($this->path('resources/views'), 'prayer');
 

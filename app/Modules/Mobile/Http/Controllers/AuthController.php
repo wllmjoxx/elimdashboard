@@ -16,6 +16,7 @@ use App\Modules\Members\Models\Member;
 use App\Modules\Members\Notifications\RegistrationReceived;
 use App\Modules\Mobile\Models\MobileDevice;
 use App\Modules\Mobile\Support\MobileTokens;
+use App\Modules\Prayer\Models\PrayerRequest;
 use App\Modules\Testimonies\Models\Testimony;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -233,6 +234,8 @@ class AuthController extends Controller
                 'manageAnnouncements' => $this->allows($user, 'viewAny', Announcement::class),
                 'moderateTestimonies' => $this->allows($user, 'viewAny', Testimony::class),
                 'manageGallery' => $this->allows($user, 'viewAny', Album::class),
+                'manageMembers' => $this->allows($user, 'viewAny', Member::class),
+                'managePrayers' => $this->allows($user, 'viewAny', PrayerRequest::class),
             ],
         ];
     }

@@ -8,6 +8,7 @@ use App\Modules\Members\Enums\MemberStatus;
 use App\Modules\Members\Http\Middleware\EnsureAccountIsActive;
 use App\Modules\Members\Models\Member;
 use App\Modules\Members\Policies\MemberPolicy;
+use App\Modules\Mobile\Support\MobileApi;
 use App\Support\Modules\ModuleServiceProvider;
 use Illuminate\Contracts\Http\Kernel as HttpKernelContract;
 use Illuminate\Foundation\Http\Kernel as HttpKernel;
@@ -85,6 +86,10 @@ class MembersServiceProvider extends ModuleServiceProvider
 
     protected function bootModule(): void
     {
+        if (class_exists(MobileApi::class)) {
+            MobileApi::webRoutes($this->path('routes/api.php'), 'members.api.');
+        }
+
         Gate::policy(Member::class, MemberPolicy::class);
 
         $this->signInOnlyActiveAccounts();
