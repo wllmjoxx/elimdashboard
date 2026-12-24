@@ -4,12 +4,20 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Modal, Pressable, Text, View } from 'react-native';
 
-import { Body, ErrorState, Heading, Loading } from '@/components/ui';
+import {
+    Backdrop,
+    useContentTop,
+    Body,
+    ErrorState,
+    Heading,
+    Loading,
+} from '@/components/ui';
 import { api } from '@/lib/api';
 import type { Album, Photo } from '@/lib/types';
-import { fonts, space } from '@/theme';
+import { fonts, sf, space } from '@/theme';
 
 export default function AlbumScreen() {
+    const contentTop = useContentTop();
     const { slug } = useLocalSearchParams<{ slug: string }>();
     const query = useQuery({
         queryKey: ['album', slug],
@@ -31,34 +39,42 @@ export default function AlbumScreen() {
 
     return (
         <>
-            <FlatList
-                contentInsetAdjustmentBehavior="automatic"
-                style={{ backgroundColor: 'transparent' }}
-                numColumns={3}
-                data={query.data.photos}
-                keyExtractor={(item) => String(item.id)}
-                ListHeaderComponent={
-                    <View style={{ padding: space.lg, gap: space.sm }}>
-                        <Heading size={22}>{query.data.data.title}</Heading>
-                        {query.data.data.description ? (
-                            <Body muted>{query.data.data.description}</Body>
-                        ) : null}
-                    </View>
-                }
-                renderItem={({ item }) => (
-                    <Pressable
-                        style={{ flex: 1 / 3, aspectRatio: 1, padding: 1 }}
-                        onPress={() => setOpen(item)}
-                    >
-                        <Image
-                            source={item.thumbnailUrl}
-                            style={{ flex: 1 }}
-                            contentFit="cover"
-                            recyclingKey={String(item.id)}
-                        />
-                    </Pressable>
-                )}
-            />
+            <Backdrop>
+                <FlatList
+                    contentInsetAdjustmentBehavior="never"
+                    style={{ backgroundColor: 'transparent' }}
+                    numColumns={3}
+                    data={query.data.photos}
+                    keyExtractor={(item) => String(item.id)}
+                    ListHeaderComponent={
+                        <View
+                            style={{
+                                padding: space.lg,
+                                paddingTop: contentTop + space.lg,
+                                gap: space.sm,
+                            }}
+                        >
+                            <Heading size={22}>{query.data.data.title}</Heading>
+                            {query.data.data.description ? (
+                                <Body muted>{query.data.data.description}</Body>
+                            ) : null}
+                        </View>
+                    }
+                    renderItem={({ item }) => (
+                        <Pressable
+                            style={{ flex: 1 / 3, aspectRatio: 1, padding: 1 }}
+                            onPress={() => setOpen(item)}
+                        >
+                            <Image
+                                source={item.thumbnailUrl}
+                                style={{ flex: 1 }}
+                                contentFit="cover"
+                                recyclingKey={String(item.id)}
+                            />
+                        </Pressable>
+                    )}
+                />
+            </Backdrop>
             <Modal
                 visible={!!open}
                 transparent
@@ -83,7 +99,7 @@ export default function AlbumScreen() {
                     {open?.caption ? (
                         <Text
                             style={{
-                                fontFamily: fonts.body,
+                                ...sf.body,
                                 color: '#fff',
                                 padding: space.lg,
                                 textAlign: 'center',

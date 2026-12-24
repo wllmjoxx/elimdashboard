@@ -9,17 +9,22 @@ import {
     Actions,
     Body,
     Button,
-    Chips,
+    Empty,
     ErrorState,
     Field,
     Heading,
+    Label,
     Loading,
+    MenuItem,
+    MenuList,
     Notice,
     Panel,
     Pill,
+    RowIcon,
     Screen,
-    SectionTitle,
+    Segmented,
     Toggle,
+    TrashButton,
 } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import {
@@ -29,7 +34,7 @@ import {
     pickPicture,
     type Saved,
 } from '@/lib/kelola';
-import { radius, space } from '@/theme';
+import { radius, space, usePalette } from '@/theme';
 
 type Video = {
     id: number;
@@ -57,6 +62,7 @@ type Data = {
 
 /** Kelola › Landing › Video & live: homepage videos and the live stream. */
 export default function MediaAdmin() {
+    const c = usePalette();
     const queryClient = useQueryClient();
     const query = useQuery({
         queryKey: ['kelola', 'landing', 'video'],
@@ -129,7 +135,7 @@ export default function MediaAdmin() {
             {failure ? <Notice tone="error">{failure}</Notice> : null}
             {message ? <Notice tone="success">{message}</Notice> : null}
 
-            <Panel tone={data.live.isOn ? 'flame' : 'plain'}>
+            <Panel>
                 <View
                     style={{
                         flexDirection: 'row',
@@ -182,132 +188,115 @@ export default function MediaAdmin() {
                 />
             </Panel>
 
-            <SectionTitle>Tampilan video</SectionTitle>
-            <Chips
-                options={[
-                    { value: 'frame', label: 'Dalam bingkai' },
-                    { value: 'background', label: 'Jadi latar' },
-                ]}
-                value={data.videoMode}
-                onChange={(video_mode) =>
-                    void run('mode', () =>
-                        kelola<Saved>('/landing/mode-video', {
-                            method: 'PUT',
-                            body: { video_mode },
-                        }),
-                    )
-                }
-            />
-
-            <SectionTitle>
-                Video ({data.videos.length}/{data.rules.maxCount})
-            </SectionTitle>
+            <View style={{ gap: space.sm }}>
+                <Label color={c.muted}>Tampilan video</Label>
+                <Segmented
+                    options={[
+                        { value: 'frame', label: 'Dalam bingkai' },
+                        { value: 'background', label: 'Jadi latar' },
+                    ]}
+                    value={data.videoMode}
+                    onChange={(video_mode) =>
+                        void run('mode', () =>
+                            kelola<Saved>('/landing/mode-video', {
+                                method: 'PUT',
+                                body: { video_mode },
+                            }),
+                        )
+                    }
+                />
+            </View>
             {data.videos.length === 0 && !adding ? (
-                <Body muted>Belum ada video.</Body>
+                <Empty>Belum ada video.</Empty>
             ) : null}
-            {data.videos.map((video, index) => (
-                <Panel
-                    key={video.id}
-                    style={{ opacity: video.isActive ? 1 : 0.6 }}
+            {data.videos.length > 0 ? (
+                <MenuList
+                    title={`Video · ${data.videos.length}/${data.rules.maxCount}`}
+                    inset={space.lg}
                 >
-                    <View
-                        style={{
-                            flexDirection: 'row',
-                            gap: space.md,
-                            alignItems: 'center',
-                        }}
-                    >
-                        {video.posterUrl ? (
-                            <Image
-                                source={video.posterUrl}
-                                style={{
-                                    width: 96,
-                                    aspectRatio: 16 / 9,
-                                    borderRadius: radius.field,
-                                }}
-                                contentFit="cover"
-                            />
-                        ) : null}
-                        <View style={{ flex: 1, gap: 2 }}>
-                            <Heading size={15}>
-                                {video.title || `Video ${index + 1}`}
-                            </Heading>
-                            <Body muted size={12}>
-                                {video.sizeMb} MB
-                                {video.isActive ? '' : ' · disembunyikan'}
-                            </Body>
-                        </View>
-                    </View>
-                    <Actions>
-                        {index > 0 ? (
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                icon="arrow-up"
-                                title="Naik"
-                                onPress={() => reorder(index, -1)}
-                            />
-                        ) : null}
-                        {index < data.videos.length - 1 ? (
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                icon="arrow-down"
-                                title="Turun"
-                                onPress={() => reorder(index, 1)}
-                            />
-                        ) : null}
-                        <Button
-                            size="sm"
-                            variant="outline"
-                            icon={
-                                video.isActive
-                                    ? 'eye-off-outline'
-                                    : 'eye-outline'
-                            }
-                            title={video.isActive ? 'Sembunyikan' : 'Tampilkan'}
-                            onPress={() =>
-                                void run('toggle', () =>
-                                    kelola<Saved>(
-                                        `/landing/video/${video.id}`,
-                                        {
-                                            method: 'POST',
-                                            body: {
-                                                _method: 'PATCH',
-                                                title: video.title,
-                                                is_active: !video.isActive,
-                                            },
-                                        },
-                                    ),
-                                )
-                            }
-                        />
-                        <Button
-                            size="sm"
-                            variant="danger"
-                            icon="trash-outline"
-                            title="Hapus"
-                            onPress={() =>
-                                confirm(
-                                    'Hapus video?',
-                                    'Video ini hilang dari beranda.',
-                                    'Hapus',
-                                    () =>
-                                        void run('delete', () =>
-                                            kelola<Saved>(
-                                                `/landing/video/${video.id}`,
-                                                { method: 'DELETE' },
-                                            ),
-                                        ),
-                                )
+                    {data.videos.map((video, index) => (
+                        <MenuItem
+                            key={video.id}
+                            thumb={video.posterUrl}
+                            icon="videocam"
+                            tone="sky"
+                            title={video.title || `Video ${index + 1}`}
+                            detail={`${video.sizeMb} MB${video.isActive ? '' : ' · disembunyikan'}`}
+                            accessory={
+                                <View
+                                    style={{
+                                        flexDirection: 'row',
+                                        gap: space.md,
+                                        alignItems: 'center',
+                                    }}
+                                >
+                                    <RowIcon
+                                        icon="arrow-up"
+                                        label="Naikkan"
+                                        disabled={index === 0}
+                                        onPress={() => reorder(index, -1)}
+                                    />
+                                    <RowIcon
+                                        icon="arrow-down"
+                                        label="Turunkan"
+                                        disabled={
+                                            index === data.videos.length - 1
+                                        }
+                                        onPress={() => reorder(index, 1)}
+                                    />
+                                    <RowIcon
+                                        icon={
+                                            video.isActive
+                                                ? 'eye-outline'
+                                                : 'eye-off-outline'
+                                        }
+                                        label={
+                                            video.isActive
+                                                ? 'Sembunyikan'
+                                                : 'Tampilkan'
+                                        }
+                                        onPress={() =>
+                                            void run('toggle', () =>
+                                                kelola<Saved>(
+                                                    `/landing/video/${video.id}`,
+                                                    {
+                                                        method: 'POST',
+                                                        body: {
+                                                            _method: 'PATCH',
+                                                            title: video.title,
+                                                            is_active:
+                                                                !video.isActive,
+                                                        },
+                                                    },
+                                                ),
+                                            )
+                                        }
+                                    />
+                                    <TrashButton
+                                        label="Hapus video"
+                                        onPress={() =>
+                                            confirm(
+                                                'Hapus video?',
+                                                'Video ini hilang dari beranda.',
+                                                'Hapus',
+                                                () =>
+                                                    void run('delete', () =>
+                                                        kelola<Saved>(
+                                                            `/landing/video/${video.id}`,
+                                                            { method: 'DELETE' },
+                                                        ),
+                                                    ),
+                                            )
+                                        }
+                                    />
+                                </View>
                             }
                         />
-                    </Actions>
-                </Panel>
-            ))}
-
+                    ))}
+                </MenuList>
+            ) : null}
             {adding ? (
-                <Panel tone="sky">
+                <Panel>
                     <Heading size={16}>Video baru</Heading>
                     <Body size={13}>
                         {adding.file.name} ·{' '}

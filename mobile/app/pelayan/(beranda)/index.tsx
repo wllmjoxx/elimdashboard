@@ -9,11 +9,11 @@ import {
     Heading,
     Label,
     Loading,
+    MenuItem,
+    MenuList,
     Notice,
-    Panel,
-    Screen,
-    SectionTitle,
     PageTop,
+    Screen,
 } from '@/components/ui';
 import { useServiceHome } from '@/lib/portal';
 import { useSession } from '@/lib/session';
@@ -61,43 +61,37 @@ export default function ServiceHomeScreen() {
                 <Empty>Anda belum tercatat di tim mana pun.</Empty>
             ) : null}
             {data && data.teams.length > 0 ? (
-                <SectionTitle>Tim saya</SectionTitle>
+                <MenuList title="Tim saya" inset={space.lg}>
+                    {data.teams.map((team) => (
+                        <MenuItem
+                            key={team.id}
+                            eyebrow={team.division ?? undefined}
+                            eyebrowColor={c.gold}
+                            title={team.name}
+                            detail={[
+                                team.position ?? 'Anggota',
+                                `${team.memberCount} orang`,
+                                team.pendingRoles > 0
+                                    ? `${team.pendingRoles} akses menunggu`
+                                    : null,
+                            ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            onPress={() => router.push(`/tim/${team.id}`)}
+                        />
+                    ))}
+                </MenuList>
             ) : null}
-            {data?.teams.map((team) => (
-                <Panel
-                    key={team.id}
-                    onPress={() => router.push(`/tim/${team.id}`)}
-                >
-                    {team.division ? (
-                        <Label color={c.gold}>{team.division}</Label>
-                    ) : null}
-                    <Heading size={20}>{team.name}</Heading>
-                    <View
-                        style={{
-                            flexDirection: 'row',
-                            flexWrap: 'wrap',
-                            gap: space.sm,
-                        }}
-                    >
-                        <Body size={13}>{team.position ?? '-'}</Body>
-                        <Body muted size={13}>
-                            · {team.memberCount} orang
-                        </Body>
-                        {team.pendingRoles > 0 ? (
-                            <Body size={13}>
-                                · {team.pendingRoles} akses menunggu
-                            </Body>
-                        ) : null}
-                    </View>
-                </Panel>
-            ))}
             {data?.teams.some((team) => team.abilities.includes('kpi')) ? (
-                <Panel tone="flame" onPress={() => router.push('/dasbor')}>
-                    <Label>Dasbor Pimpinan</Label>
-                    <Body muted>
-                        Laporan KPI, tukar jadwal, dan izin yang menunggu.
-                    </Body>
-                </Panel>
+                <MenuList title="Pimpinan">
+                    <MenuItem
+                        icon="stats-chart"
+                        tone="iris"
+                        title="Dasbor Pimpinan"
+                        detail="Laporan KPI, tukar jadwal, dan izin yang menunggu."
+                        onPress={() => router.push('/dasbor')}
+                    />
+                </MenuList>
             ) : null}
         </Screen>
     );

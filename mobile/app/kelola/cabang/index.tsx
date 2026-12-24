@@ -1,21 +1,21 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
-    Actions,
     Body,
-    Button,
     ErrorState,
     Heading,
     Loading,
+    MenuItem,
+    MenuList,
     Notice,
     Panel,
     Pill,
     Screen,
-    SectionTitle,
     Segmented,
     Toggle,
 } from '@/components/ui';
@@ -26,7 +26,7 @@ import {
     pickPicture,
     type Saved,
 } from '@/lib/kelola';
-import { radius, space, usePalette } from '@/theme';
+import { sf, space, usePalette } from '@/theme';
 
 type Church = {
     id: number;
@@ -80,17 +80,25 @@ export default function CoreAdmin() {
                     onRetry={() => void list.refetch()}
                 />
             ) : null}
-            {tab === 'cabang'
-                ? list.data?.churches.map((church) => (
-                      <ChurchCard
-                          key={church.id}
-                          church={church}
-                          canBrand={list.data.canBrand}
-                      />
-                  ))
-                : list.data?.roles.map((role) => (
-                      <RoleCard key={role.name} role={role} />
-                  ))}
+            {tab === 'cabang' ? (
+                list.data?.churches.map((church) => (
+                    <ChurchCard
+                        key={church.id}
+                        church={church}
+                        canBrand={list.data.canBrand}
+                    />
+                ))
+            ) : list.data ? (
+                <MenuList
+                    title="Peran"
+                    inset={space.lg}
+                    footer="Ketuk peran untuk melihat izinnya."
+                >
+                    {list.data.roles.map((role) => (
+                        <RoleCard key={role.name} role={role} />
+                    ))}
+                </MenuList>
+            ) : null}
         </Screen>
     );
 }
@@ -141,74 +149,97 @@ function ChurchCard({
     };
 
     return (
-        <Panel>
-            <View
-                style={{
-                    flexDirection: 'row',
-                    gap: space.md,
-                    alignItems: 'center',
-                }}
-            >
+        <View style={{ gap: space.xl }}>
+            <Panel>
                 <View
                     style={{
-                        width: 64,
-                        height: 64,
-                        borderRadius: radius.field,
-                        backgroundColor: c.fill,
+                        flexDirection: 'row',
+                        gap: space.md,
                         alignItems: 'center',
-                        justifyContent: 'center',
-                        overflow: 'hidden',
                     }}
                 >
-                    {church.logoUrl ? (
-                        <Image
-                            source={church.logoUrl}
-                            style={{ width: 56, height: 56 }}
-                            contentFit="contain"
-                        />
-                    ) : null}
+                    <View
+                        style={{
+                            width: 60,
+                            height: 60,
+                            borderRadius: 14,
+                            backgroundColor: c.fill,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            overflow: 'hidden',
+                        }}
+                    >
+                        {church.logoUrl ? (
+                            <Image
+                                source={church.logoUrl}
+                                style={{ width: 52, height: 52 }}
+                                contentFit="contain"
+                            />
+                        ) : (
+                            <Ionicons
+                                name="business-outline"
+                                size={26}
+                                color={c.muted}
+                            />
+                        )}
+                    </View>
+                    <View style={{ flex: 1, gap: 2 }}>
+                        <Heading size={19}>{church.name}</Heading>
+                        <Body muted size={15}>
+                            {church.usersCount} pengguna
+                            {church.whatsapp ? ` · WA ${church.whatsapp}` : ''}
+                        </Body>
+                        {!church.isActive ? (
+                            <Pill tone="muted">Nonaktif</Pill>
+                        ) : null}
+                    </View>
                 </View>
-                <View style={{ flex: 1, gap: 4 }}>
-                    <Heading size={18}>{church.name}</Heading>
-                    <Body muted size={13}>
-                        {church.usersCount} pengguna
-                        {church.whatsapp ? ` · WA ${church.whatsapp}` : ''}
-                    </Body>
-                    {!church.isActive ? (
-                        <Pill tone="muted">Nonaktif</Pill>
-                    ) : null}
-                </View>
-            </View>
-            {church.address ? <Body size={13}>{church.address}</Body> : null}
+                {church.address ? (
+                    <View
+                        style={{
+                            borderTopWidth: StyleSheet.hairlineWidth,
+                            borderTopColor: c.border,
+                            paddingTop: space.md,
+                            marginTop: space.xs,
+                        }}
+                    >
+                        <Body size={15}>{church.address}</Body>
+                    </View>
+                ) : null}
+            </Panel>
+
             {canBrand ? (
                 <>
-                    <SectionTitle>Logo & ikon tab</SectionTitle>
-                    <Actions>
-                        <Button
-                            size="sm"
+                    <MenuList
+                        title="Logo & ikon tab"
+                        footer="Logo PNG transparan paling bagus. Ikon tab dipotong persegi."
+                    >
+                        <MenuItem
                             icon="image-outline"
+                            tone="flame"
                             title={
                                 church.logoUrl ? 'Ganti logo' : 'Pasang logo'
                             }
-                            loading={busy === 'logo'}
+                            value={busy === 'logo' ? 'Mengunggah…' : undefined}
                             onPress={() => void pick('logo')}
                         />
-                        <Button
-                            size="sm"
-                            variant="outline"
+                        <MenuItem
                             icon="apps-outline"
+                            tone="sky"
                             title={
                                 church.faviconUrl
                                     ? 'Ganti ikon tab'
                                     : 'Pasang ikon tab'
                             }
-                            loading={busy === 'favicon'}
+                            value={
+                                busy === 'favicon' ? 'Mengunggah…' : undefined
+                            }
                             onPress={() => void pick('favicon')}
                         />
                         {church.logoUrl ? (
-                            <Button
-                                size="sm"
-                                variant="danger"
+                            <MenuItem
+                                icon="trash-outline"
+                                danger
                                 title="Hapus logo"
                                 onPress={() =>
                                     confirm(
@@ -224,9 +255,9 @@ function ChurchCard({
                             />
                         ) : null}
                         {church.faviconUrl ? (
-                            <Button
-                                size="sm"
-                                variant="danger"
+                            <MenuItem
+                                icon="trash-outline"
+                                danger
                                 title="Hapus ikon tab"
                                 onPress={() =>
                                     confirm(
@@ -241,7 +272,7 @@ function ChurchCard({
                                 }
                             />
                         ) : null}
-                    </Actions>
+                    </MenuList>
                     <Toggle
                         label="Sesuaikan warna dengan tema"
                         hint="Putih jadi hitam di tema terang, hitam jadi putih di tema gelap. Khusus logo transparan."
@@ -252,53 +283,77 @@ function ChurchCard({
                             )
                         }
                     />
-                    <Body muted size={12}>
-                        Logo PNG transparan paling bagus. Ikon tab dipotong
-                        persegi.
-                    </Body>
                 </>
             ) : null}
             {failure ? <Notice tone="error">{failure}</Notice> : null}
             {message ? <Notice tone="success">{message}</Notice> : null}
-        </Panel>
+        </View>
     );
 }
 
 function RoleCard({ role }: { role: Role }) {
+    const c = usePalette();
     const [open, setOpen] = useState(false);
     const all = role.permissions.includes('*');
 
     return (
-        <Panel onPress={() => setOpen((o) => !o)}>
+        <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: open }}
+            onPress={() => setOpen((o) => !o)}
+            style={({ pressed }) => ({
+                paddingHorizontal: space.lg,
+                paddingVertical: space.md + 2,
+                gap: space.sm,
+                backgroundColor: pressed ? c.pressed : c.card,
+            })}
+        >
             <View
                 style={{
                     flexDirection: 'row',
-                    justifyContent: 'space-between',
                     alignItems: 'center',
+                    gap: space.sm,
                 }}
             >
-                <Heading size={17}>{role.label}</Heading>
-                <Pill tone={all ? 'flame' : 'muted'}>
+                <Text
+                    style={{
+                        ...sf.body,
+                        flex: 1,
+                        fontSize: 17,
+                        letterSpacing: -0.4,
+                        color: c.text,
+                    }}
+                >
+                    {role.label}
+                </Text>
+                <Text style={{ ...sf.body, fontSize: 17, color: c.muted }}>
                     {all ? 'Semua akses' : `${role.permissions.length} izin`}
-                </Pill>
+                </Text>
+                {all ? null : (
+                    <Ionicons
+                        name={open ? 'chevron-up' : 'chevron-down'}
+                        size={18}
+                        color={c.tertiary}
+                    />
+                )}
             </View>
             {open && !all ? (
                 <View
                     style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}
                 >
                     {role.permissions.length === 0 ? (
-                        <Body muted size={13}>
+                        <Body muted size={15}>
                             Belum ada izin.
                         </Body>
                     ) : (
                         role.permissions.map((p) => (
-                            <Pill key={p} tone="sky">
+                            <Pill key={p} tone="muted">
                                 {p}
                             </Pill>
                         ))
                     )}
                 </View>
             ) : null}
-        </Panel>
+        </Pressable>
     );
 }

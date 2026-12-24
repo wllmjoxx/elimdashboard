@@ -3,18 +3,15 @@ import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 
 import {
-    Actions,
-    Body,
-    Button,
     Empty,
     ErrorState,
     HeaderButton,
-    Heading,
     Loading,
+    MenuItem,
+    MenuList,
     Notice,
-    Panel,
-    Pill,
     Screen,
+    TrashButton,
 } from '@/components/ui';
 import { confirm, errorText, kelola, type Saved } from '@/lib/kelola';
 
@@ -84,41 +81,35 @@ export default function SitesAdmin() {
                     Belum ada lokasi. Tambah dulu supaya pelayan bisa absen.
                 </Empty>
             ) : null}
-            {list.data?.sites.map((site) => (
-                <Panel
-                    key={site.id}
-                    onPress={() =>
-                        router.push(`/kelola/lokasi-absen/${site.id}`)
-                    }
-                >
-                    <Actions>
-                        <Pill tone="sky">Radius {site.radius_m} m</Pill>
-                        {site.wifi_ips ? (
-                            <Pill tone="success">WiFi gereja</Pill>
-                        ) : null}
-                    </Actions>
-                    <Heading size={17}>{site.name}</Heading>
-                    <Body muted size={13}>
-                        {site.latitude.toFixed(5)}, {site.longitude.toFixed(5)}
-                    </Body>
-                    <Actions>
-                        <Button
-                            size="sm"
-                            variant="danger"
-                            icon="trash-outline"
-                            title="Hapus"
+            {list.data && list.data.sites.length > 0 ? (
+                <MenuList>
+                    {list.data.sites.map((site) => (
+                        <MenuItem
+                            key={site.id}
+                            icon="location"
+                            tone="success"
+                            title={site.name}
+                            detail={`Radius ${site.radius_m} m${site.wifi_ips ? ' · WiFi gereja' : ''} · ${site.latitude.toFixed(5)}, ${site.longitude.toFixed(5)}`}
                             onPress={() =>
-                                confirm(
-                                    'Hapus lokasi?',
-                                    `${site.name} akan dihapus.`,
-                                    'Hapus',
-                                    () => void remove(site),
-                                )
+                                router.push(`/kelola/lokasi-absen/${site.id}`)
+                            }
+                            accessory={
+                                <TrashButton
+                                    label={`Hapus ${site.name}`}
+                                    onPress={() =>
+                                        confirm(
+                                            'Hapus lokasi?',
+                                            `${site.name} akan dihapus.`,
+                                            'Hapus',
+                                            () => void remove(site),
+                                        )
+                                    }
+                                />
                             }
                         />
-                    </Actions>
-                </Panel>
-            ))}
+                    ))}
+                </MenuList>
+            ) : null}
         </Screen>
     );
 }

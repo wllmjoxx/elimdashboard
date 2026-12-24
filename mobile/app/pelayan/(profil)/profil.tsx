@@ -7,11 +7,13 @@ import {
     Button,
     ErrorState,
     Heading,
-    Label,
+    InfoRow,
     Loading,
+    MenuItem,
+    MenuList,
+    PageTop,
     Panel,
     Screen,
-    PageTop,
 } from '@/components/ui';
 import { api } from '@/lib/api';
 import { usePortal, useServiceHome } from '@/lib/portal';
@@ -71,50 +73,47 @@ export default function ServantProfileScreen() {
             onRefresh={() => void query.refetch()}
         >
             <PageTop title="Profil pelayan" subtitle="Pelayanan" close />
-            <Heading>{s.name}</Heading>
-            <Body muted>
-                {s.servingSince
-                    ? `Melayani sejak ${date(s.servingSince)}`
-                    : 'Profil pelayan'}
-            </Body>
-
-            {s.headOf.length > 0 ? (
-                <Body>Kepala Bidang: {s.headOf.join(', ')}</Body>
-            ) : null}
-            {s.teams.map((team) => (
-                <Panel
-                    key={team.id}
-                    onPress={() => router.push(`/tim/${team.id}`)}
-                >
-                    <Label color={c.gold}>
-                        {team.level}
-                        {team.role ? ` · ${team.role}` : ''}
-                    </Label>
-                    <Heading size={18}>{team.name}</Heading>
-                    <Body muted size={13}>
-                        Bergabung {date(team.joinedAt)}
-                        {team.tenure ? ` · ${team.tenure}` : ''}
-                    </Body>
-                </Panel>
-            ))}
-
             <Panel>
-                <Label>Data pribadi</Label>
-                {rows.map(([label, value]) => (
-                    <View
-                        key={label}
-                        style={{ gap: 2, marginBottom: space.xs }}
-                    >
-                        <Body muted size={12}>
-                            {label}
-                        </Body>
-                        <Body>{value || '-'}</Body>
-                    </View>
-                ))}
-                <Body muted size={12}>
-                    Ubah data pribadi lewat Profil Saya di akses Jemaat.
+                <Heading size={22}>{s.name}</Heading>
+                <Body muted size={15}>
+                    {s.servingSince
+                        ? `Melayani sejak ${date(s.servingSince)}`
+                        : 'Profil pelayan'}
                 </Body>
+                {s.headOf.length > 0 ? (
+                    <Body size={15}>Kepala Bidang: {s.headOf.join(', ')}</Body>
+                ) : null}
             </Panel>
+
+            {s.teams.length > 0 ? (
+                <MenuList title="Tim" inset={space.lg}>
+                    {s.teams.map((team) => (
+                        <MenuItem
+                            key={team.id}
+                            eyebrow={`${team.level}${team.role ? ` · ${team.role}` : ''}`}
+                            eyebrowColor={c.gold}
+                            title={team.name}
+                            detail={`Bergabung ${date(team.joinedAt)}${team.tenure ? ` · ${team.tenure}` : ''}`}
+                            onPress={() => router.push(`/tim/${team.id}`)}
+                        />
+                    ))}
+                </MenuList>
+            ) : null}
+
+            <MenuList
+                title="Data pribadi"
+                inset={space.lg}
+                footer="Ubah data pribadi lewat Profil Saya di akses Jemaat."
+            >
+                {rows.map(([label, value]) => (
+                    <InfoRow
+                        key={label}
+                        label={label}
+                        value={value}
+                        stacked={label === 'Alamat'}
+                    />
+                ))}
+            </MenuList>
 
             {(home.data?.portals.length ?? 0) > 1 ? (
                 <Button

@@ -23,7 +23,7 @@ import {
 } from '@/components/ui';
 import { API_URL, ApiError } from '@/lib/api';
 import { confirm, errorText, kelola, type Saved } from '@/lib/kelola';
-import { fonts, radius, space, usePalette } from '@/theme';
+import { fonts, sf, radius, space, usePalette } from '@/theme';
 
 type Need = {
     positionId: number;
@@ -219,7 +219,7 @@ export default function RosterBuilder() {
                     style={{
                         flex: 1,
                         textAlign: 'center',
-                        fontFamily: fonts.display,
+                        ...sf.display,
                         fontSize: 18,
                         color: c.text,
                     }}
@@ -583,7 +583,7 @@ export default function RosterBuilder() {
                                     <Text
                                         style={{
                                             flex: 1,
-                                            fontFamily: fonts.uiBold,
+                                            ...sf.uiBold,
                                             fontSize: 14,
                                             color: c.text,
                                         }}
@@ -604,7 +604,7 @@ export default function RosterBuilder() {
                                 </Pressable>
                                 <Text
                                     style={{
-                                        fontFamily: fonts.body,
+                                        ...sf.body,
                                         fontSize: 14,
                                         color: need.people.length
                                             ? c.text
@@ -627,7 +627,7 @@ export default function RosterBuilder() {
                                         >
                                             <Text
                                                 style={{
-                                                    fontFamily: fonts.ui,
+                                                    ...sf.ui,
                                                     fontSize: 13,
                                                     color: c.muted,
                                                     flex: 1,
@@ -647,7 +647,7 @@ export default function RosterBuilder() {
                                             />
                                             <Text
                                                 style={{
-                                                    fontFamily: fonts.display,
+                                                    ...sf.display,
                                                     fontSize: 16,
                                                     color: c.text,
                                                     minWidth: 24,

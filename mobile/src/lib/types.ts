@@ -491,6 +491,7 @@ export interface TeamKpiData {
     rows: {
         userId: number;
         name: string | null;
+        email?: string | null;
         level: string;
         duties: number;
         present: number;

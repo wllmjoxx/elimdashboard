@@ -11,8 +11,11 @@ import {
     Button,
     ErrorState,
     Field,
+    FormButtons,
     Heading,
     Loading,
+    MenuItem,
+    MenuList,
     Notice,
     Panel,
     Pill,
@@ -185,10 +188,10 @@ export default function AlbumAdmin() {
                         value={active}
                         onChange={setActive}
                     />
-                    <Button
-                        title="Simpan"
-                        loading={busy}
-                        onPress={async () => {
+                    <FormButtons
+                        busy={busy}
+                        onCancel={() => setEditing(false)}
+                        onSave={async () => {
                             if (
                                 await run(() =>
                                     kelola<Saved>(`/galeri/${id}`, {
@@ -205,13 +208,9 @@ export default function AlbumAdmin() {
                                 setEditing(false);
                         }}
                     />
-                    <Button
-                        title="Batal"
-                        variant="outline"
-                        onPress={() => setEditing(false)}
-                    />
                 </Panel>
             ) : (
+                <>
                 <Panel>
                     {!data.album.isActive ? (
                         <Pill tone="muted">Disembunyikan</Pill>
@@ -226,20 +225,24 @@ export default function AlbumAdmin() {
                     {data.album.description ? (
                         <Body size={15}>{data.album.description}</Body>
                     ) : null}
-                    <Actions>
+                </Panel>
+                {data.can.upload || data.can.manage ? (
+                    <MenuList
+                        footer={`Maks. ${data.uploadRules.maxFiles} foto sekali unggah, ${data.uploadRules.maxMb} MB per foto.`}
+                    >
                         {data.can.upload ? (
-                            <Button
-                                size="sm"
-                                icon="cloud-upload-outline"
+                            <MenuItem
+                                icon="cloud-upload"
+                                tone="flame"
                                 title="Unggah foto"
-                                loading={busy}
+                                value={busy ? 'Mengunggah…' : undefined}
                                 onPress={() => void upload()}
                             />
                         ) : null}
                         {data.can.manage ? (
-                            <Button
-                                size="sm"
-                                variant="outline"
+                            <MenuItem
+                                icon="create"
+                                tone="sky"
                                 title="Ubah album"
                                 onPress={() => {
                                     setValues({
@@ -254,10 +257,9 @@ export default function AlbumAdmin() {
                             />
                         ) : null}
                         {data.can.manage ? (
-                            <Button
-                                size="sm"
-                                variant="danger"
-                                icon="trash-outline"
+                            <MenuItem
+                                icon="trash"
+                                danger
                                 title="Hapus album"
                                 onPress={() =>
                                     confirm(
@@ -279,12 +281,9 @@ export default function AlbumAdmin() {
                                 }
                             />
                         ) : null}
-                    </Actions>
-                    <Body muted size={12}>
-                        Maks. {data.uploadRules.maxFiles} foto sekali unggah,{' '}
-                        {data.uploadRules.maxMb} MB per foto.
-                    </Body>
-                </Panel>
+                    </MenuList>
+                ) : null}
+                </>
             )}
 
             {selected ? (

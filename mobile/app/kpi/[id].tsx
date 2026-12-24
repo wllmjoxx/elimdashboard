@@ -9,6 +9,7 @@ import {
     Heading,
     Label,
     Loading,
+    MenuList,
     Panel,
     Screen,
 } from '@/components/ui';
@@ -50,50 +51,70 @@ export default function TeamKpiScreen() {
             refreshing={query.isRefetching}
             onRefresh={() => void query.refetch()}
         >
-            <Label>{data.label}</Label>
-            <Heading>{data.team.name}</Heading>
-            <Body muted>
-                Mulai {data.weights.base} poin. Rata-rata{' '}
-                {data.summary.average ?? '–'}.
-            </Body>
-            {data.rows.map((row) => (
-                <Panel key={row.userId}>
+            <Panel>
+                <Label>{data.label}</Label>
+                <Heading size={22}>{data.team.name}</Heading>
+                <Body muted size={15}>
+                    Mulai {data.weights.base} poin. Rata-rata{' '}
+                    {data.summary.average ?? '–'}.
+                </Body>
+            </Panel>
+            <MenuList
+                title="Anggota tim"
+                inset={space.lg}
+                footer="Hanya anggota aktif tim ini. Ketuk nama untuk melihat potongan poinnya."
+            >
+                {data.rows.map((row) => (
                     <Pressable
+                        key={row.userId}
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: open === row.userId }}
                         onPress={() =>
                             setOpen(open === row.userId ? null : row.userId)
                         }
+                        style={({ pressed }) => ({
+                            paddingHorizontal: space.lg,
+                            paddingVertical: space.md,
+                            gap: space.xs,
+                            backgroundColor: pressed ? c.pressed : c.card,
+                        })}
                     >
                         <View
                             style={{
                                 flexDirection: 'row',
-                                justifyContent: 'space-between',
-                                gap: space.sm,
+                                alignItems: 'center',
+                                gap: space.md,
                             }}
                         >
-                            <View style={{ flex: 1 }}>
+                            <View style={{ flex: 1, gap: 1 }}>
                                 <Body>{row.name}</Body>
-                                <Body muted size={13}>
+                                {row.email ? (
+                                    <Body muted size={14}>
+                                        {row.email}
+                                    </Body>
+                                ) : null}
+                                <Body muted size={14}>
                                     {row.duties} tugas · telat {row.late} ·
                                     absen {row.absent} · izin {row.excused}
                                 </Body>
                             </View>
                             <Heading
-                                size={24}
+                                size={22}
                                 color={row.attention ? c.flame : undefined}
                             >
                                 {row.score}
                             </Heading>
                         </View>
+                        {open === row.userId
+                            ? row.deductions.map((d) => (
+                                  <Body key={d.label} muted size={14}>
+                                      −{d.points} {d.label}
+                                  </Body>
+                              ))
+                            : null}
                     </Pressable>
-                    {open === row.userId
-                        ? row.deductions.map((d) => (
-                              <Body key={d.label} muted size={13}>
-                                  −{d.points} {d.label}
-                              </Body>
-                          ))
-                        : null}
-                </Panel>
-            ))}
+                ))}
+            </MenuList>
         </Screen>
     );
 }

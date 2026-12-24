@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native';
+import { Platform, type TextStyle, useColorScheme } from 'react-native';
 
 /**
  * App look: a soft mobile app (big rounded cards, pastel tints, pill
@@ -7,12 +7,15 @@ import { useColorScheme } from 'react-native';
  * dark "ember" band of the church's slides. Light and dark follow the phone.
  */
 const light = {
-    background: '#f7f3ee',
+    // iOS grouped colours: grey page, white groups, hairline separators.
+    background: '#f2f2f7',
     card: '#ffffff',
-    text: '#16151a',
-    muted: '#6e6a78',
-    border: 'rgba(22,21,26,0.08)',
-    fill: 'rgba(22,21,26,0.06)', // quiet buttons, inactive chips
+    text: '#000000',
+    muted: '#86868b',
+    tertiary: 'rgba(60,60,67,0.3)', // chevrons, placeholders
+    border: 'rgba(60,60,67,0.2)', // separators
+    pressed: '#e5e5ea', // row being tapped
+    fill: 'rgba(118,118,128,0.12)', // quiet buttons, segmented track
     ink: '#141318', // tab bar
     onInk: '#ffffff',
     flame: '#f97316',
@@ -32,16 +35,33 @@ const light = {
     crossSoft: '#fde4e4',
     band: '#c2410c',
     bandText: '#ffffff',
+    // Liquid glass (iOS 26): a see-through fill, a bright top-left rim and a
+    // soft shine, over the coloured ambient light behind every screen.
+    glass: 'rgba(255,255,255,0.14)',
+    glassStrong: 'rgba(255,255,255,0.3)',
+    glassRim: 'rgba(255,255,255,0.7)',
+    glassRimLow: 'rgba(255,255,255,0.22)',
+    glassShine: 'rgba(255,255,255,0.65)',
+    glassShadow: '#3a2350',
+    ambient: ['#f6b48a', '#c9b6f2', '#a9c8ee', '#f3d7a2'] as [
+        string,
+        string,
+        string,
+        string,
+    ],
+    ambientStrength: 0.3,
     dark: false,
 };
 
 const dark: typeof light = {
-    background: '#0b0a0f',
-    card: '#17161c',
-    text: '#f4f3f7',
-    muted: '#a29eac',
-    border: 'rgba(255,255,255,0.08)',
-    fill: 'rgba(255,255,255,0.08)',
+    background: '#000000',
+    card: '#1c1c1e',
+    text: '#ffffff',
+    muted: '#98989f',
+    tertiary: 'rgba(235,235,245,0.3)',
+    border: 'rgba(84,84,88,0.55)',
+    pressed: '#2c2c2e',
+    fill: 'rgba(118,118,128,0.24)',
     ink: '#232229',
     onInk: '#ffffff',
     flame: '#fb923c',
@@ -58,6 +78,14 @@ const dark: typeof light = {
     skySoft: 'rgba(96,165,250,0.16)',
     successSoft: 'rgba(74,222,128,0.14)',
     crossSoft: 'rgba(248,113,113,0.16)',
+    glass: 'rgba(255,255,255,0.03)',
+    glassStrong: 'rgba(255,255,255,0.12)',
+    glassRim: 'rgba(255,255,255,0.32)',
+    glassRimLow: 'rgba(255,255,255,0.08)',
+    glassShine: 'rgba(255,255,255,0.14)',
+    glassShadow: '#000000',
+    ambient: ['#b4532a', '#5b3a8f', '#2b4a7a', '#8a6326'],
+    ambientStrength: 0.34,
     band: '#c2410c',
     bandText: '#ffffff',
     dark: true,
@@ -79,20 +107,60 @@ export const fonts = {
     bodySemi: 'SourceSans3_600SemiBold',
 };
 
+/**
+ * The phone's own typeface (SF Pro on iPhone, Roboto on Android), as iOS
+ * apps use it: spread into a text style (`...sf.body`).
+ */
+const SYSTEM = Platform.select({
+    ios: 'System',
+    web: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif',
+    default: undefined,
+});
+
+const weight = (fontWeight: TextStyle['fontWeight']): TextStyle => ({
+    fontFamily: SYSTEM,
+    fontWeight,
+});
+
+export const sf = {
+    display: weight('700'), // titles
+    black: weight('800'), // banner titles
+    ui: weight('500'),
+    uiBold: weight('600'),
+    body: weight('400'),
+    bodySemi: weight('600'),
+};
+
 export const type = {
-    display: { fontFamily: fonts.display, letterSpacing: -0.6 },
-    // Like the website's labels: small, uppercase, wide tracking.
+    display: { ...sf.display, letterSpacing: -0.4 },
+    // iOS footnote caps: section headers, dates, categories.
     label: {
-        fontFamily: fonts.uiBold,
-        fontSize: 11,
-        letterSpacing: 1.6,
+        ...sf.body,
+        fontSize: 13,
+        letterSpacing: 0.1,
         textTransform: 'uppercase' as const,
     },
-    button: { fontFamily: fonts.uiBold, fontSize: 14, letterSpacing: 0.1 },
+    button: { ...sf.uiBold, fontSize: 17, letterSpacing: -0.2 },
 };
 
 /** Corners: big soft cards, pill buttons and chips. */
-export const radius = { card: 26, band: 30, field: 18, pill: 999 };
+export const radius = { card: 26, band: 30, field: 12, pill: 999 };
+
+/** iOS text sizes (points), used across screens. */
+export const ios = {
+    largeTitle: 34,
+    title1: 28,
+    title2: 22,
+    title3: 20,
+    headline: 17,
+    body: 17,
+    callout: 16,
+    subhead: 15,
+    footnote: 13,
+    caption: 12,
+    row: 52, // list row height
+    margin: 16, // screen side margin
+};
 
 /** The website's dark band: near-black with orange and magenta light. */
 export const ember = {

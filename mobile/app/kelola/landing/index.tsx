@@ -8,14 +8,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import {
     Body,
     ErrorState,
-    Heading,
     Loading,
     MenuItem,
     MenuList,
     Notice,
-    Panel,
     Screen,
-    SectionTitle,
     tap,
 } from '@/components/ui';
 import { errorText, kelola, type Saved } from '@/lib/kelola';
@@ -99,10 +96,6 @@ export default function LandingAdmin() {
                 />
             </MenuList>
 
-            <SectionTitle>Urutan bagian</SectionTitle>
-            <Body muted size={13}>
-                Geser pakai panah, matikan kalau mau disembunyikan.
-            </Body>
             {failure ? <Notice tone="error">{failure}</Notice> : null}
             {message ? <Notice tone="success">{message}</Notice> : null}
             {list.isPending ? <Loading /> : null}
@@ -112,13 +105,21 @@ export default function LandingAdmin() {
                     onRetry={() => void list.refetch()}
                 />
             ) : null}
-            {list.data?.sections.map((section, index) => (
-                <Panel
+            {list.data ? (
+                <MenuList
+                    title="Urutan bagian"
+                    inset={space.lg + 28 + space.sm}
+                    footer="Geser pakai panah, matikan kalau mau disembunyikan."
+                >
+            {list.data.sections.map((section, index) => (
+                <Pressable
                     key={section.key}
-                    style={{
-                        paddingVertical: space.md,
-                        opacity: section.isActive ? 1 : 0.6,
-                    }}
+                    style={({ pressed }) => ({
+                        paddingHorizontal: space.lg,
+                        paddingVertical: space.sm + 2,
+                        backgroundColor: pressed ? c.pressed : c.card,
+                    })}
+                    disabled={section.editor !== 'section' && section.editor !== 'segment'}
                     onPress={
                         section.editor === 'section'
                             ? () =>
@@ -149,17 +150,24 @@ export default function LandingAdmin() {
                                 onPress={() => move(index, 1)}
                             />
                         </View>
-                        <View style={{ flex: 1, gap: 2 }}>
-                            <Heading size={16}>{section.label}</Heading>
+                        <View
+                            style={{
+                                flex: 1,
+                                gap: 1,
+                                opacity: section.isActive ? 1 : 0.5,
+                            }}
+                        >
+                            <Body>{section.label}</Body>
                             {section.place ? (
-                                <Body muted size={12}>
+                                <Body muted size={14}>
                                     {section.place}
                                 </Body>
                             ) : null}
                         </View>
                         <Switch
                             value={section.isActive}
-                            trackColor={{ true: c.flame, false: c.fill }}
+                            trackColor={{ true: '#34c759', false: c.fill }}
+                            {...{ activeThumbColor: '#ffffff' }}
                             thumbColor="#fff"
                             accessibilityLabel={`Tampilkan ${section.label}`}
                             onValueChange={(value) =>
@@ -170,8 +178,10 @@ export default function LandingAdmin() {
                             }
                         />
                     </View>
-                </Panel>
+                </Pressable>
             ))}
+                </MenuList>
+            ) : null}
         </Screen>
     );
 }

@@ -6,15 +6,32 @@ import { BlurView } from 'expo-blur';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { fonts, type Palette, space, usePalette } from '@/theme';
+import { fonts, sf, type Palette, space, usePalette } from '@/theme';
 
 import { TabBarInset } from './tab-inset';
-import { tap } from './ui';
+import { GlassEdges, tap } from './ui';
 
 /**
  * Header of every stack: same color as the page, no line, a short centered
  * title. It stays in place while the page scrolls.
  */
+// Light blur: what scrolls under a bar stays recognisable, like iOS 26.
+const NAV_BLUR = 30;
+
+/** The thinnest blur material on iOS: clear glass that still hides text. */
+function clearTint(c: Palette) {
+    if (Platform.OS === 'ios') {
+        return c.dark
+            ? ('systemUltraThinMaterialDark' as const)
+            : ('systemUltraThinMaterialLight' as const);
+    }
+
+    // Android and web lay a tint over the blur; these are the thinnest.
+    return c.dark
+        ? ('systemUltraThinMaterialDark' as const)
+        : ('default' as const);
+}
+
 export function headerOptions(
     c: Palette,
 ): ComponentProps<typeof Stack>['screenOptions'] {
@@ -24,7 +41,7 @@ export function headerOptions(
             <Text
                 numberOfLines={1}
                 style={{
-                    fontFamily: fonts.uiBold,
+                    ...sf.uiBold,
                     fontSize: 16,
                     color: c.text,
                 }}
@@ -32,7 +49,31 @@ export function headerOptions(
                 {children}
             </Text>
         ),
-        headerStyle: { backgroundColor: c.background },
+        // iOS 26: the header is clear glass over the page, which scrolls
+        // under it.
+        headerTransparent: true,
+        headerBackground: () => (
+            <View style={StyleSheet.absoluteFill}>
+                <BlurView
+                    intensity={NAV_BLUR}
+                    tint={clearTint(c)}
+                    experimentalBlurMethod="dimezisBlurView"
+                    style={StyleSheet.absoluteFill}
+                />
+                <View
+                    style={[
+                        StyleSheet.absoluteFill,
+                        {
+                            backgroundColor: c.dark
+                                ? 'rgba(11,10,15,0.18)'
+                                : 'rgba(247,243,238,0.18)',
+                            borderBottomWidth: StyleSheet.hairlineWidth,
+                            borderBottomColor: c.glassRimLow,
+                        },
+                    ]}
+                />
+            </View>
+        ),
         headerShadowVisible: false,
         headerBackButtonDisplayMode: 'minimal',
         headerTitleAlign: 'center',
@@ -56,7 +97,6 @@ type TabBarProps = Parameters<
 
 const BAR_HEIGHT = 64;
 const BAR_GAP = 12; // space under the floating bar
-const DOT = 48; // round button of one tab
 
 /**
  * Floating dark pill in the middle of the bottom edge, like the reference
@@ -89,32 +129,37 @@ function GlassTabBar({
                 style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: 6,
+                    alignSelf: 'stretch',
+                    marginHorizontal: space.lg + 4,
                     height: BAR_HEIGHT,
-                    paddingHorizontal: 8,
+                    paddingHorizontal: 6,
                     borderRadius: BAR_HEIGHT / 2,
                     overflow: 'hidden',
-                    borderWidth: StyleSheet.hairlineWidth,
-                    borderColor: 'rgba(255,255,255,0.14)',
-                    shadowColor: '#000',
-                    shadowOpacity: 0.25,
-                    shadowRadius: 18,
-                    shadowOffset: { width: 0, height: 8 },
+                    shadowColor: c.glassShadow,
+                    shadowOpacity: c.dark ? 0.5 : 0.18,
+                    shadowRadius: 24,
+                    shadowOffset: { width: 0, height: 10 },
                     elevation: 12,
                 }}
             >
+                {/* Clear, strongly blurred glass, like iOS Control Center. */}
                 <BlurView
-                    intensity={Platform.OS === 'ios' ? 50 : 30}
-                    tint="dark"
+                    intensity={NAV_BLUR}
+                    tint={clearTint(c)}
                     experimentalBlurMethod="dimezisBlurView"
                     style={StyleSheet.absoluteFill}
                 />
                 <View
                     style={[
                         StyleSheet.absoluteFill,
-                        { backgroundColor: 'rgba(20,19,24,0.86)' },
+                        {
+                            backgroundColor: c.dark
+                                ? 'rgba(40,38,48,0.12)'
+                                : 'rgba(255,255,255,0.06)',
+                        },
                     ]}
                 />
+                <GlassEdges radius={BAR_HEIGHT / 2} bevel={6} />
                 {state.routes.map((route, index) => {
                     const tab = tabs.find((t) => t.name === route.name);
                     const focused = state.index === index;
@@ -142,34 +187,42 @@ function GlassTabBar({
                                 }
                             }}
                             style={({ pressed }) => ({
-                                width: DOT,
-                                height: DOT,
-                                borderRadius: DOT / 2,
+                                flex: 1,
+                                height: BAR_HEIGHT - 12,
+                                borderRadius: (BAR_HEIGHT - 12) / 2,
                                 alignItems: 'center',
                                 justifyContent: 'center',
+                                gap: 2,
+                                overflow: 'hidden',
                                 backgroundColor: focused
-                                    ? '#f7f3ee'
+                                    ? c.dark
+                                        ? 'rgba(255,255,255,0.12)'
+                                        : 'rgba(255,255,255,0.42)'
                                     : 'transparent',
                                 transform: [{ scale: pressed ? 0.92 : 1 }],
                             })}
                         >
-                            <Ionicons
-                                name={focused ? tab.iconActive : tab.icon}
-                                size={22}
-                                color={focused ? '#141318' : '#d9d6de'}
-                            />
                             {focused ? (
-                                <View
-                                    style={{
-                                        position: 'absolute',
-                                        bottom: 6,
-                                        width: 4,
-                                        height: 4,
-                                        borderRadius: 2,
-                                        backgroundColor: c.flame,
-                                    }}
+                                <GlassEdges
+                                    radius={(BAR_HEIGHT - 12) / 2}
+                                    bevel={4}
                                 />
                             ) : null}
+                            <Ionicons
+                                name={focused ? tab.iconActive : tab.icon}
+                                size={23}
+                                color={focused ? c.flame : c.text}
+                            />
+                            <Text
+                                numberOfLines={1}
+                                style={{
+                                    ...sf.uiBold,
+                                    fontSize: 10,
+                                    color: focused ? c.flame : c.text,
+                                }}
+                            >
+                                {tab.title}
+                            </Text>
                         </Pressable>
                     );
                 })}

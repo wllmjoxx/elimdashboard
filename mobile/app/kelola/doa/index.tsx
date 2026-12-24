@@ -18,7 +18,7 @@ import {
     Screen,
 } from '@/components/ui';
 import { confirm, errorText, kelola, type Saved } from '@/lib/kelola';
-import { fonts, space, usePalette } from '@/theme';
+import { fonts, sf, space, usePalette } from '@/theme';
 
 type Prayer = {
     id: number;
@@ -113,7 +113,7 @@ export default function PrayerAdmin() {
                     style={{
                         flex: 1,
                         textAlign: 'center',
-                        fontFamily: fonts.uiBold,
+                        ...sf.uiBold,
                         fontSize: 14,
                         color: c.text,
                     }}

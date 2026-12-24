@@ -4,21 +4,18 @@ import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 
 import {
-    Actions,
-    Body,
-    Button,
     Empty,
     ErrorState,
     HeaderButton,
-    Heading,
     Loading,
+    MenuItem,
+    MenuList,
     Notice,
-    Panel,
-    Pill,
     Screen,
+    TrashButton,
 } from '@/components/ui';
 import { confirm, errorText, kelola, type Saved } from '@/lib/kelola';
-import { radius } from '@/theme';
+import { radius, space, usePalette } from '@/theme';
 
 type Row = {
     id: number;
@@ -31,13 +28,9 @@ type Row = {
     imageUrl: string | null;
 };
 
-const tones: Record<string, 'success' | 'flame' | 'muted'> = {
-    ongoing: 'success',
-    upcoming: 'flame',
-};
-
 /** Kelola › Kegiatan. */
 export default function EventsAdmin() {
+    const c = usePalette();
     const queryClient = useQueryClient();
     const [message, setMessage] = useState<string | null>(null);
     const [failure, setFailure] = useState<string | null>(null);
@@ -89,48 +82,43 @@ export default function EventsAdmin() {
             {list.data?.events.length === 0 ? (
                 <Empty>Belum ada kegiatan.</Empty>
             ) : null}
-            {list.data?.events.map((item) => (
-                <Panel
-                    key={item.id}
-                    onPress={() => router.push(`/kelola/kegiatan/${item.id}`)}
-                >
-                    {item.imageUrl ? (
-                        <Image
-                            source={item.imageUrl}
-                            style={{
-                                width: '100%',
-                                aspectRatio: 16 / 9,
-                                borderRadius: radius.field,
-                            }}
-                            contentFit="cover"
-                        />
-                    ) : null}
-                    <Pill tone={tones[item.state] ?? 'muted'}>
-                        {item.stateLabel}
-                    </Pill>
-                    <Heading size={18}>{item.title}</Heading>
-                    <Body muted size={14}>
-                        {item.dateLabel} · {item.timeLabel}
-                        {item.location ? ` · ${item.location}` : ''}
-                    </Body>
-                    <Actions>
-                        <Button
-                            size="sm"
-                            variant="danger"
-                            icon="trash-outline"
-                            title="Hapus"
+            {list.data && list.data.events.length > 0 ? (
+                <MenuList>
+                    {list.data.events.map((item) => (
+                        <MenuItem
+                            key={item.id}
+                            thumb={item.imageUrl}
+                            icon="calendar"
+                            eyebrow={item.stateLabel}
+                            eyebrowColor={
+                                item.state === 'ongoing'
+                                    ? c.success
+                                    : item.state === 'upcoming'
+                                      ? c.flameStrong
+                                      : c.muted
+                            }
+                            title={item.title}
+                            detail={`${item.dateLabel} · ${item.timeLabel}${item.location ? ` · ${item.location}` : ''}`}
                             onPress={() =>
-                                confirm(
-                                    'Hapus kegiatan?',
-                                    `"${item.title}" akan dihapus.`,
-                                    'Hapus',
-                                    () => void remove(item.id),
-                                )
+                                router.push(`/kelola/kegiatan/${item.id}`)
+                            }
+                            accessory={
+                                <TrashButton
+                                    label={`Hapus ${item.title}`}
+                                    onPress={() =>
+                                        confirm(
+                                            'Hapus kegiatan?',
+                                            `"${item.title}" akan dihapus.`,
+                                            'Hapus',
+                                            () => void remove(item.id),
+                                        )
+                                    }
+                                />
                             }
                         />
-                    </Actions>
-                </Panel>
-            ))}
+                    ))}
+                </MenuList>
+            ) : null}
         </Screen>
     );
 }

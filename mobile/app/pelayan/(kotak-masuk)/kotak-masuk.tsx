@@ -7,6 +7,7 @@ import { router, type Href } from 'expo-router';
 import { FlatList, View } from 'react-native';
 
 import {
+    Backdrop,
     Body,
     Button,
     Empty,
@@ -60,59 +61,70 @@ export default function InboxScreen() {
     if (list.isPending) return <Loading />;
 
     return (
-        <FlatList
-            contentInsetAdjustmentBehavior="never"
-            data={items}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={{
-                padding: space.lg,
-                paddingTop: top + space.sm,
-                paddingBottom: space.lg + inset,
-                gap: space.md,
-            }}
-            scrollIndicatorInsets={{ bottom: inset }}
-            style={{ backgroundColor: 'transparent' }}
-            refreshing={list.isRefetching}
-            onRefresh={() => void list.refetch()}
-            onEndReached={() => list.hasNextPage && void list.fetchNextPage()}
-            ListHeaderComponent={
-                <View style={{ gap: space.md }}>
-                    <PageTop title="Notifikasi" subtitle="Pelayanan" close />
-                    {list.isError ? (
-                        <ErrorState
-                            error={list.error}
-                            onRetry={() => void list.refetch()}
+        <Backdrop>
+            <FlatList
+                contentInsetAdjustmentBehavior="never"
+                data={items}
+                keyExtractor={(item) => item.id}
+                contentContainerStyle={{
+                    padding: space.lg,
+                    paddingTop: top + space.sm,
+                    paddingBottom: space.lg + inset,
+                    gap: space.md,
+                }}
+                scrollIndicatorInsets={{ bottom: inset }}
+                style={{ backgroundColor: 'transparent' }}
+                refreshing={list.isRefetching}
+                onRefresh={() => void list.refetch()}
+                onEndReached={() =>
+                    list.hasNextPage && void list.fetchNextPage()
+                }
+                ListHeaderComponent={
+                    <View style={{ gap: space.md }}>
+                        <PageTop
+                            title="Notifikasi"
+                            subtitle="Pelayanan"
+                            close
                         />
-                    ) : unread > 0 ? (
-                        <Button
-                            title={`Tandai ${unread} sudah dibaca`}
-                            variant="outline"
-                            onPress={() => read.mutate(undefined)}
-                        />
-                    ) : undefined}
-                </View>
-            }
-            ListEmptyComponent={<Empty>Belum ada notifikasi.</Empty>}
-            renderItem={({ item }) => (
-                <Panel
-                    tone={item.read ? 'plain' : 'flame'}
-                    onPress={() => {
-                        if (!item.read) read.mutate(item.id);
-                        if (item.screen) router.push(item.screen as Href);
-                    }}
-                >
-                    <Label color={item.read ? c.muted : c.flame}>
-                        {item.createdAt
-                            ? new Date(item.createdAt).toLocaleString('id-ID', {
-                                  dateStyle: 'medium',
-                                  timeStyle: 'short',
-                              })
-                            : ''}
-                    </Label>
-                    <Heading size={16}>{item.title}</Heading>
-                    <Body muted>{item.body}</Body>
-                </Panel>
-            )}
-        />
+                        {list.isError ? (
+                            <ErrorState
+                                error={list.error}
+                                onRetry={() => void list.refetch()}
+                            />
+                        ) : unread > 0 ? (
+                            <Button
+                                title={`Tandai ${unread} sudah dibaca`}
+                                variant="outline"
+                                onPress={() => read.mutate(undefined)}
+                            />
+                        ) : undefined}
+                    </View>
+                }
+                ListEmptyComponent={<Empty>Belum ada notifikasi.</Empty>}
+                renderItem={({ item }) => (
+                    <Panel
+                        tone={item.read ? 'plain' : 'flame'}
+                        onPress={() => {
+                            if (!item.read) read.mutate(item.id);
+                            if (item.screen) router.push(item.screen as Href);
+                        }}
+                    >
+                        <Label color={item.read ? c.muted : c.flame}>
+                            {item.createdAt
+                                ? new Date(item.createdAt).toLocaleString(
+                                      'id-ID',
+                                      {
+                                          dateStyle: 'medium',
+                                          timeStyle: 'short',
+                                      },
+                                  )
+                                : ''}
+                        </Label>
+                        <Heading size={16}>{item.title}</Heading>
+                        <Body muted>{item.body}</Body>
+                    </Panel>
+                )}
+            />
+        </Backdrop>
     );
 }

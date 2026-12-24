@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import {
-    Actions,
     Body,
     Button,
     Chips,
@@ -14,6 +13,8 @@ import {
     Heading,
     Label,
     Loading,
+    MenuItem,
+    MenuList,
     MultiChips,
     Notice,
     Panel,
@@ -70,37 +71,46 @@ export default function TeamScreen() {
             onRefresh={() => void query.refetch()}
         >
             <Stack.Screen options={{ title: team.name }} />
-            {team.division ? <Label>{team.division}</Label> : null}
-            <Heading>{team.name}</Heading>
-            <Body muted>
-                {[team.position, team.head && `Kepala Bidang: ${team.head}`]
-                    .filter(Boolean)
-                    .join(' · ')}
-            </Body>
-            <Button
-                title="Jadwal tim"
-                variant="outline"
-                onPress={() => router.push(`/jadwal-tim/${team.id}`)}
-            />
-            {team.can.members ? (
-                <Actions>
-                    <Button
+            <Panel>
+                {team.division ? <Label>{team.division}</Label> : null}
+                <Heading size={22}>{team.name}</Heading>
+                {team.position || team.head ? (
+                    <Body muted size={15}>
+                        {[
+                            team.position,
+                            team.head && `Kepala Bidang: ${team.head}`,
+                        ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                    </Body>
+                ) : null}
+            </Panel>
+            <MenuList>
+                <MenuItem
+                    icon="calendar"
+                    tone="sky"
+                    title="Jadwal tim"
+                    onPress={() => router.push(`/jadwal-tim/${team.id}`)}
+                />
+                {team.can.members ? (
+                    <MenuItem
+                        icon="create"
+                        tone="flame"
                         title="Susun jadwal"
-                        size="sm"
-                        icon="create-outline"
                         onPress={() => router.push(`/kelola/jadwal/${team.id}`)}
                     />
-                    <Button
+                ) : null}
+                {team.can.members ? (
+                    <MenuItem
+                        icon="checkmark-done"
+                        tone="success"
                         title="Absensi"
-                        size="sm"
-                        variant="outline"
-                        icon="checkmark-done-outline"
                         onPress={() =>
                             router.push(`/kelola/absensi/${team.id}`)
                         }
                     />
-                </Actions>
-            ) : null}
+                ) : null}
+            </MenuList>
             {message ? <Notice tone="success">{message}</Notice> : null}
             <Segmented
                 options={[
@@ -265,9 +275,10 @@ function Members({
         <>
             {team.can.members ? (
                 <Panel>
-                    <Label color={c.gold}>Tambah anggota</Label>
+                    <Heading size={19}>Tambah anggota</Heading>
                     <Field
-                        label="Email (pisahkan dengan koma atau baris baru)"
+                        label="Email"
+                        hint="Pisahkan dengan koma atau baris baru."
                         value={emails}
                         onChangeText={setEmails}
                         multiline
@@ -275,7 +286,7 @@ function Members({
                         keyboardType="email-address"
                         error={error?.field('emails') ?? error?.field('level')}
                     />
-                    <Label>Sebagai</Label>
+                    <Label color={c.muted}>Sebagai</Label>
                     <Chips
                         options={team.levels}
                         value={level}
@@ -290,71 +301,71 @@ function Members({
                               </Notice>
                           ))
                         : null}
-                    <Button
-                        title="Cek email"
-                        variant="outline"
-                        disabled={!emails.trim()}
-                        loading={check.isPending}
-                        onPress={() => check.mutate()}
-                    />
-                    <Button
-                        title={
-                            addable > 0
-                                ? `Tambahkan ${addable} orang`
-                                : 'Tambahkan'
-                        }
-                        disabled={addable === 0}
-                        loading={add.isPending}
-                        onPress={() => add.mutate()}
-                    />
+                    <View style={{ flexDirection: 'row', gap: space.sm }}>
+                        <View style={{ flex: 1 }}>
+                            <Button
+                                title="Cek email"
+                                variant="outline"
+                                disabled={!emails.trim()}
+                                loading={check.isPending}
+                                onPress={() => check.mutate()}
+                            />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                            <Button
+                                title={
+                                    addable > 0
+                                        ? `Tambahkan ${addable}`
+                                        : 'Tambahkan'
+                                }
+                                disabled={addable === 0}
+                                loading={add.isPending}
+                                onPress={() => add.mutate()}
+                            />
+                        </View>
+                    </View>
                 </Panel>
             ) : null}
             {update.isError || remove.isError ? (
                 <ErrorState error={update.error ?? remove.error} />
             ) : null}
-            {team.members.map((member) => (
-                <Panel
-                    key={member.id}
-                    onPress={
-                        member.canManage || member.canResend
-                            ? () => manage(member)
-                            : undefined
-                    }
+            {team.members.length > 0 ? (
+                <MenuList
+                    title={`Anggota · ${team.members.length}`}
+                    inset={space.lg}
                 >
-                    <View
-                        style={{
-                            flexDirection: 'row',
-                            justifyContent: 'space-between',
-                            gap: space.sm,
-                        }}
-                    >
-                        <Label
-                            color={
+                    {team.members.map((member) => (
+                        <MenuItem
+                            key={member.id}
+                            eyebrow={
+                                member.status === 'active'
+                                    ? member.levelLabel
+                                    : `${member.levelLabel} · ${member.statusLabel}`
+                            }
+                            eyebrowColor={
                                 member.status === 'active' ? c.gold : c.muted
                             }
-                        >
-                            {member.levelLabel}
-                        </Label>
-                        {member.status !== 'active' ? (
-                            <Body muted size={12}>
-                                {member.statusLabel}
-                            </Body>
-                        ) : null}
-                    </View>
-                    <Heading size={17}>{member.name ?? member.email}</Heading>
-                    <Body muted size={13}>
-                        {member.name ? member.email : ''}
-                        {member.role
-                            ? ` · ${member.role.name}${member.role.approved ? '' : ' (belum disetujui)'}`
-                            : ''}
-                    </Body>
-                    {member.tenure ? (
-                        <Body muted size={13}>
-                            Bergabung {member.tenure} lalu
-                        </Body>
-                    ) : null}
-                </Panel>
-            ))}
+                            title={member.name ?? member.email}
+                            detail={[
+                                member.name ? member.email : null,
+                                member.role
+                                    ? `${member.role.name}${member.role.approved ? '' : ' (belum disetujui)'}`
+                                    : null,
+                                member.tenure
+                                    ? `Bergabung ${member.tenure} lalu`
+                                    : null,
+                            ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            onPress={
+                                member.canManage || member.canResend
+                                    ? () => manage(member)
+                                    : undefined
+                            }
+                        />
+                    ))}
+                </MenuList>
+            ) : null}
         </>
     );
 }
