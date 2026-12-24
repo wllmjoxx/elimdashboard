@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 
 import {
+    BackButton,
     Body,
     Button,
     Field,
@@ -28,7 +29,7 @@ type Step = 'start' | 'code' | 'two-factor';
  */
 export default function SignInScreen() {
     const { signIn } = useSession();
-    const { mode, open } = useMode();
+    const { mode, open, reset } = useMode();
     const [method, setMethod] = useState<Method>('code');
     const [step, setStep] = useState<Step>('start');
     const [email, setEmail] = useState('');
@@ -95,6 +96,18 @@ export default function SignInScreen() {
         }
     };
 
+    // Back from Masuk: the previous screen; in Staf mode without an
+    // account there is none, so the Jemaat/Staf choice opens again.
+    const leave = () => {
+        if (router.canGoBack()) {
+            router.back();
+        } else if (mode === 'staf') {
+            void reset();
+        } else {
+            router.replace('/');
+        }
+    };
+
     const sendCode = () =>
         run(async () => {
             const response = await api<{ message: string }>('/auth/otp', {
@@ -150,6 +163,7 @@ export default function SignInScreen() {
                     variant="outline"
                     onPress={() => setUseRecovery(!useRecovery)}
                 />
+                <BackButton onPress={() => setStep('start')} />
             </Screen>
         );
     }
@@ -205,6 +219,7 @@ export default function SignInScreen() {
                     variant="outline"
                     onPress={() => setStep('start')}
                 />
+                <BackButton onPress={() => setStep('start')} />
             </Screen>
         );
     }
@@ -286,6 +301,7 @@ export default function SignInScreen() {
                 variant="outline"
                 onPress={() => router.replace('/daftar')}
             />
+            <BackButton onPress={leave} />
         </Screen>
     );
 }

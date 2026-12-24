@@ -1521,3 +1521,59 @@ export function PageTop({
 export function useTopInset(): number {
     return useSafeAreaInsets().top;
 }
+
+/**
+ * Quiet "Kembali" at the bottom of a form screen (Masuk, Daftar): the
+ * previous screen, else the given fallback.
+ */
+export function BackButton({
+    onPress,
+    label = 'Kembali',
+}: {
+    onPress?: () => void;
+    label?: string;
+}) {
+    const c = usePalette();
+
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            hitSlop={8}
+            onPress={() => {
+                tap();
+
+                if (onPress) {
+                    onPress();
+                } else if (router.canGoBack()) {
+                    router.back();
+                } else {
+                    router.replace('/');
+                }
+            }}
+            style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: space.xs,
+                alignSelf: 'center',
+                height: 48,
+                paddingHorizontal: space.lg,
+                marginTop: space.sm,
+                borderRadius: radius.pill,
+                backgroundColor: pressed ? c.fill : 'transparent',
+            })}
+        >
+            <Ionicons name="arrow-back" size={18} color={c.muted} />
+            <Text
+                style={{
+                    fontFamily: fonts.uiBold,
+                    fontSize: 15,
+                    color: c.muted,
+                }}
+            >
+                {label}
+            </Text>
+        </Pressable>
+    );
+}

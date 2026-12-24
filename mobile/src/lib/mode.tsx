@@ -27,6 +27,8 @@ interface ModeState {
     mode: AppMode | 'none' | null;
     /** Opens a side; Staf asks for sign-in first. */
     open: (mode: AppMode) => Promise<void>;
+    /** Forgets the choice and shows the Jemaat/Staf screen again. */
+    reset: () => Promise<void>;
 }
 
 const ModeContext = createContext<ModeState | null>(null);
@@ -85,8 +87,14 @@ export function ModeProvider({ children }: { children: ReactNode }) {
         [user],
     );
 
+    const reset = useCallback(async () => {
+        setMode('none');
+        await storage.deleteItemAsync(MODE_KEY);
+        router.replace('/mulai');
+    }, []);
+
     return (
-        <ModeContext.Provider value={{ mode, open }}>
+        <ModeContext.Provider value={{ mode, open, reset }}>
             {children}
         </ModeContext.Provider>
     );
