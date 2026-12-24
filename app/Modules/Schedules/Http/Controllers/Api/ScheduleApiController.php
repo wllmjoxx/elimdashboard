@@ -36,7 +36,7 @@ class ScheduleApiController extends Controller
 
     public function mine(Request $request): JsonResponse
     {
-        abort_unless($this->access->hasServiceAccess($request->user()), 403);
+        abort_unless($this->access->hasServiceAccess($request->user()), 403, 'Anda belum tercatat di tim pelayanan.');
 
         return response()->json($this->view->mine($request->user()));
     }
