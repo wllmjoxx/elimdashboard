@@ -81,18 +81,18 @@ class OtpLoginTest extends TestCase
         Notification::assertNothingSent();
     }
 
-    public function test_auto_delivery_queues_on_the_development_server(): void
+    public function test_auto_delivery_sends_without_the_queue_outside_the_development_server(): void
     {
-        if (function_exists('fastcgi_finish_request')) {
-            $this->markTestSkipped('Running under PHP-FPM.');
-        }
-
+        // cPanel runs PHP under LiteSpeed, which has no fastcgi_finish_request:
+        // the code must still go out right away instead of waiting for a cron.
         Queue::fake();
-        User::factory()->create(['email' => 'auto@example.com']);
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'auto@example.com']);
 
         $this->post(route('core.otp.store'), ['email' => 'auto@example.com']);
 
-        Queue::assertPushed(CallQueuedClosure::class);
+        Queue::assertNothingPushed();
+        Notification::assertSentTo($user, LoginCode::class);
     }
 
     public function test_only_registered_active_accounts_get_a_code(): void

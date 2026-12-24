@@ -57,17 +57,18 @@ class LoginCodes
     /**
      * Send the code without making the visitor wait for the mail server.
      *
-     * Under PHP-FPM (production) the response goes out first and the email
-     * right after it, without a queue worker. The PHP development server
-     * (`php artisan serve`) cannot finish a response early, so there the
-     * email goes to the queue and the worker sends it within seconds.
+     * On a real web server (PHP-FPM, LiteSpeed on cPanel, Apache) the email
+     * is sent right after the response, without a queue worker: a queued
+     * code would wait for the cron and arrive late or never. Only the PHP
+     * development server (`php artisan serve`) uses the queue, because it
+     * cannot finish a response early.
      */
     private function deliver(User $user, LoginCode $notification): void
     {
         $mode = (string) config('modules.core.otp.delivery', 'auto');
 
         if ($mode === 'auto') {
-            $mode = function_exists('fastcgi_finish_request') ? 'after_response' : 'queue';
+            $mode = PHP_SAPI === 'cli-server' ? 'queue' : 'after_response';
         }
 
         if ($mode === 'queue') {
