@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { selectClass } from '@/modules/teams/types';
 import { show, store, update } from '@/routes/teams';
+import { cn } from '@/lib/utils';
 import * as divisions from '@/routes/teams/divisions';
 
 type Division = {
@@ -55,6 +56,18 @@ export default function TeamsIndex({
 }: Props) {
     const [division, setDivision] = useState<Division | 'new' | null>(null);
     const [team, setTeam] = useState<TeamRow | 'new' | null>(null);
+    // The bidang whose teams are listed below ('none' = no bidang).
+    const [picked, setPicked] = useState<number | 'none' | null>(null);
+    const loose = teams.filter((row) => !row.divisionId);
+    const chosen =
+        picked === 'none' ||
+        (picked !== null && divisionList.some((d) => d.id === picked))
+            ? picked
+            : (divisionList[0]?.id ?? 'none');
+    const current = divisionList.find((d) => d.id === chosen) ?? null;
+    const shown = teams.filter((row) =>
+        current ? row.divisionId === current.id : !row.divisionId,
+    );
 
     const removeDivision = (item: Division) => {
         if (
@@ -123,9 +136,17 @@ export default function TeamsIndex({
                         {divisionList.map((item) => (
                             <li
                                 key={item.id}
-                                className="flex items-start justify-between gap-3 panel p-5"
+                                className={cn(
+                                    'relative flex items-start justify-between gap-3 panel p-5 transition-shadow',
+                                    item.id === chosen && 'ring-2 ring-primary',
+                                )}
                             >
-                                <div>
+                                <button
+                                    type="button"
+                                    aria-pressed={item.id === chosen}
+                                    onClick={() => setPicked(item.id)}
+                                    className="text-left after:absolute after:inset-0 after:rounded-[inherit] after:content-['']"
+                                >
                                     <p className="font-semibold">{item.name}</p>
                                     <p className="text-sm text-muted-foreground">
                                         Kepala Bidang:{' '}
@@ -134,8 +155,8 @@ export default function TeamsIndex({
                                     <p className="text-sm text-muted-foreground">
                                         {item.teams} tim
                                     </p>
-                                </div>
-                                <div className="flex">
+                                </button>
+                                <div className="relative z-10 flex">
                                     <Button
                                         size="icon"
                                         variant="ghost"
@@ -155,15 +176,47 @@ export default function TeamsIndex({
                                 </div>
                             </li>
                         ))}
+                        {loose.length > 0 && (
+                            <li
+                                className={cn(
+                                    'relative panel p-5',
+                                    chosen === 'none' && 'ring-2 ring-primary',
+                                )}
+                            >
+                                <button
+                                    type="button"
+                                    aria-pressed={chosen === 'none'}
+                                    onClick={() => setPicked('none')}
+                                    className="text-left after:absolute after:inset-0 after:rounded-[inherit] after:content-['']"
+                                >
+                                    <p className="font-semibold">
+                                        Tanpa bidang
+                                    </p>
+                                    <p className="text-sm text-muted-foreground">
+                                        {loose.length} tim
+                                    </p>
+                                </button>
+                            </li>
+                        )}
                     </ul>
                 </section>
 
                 <section className="flex flex-col gap-4">
-                    <SectionHeader title="Tim" />
-                    {teams.length === 0 ? (
+                    <SectionHeader
+                        title={
+                            current
+                                ? `Tim di ${current.name}`
+                                : 'Tim tanpa bidang'
+                        }
+                    />
+                    {shown.length === 0 ? (
                         <EmptyState
                             icon={Users}
-                            title="Belum ada tim"
+                            title={
+                                current
+                                    ? `Belum ada tim di ${current.name}`
+                                    : 'Belum ada tim'
+                            }
                             action={
                                 <Button onClick={() => setTeam('new')}>
                                     <Plus />
@@ -180,9 +233,6 @@ export default function TeamsIndex({
                                             Tim
                                         </th>
                                         <th className="px-4 py-3 font-medium">
-                                            Bidang
-                                        </th>
-                                        <th className="px-4 py-3 font-medium">
                                             Koordinator
                                         </th>
                                         <th className="px-4 py-3 font-medium">
@@ -195,7 +245,7 @@ export default function TeamsIndex({
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y">
-                                    {teams.map((row) => (
+                                    {shown.map((row) => (
                                         <tr key={row.id}>
                                             <td className="px-4 py-3">
                                                 <Link
@@ -212,9 +262,6 @@ export default function TeamsIndex({
                                                         Nonaktif
                                                     </Badge>
                                                 )}
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                {row.division ?? '-'}
                                             </td>
                                             <td className="px-4 py-3">
                                                 {row.coordinators.join(', ') ||
