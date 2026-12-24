@@ -140,22 +140,32 @@ export function GlassEdges({
                 c={c}
                 soft
             />
-            {/* Crisp outer edge. */}
+            {/* Thick glass rim: light caught inside the edge, brightest
+                top-left, a soft glow rather than a drawn line. */}
             <View
+                pointerEvents="none"
                 style={[
                     StyleSheet.absoluteFill,
-                    {
-                        borderRadius: corner,
-                        borderWidth: 1,
-                        borderTopColor: w(0.55),
-                        borderLeftColor: w(0.32),
-                        borderRightColor: w(0.16),
-                        borderBottomColor: w(0.28),
-                    },
+                    { borderRadius: corner, boxShadow: rimShadow(c) },
                 ]}
             />
         </>
     );
+}
+
+/** Inset shadows that read as the thick, glowing rim of a glass slab. */
+export function rimShadow(c: Palette) {
+    const k = c.dark ? 0.42 : 1;
+    const a = (alpha: number) => (alpha * k).toFixed(3);
+
+    return [
+        `inset 0 2px 1px rgba(255,255,255,${a(1)})`,
+        `inset 0 0 0 1px rgba(255,255,255,${a(0.3)})`,
+        `inset 0 0 6px 1px rgba(255,255,255,${a(0.55)})`,
+        `inset 8px 12px 18px -6px rgba(255,255,255,${a(0.85)})`,
+        `inset -6px -10px 18px -6px rgba(255,255,255,${a(0.5)})`,
+        `inset 0 -14px 26px -10px ${c.dark ? 'rgba(0,0,0,0.4)' : 'rgba(70,50,110,0.14)'}`,
+    ].join(', ');
 }
 
 function Glint({
