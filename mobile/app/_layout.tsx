@@ -18,8 +18,8 @@ import { type Href, router, Stack, ThemeProvider } from 'expo-router';
 import { DarkTheme, DefaultTheme } from 'expo-router/react-navigation';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { AppState, Platform, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Alert, AppState, Platform, View } from 'react-native';
 
 import { headerOptions } from '@/components/navigation';
 import { Band, Body, Button, Heading, Label } from '@/components/ui';
@@ -90,11 +90,41 @@ function UpdateGate({ children }: { children: React.ReactNode }) {
     const c = usePalette();
     const version = Application.nativeApplicationVersion ?? '1.0.0';
     const app = config.data?.app;
+    const offered = useRef(false);
+    const store = app
+        ? Platform.OS === 'ios'
+            ? app.storeUrls.ios
+            : app.storeUrls.android
+        : null;
+    const required = !!app && isOlder(version, app.minVersion);
 
-    if (app && isOlder(version, app.minVersion)) {
-        const store =
-            Platform.OS === 'ios' ? app.storeUrls.ios : app.storeUrls.android;
+    // A newer version that is not required: offer it once per launch.
+    useEffect(() => {
+        if (
+            !app ||
+            !store ||
+            required ||
+            offered.current ||
+            !isOlder(version, app.latestVersion)
+        ) {
+            return;
+        }
 
+        offered.current = true;
+        Alert.alert(
+            'Versi baru tersedia',
+            `Aplikasi GGP Elim versi ${app.latestVersion} sudah tersedia.`,
+            [
+                { text: 'Nanti', style: 'cancel' },
+                {
+                    text: 'Perbarui',
+                    onPress: () => void Linking.openURL(store),
+                },
+            ],
+        );
+    }, [app, store, required, version]);
+
+    if (app && required) {
         return (
             <View
                 style={{

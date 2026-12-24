@@ -4,6 +4,7 @@ namespace App\Modules\Mobile\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Announcements\Models\Announcement;
+use App\Modules\AppDownload\Support\AppVersions;
 use App\Modules\Core\Models\Church;
 use App\Modules\Core\Support\Captcha;
 use App\Modules\Core\Support\CurrentChurch;
@@ -39,11 +40,7 @@ class ContentController extends Controller
         $enabled = fn (string $module) => (bool) config("modules.{$module}.enabled", true);
 
         return response()->json([
-            'app' => [
-                'minVersion' => config('modules.mobile.min_version'),
-                'latestVersion' => config('modules.mobile.latest_version'),
-                'storeUrls' => config('modules.mobile.store_urls'),
-            ],
+            'app' => $this->appVersions(),
             'webUrl' => rtrim((string) config('app.url'), '/'),
             'features' => collect(['devotionals', 'events', 'announcements', 'gallery', 'testimonies', 'prayer', 'members'])
                 ->mapWithKeys(fn (string $module) => [$module => $enabled($module)]),
@@ -250,5 +247,25 @@ class ContentController extends Controller
     private function options(array $cases): array
     {
         return array_map(fn ($case) => ['value' => $case->value, 'label' => $case->label()], $cases);
+    }
+
+    /**
+     * Version gate: the env settings, raised by the APK uploaded in
+     * Admin › Aplikasi HP when that module is installed.
+     *
+     * @return array{minVersion: string, latestVersion: string, storeUrls: array{android: ?string, ios: ?string}}
+     */
+    private function appVersions(): array
+    {
+        $versions = [
+            'minVersion' => (string) config('modules.mobile.min_version'),
+            'latestVersion' => (string) config('modules.mobile.latest_version'),
+            'storeUrls' => [
+                'android' => config('modules.mobile.store_urls.android'),
+                'ios' => config('modules.mobile.store_urls.ios'),
+            ],
+        ];
+
+        return class_exists(AppVersions::class) ? AppVersions::apply($versions) : $versions;
     }
 }
