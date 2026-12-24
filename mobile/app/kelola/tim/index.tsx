@@ -132,7 +132,8 @@ export default function TeamsAdmin() {
 
     const allDivisions = list.data?.divisions ?? [];
     const loose = (list.data?.teams ?? []).filter((t) => !t.divisionId);
-    const chosen = picked === undefined ? (allDivisions[0]?.id ?? null) : picked;
+    const chosen =
+        picked === undefined ? (allDivisions[0]?.id ?? null) : picked;
     const current = allDivisions.find((d) => d.id === chosen) ?? null;
     const shown = (list.data?.teams ?? []).filter(
         (t) => (t.divisionId ?? null) === (current?.id ?? null),
@@ -342,7 +343,9 @@ export default function TeamsAdmin() {
                 ) : (
                     <MenuList
                         title={
-                            current ? `Tim di ${current.name}` : 'Tim tanpa bidang'
+                            current
+                                ? `Tim di ${current.name}`
+                                : 'Tim tanpa bidang'
                         }
                         inset={space.lg}
                         footer="Ketuk tim untuk membuka anggota dan jadwalnya."

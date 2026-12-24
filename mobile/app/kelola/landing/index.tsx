@@ -111,75 +111,87 @@ export default function LandingAdmin() {
                     inset={space.lg + 28 + space.sm}
                     footer="Geser pakai panah, matikan kalau mau disembunyikan."
                 >
-            {list.data.sections.map((section, index) => (
-                <Pressable
-                    key={section.key}
-                    style={({ pressed }) => ({
-                        paddingHorizontal: space.lg,
-                        paddingVertical: space.sm + 2,
-                        backgroundColor: pressed ? c.pressed : c.card,
-                    })}
-                    disabled={section.editor !== 'section' && section.editor !== 'segment'}
-                    onPress={
-                        section.editor === 'section'
-                            ? () =>
-                                  router.push(`/kelola/landing/${section.key}`)
-                            : section.editor === 'segment'
-                              ? () => router.push('/kelola/landing/segmen')
-                              : undefined
-                    }
-                >
-                    <View
-                        style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: space.sm,
-                        }}
-                    >
-                        <View style={{ gap: 2 }}>
-                            <Arrow
-                                icon="chevron-up"
-                                disabled={index === 0}
-                                onPress={() => move(index, -1)}
-                            />
-                            <Arrow
-                                icon="chevron-down"
-                                disabled={
-                                    index === list.data.sections.length - 1
-                                }
-                                onPress={() => move(index, 1)}
-                            />
-                        </View>
-                        <View
-                            style={{
-                                flex: 1,
-                                gap: 1,
-                                opacity: section.isActive ? 1 : 0.5,
-                            }}
-                        >
-                            <Body>{section.label}</Body>
-                            {section.place ? (
-                                <Body muted size={14}>
-                                    {section.place}
-                                </Body>
-                            ) : null}
-                        </View>
-                        <Switch
-                            value={section.isActive}
-                            trackColor={{ true: '#34c759', false: c.fill }}
-                            {...{ activeThumbColor: '#ffffff' }}
-                            thumbColor="#fff"
-                            accessibilityLabel={`Tampilkan ${section.label}`}
-                            onValueChange={(value) =>
-                                void save(
-                                    `/landing/bagian/${section.key}/tampil`,
-                                    { is_active: value },
-                                )
+                    {list.data.sections.map((section, index) => (
+                        <Pressable
+                            key={section.key}
+                            style={({ pressed }) => ({
+                                paddingHorizontal: space.lg,
+                                paddingVertical: space.sm + 2,
+                                backgroundColor: pressed ? c.pressed : c.card,
+                            })}
+                            disabled={
+                                section.editor !== 'section' &&
+                                section.editor !== 'segment'
                             }
-                        />
-                    </View>
-                </Pressable>
-            ))}
+                            onPress={
+                                section.editor === 'section'
+                                    ? () =>
+                                          router.push(
+                                              `/kelola/landing/${section.key}`,
+                                          )
+                                    : section.editor === 'segment'
+                                      ? () =>
+                                            router.push(
+                                                '/kelola/landing/segmen',
+                                            )
+                                      : undefined
+                            }
+                        >
+                            <View
+                                style={{
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    gap: space.sm,
+                                }}
+                            >
+                                <View style={{ gap: 2 }}>
+                                    <Arrow
+                                        icon="chevron-up"
+                                        disabled={index === 0}
+                                        onPress={() => move(index, -1)}
+                                    />
+                                    <Arrow
+                                        icon="chevron-down"
+                                        disabled={
+                                            index ===
+                                            list.data.sections.length - 1
+                                        }
+                                        onPress={() => move(index, 1)}
+                                    />
+                                </View>
+                                <View
+                                    style={{
+                                        flex: 1,
+                                        gap: 1,
+                                        opacity: section.isActive ? 1 : 0.5,
+                                    }}
+                                >
+                                    <Body>{section.label}</Body>
+                                    {section.place ? (
+                                        <Body muted size={14}>
+                                            {section.place}
+                                        </Body>
+                                    ) : null}
+                                </View>
+                                <Switch
+                                    value={section.isActive}
+                                    trackColor={{
+                                        true: '#34c759',
+                                        false: c.fill,
+                                    }}
+                                    {...{ activeThumbColor: '#ffffff' }}
+                                    thumbColor="#fff"
+                                    accessibilityLabel={`Tampilkan ${section.label}`}
+                                    onValueChange={(value) =>
+                                        void save(
+                                            `/landing/bagian/${section.key}/tampil`,
+                                            { is_active: value },
+                                        )
+                                    }
+                                />
+                            </View>
+                        </Pressable>
+                    ))}
                 </MenuList>
             ) : null}
         </Screen>

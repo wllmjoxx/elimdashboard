@@ -211,78 +211,81 @@ export default function AlbumAdmin() {
                 </Panel>
             ) : (
                 <>
-                <Panel>
-                    {!data.album.isActive ? (
-                        <Pill tone="muted">Disembunyikan</Pill>
-                    ) : null}
-                    <Heading size={20}>{data.album.title}</Heading>
-                    <Body muted size={14}>
-                        {data.photos.length} foto
-                        {data.album.eventDateLabel
-                            ? ` · ${data.album.eventDateLabel}`
-                            : ''}
-                    </Body>
-                    {data.album.description ? (
-                        <Body size={15}>{data.album.description}</Body>
-                    ) : null}
-                </Panel>
-                {data.can.upload || data.can.manage ? (
-                    <MenuList
-                        footer={`Maks. ${data.uploadRules.maxFiles} foto sekali unggah, ${data.uploadRules.maxMb} MB per foto.`}
-                    >
-                        {data.can.upload ? (
-                            <MenuItem
-                                icon="cloud-upload"
-                                tone="flame"
-                                title="Unggah foto"
-                                value={busy ? 'Mengunggah…' : undefined}
-                                onPress={() => void upload()}
-                            />
+                    <Panel>
+                        {!data.album.isActive ? (
+                            <Pill tone="muted">Disembunyikan</Pill>
                         ) : null}
-                        {data.can.manage ? (
-                            <MenuItem
-                                icon="create"
-                                tone="sky"
-                                title="Ubah album"
-                                onPress={() => {
-                                    setValues({
-                                        title: data.album.title,
-                                        description:
-                                            data.album.description ?? '',
-                                        event_date: data.album.eventDate ?? '',
-                                    });
-                                    setActive(data.album.isActive);
-                                    setEditing(true);
-                                }}
-                            />
+                        <Heading size={20}>{data.album.title}</Heading>
+                        <Body muted size={14}>
+                            {data.photos.length} foto
+                            {data.album.eventDateLabel
+                                ? ` · ${data.album.eventDateLabel}`
+                                : ''}
+                        </Body>
+                        {data.album.description ? (
+                            <Body size={15}>{data.album.description}</Body>
                         ) : null}
-                        {data.can.manage ? (
-                            <MenuItem
-                                icon="trash"
-                                danger
-                                title="Hapus album"
-                                onPress={() =>
-                                    confirm(
-                                        'Hapus album?',
-                                        'Album dan semua fotonya akan dihapus.',
-                                        'Hapus',
-                                        async () => {
-                                            if (
-                                                await run(() =>
-                                                    kelola<Saved>(
-                                                        `/galeri/${id}`,
-                                                        { method: 'DELETE' },
-                                                    ),
+                    </Panel>
+                    {data.can.upload || data.can.manage ? (
+                        <MenuList
+                            footer={`Maks. ${data.uploadRules.maxFiles} foto sekali unggah, ${data.uploadRules.maxMb} MB per foto.`}
+                        >
+                            {data.can.upload ? (
+                                <MenuItem
+                                    icon="cloud-upload"
+                                    tone="flame"
+                                    title="Unggah foto"
+                                    value={busy ? 'Mengunggah…' : undefined}
+                                    onPress={() => void upload()}
+                                />
+                            ) : null}
+                            {data.can.manage ? (
+                                <MenuItem
+                                    icon="create"
+                                    tone="sky"
+                                    title="Ubah album"
+                                    onPress={() => {
+                                        setValues({
+                                            title: data.album.title,
+                                            description:
+                                                data.album.description ?? '',
+                                            event_date:
+                                                data.album.eventDate ?? '',
+                                        });
+                                        setActive(data.album.isActive);
+                                        setEditing(true);
+                                    }}
+                                />
+                            ) : null}
+                            {data.can.manage ? (
+                                <MenuItem
+                                    icon="trash"
+                                    danger
+                                    title="Hapus album"
+                                    onPress={() =>
+                                        confirm(
+                                            'Hapus album?',
+                                            'Album dan semua fotonya akan dihapus.',
+                                            'Hapus',
+                                            async () => {
+                                                if (
+                                                    await run(() =>
+                                                        kelola<Saved>(
+                                                            `/galeri/${id}`,
+                                                            {
+                                                                method: 'DELETE',
+                                                            },
+                                                        ),
+                                                    )
                                                 )
-                                            )
-                                                router.back();
-                                        },
-                                    )
-                                }
-                            />
-                        ) : null}
-                    </MenuList>
-                ) : null}
+                                                    router.back();
+                                            },
+                                        )
+                                    }
+                                />
+                            ) : null}
+                        </MenuList>
+                    ) : null}
                 </>
             )}
 

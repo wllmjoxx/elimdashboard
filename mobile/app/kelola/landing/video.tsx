@@ -283,7 +283,9 @@ export default function MediaAdmin() {
                                                     void run('delete', () =>
                                                         kelola<Saved>(
                                                             `/landing/video/${video.id}`,
-                                                            { method: 'DELETE' },
+                                                            {
+                                                                method: 'DELETE',
+                                                            },
                                                         ),
                                                     ),
                                             )

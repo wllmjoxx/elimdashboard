@@ -1752,7 +1752,10 @@ export function InfoRow({
     stacked?: boolean;
 }) {
     const c = usePalette();
-    const shown = value === null || value === undefined || value === '' ? '–' : String(value);
+    const shown =
+        value === null || value === undefined || value === ''
+            ? '–'
+            : String(value);
 
     return (
         <View
@@ -1834,7 +1837,13 @@ export function MonthBar({
     );
 
     return (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <View
+            style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.md,
+            }}
+        >
             {arrow('chevron-back', onPrevious, 'Sebelumnya')}
             <Text
                 style={{
@@ -1927,10 +1936,16 @@ export function FormButtons({
     saveTitle?: string;
 }) {
     return (
-        <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xs }}>
+        <View
+            style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xs }}
+        >
             {onCancel ? (
                 <View style={{ flex: 1 }}>
-                    <Button title="Batal" variant="outline" onPress={onCancel} />
+                    <Button
+                        title="Batal"
+                        variant="outline"
+                        onPress={onCancel}
+                    />
                 </View>
             ) : null}
             <View style={{ flex: 1 }}>

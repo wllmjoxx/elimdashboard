@@ -220,10 +220,10 @@ export default function ProfileScreen() {
                     <Label color={c.muted}>Jenis kelamin</Label>
                 </View>
                 <Segmented
-                options={query.data.options.genders}
-                value={values.gender}
-                onChange={set('gender')}
-            />
+                    options={query.data.options.genders}
+                    value={values.gender}
+                    onChange={set('gender')}
+                />
             </View>
             <Field
                 label="Alamat"

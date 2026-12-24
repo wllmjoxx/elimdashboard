@@ -228,7 +228,9 @@ export default function ScheduleAdmin() {
                         {items.map((s) => (
                             <MenuItem
                                 key={s.id}
-                                eyebrow={s.isActive ? undefined : 'Disembunyikan'}
+                                eyebrow={
+                                    s.isActive ? undefined : 'Disembunyikan'
+                                }
                                 eyebrowColor={c.muted}
                                 title={s.name}
                                 detail={`${dayName(s.day)} · ${s.startTime.replace(':', '.')}${s.location ? ` · ${s.location}` : ''}`}
@@ -255,7 +257,9 @@ export default function ScheduleAdmin() {
                                                     void run(() =>
                                                         kelola<Saved>(
                                                             `/landing/jadwal/${s.id}`,
-                                                            { method: 'DELETE' },
+                                                            {
+                                                                method: 'DELETE',
+                                                            },
                                                         ),
                                                     ),
                                             )
