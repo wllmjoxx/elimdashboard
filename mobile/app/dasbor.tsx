@@ -4,14 +4,13 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import {
-    Body,
-    Button,
     Empty,
     ErrorState,
-    Heading,
-    Label,
+    InfoRow,
     Loading,
-    Panel,
+    MenuItem,
+    MenuList,
+    MonthBar,
     Screen,
 } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -48,59 +47,59 @@ export default function LeaderDashboardScreen() {
             refreshing={query.isRefetching}
             onRefresh={() => void query.refetch()}
         >
-            <View style={{ flexDirection: 'row', gap: space.sm }}>
-                <View style={{ flex: 1 }}>
-                    <Button
-                        title="‹"
-                        variant="outline"
-                        onPress={() => setMonth(data.previous)}
-                    />
-                </View>
-                <View style={{ flex: 3, justifyContent: 'center' }}>
-                    <Heading size={18}>{data.label}</Heading>
-                </View>
-                <View style={{ flex: 1 }}>
-                    <Button
-                        title="›"
-                        variant="outline"
-                        onPress={() => setMonth(data.next)}
-                    />
-                </View>
-            </View>
-            <Body muted>
-                Laporan KPI hanya bahan pertimbangan. Keputusan tetap di tangan
-                pimpinan.
-            </Body>
+            <MonthBar
+                label={data.label}
+                onPrevious={() => setMonth(data.previous)}
+                onNext={() => setMonth(data.next)}
+            />
             {data.teams.length === 0 ? (
                 <Empty>Anda belum memegang tim dengan akses laporan KPI.</Empty>
             ) : null}
             {data.teams.map((team) => (
-                <Panel
-                    key={team.id}
-                    onPress={() =>
-                        router.push(`/kpi/${team.id}?bulan=${data.month}`)
-                    }
-                >
-                    <Heading size={20}>{team.name}</Heading>
-                    <Body>
-                        Rata-rata {team.summary.average ?? '–'} · perlu
-                        perhatian {team.summary.attention} · izin menunggu{' '}
-                        {team.pendingLeaves}
-                    </Body>
-                    {team.attention.map((row) => (
-                        <Body key={row.name} size={13}>
-                            {row.score} · {row.name}
-                        </Body>
-                    ))}
+                <View key={team.id} style={{ gap: space.xl }}>
+                    <MenuList
+                        title={team.name}
+                        inset={space.lg}
+                        footer="Laporan KPI hanya bahan pertimbangan. Keputusan tetap di tangan pimpinan."
+                    >
+                        <MenuItem
+                            title="Laporan KPI"
+                            value={`Rata-rata ${team.summary.average ?? '–'}`}
+                            onPress={() =>
+                                router.push(
+                                    `/kpi/${team.id}?bulan=${data.month}`,
+                                )
+                            }
+                        />
+                        <InfoRow
+                            label="Perlu perhatian"
+                            value={team.summary.attention}
+                        />
+                        <InfoRow
+                            label="Izin menunggu"
+                            value={team.pendingLeaves}
+                        />
+                        {team.attention.map((row) => (
+                            <InfoRow
+                                key={row.name ?? row.score}
+                                label={row.name ?? '–'}
+                                value={row.score}
+                            />
+                        ))}
+                    </MenuList>
                     {team.swaps.length > 0 ? (
-                        <Label color={c.gold}>Tukar jadwal terbaru</Label>
+                        <MenuList title="Tukar jadwal terbaru" inset={space.lg}>
+                            {team.swaps.slice(0, 5).map((swap) => (
+                                <InfoRow
+                                    key={swap.id}
+                                    stacked
+                                    label={swap.duty ?? 'Tugas'}
+                                    value={`${swap.to} ganti ${swap.from}`}
+                                />
+                            ))}
+                        </MenuList>
                     ) : null}
-                    {team.swaps.slice(0, 5).map((swap) => (
-                        <Body key={swap.id} muted size={13}>
-                            {swap.to} ganti {swap.from} · {swap.duty}
-                        </Body>
-                    ))}
-                </Panel>
+                </View>
             ))}
         </Screen>
     );

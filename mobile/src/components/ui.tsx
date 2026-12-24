@@ -56,6 +56,9 @@ export type Tone = 'plain' | 'flame' | 'gold' | 'iris' | 'sky' | 'success';
 // Inside a Band (orange banner) text and buttons switch to light colors.
 const InBand = createContext(false);
 
+// Inside a white card, fields turn grey so they still show.
+const OnCard = createContext(false);
+
 function usePalette(): Palette {
     const page = usePagePalette();
     const inBand = useContext(InBand);
@@ -293,7 +296,7 @@ export function Glass({
         return (
             <View style={base(false)}>
                 {pane}
-                {children}
+                <OnCard.Provider value={!overlay}>{children}</OnCard.Provider>
             </View>
         );
     }
@@ -309,7 +312,7 @@ export function Glass({
             style={({ pressed }) => base(pressed)}
         >
             {pane}
-            {children}
+            <OnCard.Provider value={!overlay}>{children}</OnCard.Provider>
         </Pressable>
     );
 }
@@ -949,12 +952,16 @@ export function Field({
     ...input
 }: TextInputProps & { label: string; error?: string; hint?: string }) {
     const c = usePalette();
+    const onCard = useContext(OnCard);
     const [focused, setFocused] = useState(false);
 
     return (
         <View style={{ gap: space.sm }}>
             <Text
-                style={[type.label, { color: c.muted, marginLeft: space.lg }]}
+                style={[
+                    type.label,
+                    { color: c.muted, marginLeft: onCard ? 2 : space.lg },
+                ]}
             >
                 {label}
             </Text>
@@ -973,7 +980,7 @@ export function Field({
                 }}
                 style={{
                     ...sf.body,
-                    backgroundColor: c.card,
+                    backgroundColor: onCard ? c.fill : c.card,
                     borderWidth: 1.5,
                     borderColor: error
                         ? c.cross
@@ -1226,13 +1233,17 @@ export function Select<T extends string>({
     error?: string;
 }) {
     const c = usePalette();
+    const onCard = useContext(OnCard);
     const [open, setOpen] = useState(false);
     const current = options.find((option) => option.value === value);
 
     return (
         <View style={{ gap: space.sm }}>
             <Text
-                style={[type.label, { color: c.muted, marginLeft: space.lg }]}
+                style={[
+                    type.label,
+                    { color: c.muted, marginLeft: onCard ? 2 : space.lg },
+                ]}
             >
                 {label}
             </Text>
@@ -1246,7 +1257,7 @@ export function Select<T extends string>({
                 style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    backgroundColor: c.card,
+                    backgroundColor: onCard ? c.fill : c.card,
                     borderWidth: 1.5,
                     borderColor: error ? c.cross : 'transparent',
                     borderRadius: radius.field,
@@ -1581,6 +1592,8 @@ const ROW_TEXT_INSET = space.lg + 30 + space.md;
  */
 export function MenuItem({
     icon,
+    eyebrow,
+    eyebrowColor,
     title,
     detail,
     value,
@@ -1588,12 +1601,17 @@ export function MenuItem({
     tone = 'flame',
     danger,
 }: {
-    icon: keyof typeof Ionicons.glyphMap;
+    /** Leave out for a text-only row (then pass `inset` to the list). */
+    icon?: keyof typeof Ionicons.glyphMap;
+    /** Small caps line above the title (a category or a status). */
+    eyebrow?: string;
+    eyebrowColor?: string;
     title: string;
     detail?: string;
     /** Short value on the right, like iOS "Aktif". */
     value?: string;
-    onPress: () => void;
+    /** Leave out for a row that only shows something (no chevron). */
+    onPress?: () => void;
     tone?: Exclude<Tone, 'plain'>;
     danger?: boolean;
     last?: boolean;
@@ -1603,25 +1621,41 @@ export function MenuItem({
 
     return (
         <Pressable
-            accessibilityRole="button"
+            accessibilityRole={onPress ? 'button' : undefined}
             accessibilityLabel={title}
+            disabled={!onPress}
             onPress={() => {
                 tap();
-                onPress();
+                onPress?.();
             }}
             style={({ pressed }) => ({
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: space.md,
-                minHeight: detail ? 64 : 52,
+                minHeight: detail || eyebrow ? 64 : 52,
                 paddingHorizontal: space.lg,
                 paddingVertical: space.sm,
                 backgroundColor: pressed ? c.pressed : c.card,
                 ...(grouped ? null : { borderRadius: radius.card }),
             })}
         >
-            <IconOrb icon={icon} tone={danger ? 'danger' : tone} />
+            {icon ? (
+                <IconOrb icon={icon} tone={danger ? 'danger' : tone} />
+            ) : null}
             <View style={{ flex: 1, gap: 1 }}>
+                {eyebrow ? (
+                    <Text
+                        style={[
+                            type.label,
+                            {
+                                fontSize: 12,
+                                color: eyebrowColor ?? c.flameStrong,
+                            },
+                        ]}
+                    >
+                        {eyebrow}
+                    </Text>
+                ) : null}
                 <Text
                     style={{
                         ...sf.body,
@@ -1650,7 +1684,7 @@ export function MenuItem({
                     {value}
                 </Text>
             ) : null}
-            {danger ? null : (
+            {danger || !onPress ? null : (
                 <Ionicons name="chevron-forward" size={18} color={c.tertiary} />
             )}
         </Pressable>
@@ -1690,6 +1724,122 @@ export function SheetGlass({ radius: corner = 36 }: { radius?: number }) {
     );
 }
 
+/**
+ * A line of data in a MenuList (iOS settings style): label on the left,
+ * value on the right in grey. Long values wrap under the label.
+ */
+export function InfoRow({
+    label,
+    value,
+    stacked,
+}: {
+    label: string;
+    value?: string | number | null;
+    /** Put the value under the label (for long text like an address). */
+    stacked?: boolean;
+}) {
+    const c = usePalette();
+    const shown = value === null || value === undefined || value === '' ? '–' : String(value);
+
+    return (
+        <View
+            style={{
+                flexDirection: stacked ? 'column' : 'row',
+                alignItems: stacked ? 'stretch' : 'center',
+                gap: stacked ? 2 : space.md,
+                minHeight: 48,
+                justifyContent: 'center',
+                paddingHorizontal: space.lg,
+                paddingVertical: space.sm + 3,
+                backgroundColor: c.card,
+            }}
+        >
+            <Text
+                style={{
+                    ...sf.body,
+                    fontSize: stacked ? 15 : 17,
+                    letterSpacing: -0.4,
+                    color: stacked ? c.muted : c.text,
+                }}
+            >
+                {label}
+            </Text>
+            <Text
+                selectable
+                style={{
+                    ...sf.body,
+                    flex: stacked ? undefined : 1,
+                    fontSize: 17,
+                    letterSpacing: -0.4,
+                    textAlign: stacked ? 'left' : 'right',
+                    color: stacked ? c.text : c.muted,
+                }}
+            >
+                {shown}
+            </Text>
+        </View>
+    );
+}
+
+/** Month (or week) switcher: round arrows around the period's name. */
+export function MonthBar({
+    label,
+    onPrevious,
+    onNext,
+}: {
+    label: string;
+    onPrevious?: () => void;
+    onNext?: () => void;
+}) {
+    const c = usePalette();
+    const arrow = (
+        name: 'chevron-back' | 'chevron-forward',
+        onPress: (() => void) | undefined,
+        a11y: string,
+    ) => (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={a11y}
+            disabled={!onPress}
+            hitSlop={8}
+            onPress={() => {
+                tap();
+                onPress?.();
+            }}
+            style={({ pressed }) => ({
+                width: 40,
+                height: 40,
+                borderRadius: 20,
+                backgroundColor: pressed ? c.pressed : c.card,
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: onPress ? 1 : 0.35,
+            })}
+        >
+            <Ionicons name={name} size={20} color={c.flame} />
+        </Pressable>
+    );
+
+    return (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            {arrow('chevron-back', onPrevious, 'Sebelumnya')}
+            <Text
+                style={{
+                    ...sf.display,
+                    flex: 1,
+                    textAlign: 'center',
+                    fontSize: 20,
+                    letterSpacing: -0.4,
+                    color: c.text,
+                }}
+            >
+                {label}
+            </Text>
+            {arrow('chevron-forward', onNext, 'Berikutnya')}
+        </View>
+    );
+}
+
 /** On/off setting with a label and an optional hint. */
 export function Toggle({
     label,
@@ -1703,6 +1853,7 @@ export function Toggle({
     onChange: (value: boolean) => void;
 }) {
     const c = usePalette();
+    const onCard = useContext(OnCard);
 
     return (
         <View
@@ -1713,7 +1864,7 @@ export function Toggle({
                 backgroundColor: c.card,
                 borderRadius: radius.card,
                 minHeight: 52,
-                paddingHorizontal: space.lg,
+                paddingHorizontal: onCard ? 0 : space.lg,
                 paddingVertical: space.sm + 2,
             }}
         >
