@@ -3,7 +3,6 @@
 @import 'tw-animate-css';
 
 @import '@fontsource-variable/source-sans-3';
-@import '@fontsource-variable/playfair-display';
 @import '@fontsource-variable/archivo';
 @import '@fontsource-variable/oswald';
 @import '@fontsource-variable/montserrat';
@@ -17,9 +16,6 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-    --font-serif:
-        'Playfair Display Variable', ui-serif, Georgia, 'Times New Roman', serif;
-
     --font-sans:
         'Source Sans 3 Variable', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
