@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import {
+    Actions,
     Body,
     Button,
     Chips,
@@ -81,6 +82,25 @@ export default function TeamScreen() {
                 variant="outline"
                 onPress={() => router.push(`/jadwal-tim/${team.id}`)}
             />
+            {team.can.members ? (
+                <Actions>
+                    <Button
+                        title="Susun jadwal"
+                        size="sm"
+                        icon="create-outline"
+                        onPress={() => router.push(`/kelola/jadwal/${team.id}`)}
+                    />
+                    <Button
+                        title="Absensi"
+                        size="sm"
+                        variant="outline"
+                        icon="checkmark-done-outline"
+                        onPress={() =>
+                            router.push(`/kelola/absensi/${team.id}`)
+                        }
+                    />
+                </Actions>
+            ) : null}
             {message ? <Notice tone="success">{message}</Notice> : null}
             <Segmented
                 options={[

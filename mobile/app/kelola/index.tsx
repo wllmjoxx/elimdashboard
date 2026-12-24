@@ -177,6 +177,24 @@ export default function KelolaHome() {
             tone: 'skySoft',
             allowed: !!can?.manageGallery,
         },
+        {
+            key: 'tim',
+            title: 'Tim & bidang',
+            hint: 'Atur tim pelayanan',
+            icon: 'people-circle-outline',
+            href: '/kelola/tim',
+            tone: 'successSoft',
+            allowed: !!can?.manageTeams,
+        },
+        {
+            key: 'lokasi',
+            title: 'Lokasi absen',
+            hint: 'Titik & jaringan',
+            icon: 'location-outline',
+            href: '/kelola/lokasi-absen',
+            tone: 'flameSoft',
+            allowed: !!can?.manageSites,
+        },
     ];
     const tiles = allTiles.filter((t) => t.allowed);
 

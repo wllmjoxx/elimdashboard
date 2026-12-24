@@ -52,6 +52,8 @@ export interface User {
         manageGallery: boolean;
         manageMembers: boolean;
         managePrayers: boolean;
+        manageTeams: boolean;
+        manageSites: boolean;
     };
 }
 
