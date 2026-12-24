@@ -1,29 +1,31 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
-    Actions,
-    Body,
     Button,
+    Chips,
     Empty,
     ErrorState,
     Field,
     HeaderButton,
     Heading,
+    InfoRow,
+    Label,
     Loading,
+    MenuItem,
+    MenuList,
     Notice,
     Panel,
-    Pill,
     Screen,
-    Segmented,
     Select,
     Toggle,
 } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { confirm, errorText, kelola, type Saved } from '@/lib/kelola';
-import { space } from '@/theme';
+import { space, usePalette } from '@/theme';
 
 type Division = {
     id: number;
@@ -57,8 +59,10 @@ type Form =
 
 /** Kelola › Tim: service teams and the bidang above them. */
 export default function TeamsAdmin() {
+    const c = usePalette();
     const queryClient = useQueryClient();
-    const [view, setView] = useState<'tim' | 'bidang'>('tim');
+    // null = teams outside any bidang; undefined = first bidang.
+    const [picked, setPicked] = useState<number | null | undefined>(undefined);
     const [form, setForm] = useState<Form | null>(null);
     const [error, setError] = useState<ApiError | null>(null);
     const [message, setMessage] = useState<string | null>(null);
@@ -126,6 +130,18 @@ export default function TeamsAdmin() {
         label: d.name,
     }));
 
+    const allDivisions = list.data?.divisions ?? [];
+    const loose = (list.data?.teams ?? []).filter((t) => !t.divisionId);
+    const chosen = picked === undefined ? (allDivisions[0]?.id ?? null) : picked;
+    const current = allDivisions.find((d) => d.id === chosen) ?? null;
+    const shown = (list.data?.teams ?? []).filter(
+        (t) => (t.divisionId ?? null) === (current?.id ?? null),
+    );
+    const bidangOptions = [
+        ...allDivisions.map((d) => ({ value: String(d.id), label: d.name })),
+        ...(loose.length > 0 ? [{ value: 'none', label: 'Tanpa bidang' }] : []),
+    ];
+
     return (
         <Screen
             refreshing={list.isRefetching}
@@ -137,50 +153,29 @@ export default function TeamsAdmin() {
                     headerRight: () => (
                         <HeaderButton
                             icon="add"
-                            label={view === 'tim' ? 'Tim baru' : 'Bidang baru'}
+                            label="Tim baru"
                             onPress={() =>
-                                setForm(
-                                    view === 'tim'
-                                        ? {
-                                              kind: 'team',
-                                              id: null,
-                                              name: '',
-                                              description: '',
-                                              division_id: null,
-                                              leader_email: '',
-                                              is_active: true,
-                                          }
-                                        : {
-                                              kind: 'division',
-                                              id: null,
-                                              name: '',
-                                              head_email: '',
-                                          },
-                                )
+                                setForm({
+                                    kind: 'team',
+                                    id: null,
+                                    name: '',
+                                    description: '',
+                                    division_id: current
+                                        ? String(current.id)
+                                        : null,
+                                    leader_email: '',
+                                    is_active: true,
+                                })
                             }
                         />
                     ),
                 }}
             />
-            <Segmented
-                options={[
-                    {
-                        value: 'tim' as const,
-                        label: `Tim · ${list.data?.teams.length ?? 0}`,
-                    },
-                    {
-                        value: 'bidang' as const,
-                        label: `Bidang · ${list.data?.divisions.length ?? 0}`,
-                    },
-                ]}
-                value={view}
-                onChange={setView}
-            />
             {message ? <Notice tone="success">{message}</Notice> : null}
             {failure ? <Notice tone="error">{failure}</Notice> : null}
 
             {form ? (
-                <Panel tone="sky">
+                <Panel>
                     <Heading size={17}>
                         {form.kind === 'team'
                             ? form.id
@@ -248,12 +243,22 @@ export default function TeamsAdmin() {
                             error={error?.field('head_email')}
                         />
                     )}
-                    <Button title="Simpan" loading={busy} onPress={save} />
-                    <Button
-                        title="Batal"
-                        variant="outline"
-                        onPress={() => setForm(null)}
-                    />
+                    <View style={{ flexDirection: 'row', gap: space.sm }}>
+                        <View style={{ flex: 1 }}>
+                            <Button
+                                title="Batal"
+                                variant="outline"
+                                onPress={() => setForm(null)}
+                            />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                            <Button
+                                title="Simpan"
+                                loading={busy}
+                                onPress={save}
+                            />
+                        </View>
+                    </View>
                 </Panel>
             ) : null}
 
@@ -265,111 +270,123 @@ export default function TeamsAdmin() {
                 />
             ) : null}
 
-            {view === 'tim' ? (
-                list.data?.teams.length === 0 ? (
-                    <Empty>Belum ada tim.</Empty>
-                ) : (
-                    list.data?.teams.map((t) => (
-                        <Panel
-                            key={t.id}
-                            onPress={() => router.push(`/tim/${t.id}`)}
-                        >
-                            <Actions>
-                                {t.division ? (
-                                    <Pill tone="iris">{t.division}</Pill>
-                                ) : null}
-                                {!t.isActive ? (
-                                    <Pill tone="muted">Nonaktif</Pill>
-                                ) : null}
-                            </Actions>
-                            <Heading size={17}>{t.name}</Heading>
-                            <Body muted size={13}>
-                                {t.members} orang
-                                {t.leaders.length
-                                    ? ` · Ketua: ${t.leaders.join(', ')}`
-                                    : ''}
-                            </Body>
-                            <Actions>
-                                <Button
-                                    size="sm"
-                                    variant="outline"
-                                    title="Ubah"
-                                    onPress={() =>
-                                        setForm({
-                                            kind: 'team',
-                                            id: t.id,
-                                            name: t.name,
-                                            description: t.description ?? '',
-                                            division_id: t.divisionId
-                                                ? String(t.divisionId)
-                                                : null,
-                                            leader_email: '',
-                                            is_active: t.isActive,
-                                        })
-                                    }
-                                />
-                                <Button
-                                    size="sm"
-                                    variant="outline"
-                                    icon="calendar-outline"
-                                    title="Jadwal"
-                                    onPress={() =>
-                                        router.push(`/kelola/jadwal/${t.id}`)
-                                    }
-                                />
-                            </Actions>
-                        </Panel>
-                    ))
-                )
-            ) : (
-                <View style={{ gap: space.lg }}>
-                    {list.data?.divisions.length === 0 ? (
-                        <Empty>Belum ada bidang.</Empty>
-                    ) : null}
-                    {list.data?.divisions.map((d) => (
-                        <Panel key={d.id}>
-                            <Heading size={17}>{d.name}</Heading>
-                            <Body muted size={13}>
-                                {d.teams} tim
-                                {d.head ? ` · Kepala: ${d.head.name}` : ''}
-                            </Body>
-                            <Actions>
-                                <Button
-                                    size="sm"
-                                    variant="outline"
-                                    title="Ubah"
-                                    onPress={() =>
-                                        setForm({
-                                            kind: 'division',
-                                            id: d.id,
-                                            name: d.name,
-                                            head_email: d.head?.email ?? '',
-                                        })
-                                    }
-                                />
-                                <Button
-                                    size="sm"
-                                    variant="danger"
-                                    icon="trash-outline"
-                                    title="Hapus"
-                                    onPress={() =>
-                                        confirm(
-                                            'Hapus bidang?',
-                                            `Tim di ${d.name} tetap ada, cuma lepas dari bidang ini.`,
-                                            'Hapus',
-                                            () =>
-                                                void run(
-                                                    `/tim/bidang/${d.id}`,
-                                                    'DELETE',
-                                                ),
-                                        )
-                                    }
-                                />
-                            </Actions>
-                        </Panel>
-                    ))}
+            {list.data ? (
+                <View style={{ gap: space.sm }}>
+                    <Label color={c.muted}>Bidang</Label>
+                    <Chips
+                        options={[
+                            ...bidangOptions,
+                            { value: 'new', label: '+ Bidang' },
+                        ]}
+                        value={current ? String(current.id) : 'none'}
+                        onChange={(v) => {
+                            if (v === 'new') {
+                                setForm({
+                                    kind: 'division',
+                                    id: null,
+                                    name: '',
+                                    head_email: '',
+                                });
+                            } else {
+                                setPicked(v === 'none' ? null : Number(v));
+                            }
+                        }}
+                    />
                 </View>
-            )}
+            ) : null}
+
+            {current ? (
+                <MenuList title={current.name} inset={space.lg}>
+                    <InfoRow
+                        label="Kepala Bidang"
+                        value={current.head?.name ?? 'Belum ditunjuk'}
+                    />
+                    <InfoRow label="Jumlah tim" value={current.teams} />
+                    <MenuItem
+                        title="Ubah bidang"
+                        onPress={() =>
+                            setForm({
+                                kind: 'division',
+                                id: current.id,
+                                name: current.name,
+                                head_email: current.head?.email ?? '',
+                            })
+                        }
+                    />
+                    <MenuItem
+                        title="Hapus bidang"
+                        danger
+                        onPress={() =>
+                            confirm(
+                                'Hapus bidang?',
+                                `Tim di ${current.name} tetap ada, cuma lepas dari bidang ini.`,
+                                'Hapus',
+                                () =>
+                                    void run(
+                                        `/tim/bidang/${current.id}`,
+                                        'DELETE',
+                                    ),
+                            )
+                        }
+                    />
+                </MenuList>
+            ) : null}
+
+            {list.data ? (
+                shown.length === 0 ? (
+                    <Empty>
+                        {current
+                            ? `Belum ada tim di ${current.name}.`
+                            : 'Belum ada tim.'}
+                    </Empty>
+                ) : (
+                    <MenuList
+                        title={
+                            current ? `Tim di ${current.name}` : 'Tim tanpa bidang'
+                        }
+                        inset={space.lg}
+                        footer="Ketuk tim untuk membuka anggota dan jadwalnya."
+                    >
+                        {shown.map((t) => (
+                            <MenuItem
+                                key={t.id}
+                                eyebrow={t.isActive ? undefined : 'Nonaktif'}
+                                eyebrowColor={c.muted}
+                                title={t.name}
+                                detail={`${t.members} orang${t.leaders.length ? ` · Ketua: ${t.leaders.join(', ')}` : ''}`}
+                                onPress={() => router.push(`/tim/${t.id}`)}
+                                accessory={
+                                    <Pressable
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Ubah ${t.name}`}
+                                        hitSlop={10}
+                                        onPress={() =>
+                                            setForm({
+                                                kind: 'team',
+                                                id: t.id,
+                                                name: t.name,
+                                                description:
+                                                    t.description ?? '',
+                                                division_id: t.divisionId
+                                                    ? String(t.divisionId)
+                                                    : null,
+                                                leader_email: '',
+                                                is_active: t.isActive,
+                                            })
+                                        }
+                                    >
+                                        <Ionicons
+                                            name="pencil"
+                                            size={18}
+                                            color={c.flame}
+                                        />
+                                    </Pressable>
+                                }
+                            />
+                        ))}
+                    </MenuList>
+                )
+            ) : null}
         </Screen>
     );
 }

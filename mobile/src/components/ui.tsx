@@ -1600,6 +1600,7 @@ export function MenuItem({
     onPress,
     tone = 'flame',
     danger,
+    accessory,
 }: {
     /** Leave out for a text-only row (then pass `inset` to the list). */
     icon?: keyof typeof Ionicons.glyphMap;
@@ -1612,6 +1613,8 @@ export function MenuItem({
     value?: string;
     /** Leave out for a row that only shows something (no chevron). */
     onPress?: () => void;
+    /** Small control before the chevron (e.g. an edit button). */
+    accessory?: ReactNode;
     tone?: Exclude<Tone, 'plain'>;
     danger?: boolean;
     last?: boolean;
@@ -1684,6 +1687,7 @@ export function MenuItem({
                     {value}
                 </Text>
             ) : null}
+            {accessory}
             {danger || !onPress ? null : (
                 <Ionicons name="chevron-forward" size={18} color={c.tertiary} />
             )}
