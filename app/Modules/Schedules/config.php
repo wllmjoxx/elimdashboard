@@ -29,5 +29,7 @@ return [
 
     // Biggest Excel upload, in kilobytes.
     'upload_max_kb' => 2048,
+    // Unpacked size of an uploaded .xlsx (guards the Excel reader's memory).
+    'upload_unpacked_max_kb' => 20480,
 
 ];

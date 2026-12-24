@@ -185,6 +185,20 @@ class SchedulesTest extends TeamsTestCase
         $this->assertSame([$a->id], Assignment::query()->pluck('user_id')->all());
     }
 
+    public function test_an_excel_file_that_unpacks_too_big_is_refused(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'xlsx');
+        $zip = new \ZipArchive;
+        $zip->open($path, \ZipArchive::OVERWRITE);
+        $zip->addFromString('xl/worksheets/sheet1.xml', str_repeat('A', 21 * 1024 * 1024));
+        $zip->close();
+        $file = new UploadedFile($path, 'jadwal.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $this->actingAs($this->leader)
+            ->post(route('schedules.import', ['team' => $this->team, 'bulan' => '2027-01']), ['file' => $file])
+            ->assertSessionHasErrors(['file' => 'Isi berkas terlalu besar untuk jadwal satu bulan. Gunakan template .xlsx dari halaman ini.']);
+    }
+
     public function test_swap_is_accepted_by_the_teammate_and_leaders_are_told(): void
     {
         Notification::fake();

@@ -255,6 +255,8 @@ class RosterSheet
      */
     private function read(UploadedFile $file): array
     {
+        $this->ensureSafeSize($file);
+
         try {
             $reader = new Reader;
             $reader->open($file->getRealPath());
@@ -274,5 +276,38 @@ class RosterSheet
         } catch (Throwable) {
             throw ValidationException::withMessages(['file' => 'Berkas tidak bisa dibaca. Gunakan template .xlsx dari halaman ini.']);
         }
+    }
+
+    /**
+     * An .xlsx is a zip. Before the reader opens it, refuse files whose
+     * unpacked content is far larger than a roster needs: a crafted file
+     * could otherwise use up the server's memory (openspout advisory).
+     */
+    private function ensureSafeSize(UploadedFile $file): void
+    {
+        if (! class_exists(\ZipArchive::class)) {
+            return;
+        }
+
+        $zip = new \ZipArchive;
+
+        if ($zip->open($file->getRealPath()) !== true) {
+            throw ValidationException::withMessages(['file' => 'Berkas tidak bisa dibaca. Gunakan template .xlsx dari halaman ini.']);
+        }
+
+        $total = 0;
+        $limit = (int) config('modules.schedules.upload_unpacked_max_kb', 20480) * 1024;
+
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $total += (int) ($zip->statIndex($i)['size'] ?? 0);
+
+            if ($total > $limit) {
+                $zip->close();
+
+                throw ValidationException::withMessages(['file' => 'Isi berkas terlalu besar untuk jadwal satu bulan. Gunakan template .xlsx dari halaman ini.']);
+            }
+        }
+
+        $zip->close();
     }
 }
