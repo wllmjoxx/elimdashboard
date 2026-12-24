@@ -297,15 +297,31 @@ class RosterSheet
 
         $total = 0;
         $limit = (int) config('modules.schedules.upload_unpacked_max_kb', 20480) * 1024;
+        $tooBig = function () use ($zip): never {
+            $zip->close();
 
+            throw ValidationException::withMessages(['file' => 'Isi berkas terlalu besar untuk jadwal satu bulan. Gunakan template .xlsx dari halaman ini.']);
+        };
+
+        // Count what actually unpacks, not the sizes the zip claims: those
+        // can be forged to look small.
         for ($i = 0; $i < $zip->numFiles; $i++) {
-            $total += (int) ($zip->statIndex($i)['size'] ?? 0);
+            $stream = $zip->getStream((string) $zip->getNameIndex($i));
 
-            if ($total > $limit) {
-                $zip->close();
-
-                throw ValidationException::withMessages(['file' => 'Isi berkas terlalu besar untuk jadwal satu bulan. Gunakan template .xlsx dari halaman ini.']);
+            if ($stream === false) {
+                continue;
             }
+
+            while (! feof($stream)) {
+                $total += strlen((string) fread($stream, 65536));
+
+                if ($total > $limit) {
+                    fclose($stream);
+                    $tooBig();
+                }
+            }
+
+            fclose($stream);
         }
 
         $zip->close();
