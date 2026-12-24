@@ -55,6 +55,9 @@ const config: ExpoConfig = {
             'expo-build-properties',
             {
                 android: {
+                    // Phones only: ARM 64- and 32-bit. Skipping x86/x86_64
+                    // (emulators, Chromebooks) makes the APK ~40% smaller.
+                    buildArchs: ['arm64-v8a', 'armeabi-v7a'],
                     enableMinifyInReleaseBuilds: true,
                     enableShrinkResourcesInReleaseBuilds: true,
                     enablePngCrunchInReleaseBuilds: true,
