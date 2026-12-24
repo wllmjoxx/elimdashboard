@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { FileInput } from '@/components/file-input';
+import { SelectField } from '@/components/select-field';
 import {
     CalendarDays,
     CalendarPlus,
@@ -836,8 +838,7 @@ function ImportDialog({
                 </li>
                 <li className="flex flex-col gap-2">
                     <span className="font-medium">2. Unggah berkasnya</span>
-                    <Input
-                        type="file"
+                    <FileInput
                         accept=".xlsx"
                         aria-label="Berkas Excel"
                         onChange={(e) =>
@@ -1108,22 +1109,20 @@ function SettingsDialog({
                                 setService(index, { name: e.target.value })
                             }
                         />
-                        <select
-                            className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
+                        <SelectField
+                            className="w-32"
                             value={service.weekday}
-                            aria-label="Hari"
-                            onChange={(e) =>
+                            onChange={(value) =>
                                 setService(index, {
-                                    weekday: Number(e.target.value),
+                                    weekday: Number(value),
                                 })
                             }
-                        >
-                            {weekdays.map((day, i) => (
-                                <option key={day} value={i}>
-                                    {day}
-                                </option>
-                            ))}
-                        </select>
+                            aria-label="Hari"
+                            options={weekdays.map((day, i) => ({
+                                value: String(i),
+                                label: day,
+                            }))}
+                        />
                         <Input
                             type="time"
                             className="w-28"

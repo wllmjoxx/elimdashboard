@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { SelectField } from '@/components/select-field';
 import {
     Check,
     Clock,
@@ -118,23 +119,17 @@ function EditDialog({
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="edit-category">Kategori</Label>
-                            <select
+                            <SelectField
                                 id="edit-category"
-                                className={fieldClass}
                                 value={form.data.category}
-                                onChange={(e) =>
-                                    form.setData('category', e.target.value)
+                                onChange={(value) =>
+                                    form.setData('category', value)
                                 }
-                            >
-                                {categories.map((category) => (
-                                    <option
-                                        key={category.value}
-                                        value={category.value}
-                                    >
-                                        {category.label}
-                                    </option>
-                                ))}
-                            </select>
+                                options={categories.map((category) => ({
+                                    value: String(category.value),
+                                    label: category.label,
+                                }))}
+                            />
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="edit-name">Nama tampilan</Label>

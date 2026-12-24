@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { index, store, update } from '@/routes/announcements';
@@ -142,7 +142,7 @@ export default function AnnouncementForm({ announcement, today }: Props) {
                                 </div>
                             </div>
                             <div className="flex items-center gap-3">
-                                <Checkbox
+                                <Switch
                                     id="is_pinned"
                                     checked={form.data.is_pinned}
                                     onCheckedChange={(checked) =>
@@ -157,7 +157,7 @@ export default function AnnouncementForm({ announcement, today }: Props) {
                                 </Label>
                             </div>
                             <div className="flex items-center gap-3">
-                                <Checkbox
+                                <Switch
                                     id="is_published"
                                     checked={form.data.is_published}
                                     onCheckedChange={(checked) =>

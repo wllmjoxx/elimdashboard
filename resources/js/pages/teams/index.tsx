@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { SelectField } from '@/components/select-field';
 import {
     ChevronRight,
     Layers,
@@ -15,10 +16,9 @@ import InputError from '@/components/input-error';
 import { PageHeader, SectionHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { selectClass } from '@/modules/teams/types';
 import { show, store, update } from '@/routes/teams';
 import { cn } from '@/lib/utils';
 import * as divisions from '@/routes/teams/divisions';
@@ -445,21 +445,18 @@ function TeamDialog({
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="team-division">Bidang</Label>
-                <select
+                <SelectField
                     id="team-division"
-                    className={selectClass}
                     value={form.data.division_id}
-                    onChange={(e) =>
-                        form.setData('division_id', e.target.value)
-                    }
-                >
-                    <option value="">Tanpa bidang</option>
-                    {divisionList.map((item) => (
-                        <option key={item.id} value={item.id}>
-                            {item.name}
-                        </option>
-                    ))}
-                </select>
+                    onChange={(value) => form.setData('division_id', value)}
+                    options={[
+                        { value: '', label: 'Tanpa bidang' },
+                        ...divisionList.map((item) => ({
+                            value: String(item.id),
+                            label: item.name,
+                        })),
+                    ]}
+                />
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="team-description">Keterangan</Label>
@@ -473,7 +470,7 @@ function TeamDialog({
             </div>
             {team ? (
                 <label className="flex items-center gap-2 text-sm">
-                    <Checkbox
+                    <Switch
                         checked={form.data.is_active}
                         onCheckedChange={(checked) =>
                             form.setData('is_active', checked === true)

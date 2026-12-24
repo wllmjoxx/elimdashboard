@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { SelectField } from '@/components/select-field';
 import {
     CalendarDays,
     CalendarOff,
@@ -37,7 +38,7 @@ import type {
     TeamMemberRow,
     TeamRoleRow,
 } from '@/modules/teams/types';
-import { formatDate, selectClass } from '@/modules/teams/types';
+import { formatDate } from '@/modules/teams/types';
 import { officerAccess } from '@/routes/teams';
 import * as members from '@/routes/teams/members';
 import * as roles from '@/routes/teams/roles';
@@ -293,44 +294,40 @@ function MembersTab({
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="level">Sebagai</Label>
-                            <select
+                            <SelectField
                                 id="level"
-                                className={selectClass}
                                 value={form.data.level}
-                                onChange={(e) =>
-                                    form.setData('level', e.target.value)
+                                onChange={(value) =>
+                                    form.setData('level', value)
                                 }
-                            >
-                                {team.levels.map((level) => (
-                                    <option
-                                        key={level.value}
-                                        value={level.value}
-                                    >
-                                        {level.label}
-                                    </option>
-                                ))}
-                            </select>
+                                options={team.levels.map((level) => ({
+                                    value: String(level.value),
+                                    label: level.label,
+                                }))}
+                            />
                             <InputError message={form.errors.level} />
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="team_role_id">
                                 Akses lanjutan (opsional)
                             </Label>
-                            <select
+                            <SelectField
                                 id="team_role_id"
-                                className={selectClass}
                                 value={form.data.team_role_id}
-                                onChange={(e) =>
-                                    form.setData('team_role_id', e.target.value)
+                                onChange={(value) =>
+                                    form.setData('team_role_id', value)
                                 }
-                            >
-                                <option value="">Tanpa akses lanjutan</option>
-                                {approvedRoles.map((role) => (
-                                    <option key={role.id} value={role.id}>
-                                        {role.name}
-                                    </option>
-                                ))}
-                            </select>
+                                options={[
+                                    {
+                                        value: '',
+                                        label: 'Tanpa akses lanjutan',
+                                    },
+                                    ...approvedRoles.map((role) => ({
+                                        value: String(role.id),
+                                        label: role.name,
+                                    })),
+                                ]}
+                            />
                         </div>
                     </div>
 
@@ -543,37 +540,31 @@ function EditMemberDialog({
         >
             <div className="grid gap-2">
                 <Label htmlFor="edit-level">Tingkatan</Label>
-                <select
+                <SelectField
                     id="edit-level"
-                    className={selectClass}
                     value={form.data.level}
-                    onChange={(e) => form.setData('level', e.target.value)}
-                >
-                    {team.levels.map((level) => (
-                        <option key={level.value} value={level.value}>
-                            {level.label}
-                        </option>
-                    ))}
-                </select>
+                    onChange={(value) => form.setData('level', value)}
+                    options={team.levels.map((level) => ({
+                        value: String(level.value),
+                        label: level.label,
+                    }))}
+                />
                 <InputError message={form.errors.level} />
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="edit-role">Akses lanjutan</Label>
-                <select
+                <SelectField
                     id="edit-role"
-                    className={selectClass}
                     value={form.data.team_role_id}
-                    onChange={(e) =>
-                        form.setData('team_role_id', e.target.value)
-                    }
-                >
-                    <option value="">Tanpa akses lanjutan</option>
-                    {roleOptions.map((role) => (
-                        <option key={role.id} value={role.id}>
-                            {role.name}
-                        </option>
-                    ))}
-                </select>
+                    onChange={(value) => form.setData('team_role_id', value)}
+                    options={[
+                        { value: '', label: 'Tanpa akses lanjutan' },
+                        ...roleOptions.map((role) => ({
+                            value: String(role.id),
+                            label: role.name,
+                        })),
+                    ]}
+                />
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="edit-joined">Tanggal bergabung</Label>

@@ -185,6 +185,15 @@ class SchedulesTest extends TeamsTestCase
         $this->assertSame([$a->id], Assignment::query()->pluck('user_id')->all());
     }
 
+    public function test_template_of_an_empty_month_is_filled_with_regular_services(): void
+    {
+        $response = $this->actingAs($this->leader)->get(route('schedules.template', ['team' => $this->team, 'bulan' => '2027-01']))->assertOk();
+        $rows = $this->readXlsx($response->baseResponse->getFile()->getPathname());
+
+        $this->assertCount(6, $rows);
+        $this->assertMatchesRegularExpression('/^J\d+-P\d+$/', (string) $rows[1][0]);
+    }
+
     public function test_an_excel_file_that_unpacks_too_big_is_refused(): void
     {
         $path = tempnam(sys_get_temp_dir(), 'xlsx');

@@ -185,7 +185,7 @@
     --float-shadow: 0 24px 48px -24px rgb(60 40 30 / 0.28);
     --float-solid: rgb(250 248 244 / 0.95);
     /* Navigation bars: clear glass, heavy blur. */
-    --nav-bg: rgb(250 248 244 / 0.3);
+    --nav-bg: rgb(250 248 244 / 0.42);
     /* Thick glass rim: light caught inside the edge, brightest top-left. */
     --nav-rim:
         inset 0 2px 1px rgb(255 255 255 / 1),
@@ -264,7 +264,7 @@
     --float-highlight: rgb(255 255 255 / 0.08);
     --float-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.7);
     --float-solid: rgb(18 18 22 / 0.95);
-    --nav-bg: rgb(20 20 24 / 0.3);
+    --nav-bg: rgb(20 20 24 / 0.45);
     --nav-rim:
         inset 0 2px 1px rgb(255 255 255 / 0.42),
         inset 0 0 0 1px rgb(255 255 255 / 0.13),
@@ -725,6 +725,14 @@
 .dark [data-public-site],
 [data-public-site].dark {
     --ios-fill: rgb(118 118 128 / 0.24);
+    /* iOS secondary grouped background: cards stand clear of the near-black
+       page instead of melting into it. */
+    --card: #1c1c1f;
+}
+
+.dark [data-public-site] .ring-foreground\/5,
+[data-public-site].dark .ring-foreground\/5 {
+    --tw-ring-color: rgb(255 255 255 / 0.08);
 }
 
 [data-public-site] :is(input[data-slot='input'], textarea, select) {
@@ -746,4 +754,87 @@
     html:has([data-public-site]) {
         scroll-behavior: smooth;
     }
+}
+
+/* Sign-in, registration and password cards: iOS grouped look matching the
+   public site (grey filled fields, capsule buttons). */
+.auth-card {
+    --ios-fill: rgb(118 118 128 / 0.12);
+}
+
+.dark .auth-card {
+    --ios-fill: rgb(118 118 128 / 0.24);
+}
+
+.auth-card :is(input[data-slot='input'], textarea, select) {
+    height: 3rem;
+    border-color: transparent;
+    border-radius: 0.875rem;
+    background-color: var(--ios-fill);
+    padding-inline: 1rem;
+    font-size: 1rem;
+    box-shadow: none;
+}
+
+.auth-card [data-slot='button'],
+.auth-card .auth-pill {
+    border-radius: 999px;
+}
+
+.auth-card button[type='submit'][data-slot='button'] {
+    height: 3rem;
+    background-color: var(--color-flame);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.auth-card button[type='submit'][data-slot='button']:hover {
+    background-color: var(--color-flame-strong);
+}
+
+/* Small glass capsule for secondary links under a form. */
+.auth-card .auth-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.5rem 0.875rem;
+    background-color: var(--ios-fill);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    -webkit-backdrop-filter: blur(12px) saturate(160%);
+    backdrop-filter: blur(12px) saturate(160%);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    transition: background-color 150ms;
+}
+
+.auth-card .auth-pill:hover {
+    background-color: rgb(118 118 128 / 0.32);
+}
+
+/* List of a SelectField: liquid glass with a bright rim, on every page
+   (it is portalled to <body>, outside the admin and public scopes). */
+.select-glass {
+    background-color: color-mix(in oklab, var(--popover) 82%, transparent);
+    box-shadow:
+        var(--nav-rim),
+        0 18px 40px -12px rgb(0 0 0 / 0.35);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    backdrop-filter: blur(30px) saturate(180%);
+}
+
+/* SelectField trigger looks like the fields around it. */
+:is([data-public-site], .auth-card) .select-field {
+    min-height: 2.75rem;
+    border-color: transparent;
+    border-radius: 0.75rem;
+    background-color: var(--ios-fill);
+    box-shadow: none;
+    font-size: 1rem;
+}
+
+.auth-card .select-field {
+    height: 3rem;
+    border-radius: 0.875rem;
+    padding-inline: 1rem;
 }

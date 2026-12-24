@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { SelectField } from '@/components/select-field';
 import {
     CalendarCheck,
     CalendarHeart,
@@ -39,9 +40,6 @@ type Props = {
     teams: TeamOption[];
     flash: string | null;
 };
-
-const selectClass =
-    'h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm';
 
 /** A servant's own duties, tukar jadwal and izin. */
 export default function MySchedule({ duties, incoming, teams, flash }: Props) {
@@ -266,26 +264,23 @@ function SwapDialog({
         >
             <div className="grid gap-2">
                 <Label htmlFor="swap-target">Rekan pengganti</Label>
-                <select
+                <SelectField
                     id="swap-target"
-                    className={selectClass}
                     value={form.data.target_user_id}
-                    onChange={(e) => {
+                    onChange={(value) => {
                         form.setData((data) => ({
                             ...data,
-                            target_user_id: e.target.value,
+                            target_user_id: value,
                             target_assignment_id: '',
                             confirm: false,
                         }));
                     }}
-                >
-                    <option value="">Pilih rekan</option>
-                    {team?.members.map((m) => (
-                        <option key={m.userId} value={m.userId}>
-                            {m.name}
-                        </option>
-                    ))}
-                </select>
+                    placeholder="Pilih rekan"
+                    options={(team?.members ?? []).map((m) => ({
+                        value: String(m.userId),
+                        label: m.name,
+                    }))}
+                />
                 <InputError message={form.errors.target_user_id} />
             </div>
             {theirDuties.length > 0 && (
@@ -293,21 +288,20 @@ function SwapDialog({
                     <Label htmlFor="swap-exchange">
                         Ambil salah satu tugasnya (opsional)
                     </Label>
-                    <select
+                    <SelectField
                         id="swap-exchange"
-                        className={selectClass}
                         value={form.data.target_assignment_id}
-                        onChange={(e) =>
-                            form.setData('target_assignment_id', e.target.value)
+                        onChange={(value) =>
+                            form.setData('target_assignment_id', value)
                         }
-                    >
-                        <option value="">Tidak, cukup digantikan</option>
-                        {theirDuties.map((d) => (
-                            <option key={d.assignmentId} value={d.assignmentId}>
-                                {d.label}
-                            </option>
-                        ))}
-                    </select>
+                        options={[
+                            { value: '', label: 'Tidak, cukup digantikan' },
+                            ...theirDuties.map((d) => ({
+                                value: String(d.assignmentId),
+                                label: d.label,
+                            })),
+                        ]}
+                    />
                 </div>
             )}
             <div className="grid gap-2">

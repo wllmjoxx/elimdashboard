@@ -39,11 +39,11 @@ export function AboutSection({ content }: { content: AboutContent }) {
                 <div className="lg:col-span-3">
                     <SectionHeading eyebrow="Sejarah" title={content.title} />
                     {/* Long text sits on a solid surface for readability. */}
-                    <div className="space-y-4 rounded-glass border bg-background/90 p-6 text-lg leading-relaxed sm:p-8">
+                    <Panel className="space-y-4 p-6 text-lg leading-relaxed sm:p-8">
                         {content.paragraphs.map((paragraph) => (
                             <p key={paragraph}>{paragraph}</p>
                         ))}
-                    </div>
+                    </Panel>
                 </div>
                 {content.milestones && content.milestones.length > 0 && (
                     <ol className="space-y-4 self-end lg:col-span-2">
@@ -489,7 +489,7 @@ export function ContactSection({ content }: { content: ContactContent }) {
 export function PrivacySection({ content }: { content: PrivacyContent }) {
     return (
         <SectionShell id={sectionIds.privacy}>
-            <div className="mx-auto max-w-3xl space-y-6 rounded-glass border bg-background/90 p-6 leading-relaxed sm:p-10">
+            <Panel className="mx-auto max-w-3xl space-y-6 p-6 leading-relaxed sm:p-10">
                 {content.effective && (
                     <p className="text-sm text-muted-foreground">
                         Berlaku sejak {content.effective}
@@ -516,7 +516,7 @@ export function PrivacySection({ content }: { content: PrivacyContent }) {
                         </li>
                     ))}
                 </ol>
-            </div>
+            </Panel>
         </SectionShell>
     );
 }

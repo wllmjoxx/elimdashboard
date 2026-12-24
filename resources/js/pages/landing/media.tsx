@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { FileInput } from '@/components/file-input';
 import {
     ArrowDown,
     ArrowUp,
@@ -24,7 +25,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { LandingAdminNav } from '@/modules/landing/admin-nav';
@@ -174,7 +175,7 @@ function LiveCard({ live }: { live: Live }) {
                         <InputError message={form.errors.title} />
                     </div>
                     <div className="flex items-center gap-3">
-                        <Checkbox
+                        <Switch
                             id="live-on"
                             checked={form.data.is_live}
                             onCheckedChange={(checked) =>
@@ -282,10 +283,9 @@ function VideosCard({
                 >
                     <div className="grid gap-2">
                         <Label htmlFor="video-file">File video</Label>
-                        <Input
+                        <FileInput
                             ref={fileInput}
                             id="video-file"
-                            type="file"
                             accept="video/mp4,video/webm"
                             disabled={full}
                             onChange={pickVideo}
@@ -317,9 +317,8 @@ function VideosCard({
                                     (opsional)
                                 </span>
                             </Label>
-                            <Input
+                            <FileInput
                                 id="video-poster"
-                                type="file"
                                 accept="image/jpeg,image/png,image/webp"
                                 onChange={(e) =>
                                     form.setData(

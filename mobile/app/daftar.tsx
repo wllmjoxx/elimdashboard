@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 
 import {
     BackButton,
-    Body,
     Button,
     Field,
     Heading,
@@ -63,10 +62,6 @@ export default function RegisterScreen() {
         <Screen>
             <Label>Akun jemaat</Label>
             <Heading>Daftar</Heading>
-            <Body muted>
-                Admin akan meninjau pendaftaran Anda. Kami mengabari lewat email
-                setelah disetujui.
-            </Body>
             <Field
                 label="Nama lengkap"
                 value={values.name}

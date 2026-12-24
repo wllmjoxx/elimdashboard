@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { FileInput } from '@/components/file-input';
 import {
     ArrowDown,
     ArrowUp,
@@ -15,7 +16,7 @@ import { PageHeader } from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -97,7 +98,7 @@ function AlbumForm({ album }: { album: Props['album'] }) {
                         />
                     </div>
                     <div className="flex items-center gap-2">
-                        <Checkbox
+                        <Switch
                             id="is_active"
                             checked={form.data.is_active}
                             onCheckedChange={(checked) =>
@@ -185,9 +186,8 @@ function UploadForm({
                             </li>
                         </ul>
                     </div>
-                    <Input
+                    <FileInput
                         key={inputKey}
-                        type="file"
                         multiple
                         accept={rules.accept}
                         onChange={(event) =>

@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { SelectField } from '@/components/select-field';
 import {
     Gauge,
     NotebookPen,
@@ -47,9 +48,6 @@ type Props = MonthNav & {
     can: { notes: boolean; weights: boolean };
     flash: string | null;
 };
-
-const selectClass =
-    'h-9 rounded-md border border-input bg-transparent px-3 text-sm';
 
 /** A team's Laporan KPI: a score per servant with its breakdown. */
 export default function TeamKpi({
@@ -371,37 +369,29 @@ function NoteDialog({
             <div className="grid gap-3 sm:grid-cols-3">
                 <div className="grid gap-1">
                     <Label htmlFor="note-user">Petugas</Label>
-                    <select
+                    <SelectField
                         id="note-user"
-                        className={selectClass}
                         value={form.data.user_id}
-                        onChange={(e) =>
-                            form.setData('user_id', e.target.value)
-                        }
-                    >
-                        <option value="">Pilih…</option>
-                        {members.map((m) => (
-                            <option key={m.value} value={m.value}>
-                                {m.label}
-                            </option>
-                        ))}
-                    </select>
+                        onChange={(value) => form.setData('user_id', value)}
+                        placeholder="Pilih…"
+                        options={members.map((m) => ({
+                            value: String(m.value),
+                            label: m.label,
+                        }))}
+                    />
                     <InputError message={form.errors.user_id} />
                 </div>
                 <div className="grid gap-1">
                     <Label htmlFor="note-type">Jenis</Label>
-                    <select
+                    <SelectField
                         id="note-type"
-                        className={selectClass}
                         value={form.data.type}
-                        onChange={(e) => form.setData('type', e.target.value)}
-                    >
-                        {noteTypes.map((t) => (
-                            <option key={t.value} value={t.value}>
-                                {t.label}
-                            </option>
-                        ))}
-                    </select>
+                        onChange={(value) => form.setData('type', value)}
+                        options={noteTypes.map((t) => ({
+                            value: String(t.value),
+                            label: t.label,
+                        }))}
+                    />
                 </div>
                 <div className="grid gap-1">
                     <Label htmlFor="note-date">Tanggal</Label>

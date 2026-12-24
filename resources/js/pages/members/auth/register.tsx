@@ -1,4 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { SelectField } from '@/components/select-field';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,9 +13,6 @@ type Props = {
     churches: { id: number; name: string }[];
     defaultChurchId: number | null;
 };
-
-const selectClass =
-    'h-[52px] w-full rounded-md border border-[#dddfe2] bg-white px-4 text-[17px] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:border-[#3e4042] dark:bg-[#3a3b3c]';
 
 /**
  * Member registration (PRD 4.4). No password here: Admin approves the
@@ -80,26 +78,20 @@ export default function Register({ churches, defaultChurchId }: Props) {
                                 <div className="grid gap-1">
                                     <Label
                                         htmlFor="church_id"
-                                        className="text-xs font-normal text-[#606770] dark:text-[#b0b3b8]"
+                                        className="px-1 text-xs font-normal text-muted-foreground"
                                     >
                                         Cabang
                                     </Label>
-                                    <select
+                                    <SelectField
                                         id="church_id"
                                         name="church_id"
-                                        required
                                         defaultValue={defaultChurchId ?? ''}
-                                        className={selectClass}
-                                    >
-                                        {churches.map((church) => (
-                                            <option
-                                                key={church.id}
-                                                value={church.id}
-                                            >
-                                                {church.name}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        required
+                                        options={churches.map((church) => ({
+                                            value: String(church.id),
+                                            label: church.name,
+                                        }))}
+                                    />
                                     <InputError message={errors.church_id} />
                                 </div>
                             ) : (
@@ -117,31 +109,21 @@ export default function Register({ churches, defaultChurchId }: Props) {
                                 </>
                             )}
 
-                            <p className="mt-1 text-xs leading-snug text-[#777] dark:text-[#b0b3b8]">
-                                Pendaftaran ditinjau Admin. Setelah disetujui,
-                                Anda menerima email untuk membuat password.
-                            </p>
                             <PrivacyNote
                                 action="mendaftar"
                                 className="text-xs"
                             />
 
-                            <div className="mt-2 flex justify-center">
-                                <Button
-                                    type="submit"
-                                    className="w-auto min-w-48 !bg-[#42b72a] px-10 hover:!bg-[#36a420]"
-                                >
+                            <div className="mt-2">
+                                <Button type="submit" className="w-full">
                                     {processing && <Spinner />}
                                     Daftar
                                 </Button>
                             </div>
                         </div>
 
-                        <div className="mt-5 text-center text-[17px]">
-                            <Link
-                                href={login()}
-                                className="font-medium text-flame hover:underline"
-                            >
+                        <div className="mt-4 flex justify-center">
+                            <Link href={login()} className="auth-pill">
                                 Sudah punya akun?
                             </Link>
                         </div>
@@ -154,5 +136,4 @@ export default function Register({ churches, defaultChurchId }: Props) {
 
 Register.layout = {
     title: 'Buat akun baru',
-    description: 'Cepat dan mudah. Admin GGP Elim meninjau pendaftaran.',
 };

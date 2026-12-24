@@ -1,13 +1,11 @@
 import { useForm } from '@inertiajs/react';
+import { SelectField } from '@/components/select-field';
 import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { TeamOption } from '@/modules/schedules/types';
 import { dateLabel } from '@/modules/schedules/types';
-
-const selectClass =
-    'h-10 w-full rounded-md border border-input bg-transparent px-3 text-sm';
 
 /**
  * Form to ask for izin, in a modal. Only dates with a service of the team
@@ -58,20 +56,17 @@ export function LeaveDialog({
             {teams.length > 1 && (
                 <div className="grid gap-1.5">
                     <Label htmlFor="leave-team">Tim</Label>
-                    <select
+                    <SelectField
                         id="leave-team"
-                        className={selectClass}
                         value={form.data.team_id}
-                        onChange={(e) =>
-                            form.setData('team_id', Number(e.target.value))
+                        onChange={(value) =>
+                            form.setData('team_id', Number(value))
                         }
-                    >
-                        {teams.map((t) => (
-                            <option key={t.id} value={t.id}>
-                                {t.name}
-                            </option>
-                        ))}
-                    </select>
+                        options={teams.map((t) => ({
+                            value: String(t.id),
+                            label: t.name,
+                        }))}
+                    />
                 </div>
             )}
 

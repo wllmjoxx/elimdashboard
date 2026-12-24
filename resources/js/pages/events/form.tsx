@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { FileInput } from '@/components/file-input';
 import { ArrowLeft, CalendarDays } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { PageHeader } from '@/components/page-header';
@@ -6,6 +7,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { index, store, update } from '@/routes/events';
@@ -216,9 +218,8 @@ export default function EventForm({ event }: Props) {
                                         className="aspect-video w-full max-w-sm rounded-xl border object-cover"
                                     />
                                 )}
-                                <Input
+                                <FileInput
                                     id="image"
-                                    type="file"
                                     accept="image/jpeg,image/png,image/webp"
                                     onChange={(e) =>
                                         form.setData(
@@ -247,7 +248,7 @@ export default function EventForm({ event }: Props) {
                                 )}
                             </div>
                             <div className="flex items-center gap-3">
-                                <Checkbox
+                                <Switch
                                     id="is_published"
                                     checked={form.data.is_published}
                                     onCheckedChange={(checked) =>

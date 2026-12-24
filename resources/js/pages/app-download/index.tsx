@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { FileInput } from '@/components/file-input';
 import { Smartphone, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/empty-state';
@@ -7,7 +8,7 @@ import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { upload } from '@/routes/app-download';
@@ -184,9 +185,8 @@ function UploadDialog({
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="apk-file">File APK</Label>
-                <Input
+                <FileInput
                     id="apk-file"
-                    type="file"
                     accept=".apk,application/vnd.android.package-archive"
                     onChange={(e) =>
                         form.setData('file', e.target.files?.[0] ?? null)
@@ -215,7 +215,7 @@ function UploadDialog({
                 <InputError message={form.errors.notes} />
             </div>
             <div className="flex items-start gap-3">
-                <Checkbox
+                <Switch
                     id="apk-required"
                     checked={form.data.required}
                     onCheckedChange={(v) =>

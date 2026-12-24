@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { Fragment } from 'react';
-import { PageHero } from '@/modules/landing/components';
+import { LeadSection, PageHero } from '@/modules/landing/components';
 import { nav } from '@/modules/landing/nav';
 import { renderSection } from '@/modules/landing/render-section';
 import { SiteFooter } from '@/modules/landing/site-footer';
@@ -30,11 +30,17 @@ export default function LandingPage({
 
             <PageHero title={title} description={description} />
 
-            {sections.map((section) => (
-                <Fragment key={section.key}>
-                    {renderSection(section, scheduleGroups)}
-                </Fragment>
-            ))}
+            {sections.map((section, index) =>
+                index === 0 ? (
+                    <LeadSection key={section.key}>
+                        {renderSection(section, scheduleGroups)}
+                    </LeadSection>
+                ) : (
+                    <Fragment key={section.key}>
+                        {renderSection(section, scheduleGroups)}
+                    </Fragment>
+                ),
+            )}
 
             <SiteFooter />
         </>

@@ -1,4 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { SelectField } from '@/components/select-field';
 import {
     Archive,
     Check,
@@ -28,9 +29,6 @@ type Props = {
     canExport: boolean;
     flash: string | null;
 };
-
-const selectClass =
-    'h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
 /** Tim Doa panel: prayer requests of one week (PRD 4.6). */
 export default function PrayerIndex({
@@ -144,40 +142,34 @@ export default function PrayerIndex({
                     <label className="sr-only" htmlFor="filter-status">
                         Status
                     </label>
-                    <select
+                    <SelectField
                         id="filter-status"
-                        className={selectClass}
                         value={filters.status ?? ''}
-                        onChange={(e) =>
-                            visit({ status: e.target.value || null })
-                        }
-                    >
-                        <option value="">Semua status</option>
-                        {statuses.map((item) => (
-                            <option key={item.value} value={item.value}>
-                                {item.label} ({item.count})
-                            </option>
-                        ))}
-                    </select>
+                        onChange={(value) => visit({ status: value || null })}
+                        options={[
+                            { value: '', label: 'Semua status' },
+                            ...statuses.map((item) => ({
+                                value: String(item.value),
+                                label: `${item.label} (${item.count})`,
+                            })),
+                        ]}
+                    />
 
                     <label className="sr-only" htmlFor="filter-category">
                         Kategori
                     </label>
-                    <select
+                    <SelectField
                         id="filter-category"
-                        className={selectClass}
                         value={filters.category ?? ''}
-                        onChange={(e) =>
-                            visit({ category: e.target.value || null })
-                        }
-                    >
-                        <option value="">Semua kategori</option>
-                        {categories.map((item) => (
-                            <option key={item.value} value={item.value}>
-                                {item.label}
-                            </option>
-                        ))}
-                    </select>
+                        onChange={(value) => visit({ category: value || null })}
+                        options={[
+                            { value: '', label: 'Semua kategori' },
+                            ...categories.map((item) => ({
+                                value: String(item.value),
+                                label: item.label,
+                            })),
+                        ]}
+                    />
                 </div>
 
                 {requests.length === 0 ? (

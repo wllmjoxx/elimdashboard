@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { FileInput } from '@/components/file-input';
 import {
     AlertTriangle,
     ImageIcon,
@@ -13,8 +14,7 @@ import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
 import { SegmentedTabs } from '@/components/segmented-tabs';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { logoVariants } from '@/modules/core/adaptive-logo';
 import type { LogoVariants } from '@/modules/core/adaptive-logo';
@@ -239,10 +239,9 @@ export function BrandingDialog({
                 <Label htmlFor={`branding-${kind}`}>
                     {kind === 'logo' ? 'Gambar logo' : 'Gambar ikon'}
                 </Label>
-                <Input
+                <FileInput
                     key={kind}
                     id={`branding-${kind}`}
-                    type="file"
                     accept="image/png,image/jpeg,image/webp"
                     onChange={(e) => pick(e.target.files?.[0])}
                 />
@@ -395,7 +394,7 @@ export function BrandingDialog({
             {kind === 'logo' && (
                 <div className="grid gap-3 rounded-lg border p-4">
                     <div className="flex items-start gap-3">
-                        <Checkbox
+                        <Switch
                             id="branding-adaptive"
                             checked={adaptive}
                             onCheckedChange={(v) => setAdaptive(v === true)}

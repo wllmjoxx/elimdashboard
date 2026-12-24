@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { SelectField } from '@/components/select-field';
 import { CalendarClock, Eye, EyeOff, Plus, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -31,9 +32,6 @@ type Props = {
     flash: string | null;
 };
 
-const selectClass =
-    'h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
-
 type FormData = {
     category: string;
     name: string;
@@ -64,18 +62,15 @@ function ScheduleFields({
                 <Label htmlFor={`${idPrefix}-category`} className="text-xs">
                     Kategori
                 </Label>
-                <select
+                <SelectField
                     id={`${idPrefix}-category`}
-                    className={selectClass}
                     value={data.category}
-                    onChange={(e) => setData('category', e.target.value)}
-                >
-                    {categories.map((option) => (
-                        <option key={option.value} value={option.value}>
-                            {option.label}
-                        </option>
-                    ))}
-                </select>
+                    onChange={(value) => setData('category', value)}
+                    options={categories.map((option) => ({
+                        value: String(option.value),
+                        label: option.label,
+                    }))}
+                />
                 <InputError message={errors.category} />
             </div>
             <div className="grid gap-1">
@@ -93,18 +88,15 @@ function ScheduleFields({
                 <Label htmlFor={`${idPrefix}-day`} className="text-xs">
                     Hari
                 </Label>
-                <select
+                <SelectField
                     id={`${idPrefix}-day`}
-                    className={selectClass}
                     value={data.day}
-                    onChange={(e) => setData('day', e.target.value)}
-                >
-                    {days.map((option) => (
-                        <option key={option.value} value={option.value}>
-                            {option.label}
-                        </option>
-                    ))}
-                </select>
+                    onChange={(value) => setData('day', value)}
+                    options={days.map((option) => ({
+                        value: String(option.value),
+                        label: option.label,
+                    }))}
+                />
                 <InputError message={errors.day} />
             </div>
             <div className="grid gap-1">

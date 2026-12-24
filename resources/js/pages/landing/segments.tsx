@@ -1,4 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
+import { FileInput } from '@/components/file-input';
+import { SelectField } from '@/components/select-field';
 import { ImageIcon, Info, Rows3 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
@@ -13,6 +15,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { LandingAdminNav } from '@/modules/landing/admin-nav';
@@ -119,26 +122,27 @@ function GalleryHomeForm({ gallery }: { gallery: GallerySettings }) {
                     <div className="space-y-5">
                         <div className="grid gap-2">
                             <Label htmlFor="gallery-album">Album</Label>
-                            <select
+                            <SelectField
                                 id="gallery-album"
                                 value={form.data.album_id}
-                                onChange={(e) =>
-                                    form.setData('album_id', e.target.value)
+                                onChange={(value) =>
+                                    form.setData('album_id', value)
                                 }
-                                className={fieldClass}
-                            >
-                                <option value="">
-                                    Otomatis: album terbaru yang berisi foto
-                                </option>
-                                {gallery.albums.map((item) => (
-                                    <option key={item.id} value={item.id}>
-                                        {item.title}
-                                        {item.thumbnails.length === 0
-                                            ? ' (belum ada foto)'
-                                            : ''}
-                                    </option>
-                                ))}
-                            </select>
+                                options={[
+                                    {
+                                        value: '',
+                                        label: 'Otomatis: album terbaru yang berisi foto',
+                                    },
+                                    ...gallery.albums.map((item) => ({
+                                        value: String(item.id),
+                                        label: `${item.title}${
+                                            item.thumbnails.length === 0
+                                                ? ' (belum ada foto)'
+                                                : ''
+                                        }`,
+                                    })),
+                                ]}
+                            />
                             <InputError message={form.errors.album_id} />
                         </div>
                         <fieldset className="grid gap-2">
@@ -459,25 +463,22 @@ function SegmentForm({
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="grid gap-2">
                                 <Label htmlFor={id('align')}>Posisi teks</Label>
-                                <select
+                                <SelectField
                                     id={id('align')}
                                     value={form.data.align}
-                                    onChange={(e) =>
-                                        form.setData(
-                                            'align',
-                                            e.target.value as Align,
-                                        )
+                                    onChange={(value) =>
+                                        form.setData('align', value as Align)
                                     }
-                                    className={fieldClass}
-                                >
-                                    <option value="left">Kiri</option>
-                                    <option value="center">Tengah</option>
-                                    <option value="right">Kanan</option>
-                                </select>
+                                    options={[
+                                        { value: 'left', label: 'Kiri' },
+                                        { value: 'center', label: 'Tengah' },
+                                        { value: 'right', label: 'Kanan' },
+                                    ]}
+                                />
                                 <InputError message={form.errors.align} />
                             </div>
                             <div className="flex items-center gap-2 sm:pt-6">
-                                <Checkbox
+                                <Switch
                                     id={id('is_active')}
                                     checked={form.data.is_active}
                                     onCheckedChange={(checked) =>
@@ -513,9 +514,8 @@ function SegmentForm({
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor={id('image')}>Gambar latar</Label>
-                            <Input
+                            <FileInput
                                 id={id('image')}
-                                type="file"
                                 accept={rules.accept}
                                 onChange={pickImage}
                             />

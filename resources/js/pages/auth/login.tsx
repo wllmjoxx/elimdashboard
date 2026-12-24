@@ -1,4 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { KeyRound, Mail } from 'lucide-react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
@@ -25,7 +26,7 @@ export default function Login({ status, canResetPassword }: Props) {
             <PasskeyVerify />
 
             {status && (
-                <div className="mb-3 rounded-md bg-green-50 px-3 py-2 text-center text-sm font-medium text-green-700 dark:bg-green-950/40 dark:text-green-400">
+                <div className="mb-3 rounded-xl bg-green-50 px-3 py-2 text-center text-sm font-medium text-green-700 dark:bg-green-950/40 dark:text-green-400">
                     {status}
                 </div>
             )}
@@ -96,36 +97,36 @@ export default function Login({ status, canResetPassword }: Props) {
                             </div>
                         </div>
 
-                        <div className="mt-4 flex flex-col items-center gap-3 text-sm">
+                        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                             {canResetPassword && (
                                 <Link
                                     href={request()}
                                     tabIndex={5}
-                                    className="font-medium text-flame hover:underline"
+                                    className="auth-pill"
                                 >
+                                    <KeyRound className="size-3.5" />
                                     Lupa password?
                                 </Link>
                             )}
                             <Link
                                 href={otpLogin()}
                                 tabIndex={6}
-                                className="font-medium text-flame hover:underline"
+                                className="auth-pill"
                             >
+                                <Mail className="size-3.5" />
                                 Masuk dengan kode email
                             </Link>
                         </div>
 
-                        <div className="my-5 border-t border-[#dadde1] dark:border-[#3e4042]" />
+                        <div className="my-5 border-t border-foreground/10" />
 
-                        <div className="flex justify-center">
-                            <Link
-                                href={register()}
-                                tabIndex={7}
-                                className="inline-flex h-12 items-center rounded-md bg-[#42b72a] px-4 text-[17px] font-bold text-white hover:bg-[#36a420] focus-visible:ring-[3px] focus-visible:ring-[#42b72a]/40 focus-visible:outline-none"
-                            >
-                                Buat akun baru
-                            </Link>
-                        </div>
+                        <Link
+                            href={register()}
+                            tabIndex={7}
+                            className="inline-flex h-12 w-full items-center justify-center rounded-full border border-foreground/15 text-base font-semibold transition-colors hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-flame/40 focus-visible:outline-none"
+                        >
+                            Buat akun baru
+                        </Link>
                     </>
                 )}
             </Form>

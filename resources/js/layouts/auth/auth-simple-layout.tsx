@@ -76,17 +76,17 @@ export default function AuthSimpleLayout({
                         </Link>
                     </div>
 
-                    {/* Form card in the style of a social network's sign-in:
-                        white, tall fields with the hint inside, a full-width
-                        main button and a centred header over a hairline. */}
-                    <div className="relative z-10 rounded-lg bg-white p-4 text-[#1c1e21] shadow-[0_2px_4px_rgba(0,0,0,0.1),0_8px_16px_rgba(0,0,0,0.1)] [--background:#fff] [--color-background:#fff] sm:p-5 dark:bg-[#242526] dark:text-[#e4e6eb] dark:[--background:#242526] dark:[--color-background:#242526] dark:[--color-input:#5c5e61] dark:[--input:#5c5e61] [&_[data-slot=input]]:h-[52px] [&_[data-slot=input]]:rounded-md [&_[data-slot=input]]:border-[#dddfe2] [&_[data-slot=input]]:bg-white [&_[data-slot=input]]:px-4 [&_[data-slot=input]]:text-[17px] [&_[data-slot=input]]:shadow-none dark:[&_[data-slot=input]]:border-[#3e4042] dark:[&_[data-slot=input]]:bg-[#3a3b3c] [&_button[type=submit][data-slot=button]]:h-12 [&_button[type=submit][data-slot=button]]:rounded-md [&_button[type=submit][data-slot=button]]:bg-flame [&_button[type=submit][data-slot=button]]:text-xl [&_button[type=submit][data-slot=button]]:font-bold [&_button[type=submit][data-slot=button]]:text-white [&_button[type=submit][data-slot=button]]:hover:bg-flame-strong">
+                    {/* iOS-style grouped card, like the rest of the site:
+                        rounded corners, grey filled fields and capsule
+                        buttons. */}
+                    <div className="auth-card relative z-10 rounded-[1.75rem] bg-card p-5 text-card-foreground shadow-[0_24px_60px_-24px_rgb(0_0_0/0.55)] ring-1 ring-foreground/5 sm:p-7 dark:bg-[#1c1c1f] dark:ring-white/10">
                         {title && (
-                            <div className="-mx-4 mb-4 border-b border-[#dadde1] px-4 pb-3 text-center sm:-mx-5 sm:px-5 dark:border-[#3e4042]">
-                                <h1 className="text-2xl leading-8 font-bold text-balance">
+                            <div className="mb-5 text-center">
+                                <h1 className="font-display text-2xl leading-tight font-black tracking-tight text-balance">
                                     {title}
                                 </h1>
                                 {description && (
-                                    <p className="mt-1 text-[15px] text-[#606770] dark:text-[#b0b3b8]">
+                                    <p className="mt-1.5 text-[15px] text-muted-foreground">
                                         {description}
                                     </p>
                                 )}

@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use OpenSpout\Common\Entity\Row;
+use OpenSpout\Common\Entity\Style\Color;
 use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Reader\XLSX\Reader;
 use OpenSpout\Writer\XLSX\Writer;
@@ -40,6 +41,16 @@ class RosterSheet
      */
     public function template(Roster $roster): string
     {
+        // A month nobody has set up yet would give a sheet with headers
+        // only: fill it with the team's regular services first.
+        if ($roster->exists && ! $roster->events()->exists()) {
+            try {
+                $this->rosters->generate($roster);
+            } catch (ValidationException) {
+                // Published or locked month: leave it as it is.
+            }
+        }
+
         $needs = $this->needs($roster);
         $width = max(1, (int) $needs->max('needed'));
         $path = tempnam(sys_get_temp_dir(), 'jadwal').'.xlsx';
@@ -47,7 +58,10 @@ class RosterSheet
         $writer = new Writer;
         $writer->openToFile($path);
 
-        $bold = (new Style)->withFontBold(true);
+        // Explicit colours: Excel's dark mode paints cells without a fill
+        // black, which hid the (black) text of the downloaded template.
+        $bold = (new Style)->withFontBold(true)->withFontColor(Color::BLACK)->withBackgroundColor('FFE7CC');
+        $plain = (new Style)->withFontColor(Color::BLACK)->withBackgroundColor(Color::WHITE);
         $headers = [...self::FIXED];
 
         for ($i = 1; $i <= $width; $i++) {
@@ -67,7 +81,7 @@ class RosterSheet
             $event = $need->event;
             $emails = $assigned->get("{$event->id}-{$need->position_id}", collect())->pluck('user.email')->all();
 
-            $writer->addRow(Row::fromValues([
+            $writer->addRow(Row::fromValuesWithStyle([
                 $this->code($event->id, $need->position_id),
                 $event->local('starts_at')->format('Y-m-d'),
                 $event->name,
@@ -76,7 +90,11 @@ class RosterSheet
                 $need->position->name,
                 $need->needed,
                 ...array_pad($emails, $width, ''),
-            ]));
+            ], $plain));
+        }
+
+        if ($needs->isEmpty()) {
+            $writer->addRow(Row::fromValuesWithStyle(['', 'Belum ada ibadah di bulan ini. Atur ibadah rutin tim di menu Susun jadwal, lalu unduh ulang template ini.'], $plain));
         }
 
         $writer->close();

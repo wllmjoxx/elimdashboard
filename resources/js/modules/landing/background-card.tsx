@@ -1,11 +1,11 @@
 import { router, useForm } from '@inertiajs/react';
+import { FileInput } from '@/components/file-input';
 import { ImageIcon, Trash2, Upload } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
 import { SectionHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 export type SectionBackgroundData = {
@@ -155,9 +155,8 @@ function BackgroundDialog({
 
             <div className="grid gap-1.5">
                 <Label htmlFor="background-image">Gambar</Label>
-                <Input
+                <FileInput
                     id="background-image"
-                    type="file"
                     accept="image/jpeg,image/png,image/webp"
                     onChange={(e) =>
                         form.setData('image', e.target.files?.[0] ?? null)

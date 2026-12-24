@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { SelectField } from '@/components/select-field';
 import { CheckCircle2, EyeOff, Quote } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -210,30 +211,23 @@ export default function TestimoniesPublic({
                                         <Label htmlFor="category">
                                             Kategori
                                         </Label>
-                                        <select
+                                        <SelectField
                                             id="category"
                                             value={form.data.category}
-                                            onChange={(e) =>
-                                                form.setData(
-                                                    'category',
-                                                    e.target.value,
-                                                )
+                                            onChange={(value) =>
+                                                form.setData('category', value)
                                             }
                                             required
-                                            className={fieldClass}
-                                        >
-                                            <option value="">
-                                                Pilih kategori
-                                            </option>
-                                            {categories.map((category) => (
-                                                <option
-                                                    key={category.value}
-                                                    value={category.value}
-                                                >
-                                                    {category.label}
-                                                </option>
-                                            ))}
-                                        </select>
+                                            placeholder="Pilih kategori"
+                                            options={categories.map(
+                                                (category) => ({
+                                                    value: String(
+                                                        category.value,
+                                                    ),
+                                                    label: category.label,
+                                                }),
+                                            )}
+                                        />
                                         <InputError
                                             message={form.errors.category}
                                         />

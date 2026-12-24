@@ -1,9 +1,10 @@
 import { router, useForm } from '@inertiajs/react';
+import { SelectField } from '@/components/select-field';
 import { Trash2 } from 'lucide-react';
 import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { destroy, store, update } from '@/routes/core/churches';
@@ -27,9 +28,6 @@ const timezoneLabels: Record<string, string> = {
     'Asia/Makassar': 'WITA (Makassar)',
     'Asia/Jayapura': 'WIT (Jayapura)',
 };
-
-const selectClass =
-    'h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
 /**
  * Add or edit a branch. The default branch keeps its code and stays active,
@@ -188,27 +186,22 @@ export function ChurchDialog({
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="church-timezone">Zona waktu</Label>
-                    <select
+                    <SelectField
                         id="church-timezone"
-                        className={selectClass}
                         value={form.data.timezone}
-                        onChange={(e) =>
-                            form.setData('timezone', e.target.value)
-                        }
-                    >
-                        {timezones.map((tz) => (
-                            <option key={tz} value={tz}>
-                                {timezoneLabels[tz] ?? tz}
-                            </option>
-                        ))}
-                    </select>
+                        onChange={(value) => form.setData('timezone', value)}
+                        options={timezones.map((tz) => ({
+                            value: String(tz),
+                            label: timezoneLabels[tz] ?? tz,
+                        }))}
+                    />
                     <InputError message={form.errors.timezone} />
                 </div>
             </div>
 
             {!church?.isDefault && (
                 <div className="flex items-start gap-3">
-                    <Checkbox
+                    <Switch
                         id="church-active"
                         checked={form.data.is_active}
                         onCheckedChange={(v) =>

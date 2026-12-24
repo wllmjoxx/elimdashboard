@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { FileInput } from '@/components/file-input';
+import { SelectField } from '@/components/select-field';
 import { ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
@@ -13,6 +15,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { MemberAvatar } from '@/modules/members/avatar';
@@ -154,9 +157,8 @@ export default function Profile({
                                 <Label htmlFor="photo" className="sr-only">
                                     Foto profil
                                 </Label>
-                                <Input
+                                <FileInput
                                     id="photo"
-                                    type="file"
                                     accept=".jpg,.jpeg,.png,.webp"
                                     onChange={pickPhoto}
                                 />
@@ -268,27 +270,20 @@ export default function Profile({
                                     <Label htmlFor="gender">
                                         Jenis kelamin
                                     </Label>
-                                    <select
+                                    <SelectField
                                         id="gender"
                                         value={form.data.gender}
-                                        onChange={(e) =>
-                                            form.setData(
-                                                'gender',
-                                                e.target.value,
-                                            )
+                                        onChange={(value) =>
+                                            form.setData('gender', value)
                                         }
-                                        className={fieldClass}
-                                    >
-                                        <option value="">Pilih</option>
-                                        {options.genders.map((option) => (
-                                            <option
-                                                key={option.value}
-                                                value={option.value}
-                                            >
-                                                {option.label}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        placeholder="Pilih"
+                                        options={options.genders.map(
+                                            (option) => ({
+                                                value: String(option.value),
+                                                label: option.label,
+                                            }),
+                                        )}
+                                    />
                                     <InputError message={form.errors.gender} />
                                 </div>
                                 <div className="grid gap-2 sm:col-span-2">
@@ -316,7 +311,7 @@ export default function Profile({
                                         Privasi
                                     </legend>
                                     <div className="flex items-center gap-2">
-                                        <Checkbox
+                                        <Switch
                                             id="show_birthday"
                                             checked={form.data.show_birthday}
                                             onCheckedChange={(checked) =>
@@ -332,7 +327,7 @@ export default function Profile({
                                         </Label>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <Checkbox
+                                        <Switch
                                             id="show_phone"
                                             checked={form.data.show_phone}
                                             onCheckedChange={(checked) =>

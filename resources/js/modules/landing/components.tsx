@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { createContext, useContext } from 'react';
 import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -21,6 +22,16 @@ export const sectionIds = {
     segment_3: 'segmen-3',
 } as const;
 
+/**
+ * True inside the first section of a menu page: the page hero already shows
+ * the title, so that section drops its own heading and top padding.
+ */
+const LeadContext = createContext(false);
+
+export function LeadSection({ children }: { children: ReactNode }) {
+    return <LeadContext.Provider value>{children}</LeadContext.Provider>;
+}
+
 export function SectionShell({
     id,
     children,
@@ -30,11 +41,14 @@ export function SectionShell({
     children: ReactNode;
     className?: string;
 }) {
+    const lead = useContext(LeadContext);
+
     return (
         <section
             id={id}
             className={cn(
                 'scroll-mt-24 px-4 py-16 sm:px-6 sm:py-24 lg:px-10',
+                lead && 'pt-2 sm:pt-4',
                 className,
             )}
         >
@@ -54,6 +68,14 @@ export function SectionHeading({
     subtitle?: string;
     align?: 'left' | 'center';
 }) {
+    const lead = useContext(LeadContext);
+
+    if (lead) {
+        return subtitle ? (
+            <p className="mb-8 text-muted-foreground">{subtitle}</p>
+        ) : null;
+    }
+
     return (
         <header
             className={cn(

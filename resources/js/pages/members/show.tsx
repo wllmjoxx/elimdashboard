@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { SelectField } from '@/components/select-field';
 import { UserRound } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { PageHeader } from '@/components/page-header';
@@ -12,12 +13,12 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { MemberAvatar } from '@/modules/members/avatar';
 import type { MemberProfile, ProfileOptions } from '@/modules/members/types';
-import { fieldClass, formatDate } from '@/modules/members/types';
+import { formatDate } from '@/modules/members/types';
 import { membership } from '@/routes/members';
 
 type Props = {
@@ -142,28 +143,22 @@ export default function MemberShow({ profile, options, can, flash }: Props) {
                                     <Label htmlFor="membership_status">
                                         Status keanggotaan
                                     </Label>
-                                    <select
+                                    <SelectField
                                         id="membership_status"
                                         value={form.data.membership_status}
-                                        onChange={(e) =>
+                                        onChange={(value) =>
                                             form.setData(
                                                 'membership_status',
-                                                e.target.value,
+                                                value,
                                             )
                                         }
-                                        className={fieldClass}
-                                    >
-                                        {options.membershipStatuses.map(
-                                            (option) => (
-                                                <option
-                                                    key={option.value}
-                                                    value={option.value}
-                                                >
-                                                    {option.label}
-                                                </option>
-                                            ),
+                                        options={options.membershipStatuses.map(
+                                            (option) => ({
+                                                value: String(option.value),
+                                                label: option.label,
+                                            }),
                                         )}
-                                    </select>
+                                    />
                                     <InputError
                                         message={form.errors.membership_status}
                                     />
@@ -188,7 +183,7 @@ export default function MemberShow({ profile, options, can, flash }: Props) {
                                     />
                                 </div>
                                 <div className="flex items-center gap-2 sm:pt-6">
-                                    <Checkbox
+                                    <Switch
                                         id="baptized"
                                         checked={form.data.baptized}
                                         onCheckedChange={(checked) =>

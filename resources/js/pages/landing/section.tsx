@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { FileInput } from '@/components/file-input';
 import {
     ArrowDown,
     ArrowLeft,
@@ -1182,9 +1183,8 @@ function PastorPhoto({ url }: { url: string | null }) {
                 </div>
                 <form onSubmit={submit} className="grid flex-1 gap-3">
                     <Label htmlFor="pastor-photo">Unggah foto baru</Label>
-                    <Input
+                    <FileInput
                         id="pastor-photo"
-                        type="file"
                         accept="image/jpeg,image/png,image/webp"
                         onChange={(e) =>
                             form.setData('photo', e.target.files?.[0] ?? null)

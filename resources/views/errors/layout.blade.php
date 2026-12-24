@@ -60,8 +60,8 @@
                     <a href="{{ $action['href'] }}"
                        @if (! empty($action['onclick'])) onclick="{{ $action['onclick'] }}" @endif
                        @if (! empty($action['back'])) data-back @endif
-                       class="{{ $loop->first ? 'bg-band-solid text-band-solid-fg' : 'border border-band-line text-band-fg hover:bg-band-fg/10' }} inline-flex items-center justify-center gap-2 px-5 py-3 text-[13px] font-semibold tracking-[0.12em] uppercase transition-opacity hover:opacity-85"
-                       style="padding:.75rem 1.25rem;font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;{{ $loop->first ? 'background:#f5f2ec;color:#0a0a0d;' : 'border:1px solid rgba(255,255,255,.3);color:inherit;' }}">
+                       class="{{ $loop->first ? 'bg-band-solid text-band-solid-fg' : 'border border-band-line text-band-fg hover:bg-band-fg/10' }} rounded-full inline-flex items-center justify-center gap-2 px-5 py-3 text-[13px] font-semibold tracking-[0.12em] uppercase transition-opacity hover:opacity-85"
+                       style="border-radius:9999px;padding:.75rem 1.25rem;font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;{{ $loop->first ? 'background:#f5f2ec;color:#0a0a0d;' : 'border:1px solid rgba(255,255,255,.3);color:inherit;' }}">
                         {{ $action['label'] }}
                     </a>
                 @endforeach
