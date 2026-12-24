@@ -3,19 +3,13 @@ import {
     QueryClient,
     QueryClientProvider,
 } from '@tanstack/react-query';
-import {
-    Archivo_800ExtraBold,
-    Archivo_900Black,
-} from '@expo-google-fonts/archivo';
-import {
-    Montserrat_500Medium,
-    Montserrat_600SemiBold,
-} from '@expo-google-fonts/montserrat';
-import {
-    SourceSans3_400Regular,
-    SourceSans3_600SemiBold,
-    SourceSans3_700Bold,
-} from '@expo-google-fonts/source-sans-3';
+// One file per weight: importing a family's index bundles every weight.
+import { Archivo_800ExtraBold } from '@expo-google-fonts/archivo/800ExtraBold';
+import { Archivo_900Black } from '@expo-google-fonts/archivo/900Black';
+import { Montserrat_500Medium } from '@expo-google-fonts/montserrat/500Medium';
+import { Montserrat_600SemiBold } from '@expo-google-fonts/montserrat/600SemiBold';
+import { SourceSans3_400Regular } from '@expo-google-fonts/source-sans-3/400Regular';
+import { SourceSans3_600SemiBold } from '@expo-google-fonts/source-sans-3/600SemiBold';
 import * as Application from 'expo-application';
 import { useFonts } from 'expo-font';
 import * as Linking from 'expo-linking';
@@ -220,7 +214,6 @@ export default function RootLayout() {
         Montserrat_600SemiBold,
         SourceSans3_400Regular,
         SourceSans3_600SemiBold,
-        SourceSans3_700Bold,
     });
     const ready = fontsLoaded || !!fontError;
 

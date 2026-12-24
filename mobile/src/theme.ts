@@ -76,7 +76,6 @@ export const fonts = {
     uiBold: 'Montserrat_600SemiBold',
     body: 'SourceSans3_400Regular', // text
     bodySemi: 'SourceSans3_600SemiBold',
-    bodyBold: 'SourceSans3_700Bold',
 };
 
 export const type = {

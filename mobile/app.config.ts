@@ -41,7 +41,23 @@ const config: ExpoConfig = {
         ],
         [
             'expo-splash-screen',
-            { backgroundColor: '#08080b', resizeMode: 'contain' },
+            {
+                backgroundColor: '#f6f4fa',
+                resizeMode: 'contain',
+                dark: { backgroundColor: '#0e0d12' },
+            },
+        ],
+        // Smaller release build: R8 shrinks and minifies the code, unused
+        // resources are dropped. Play Store splits the .aab per device.
+        [
+            'expo-build-properties',
+            {
+                android: {
+                    enableMinifyInReleaseBuilds: true,
+                    enableShrinkResourcesInReleaseBuilds: true,
+                    enablePngCrunchInReleaseBuilds: true,
+                },
+            },
         ],
     ],
     experiments: { typedRoutes: false },
