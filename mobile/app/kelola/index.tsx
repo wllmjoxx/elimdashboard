@@ -1,22 +1,21 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQueries } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
-    glassStyle,
     Band,
     Body,
     Heading,
     Label,
+    MenuItem,
+    MenuList,
     Screen,
-    SectionTitle,
     Stat,
-    tap,
 } from '@/components/ui';
 import { kelola } from '@/lib/kelola';
 import { useSession } from '@/lib/session';
-import { fonts, sf, radius, space, usePalette } from '@/theme';
+import { space } from '@/theme';
 
 type Tile = {
     key: string;
@@ -49,7 +48,6 @@ const countOf = (
 
 /** Kelola: everything an admin can manage from the phone, at a glance. */
 export default function KelolaHome() {
-    const c = usePalette();
     const { user } = useSession();
     const can = user?.can;
 
@@ -259,71 +257,25 @@ export default function KelolaHome() {
                 </View>
             ) : null}
 
-            <SectionTitle>Semua menu</SectionTitle>
-            <View
-                style={{
-                    flexDirection: 'row',
-                    flexWrap: 'wrap',
-                    gap: space.md,
-                }}
-            >
+            <MenuList title="Semua menu">
                 {tiles.map((tile) => (
-                    <Pressable
+                    <MenuItem
                         key={tile.key}
-                        accessibilityRole="button"
-                        accessibilityLabel={tile.title}
-                        onPress={() => {
-                            tap();
-                            router.push(tile.href as never);
-                        }}
-                        style={({ pressed }) => ({
-                            width: '47.5%',
-                            ...glassStyle(c, true),
-                            borderRadius: radius.card,
-                            padding: space.lg,
-                            gap: space.md,
-                            transform: [{ scale: pressed ? 0.97 : 1 }],
-                        })}
-                    >
-                        <View
-                            style={{
-                                width: 46,
-                                height: 46,
-                                borderRadius: 16,
-                                backgroundColor: c[tile.tone],
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                            }}
-                        >
-                            <Ionicons
-                                name={tile.icon}
-                                size={22}
-                                color={c.text}
-                            />
-                        </View>
-                        <View style={{ gap: 2 }}>
-                            <Text
-                                style={{
-                                    ...sf.display,
-                                    fontSize: 16,
-                                    color: c.text,
-                                }}
-                            >
-                                {tile.title}
-                            </Text>
-                            <Text
-                                style={{
-                                    ...sf.body,
-                                    fontSize: 13,
-                                    color: c.muted,
-                                }}
-                            >
-                                {tile.hint}
-                            </Text>
-                        </View>
-                    </Pressable>
+                        icon={tile.icon}
+                        tone={
+                            tile.tone.replace('Soft', '') as
+                                | 'flame'
+                                | 'sky'
+                                | 'iris'
+                                | 'success'
+                                | 'gold'
+                        }
+                        title={tile.title}
+                        detail={tile.hint}
+                        onPress={() => router.push(tile.href as never)}
+                    />
                 ))}
-            </View>
+            </MenuList>
         </Screen>
     );
 }

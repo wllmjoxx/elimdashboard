@@ -11,8 +11,6 @@ import {
     EventCard,
 } from '@/components/Cards';
 import {
-    depth,
-    glassStyle,
     IconOrb,
     Band,
     Body,
@@ -413,22 +411,20 @@ function QuickMenu({ c }: { c: Palette }) {
                         gap: space.sm,
                         paddingLeft: 6,
                         paddingRight: space.lg,
-                        height: 48,
+                        height: 44,
                         borderRadius: radius.pill,
-                        ...glassStyle(c, true),
-                        ...depth(c),
-                        transform: [{ scale: pressed ? 0.96 : 1 }],
+                        backgroundColor: pressed ? c.pressed : c.card,
                     })}
                 >
                     <IconOrb
                         icon={item.icon}
                         tone={item.tone.replace('Soft', '') as Orb}
-                        size={34}
+                        size={32}
                     />
                     <Text
                         style={{
-                            ...sf.uiBold,
-                            fontSize: 13,
+                            ...sf.ui,
+                            fontSize: 15,
                             color: c.text,
                         }}
                     >

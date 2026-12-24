@@ -53,9 +53,13 @@ export default function InfoPage() {
             {query.data?.sections.map((section) => (
                 <View key={section.key} style={{ gap: space.sm }}>
                     {typeof section.content.title === 'string' ? (
-                        <Heading size={22}>{section.content.title}</Heading>
+                        <View style={{ marginHorizontal: space.xs }}>
+                            <Heading size={22}>{section.content.title}</Heading>
+                        </View>
                     ) : null}
-                    <Content value={section.content} />
+                    <Panel>
+                        <Content value={section.content} />
+                    </Panel>
                 </View>
             ))}
             {query.data?.scheduleGroups.map((group) => (

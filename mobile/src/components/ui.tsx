@@ -1811,16 +1811,16 @@ export function HeaderButton({
                 onPress();
             }}
             style={({ pressed }) => ({
-                width: 34,
-                height: 34,
-                borderRadius: 17,
-                backgroundColor: c.flame,
+                width: 36,
+                height: 36,
+                borderRadius: 18,
+                backgroundColor: c.fill,
                 alignItems: 'center',
                 justifyContent: 'center',
-                opacity: pressed ? 0.8 : 1,
+                opacity: pressed ? 0.6 : 1,
             })}
         >
-            <Ionicons name={icon} size={20} color={c.onFlame} />
+            <Ionicons name={icon} size={24} color={c.flame} />
         </Pressable>
     );
 }
