@@ -54,6 +54,10 @@ export default function DevotionalForm({
             <Head title={devotional ? 'Ubah renungan' : 'Tulis renungan'} />
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <PageHeader
+                    back={{
+                        href: '/admin/devotionals',
+                        label: 'Semua renungan',
+                    }}
                     icon={BookOpen}
                     title={devotional ? 'Ubah renungan' : 'Tulis renungan'}
                     description={

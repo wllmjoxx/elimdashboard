@@ -66,6 +66,7 @@ export default function TeamShow({ team, tab, emailCheck, flash }: Props) {
             <Head title={team.name} />
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <PageHeader
+                    back={{ href: '/pelayanan' }}
                     icon={UsersRound}
                     title={team.name}
                     description={[

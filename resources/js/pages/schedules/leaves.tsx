@@ -37,7 +37,14 @@ export default function TeamLeaves({ team, pending, decided, flash }: Props) {
         <>
             <Head title={`Izin ${team.name}`} />
             <div className="flex flex-1 flex-col gap-6 p-6">
-                <PageHeader icon={CalendarOff} title={`Izin ${team.name}`}>
+                <PageHeader
+                    icon={CalendarOff}
+                    title={`Izin ${team.name}`}
+                    back={{
+                        href: `/pelayanan/tim/${team.id}`,
+                        label: team.name,
+                    }}
+                >
                     <SegmentedTabs
                         tabs={[
                             {

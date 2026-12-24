@@ -65,6 +65,10 @@ export default function TeamAttendance({
             <Head title={`Absensi ${team.name}`} />
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <PageHeader
+                    back={{
+                        href: `/pelayanan/tim/${team.id}`,
+                        label: team.name,
+                    }}
                     icon={ClipboardCheck}
                     title={`Absensi ${team.name}`}
                     description={`Pengingat H-${reminders.reminder_days}, pukul ${reminders.reminder_time}`}

@@ -65,6 +65,10 @@ export default function MemberShow({ profile, options, can, flash }: Props) {
                     />
                     <div className="flex-1">
                         <PageHeader
+                            back={{
+                                href: '/admin/members',
+                                label: 'Semua jemaat',
+                            }}
                             icon={UserRound}
                             title={profile.name}
                             description={profile.email}

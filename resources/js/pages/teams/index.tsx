@@ -1,5 +1,13 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Layers, Pencil, Plus, Trash2, Users, UsersRound } from 'lucide-react';
+import {
+    ChevronRight,
+    Layers,
+    Pencil,
+    Plus,
+    Trash2,
+    Users,
+    UsersRound,
+} from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { FormDialog } from '@/components/form-dialog';
@@ -192,7 +200,7 @@ export default function TeamsIndex({
                                             <td className="px-4 py-3">
                                                 <Link
                                                     href={show.url(row.id)}
-                                                    className="font-medium hover:underline"
+                                                    className="font-medium underline-offset-4 hover:text-primary hover:underline"
                                                 >
                                                     {row.name}
                                                 </Link>
@@ -218,15 +226,33 @@ export default function TeamsIndex({
                                             <td className="px-4 py-3">
                                                 {row.members}
                                             </td>
-                                            <td className="px-4 py-3 text-right">
-                                                <Button
-                                                    size="icon"
-                                                    variant="ghost"
-                                                    aria-label="Ubah tim"
-                                                    onClick={() => setTeam(row)}
-                                                >
-                                                    <Pencil />
-                                                </Button>
+                                            <td className="px-4 py-3">
+                                                <div className="flex items-center justify-end gap-1">
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        asChild
+                                                    >
+                                                        <Link
+                                                            href={show.url(
+                                                                row.id,
+                                                            )}
+                                                        >
+                                                            Buka
+                                                            <ChevronRight />
+                                                        </Link>
+                                                    </Button>
+                                                    <Button
+                                                        size="icon"
+                                                        variant="ghost"
+                                                        aria-label="Ubah tim"
+                                                        onClick={() =>
+                                                            setTeam(row)
+                                                        }
+                                                    >
+                                                        <Pencil />
+                                                    </Button>
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}

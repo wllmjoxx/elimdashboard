@@ -59,6 +59,7 @@
                 @foreach (($actions ?? [['label' => 'Ke Beranda', 'href' => '/']]) as $action)
                     <a href="{{ $action['href'] }}"
                        @if (! empty($action['onclick'])) onclick="{{ $action['onclick'] }}" @endif
+                       @if (! empty($action['back'])) data-back @endif
                        class="{{ $loop->first ? 'bg-band-solid text-band-solid-fg' : 'border border-band-line text-band-fg hover:bg-band-fg/10' }} inline-flex items-center justify-center gap-2 px-5 py-3 text-[13px] font-semibold tracking-[0.12em] uppercase transition-opacity hover:opacity-85"
                        style="padding:.75rem 1.25rem;font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;{{ $loop->first ? 'background:#f5f2ec;color:#0a0a0d;' : 'border:1px solid rgba(255,255,255,.3);color:inherit;' }}">
                         {{ $action['label'] }}
@@ -71,5 +72,20 @@
             Gereja Gerakan Pentakosta Jemaat Elim Ciputat
         </p>
     </main>
+    <script>
+        // "Kembali": the previous page of this site, else Beranda. When the
+        // app drew this page over the current one (address bar unchanged),
+        // that page is simply reloaded.
+        document.querySelectorAll('[data-back]').forEach(function (link) {
+            link.addEventListener('click', function (event) {
+                event.preventDefault();
+                var errorPath = @json('/'.ltrim(request()->path(), '/'));
+                if (location.pathname !== errorPath) { location.reload(); return; }
+                var fromHere = document.referrer && document.referrer.indexOf(location.origin + '/') === 0;
+                if (fromHere && history.length > 1) { history.back(); return; }
+                location.href = '/';
+            });
+        });
+    </script>
 </body>
 </html>

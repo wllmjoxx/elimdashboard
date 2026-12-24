@@ -74,6 +74,10 @@ export default function TeamKpi({
             <Head title={`KPI ${team.name}`} />
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <PageHeader
+                    back={{
+                        href: `/pelayanan/tim/${team.id}`,
+                        label: team.name,
+                    }}
                     icon={Gauge}
                     title={`Laporan KPI ${team.name}`}
                     description={`Nilai awal ${weights.base}, berkurang sesuai bobot.`}

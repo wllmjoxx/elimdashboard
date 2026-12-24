@@ -588,6 +588,7 @@ export default function LandingSegments({
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <LandingAdminNav />
                 <PageHeader
+                    back={{ href: '/admin/landing', label: 'Landing Page' }}
                     icon={Rows3}
                     title="Segmen Beranda"
                     description="Atur tiga banner bergambar yang tampil di Beranda."

@@ -1,5 +1,7 @@
+import { ArrowLeft } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { goBack } from '@/lib/back';
 import { cn } from '@/lib/utils';
 
 /**
@@ -12,6 +14,7 @@ export function PageHeader({
     description,
     actions,
     children,
+    back,
     className,
 }: {
     /** Shown in a badge before the title. */
@@ -21,10 +24,25 @@ export function PageHeader({
     actions?: ReactNode;
     /** Extra row under the title, e.g. tabs or filters. */
     children?: ReactNode;
+    /** "Kembali" link above the title: the previous page, else `href`. */
+    back?: { href: string; label?: string };
     className?: string;
 }) {
     return (
         <header className={cn('flex flex-col gap-4', className)}>
+            {back && (
+                <a
+                    href={back.href}
+                    onClick={(event) => {
+                        event.preventDefault();
+                        goBack(back.href);
+                    }}
+                    className="-mb-1 inline-flex w-fit items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground"
+                >
+                    <ArrowLeft className="size-4" />
+                    {back.label ?? 'Kembali'}
+                </a>
+            )}
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
                 <div className="flex min-w-0 items-start gap-3.5">
                     {Icon && (

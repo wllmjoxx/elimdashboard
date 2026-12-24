@@ -250,6 +250,7 @@ export default function LandingSchedule({
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <LandingAdminNav />
                 <PageHeader
+                    back={{ href: '/admin/landing', label: 'Landing Page' }}
                     icon={CalendarClock}
                     title="Jadwal ibadah"
                     description="Tampil di Beranda dan halaman Jadwal. Jadwal yang disembunyikan tidak tampil di situs."

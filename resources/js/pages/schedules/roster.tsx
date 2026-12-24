@@ -136,6 +136,10 @@ export default function RosterPage(props: Props) {
             <Head title={`Jadwal ${team.name} ${roster.label}`} />
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <PageHeader
+                    back={{
+                        href: `/pelayanan/tim/${team.id}`,
+                        label: team.name,
+                    }}
                     icon={CalendarDays}
                     title={`Jadwal ${team.name}`}
                     description={`Batas izin ${dateLabel(roster.leaveDeadline)}`}

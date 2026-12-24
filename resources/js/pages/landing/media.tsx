@@ -78,6 +78,7 @@ export default function LandingMedia({
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <LandingAdminNav />
                 <PageHeader
+                    back={{ href: '/admin/landing', label: 'Landing Page' }}
                     icon={Video}
                     title="Video & Live"
                     description="Isi segmen pertama beranda. Saat live, siaran langsung menggantikan video."

@@ -378,6 +378,7 @@ export default function GalleryShow({
             <Head title={album.title} />
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <PageHeader
+                    back={{ href: '/admin/gallery', label: 'Semua album' }}
                     icon={Images}
                     title={album.title}
                     description={`${photos.length} foto${album.eventDateLabel ? ` · ${album.eventDateLabel}` : ''}`}
