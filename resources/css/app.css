@@ -179,6 +179,9 @@
     --float-highlight: rgb(255 255 255 / 0.6);
     --float-shadow: 0 24px 48px -24px rgb(60 40 30 / 0.28);
     --float-solid: rgb(250 248 244 / 0.95);
+    /* Navigation bars: clear glass, heavy blur. */
+    --nav-bg: rgb(250 248 244 / 0.28);
+    --nav-border: rgb(255 255 255 / 0.55);
 }
 
 .dark {
@@ -250,6 +253,8 @@
     --float-highlight: rgb(255 255 255 / 0.08);
     --float-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.7);
     --float-solid: rgb(18 18 22 / 0.95);
+    --nav-bg: rgb(20 20 24 / 0.3);
+    --nav-border: rgb(255 255 255 / 0.1);
 }
 
 /*
@@ -394,6 +399,22 @@
     box-shadow:
         inset 0 1px 0 0 var(--float-highlight),
         var(--float-shadow);
+
+    @media (prefers-reduced-transparency: reduce) {
+        background-color: var(--float-solid);
+    }
+}
+
+/* Navigation bar glass: see-through but blurred hard enough that what
+   scrolls beneath reads as colour, not as overlapping text. */
+@utility glass-nav {
+    background-color: var(--nav-bg);
+    border: 1px solid var(--nav-border);
+    box-shadow:
+        inset 0 1px 0 0 var(--float-highlight),
+        var(--float-shadow);
+    -webkit-backdrop-filter: blur(28px) saturate(170%);
+    backdrop-filter: blur(28px) saturate(170%);
 
     @media (prefers-reduced-transparency: reduce) {
         background-color: var(--float-solid);
