@@ -93,7 +93,7 @@ export function useLiquidLens<T extends HTMLElement>({
                 />
                 <feGaussianBlur
                     in="SourceGraphic"
-                    stdDeviation="3"
+                    stdDeviation="6"
                     result="soft"
                 />
                 <feDisplacementMap
