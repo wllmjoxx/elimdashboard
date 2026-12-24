@@ -2,6 +2,7 @@
 
 namespace App\Modules\Testimonies;
 
+use App\Modules\Mobile\Support\MobileApi;
 use App\Modules\Testimonies\Database\Seeders\TestimoniesSeeder;
 use App\Modules\Testimonies\Enums\TestimonyStatus;
 use App\Modules\Testimonies\Models\Testimony;
@@ -70,6 +71,10 @@ class TestimoniesServiceProvider extends ModuleServiceProvider
 
     protected function bootModule(): void
     {
+        if (class_exists(MobileApi::class)) {
+            MobileApi::webRoutes($this->path('routes/api.php'), 'testimonies.api.');
+        }
+
         Gate::policy(Testimony::class, TestimonyPolicy::class);
 
         // The limiter stores only a hash of the key in the cache, and it

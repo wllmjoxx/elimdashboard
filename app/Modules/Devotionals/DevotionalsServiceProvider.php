@@ -6,6 +6,7 @@ use App\Modules\Devotionals\Database\Seeders\DevotionalsSeeder;
 use App\Modules\Devotionals\Enums\DevotionalStatus;
 use App\Modules\Devotionals\Models\Devotional;
 use App\Modules\Devotionals\Policies\DevotionalPolicy;
+use App\Modules\Mobile\Support\MobileApi;
 use App\Support\Modules\ModuleServiceProvider;
 use Illuminate\Support\Facades\Gate;
 
@@ -90,5 +91,9 @@ class DevotionalsServiceProvider extends ModuleServiceProvider
     protected function bootModule(): void
     {
         Gate::policy(Devotional::class, DevotionalPolicy::class);
+
+        if (class_exists(MobileApi::class)) {
+            MobileApi::webRoutes($this->path('routes/api.php'), 'devotionals.api.');
+        }
     }
 }

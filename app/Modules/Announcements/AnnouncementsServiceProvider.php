@@ -5,6 +5,7 @@ namespace App\Modules\Announcements;
 use App\Modules\Announcements\Database\Seeders\AnnouncementsSeeder;
 use App\Modules\Announcements\Models\Announcement;
 use App\Modules\Announcements\Policies\AnnouncementPolicy;
+use App\Modules\Mobile\Support\MobileApi;
 use App\Support\Modules\ModuleServiceProvider;
 use Illuminate\Support\Facades\Gate;
 
@@ -70,6 +71,10 @@ class AnnouncementsServiceProvider extends ModuleServiceProvider
 
     protected function bootModule(): void
     {
+        if (class_exists(MobileApi::class)) {
+            MobileApi::webRoutes($this->path('routes/api.php'), 'announcements.api.');
+        }
+
         Gate::policy(Announcement::class, AnnouncementPolicy::class);
     }
 }

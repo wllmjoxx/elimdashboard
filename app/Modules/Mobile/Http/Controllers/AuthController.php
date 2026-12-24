@@ -4,14 +4,19 @@ namespace App\Modules\Mobile\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Announcements\Models\Announcement;
 use App\Modules\Core\Enums\Role;
 use App\Modules\Core\Support\LoginCodes;
+use App\Modules\Devotionals\Models\Devotional;
+use App\Modules\Events\Models\Event;
+use App\Modules\Gallery\Models\Album;
 use App\Modules\Members\Enums\MemberStatus;
 use App\Modules\Members\Http\Requests\RegisterMemberRequest;
 use App\Modules\Members\Models\Member;
 use App\Modules\Members\Notifications\RegistrationReceived;
 use App\Modules\Mobile\Models\MobileDevice;
 use App\Modules\Mobile\Support\MobileTokens;
+use App\Modules\Testimonies\Models\Testimony;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -222,7 +227,21 @@ class AuthController extends Controller
                 'viewPrayers' => $user->can('prayer.view'),
                 'markPrayers' => $user->can('prayer.mark'),
                 'approveMembers' => $user->can('members.approve'),
+                // "Kelola" menu: the same policies as the admin pages.
+                'manageDevotionals' => $this->allows($user, 'viewAny', Devotional::class),
+                'manageEvents' => $this->allows($user, 'viewAny', Event::class),
+                'manageAnnouncements' => $this->allows($user, 'viewAny', Announcement::class),
+                'moderateTestimonies' => $this->allows($user, 'viewAny', Testimony::class),
+                'manageGallery' => $this->allows($user, 'viewAny', Album::class),
             ],
         ];
+    }
+
+    /**
+     * A policy check that stays false when the module is not installed.
+     */
+    private function allows(User $user, string $ability, string $model): bool
+    {
+        return class_exists($model) && $user->can($ability, $model);
     }
 }

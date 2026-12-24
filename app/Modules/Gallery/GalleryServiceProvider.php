@@ -6,6 +6,7 @@ use App\Modules\Gallery\Console\RefreshInstagramToken;
 use App\Modules\Gallery\Database\Seeders\GallerySeeder;
 use App\Modules\Gallery\Models\Album;
 use App\Modules\Gallery\Policies\AlbumPolicy;
+use App\Modules\Mobile\Support\MobileApi;
 use App\Support\Modules\ModuleServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Gate;
@@ -58,6 +59,10 @@ class GalleryServiceProvider extends ModuleServiceProvider
 
     protected function bootModule(): void
     {
+        if (class_exists(MobileApi::class)) {
+            MobileApi::webRoutes($this->path('routes/api.php'), 'gallery.api.');
+        }
+
         Gate::policy(Album::class, AlbumPolicy::class);
 
         if ($this->app->runningInConsole()) {

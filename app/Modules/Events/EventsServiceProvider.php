@@ -5,6 +5,7 @@ namespace App\Modules\Events;
 use App\Modules\Events\Database\Seeders\EventsSeeder;
 use App\Modules\Events\Models\Event;
 use App\Modules\Events\Policies\EventPolicy;
+use App\Modules\Mobile\Support\MobileApi;
 use App\Support\Modules\ModuleServiceProvider;
 use Illuminate\Support\Facades\Gate;
 
@@ -70,6 +71,10 @@ class EventsServiceProvider extends ModuleServiceProvider
 
     protected function bootModule(): void
     {
+        if (class_exists(MobileApi::class)) {
+            MobileApi::webRoutes($this->path('routes/api.php'), 'events.api.');
+        }
+
         Gate::policy(Event::class, EventPolicy::class);
     }
 }
