@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import * as Device from 'expo-device';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
+import { Alert } from 'react-native';
 
 import {
     Body,
@@ -14,10 +15,11 @@ import {
     Segmented,
 } from '@/components/ui';
 import { api, API_URL, ApiError } from '@/lib/api';
+import { staffHome, useMode } from '@/lib/mode';
 import { useSession } from '@/lib/session';
 import type { LoginResult } from '@/lib/types';
 
-type Mode = 'code' | 'password';
+type Method = 'code' | 'password';
 type Step = 'start' | 'code' | 'two-factor';
 
 /**
@@ -26,7 +28,8 @@ type Step = 'start' | 'code' | 'two-factor';
  */
 export default function SignInScreen() {
     const { signIn } = useSession();
-    const [mode, setMode] = useState<Mode>('code');
+    const { mode, open } = useMode();
+    const [method, setMethod] = useState<Method>('code');
     const [step, setStep] = useState<Step>('start');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -65,8 +68,31 @@ export default function SignInScreen() {
         }
 
         await signIn(result.token, result.user);
-        // People with more than one access pick one (Jemaat, Pelayanan, Staf).
-        router.replace('/akses');
+
+        // Staf mode opens the dashboard; Jemaat goes back where it was.
+        if (mode === 'staf') {
+            const home = staffHome(result.user);
+
+            if (home) {
+                router.replace(home);
+
+                return;
+            }
+
+            Alert.alert(
+                'Belum ada akses staf',
+                'Akun ini belum punya akses staf, jadi aplikasi dibuka sebagai Jemaat.',
+            );
+            await open('jemaat');
+
+            return;
+        }
+
+        if (router.canGoBack()) {
+            router.back();
+        } else {
+            router.replace('/');
+        }
     };
 
     const sendCode = () =>
@@ -192,8 +218,8 @@ export default function SignInScreen() {
                     { value: 'code' as const, label: 'Kode email' },
                     { value: 'password' as const, label: 'Password' },
                 ]}
-                value={mode}
-                onChange={setMode}
+                value={method}
+                onChange={setMethod}
             />
             <Field
                 label="Email"
@@ -204,7 +230,7 @@ export default function SignInScreen() {
                 autoComplete="email"
                 error={error?.field('email')}
             />
-            {mode === 'password' ? (
+            {method === 'password' ? (
                 <Field
                     label="Password"
                     value={password}
@@ -218,7 +244,7 @@ export default function SignInScreen() {
                 <Notice tone="error">{error.message}</Notice>
             ) : null}
 
-            {mode === 'code' ? (
+            {method === 'code' ? (
                 <Button
                     title="Kirim kode masuk"
                     loading={busy}

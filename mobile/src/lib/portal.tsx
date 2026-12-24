@@ -47,7 +47,7 @@ export function portalHome(portal: PortalKey) {
         case 'pelayanan':
             return '/pelayan' as const;
         case 'staf':
-            return '/akun' as const;
+            return '/staf' as const;
         default:
             return '/' as const;
     }
@@ -79,11 +79,8 @@ export function PortalProvider({ children }: { children: ReactNode }) {
                 saved === 'staf' ||
                 saved === 'jemaat'
             ) {
+                // Which side opens on start is up to ModeProvider.
                 setPortal(saved);
-
-                if (saved === 'pelayanan') {
-                    router.replace('/pelayan');
-                }
             }
         });
     }, [ready, restored, user]);

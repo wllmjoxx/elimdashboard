@@ -54,12 +54,14 @@ type TabBarProps = Parameters<
     NonNullable<ComponentProps<typeof Tabs>['tabBar']>
 >[0];
 
-const BAR_HEIGHT = 50;
+const BAR_HEIGHT = 64;
+const BAR_GAP = 12; // space under the floating bar
+const DOT = 48; // round button of one tab
 
 /**
- * Slim bar fixed to the bottom edge, like Instagram: small outline icons,
- * the open tab filled in orange, frosted glass so the page shows faintly
- * behind it.
+ * Floating dark pill in the middle of the bottom edge, like the reference
+ * app (and Instagram's glass bar): round icon buttons, the open tab sits
+ * in a light circle. Frosted on phones that can blur.
  */
 function GlassTabBar({
     state,
@@ -73,44 +75,46 @@ function GlassTabBar({
 
     return (
         <View
+            pointerEvents="box-none"
             style={{
                 position: 'absolute',
                 left: 0,
                 right: 0,
-                bottom: 0,
-                borderTopWidth: StyleSheet.hairlineWidth,
-                borderTopColor: c.border,
-                overflow: 'hidden',
+                bottom: insets.bottom + BAR_GAP,
+                alignItems: 'center',
             }}
         >
-            <BlurView
-                intensity={Platform.OS === 'ios' ? 60 : 40}
-                tint={
-                    c.dark
-                        ? 'systemChromeMaterialDark'
-                        : 'systemChromeMaterialLight'
-                }
-                experimentalBlurMethod="dimezisBlurView"
-                style={StyleSheet.absoluteFill}
-            />
-            <View
-                style={[
-                    StyleSheet.absoluteFill,
-                    {
-                        backgroundColor: c.dark
-                            ? 'rgba(14,13,18,0.55)'
-                            : 'rgba(246,244,250,0.6)',
-                    },
-                ]}
-            />
             <View
                 accessibilityRole="tablist"
                 style={{
                     flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
                     height: BAR_HEIGHT,
-                    marginBottom: insets.bottom,
+                    paddingHorizontal: 8,
+                    borderRadius: BAR_HEIGHT / 2,
+                    overflow: 'hidden',
+                    borderWidth: StyleSheet.hairlineWidth,
+                    borderColor: 'rgba(255,255,255,0.14)',
+                    shadowColor: '#000',
+                    shadowOpacity: 0.25,
+                    shadowRadius: 18,
+                    shadowOffset: { width: 0, height: 8 },
+                    elevation: 12,
                 }}
             >
+                <BlurView
+                    intensity={Platform.OS === 'ios' ? 50 : 30}
+                    tint="dark"
+                    experimentalBlurMethod="dimezisBlurView"
+                    style={StyleSheet.absoluteFill}
+                />
+                <View
+                    style={[
+                        StyleSheet.absoluteFill,
+                        { backgroundColor: 'rgba(20,19,24,0.86)' },
+                    ]}
+                />
                 {state.routes.map((route, index) => {
                     const tab = tabs.find((t) => t.name === route.name);
                     const focused = state.index === index;
@@ -138,17 +142,34 @@ function GlassTabBar({
                                 }
                             }}
                             style={({ pressed }) => ({
-                                flex: 1,
+                                width: DOT,
+                                height: DOT,
+                                borderRadius: DOT / 2,
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                opacity: pressed ? 0.6 : 1,
+                                backgroundColor: focused
+                                    ? '#f7f3ee'
+                                    : 'transparent',
+                                transform: [{ scale: pressed ? 0.92 : 1 }],
                             })}
                         >
                             <Ionicons
                                 name={focused ? tab.iconActive : tab.icon}
-                                size={24}
-                                color={focused ? c.flame : c.text}
+                                size={22}
+                                color={focused ? '#141318' : '#d9d6de'}
                             />
+                            {focused ? (
+                                <View
+                                    style={{
+                                        position: 'absolute',
+                                        bottom: 6,
+                                        width: 4,
+                                        height: 4,
+                                        borderRadius: 2,
+                                        backgroundColor: c.flame,
+                                    }}
+                                />
+                            ) : null}
                         </Pressable>
                     );
                 })}
@@ -162,7 +183,9 @@ export function AppTabs({ tabs }: { tabs: AppTab[] }) {
     const insets = useSafeAreaInsets();
 
     return (
-        <TabBarInset.Provider value={BAR_HEIGHT + insets.bottom}>
+        <TabBarInset.Provider
+            value={BAR_HEIGHT + BAR_GAP + insets.bottom + space.sm}
+        >
             <Tabs
                 tabBar={(props) => <GlassTabBar {...props} tabs={tabs} />}
                 screenOptions={{
@@ -182,12 +205,15 @@ export function AppTabs({ tabs }: { tabs: AppTab[] }) {
     );
 }
 
-/** Stack inside one tab, so the tab gets the app header. */
+/**
+ * Stack inside one tab. The tab's first screen draws its own TopBar (no
+ * system header); screens opened from it get the slim header.
+ */
 export function TabStack({
-    title,
     screen = 'index',
 }: {
-    title: string;
+    /** Kept for older callers; the TopBar shows the title now. */
+    title?: string;
     /** File name of the tab's screen inside its group. */
     screen?: string;
 }) {
@@ -195,7 +221,7 @@ export function TabStack({
 
     return (
         <Stack screenOptions={headerOptions(c)}>
-            <Stack.Screen name={screen} options={{ title }} />
+            <Stack.Screen name={screen} options={{ headerShown: false }} />
         </Stack>
     );
 }

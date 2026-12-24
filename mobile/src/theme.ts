@@ -1,18 +1,19 @@
 import { useColorScheme } from 'react-native';
 
 /**
- * App look: a soft, friendly mobile app (big rounded cards, pastel tints,
- * pill buttons and a floating dark tab bar) in GGP Elim's own colors and
- * fonts. Light and dark follow the phone.
+ * App look: a soft mobile app (big rounded cards, pastel tints, pill
+ * buttons, a floating dark pill for the tabs) dressed like the website:
+ * heavy Archivo titles, small uppercase labels, warm ivory pages and the
+ * dark "ember" band of the church's slides. Light and dark follow the phone.
  */
 const light = {
-    background: '#f6f4fa',
+    background: '#f7f3ee',
     card: '#ffffff',
     text: '#16151a',
     muted: '#6e6a78',
     border: 'rgba(22,21,26,0.08)',
     fill: 'rgba(22,21,26,0.06)', // quiet buttons, inactive chips
-    ink: '#16151a', // tab bar
+    ink: '#141318', // tab bar
     onInk: '#ffffff',
     flame: '#f97316',
     flameStrong: '#c2410c',
@@ -35,13 +36,13 @@ const light = {
 };
 
 const dark: typeof light = {
-    background: '#0e0d12',
-    card: '#1a1920',
+    background: '#0b0a0f',
+    card: '#17161c',
     text: '#f4f3f7',
     muted: '#a29eac',
     border: 'rgba(255,255,255,0.08)',
     fill: 'rgba(255,255,255,0.08)',
-    ink: '#2a2932',
+    ink: '#232229',
     onInk: '#ffffff',
     flame: '#fb923c',
     flameStrong: '#fdba74',
@@ -79,12 +80,29 @@ export const fonts = {
 };
 
 export const type = {
-    display: { fontFamily: fonts.display, letterSpacing: -0.4 },
-    label: { fontFamily: fonts.uiBold, fontSize: 12, letterSpacing: 0.2 },
+    display: { fontFamily: fonts.display, letterSpacing: -0.6 },
+    // Like the website's labels: small, uppercase, wide tracking.
+    label: {
+        fontFamily: fonts.uiBold,
+        fontSize: 11,
+        letterSpacing: 1.6,
+        textTransform: 'uppercase' as const,
+    },
     button: { fontFamily: fonts.uiBold, fontSize: 14, letterSpacing: 0.1 },
 };
 
 /** Corners: big soft cards, pill buttons and chips. */
-export const radius = { card: 22, band: 26, field: 16, pill: 999 };
+export const radius = { card: 26, band: 30, field: 18, pill: 999 };
+
+/** The website's dark band: near-black with orange and magenta light. */
+export const ember = {
+    base: '#0b0a0f',
+    glowA: 'rgba(249,115,22,0.42)', // orange, bottom left
+    glowB: 'rgba(192,38,211,0.30)', // magenta, top right
+    glowC: 'rgba(245,158,11,0.22)', // gold, bottom right
+    text: '#ffffff',
+    muted: 'rgba(255,255,255,0.72)',
+    accent: '#fdba74',
+};
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
