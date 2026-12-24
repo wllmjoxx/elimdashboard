@@ -125,12 +125,18 @@ class ScheduleView
      *
      * @return array<string, mixed>
      */
-    public function setup(Team $team): array
+    public function setup(Team $team, bool $withEmails = false): array
     {
         return [
             'positions' => Position::query()->where('team_id', $team->id)->orderBy('sort')->orderBy('name')->get()
                 ->map(fn (Position $p) => ['id' => $p->id, 'name' => $p->name, 'defaultSlots' => $p->default_slots, 'sort' => $p->sort]),
-            'members' => TeamPeople::active($team)->map(fn (TeamMember $m) => ['userId' => $m->user_id, 'name' => $m->user->name, 'level' => $m->level->label()])->values(),
+            // Emails only for schedule makers: they type them in the sheet.
+            'members' => TeamPeople::active($team)->map(fn (TeamMember $m) => [
+                'userId' => $m->user_id,
+                'name' => $m->user->name,
+                'level' => $m->level->label(),
+                ...($withEmails ? ['email' => $m->user->email] : []),
+            ])->values(),
             'settings' => ScheduleSettings::all($team),
         ];
     }

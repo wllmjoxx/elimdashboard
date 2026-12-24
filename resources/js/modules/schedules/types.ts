@@ -116,6 +116,7 @@ export type PreviewRow = {
     code: string;
     event: string | null;
     position: string | null;
+    needed?: number | null;
     people: {
         email: string;
         name: string | null;

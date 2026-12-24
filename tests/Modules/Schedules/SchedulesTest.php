@@ -185,6 +185,23 @@ class SchedulesTest extends TeamsTestCase
         $this->assertSame([$a->id], Assignment::query()->pluck('user_id')->all());
     }
 
+    public function test_preview_edits_are_checked_again(): void
+    {
+        $this->generate();
+        $a = $this->serving(TeamLevel::Member);
+        $response = $this->actingAs($this->leader)->get(route('schedules.template', ['team' => $this->team, 'bulan' => '2027-01']));
+        $rows = $this->readXlsx($response->baseResponse->getFile()->getPathname());
+        $url = route('schedules.import.recheck', ['team' => $this->team, 'bulan' => '2027-01']);
+
+        $this->actingAs($this->leader)->post($url, ['rows' => [['line' => 2, 'code' => $rows[1][0], 'emails' => ['orang@luar.test']]]])
+            ->assertSessionHas('preview', fn ($preview) => $preview['errors'] === 1 && $preview['token'] === '');
+
+        $this->actingAs($this->leader)->post($url, ['rows' => [['line' => 2, 'code' => $rows[1][0], 'emails' => [$a->email]]]])
+            ->assertSessionHas('preview', fn ($preview) => $preview['errors'] === 0 && $preview['token'] !== '' && $preview['rows'][0]['people'][0]['name'] === $a->name);
+
+        $this->actingAs($a)->post($url, ['rows' => [['line' => 2, 'code' => $rows[1][0], 'emails' => []]]])->assertForbidden();
+    }
+
     public function test_template_of_an_empty_month_is_filled_with_regular_services(): void
     {
         $response = $this->actingAs($this->leader)->get(route('schedules.template', ['team' => $this->team, 'bulan' => '2027-01']))->assertOk();

@@ -18,9 +18,10 @@ import {
     Trash2,
     Upload,
     UserPlus,
+    X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
@@ -49,7 +50,12 @@ import type {
 } from '@/modules/schedules/types';
 import { dateLabel, teamUrl, weekdays } from '@/modules/schedules/types';
 
-type Member = { userId: number; name: string; level: string };
+type Member = {
+    userId: number;
+    name: string;
+    level: string;
+    email?: string;
+};
 
 type Props = {
     team: { id: number; name: string };
@@ -545,6 +551,7 @@ export default function RosterPage(props: Props) {
                     teamId={team.id}
                     month={month}
                     preview={preview}
+                    members={members}
                     onClose={() => setShowPreview(false)}
                 />
             )}
@@ -863,20 +870,78 @@ function PreviewDialog({
     teamId,
     month,
     preview,
+    members,
     onClose,
 }: {
     teamId: number;
     month: string;
     preview: Preview;
+    members: Member[];
     onClose: () => void;
 }) {
     const [saving, setSaving] = useState(false);
+    const [checking, setChecking] = useState(false);
+    const [edited, setEdited] = useState(false);
+    const fromPreview = () =>
+        Object.fromEntries(
+            preview.rows.map((row) => [
+                row.line,
+                row.people.map((person) => person.email),
+            ]),
+        ) as Record<number, string[]>;
+    const [draft, setDraft] = useState(fromPreview);
+    const timer = useRef<number | undefined>(undefined);
+
+    // A new check from the server replaces the local edits.
+    useEffect(() => {
+        setDraft(fromPreview());
+        setEdited(false);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [preview]);
+
+    const byEmail = new Map(
+        members
+            .filter((member) => member.email)
+            .map((member) => [member.email!.toLowerCase(), member]),
+    );
+
+    // Each edit is checked again on the server (same rules as the file),
+    // a moment after the last change.
+    const change = (line: number, emails: string[]) => {
+        const next = { ...draft, [line]: emails };
+        setDraft(next);
+        setEdited(true);
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => {
+            setChecking(true);
+            router.post(
+                teamUrl(teamId, '/unggah/periksa', month),
+                {
+                    rows: preview.rows.map((row) => ({
+                        line: row.line,
+                        code: row.code,
+                        emails: next[row.line] ?? [],
+                    })),
+                },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    onFinish: () => setChecking(false),
+                },
+            );
+        }, 700);
+    };
+
+    const status = checking || edited ? 'Memeriksa ulang…' : null;
 
     return (
         <FormDialog
             onClose={onClose}
             title="Periksa sebelum disimpan"
-            description={`${preview.rows.length} baris · ${preview.errors} salah · ${preview.warnings} peringatan`}
+            description={
+                status ??
+                `${preview.rows.length} baris · ${preview.errors} salah · ${preview.warnings} peringatan. Nama bisa diubah langsung di sini.`
+            }
             onSubmit={() => {
                 setSaving(true);
                 router.post(
@@ -890,9 +955,13 @@ function PreviewDialog({
                 );
             }}
             processing={saving}
-            canSubmit={Boolean(preview.token)}
+            canSubmit={Boolean(preview.token) && !edited && !checking}
             submitLabel="Simpan ke jadwal"
-            footer={!preview.token && 'Perbaiki berkas lalu unggah ulang.'}
+            footer={
+                !preview.token &&
+                !edited &&
+                'Perbaiki baris yang merah di sini, atau perbaiki berkasnya lalu unggah ulang.'
+            }
             size="xl"
         >
             <div className="overflow-x-auto panel p-0">
@@ -907,37 +976,146 @@ function PreviewDialog({
                         </tr>
                     </thead>
                     <tbody className="divide-y">
-                        {preview.rows.map((row) => (
-                            <tr
-                                key={row.line}
-                                className={cn(
-                                    row.errors.length > 0 && 'bg-destructive/5',
-                                )}
-                            >
-                                <td className="px-3 py-2">{row.line}</td>
-                                <td className="px-3 py-2">
-                                    {row.event ?? row.code}
-                                </td>
-                                <td className="px-3 py-2">{row.position}</td>
-                                <td className="px-3 py-2">
-                                    {row.people
-                                        .map((p) => p.name ?? p.email)
-                                        .join(', ') || '-'}
-                                </td>
-                                <td className="px-3 py-2">
-                                    {row.errors.map((e) => (
-                                        <p key={e} className="text-destructive">
-                                            {e}
-                                        </p>
-                                    ))}
-                                    {row.warnings.map((w) => (
-                                        <p key={w} className="text-foreground">
-                                            {w}
-                                        </p>
-                                    ))}
-                                </td>
-                            </tr>
-                        ))}
+                        {preview.rows.map((row) => {
+                            const emails = draft[row.line] ?? [];
+                            const room =
+                                row.needed == null ||
+                                emails.length < row.needed;
+                            const options = members
+                                .filter(
+                                    (member) =>
+                                        member.email &&
+                                        !emails.includes(
+                                            member.email.toLowerCase(),
+                                        ),
+                                )
+                                .map((member) => ({
+                                    value: member.email!.toLowerCase(),
+                                    label: member.name,
+                                }));
+
+                            return (
+                                <tr
+                                    key={row.line}
+                                    className={cn(
+                                        'align-top',
+                                        row.errors.length > 0 &&
+                                            'bg-destructive/5',
+                                    )}
+                                >
+                                    <td className="px-3 py-2">{row.line}</td>
+                                    <td className="px-3 py-2">
+                                        {row.event ?? row.code}
+                                    </td>
+                                    <td className="px-3 py-2">
+                                        {row.position}
+                                        {row.needed != null && (
+                                            <span className="block text-xs text-muted-foreground">
+                                                butuh {row.needed}
+                                            </span>
+                                        )}
+                                    </td>
+                                    <td className="min-w-56 px-3 py-2">
+                                        {row.event !== null && (
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                {emails.map((email) => {
+                                                    const person =
+                                                        row.people.find(
+                                                            (p) =>
+                                                                p.email ===
+                                                                email,
+                                                        );
+                                                    const name =
+                                                        person?.name ??
+                                                        byEmail.get(email)
+                                                            ?.name ??
+                                                        email;
+
+                                                    return (
+                                                        <span
+                                                            key={email}
+                                                            title={email}
+                                                            className={cn(
+                                                                'inline-flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2.5 text-xs font-medium',
+                                                                person?.status ===
+                                                                    'error'
+                                                                    ? 'bg-destructive/15 text-destructive'
+                                                                    : person?.status ===
+                                                                        'warning'
+                                                                      ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                                                      : 'bg-foreground/[0.07]',
+                                                            )}
+                                                        >
+                                                            {name}
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    change(
+                                                                        row.line,
+                                                                        emails.filter(
+                                                                            (
+                                                                                e,
+                                                                            ) =>
+                                                                                e !==
+                                                                                email,
+                                                                        ),
+                                                                    )
+                                                                }
+                                                                className="grid size-4 place-items-center rounded-full hover:bg-foreground/15"
+                                                                aria-label={`Hapus ${name}`}
+                                                            >
+                                                                <X className="size-3" />
+                                                            </button>
+                                                        </span>
+                                                    );
+                                                })}
+                                                {room && options.length > 0 && (
+                                                    <SelectField
+                                                        size="sm"
+                                                        className="h-7 w-36 rounded-full text-xs"
+                                                        value=""
+                                                        placeholder="+ Tambah"
+                                                        aria-label={`Tambah petugas ${row.position ?? ''}`}
+                                                        options={options}
+                                                        onChange={(value) =>
+                                                            value &&
+                                                            change(row.line, [
+                                                                ...emails,
+                                                                value,
+                                                            ])
+                                                        }
+                                                    />
+                                                )}
+                                                {emails.length === 0 &&
+                                                    !room && (
+                                                        <span className="text-muted-foreground">
+                                                            -
+                                                        </span>
+                                                    )}
+                                            </div>
+                                        )}
+                                    </td>
+                                    <td className="px-3 py-2">
+                                        {row.errors.map((e) => (
+                                            <p
+                                                key={e}
+                                                className="text-destructive"
+                                            >
+                                                {e}
+                                            </p>
+                                        ))}
+                                        {row.warnings.map((w) => (
+                                            <p
+                                                key={w}
+                                                className="text-foreground"
+                                            >
+                                                {w}
+                                            </p>
+                                        ))}
+                                    </td>
+                                </tr>
+                            );
+                        })}
                     </tbody>
                 </table>
             </div>

@@ -41,7 +41,7 @@ class RosterController extends Controller
         return Inertia::render('schedules/roster', [
             'team' => ['id' => $team->id, 'name' => $team->name],
             'roster' => $this->view->roster($team, $roster, $request->user()),
-            ...$this->view->setup($team),
+            ...$this->view->setup($team, $this->view->canManage($request->user(), $team)),
             'warnings' => $request->session()->get('warnings', []),
             'preview' => $request->session()->get('preview'),
             'flash' => $request->session()->get('status'),

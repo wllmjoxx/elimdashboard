@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as DocumentPicker from 'expo-document-picker';
 import * as WebBrowser from 'expo-web-browser';
@@ -22,6 +23,7 @@ import {
     Panel,
     Pill,
     Screen,
+    Select,
     tap,
 } from '@/components/ui';
 import { API_URL, ApiError } from '@/lib/api';
@@ -52,6 +54,14 @@ type Preview = {
     rows: {
         line: number;
         code: string;
+        event: string | null;
+        position: string | null;
+        needed?: number | null;
+        people: {
+            email: string;
+            name: string | null;
+            status: 'ok' | 'warning' | 'error';
+        }[];
         errors: string[];
         warnings: string[];
     }[];
@@ -76,7 +86,7 @@ type Data = {
         };
         events: Event[];
     };
-    members: { userId: number; name: string; level: string }[];
+    members: { userId: number; name: string; level: string; email?: string }[];
     warnings: string[];
 };
 
@@ -170,6 +180,22 @@ export default function RosterBuilder() {
         } as unknown as Blob);
         setPreview(null);
         await run(withMonth('/unggah'), 'POST', body);
+    };
+
+    // Names changed in the preview are checked again on the server, with
+    // the same rules as the Excel file.
+    const editRow = (line: number, emails: string[]) => {
+        if (!preview) return;
+        void run(withMonth('/unggah/periksa'), 'POST', {
+            rows: preview.rows.map((row) => ({
+                line: row.line,
+                code: row.code,
+                emails:
+                    row.line === line
+                        ? emails
+                        : row.people.map((person) => person.email),
+            })),
+        });
     };
 
     if (roster.isPending) return <Loading />;
@@ -361,17 +387,130 @@ export default function RosterBuilder() {
                         {preview.rows.length} baris · {preview.errors} salah ·{' '}
                         {preview.warnings} peringatan
                     </Body>
-                    {preview.rows
-                        .filter(
-                            (row) => row.errors.length || row.warnings.length,
-                        )
-                        .slice(0, 8)
-                        .map((row) => (
-                            <Body key={row.line} muted size={13}>
-                                Baris {row.line}:{' '}
-                                {[...row.errors, ...row.warnings].join(' ')}
-                            </Body>
-                        ))}
+                    <Body muted size={13}>
+                        Ketuk nama untuk menghapus, atau tambah petugas di tiap
+                        baris.
+                    </Body>
+                    {preview.rows.map((row) => {
+                        const emails = row.people.map((p) => p.email);
+                        const room =
+                            row.needed == null || emails.length < row.needed;
+                        const options = (data?.members ?? [])
+                            .filter(
+                                (member) =>
+                                    member.email &&
+                                    !emails.includes(
+                                        member.email.toLowerCase(),
+                                    ),
+                            )
+                            .map((member) => ({
+                                value: member.email!.toLowerCase(),
+                                label: member.name,
+                            }));
+
+                        return (
+                            <View
+                                key={row.line}
+                                style={{
+                                    gap: 6,
+                                    paddingVertical: space.sm,
+                                    borderTopWidth: 0.5,
+                                    borderTopColor: c.border,
+                                }}
+                            >
+                                <Text
+                                    style={[
+                                        sf.uiBold,
+                                        { fontSize: 15, color: c.text },
+                                    ]}
+                                >
+                                    {row.event ?? row.code}
+                                    {row.position ? ` · ${row.position}` : ''}
+                                </Text>
+                                <View
+                                    style={{
+                                        flexDirection: 'row',
+                                        flexWrap: 'wrap',
+                                        gap: 6,
+                                    }}
+                                >
+                                    {row.people.map((person) => (
+                                        <Pressable
+                                            key={person.email}
+                                            accessibilityRole="button"
+                                            accessibilityLabel={`Hapus ${person.name ?? person.email}`}
+                                            disabled={busy}
+                                            onPress={() => {
+                                                tap();
+                                                editRow(
+                                                    row.line,
+                                                    emails.filter(
+                                                        (e) =>
+                                                            e !== person.email,
+                                                    ),
+                                                );
+                                            }}
+                                            style={{
+                                                flexDirection: 'row',
+                                                alignItems: 'center',
+                                                gap: 4,
+                                                paddingVertical: 5,
+                                                paddingHorizontal: 10,
+                                                borderRadius: radius.pill,
+                                                backgroundColor:
+                                                    person.status === 'error'
+                                                        ? c.crossSoft
+                                                        : person.status ===
+                                                            'warning'
+                                                          ? c.goldSoft
+                                                          : c.fill,
+                                            }}
+                                        >
+                                            <Text
+                                                style={[
+                                                    sf.ui,
+                                                    { fontSize: 13 },
+                                                    { color: c.text },
+                                                ]}
+                                            >
+                                                {person.name ?? person.email}
+                                            </Text>
+                                            <Ionicons
+                                                name="close"
+                                                size={13}
+                                                color={c.muted}
+                                            />
+                                        </Pressable>
+                                    ))}
+                                </View>
+                                {room && options.length > 0 && row.event ? (
+                                    <Select
+                                        label="Tambah petugas"
+                                        value={null}
+                                        placeholder="Pilih anggota"
+                                        options={options}
+                                        onChange={(email) =>
+                                            editRow(row.line, [
+                                                ...emails,
+                                                email,
+                                            ])
+                                        }
+                                    />
+                                ) : null}
+                                {[...row.errors, ...row.warnings].map(
+                                    (text) => (
+                                        <Body
+                                            key={text}
+                                            size={13}
+                                            muted={!row.errors.includes(text)}
+                                        >
+                                            {text}
+                                        </Body>
+                                    ),
+                                )}
+                            </View>
+                        );
+                    })}
                     <Actions>
                         {preview.token ? (
                             <Button
@@ -391,7 +530,7 @@ export default function RosterBuilder() {
                             />
                         ) : (
                             <Body size={13}>
-                                Benahi dulu di Excel, lalu unggah lagi.
+                                Perbaiki baris yang salah di atas dulu.
                             </Body>
                         )}
                         <Button
