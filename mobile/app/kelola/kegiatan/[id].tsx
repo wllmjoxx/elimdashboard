@@ -5,11 +5,12 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import {
-    Actions,
     Button,
     ErrorState,
     Field,
     Loading,
+    MenuItem,
+    MenuList,
     Notice,
     Screen,
     Toggle,
@@ -174,18 +175,17 @@ export default function EventForm() {
                     contentFit="cover"
                 />
             ) : null}
-            <Actions>
-                <Button
-                    size="sm"
-                    variant="outline"
-                    icon="image-outline"
+            <MenuList title="Poster">
+                <MenuItem
+                    icon="image"
+                    tone="sky"
                     title={preview ? 'Ganti gambar' : 'Pilih gambar'}
                     onPress={() => void pick()}
                 />
                 {preview ? (
-                    <Button
-                        size="sm"
-                        variant="danger"
+                    <MenuItem
+                        icon="trash"
+                        danger
                         title="Hapus gambar"
                         onPress={() => {
                             setPhoto(null);
@@ -193,7 +193,7 @@ export default function EventForm() {
                         }}
                     />
                 ) : null}
-            </Actions>
+            </MenuList>
             {error?.field('image') ? (
                 <Notice tone="error">{error.field('image')}</Notice>
             ) : null}

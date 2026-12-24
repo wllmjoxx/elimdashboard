@@ -76,7 +76,9 @@ export default function EventScreen() {
                     {item.summary ? (
                         <Body size={17}>{item.summary}</Body>
                     ) : null}
-                    {item.body ? <Body>{item.body}</Body> : null}
+                    {item.body && item.body !== item.summary ? (
+                        <Body>{item.body}</Body>
+                    ) : null}
                 </Panel>
             ) : null}
             {item.registrationUrl && item.state !== 'past' ? (

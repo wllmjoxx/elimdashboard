@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import {
     Body,
     Button,
+    CardActions,
     Empty,
     ErrorState,
     Field,
@@ -136,46 +137,41 @@ export default function ApprovalsScreen() {
                                 />
                             </View>
                         ) : (
-                            <View
-                                style={{ flexDirection: 'row', gap: space.sm }}
-                            >
-                                <View style={{ flex: 1 }}>
-                                    <Button
-                                        title="Setujui"
-                                        loading={act.isPending}
-                                        onPress={() =>
-                                            act.mutate({
-                                                id: member.id,
-                                                action: 'approve',
-                                            })
-                                        }
-                                    />
-                                </View>
-                                <View style={{ flex: 1 }}>
-                                    <Button
-                                        title="Minta data"
-                                        variant="outline"
-                                        onPress={() =>
-                                            setOpen({
-                                                id: member.id,
-                                                action: 'request-info',
-                                            })
-                                        }
-                                    />
-                                </View>
-                                <View style={{ flex: 1 }}>
-                                    <Button
-                                        title="Tolak"
-                                        variant="outline"
-                                        onPress={() =>
-                                            setOpen({
-                                                id: member.id,
-                                                action: 'reject',
-                                            })
-                                        }
-                                    />
-                                </View>
-                            </View>
+                            <CardActions>
+                                <Button
+                                    size="sm"
+                                    title="Setujui"
+                                    loading={act.isPending}
+                                    onPress={() =>
+                                        act.mutate({
+                                            id: member.id,
+                                            action: 'approve',
+                                        })
+                                    }
+                                />
+                                <Button
+                                    size="sm"
+                                    title="Minta data"
+                                    variant="outline"
+                                    onPress={() =>
+                                        setOpen({
+                                            id: member.id,
+                                            action: 'request-info',
+                                        })
+                                    }
+                                />
+                                <Button
+                                    size="sm"
+                                    title="Tolak"
+                                    variant="outline"
+                                    onPress={() =>
+                                        setOpen({
+                                            id: member.id,
+                                            action: 'reject',
+                                        })
+                                    }
+                                />
+                            </CardActions>
                         )
                     ) : null}
                 </Panel>

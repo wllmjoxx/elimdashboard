@@ -7,11 +7,13 @@ import {
     Actions,
     Body,
     Button,
+    CardActions,
     Chips,
     Empty,
     ErrorState,
     Heading,
     Loading,
+    MonthBar,
     Notice,
     Panel,
     Pill,
@@ -95,40 +97,11 @@ export default function PrayerAdmin() {
             onRefresh={() => void list.refetch()}
         >
             <Stack.Screen options={{ title: 'Pokok doa' }} />
-            <View
-                style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: space.sm,
-                }}
-            >
-                <Button
-                    size="sm"
-                    variant="outline"
-                    icon="chevron-back"
-                    title=""
-                    onPress={() => w && setWeek(w.previous)}
-                />
-                <Text
-                    style={{
-                        flex: 1,
-                        textAlign: 'center',
-                        ...sf.uiBold,
-                        fontSize: 14,
-                        color: c.text,
-                    }}
-                >
-                    {w?.label ?? 'Minggu ini'}
-                </Text>
-                <Button
-                    size="sm"
-                    variant="outline"
-                    icon="chevron-forward"
-                    title=""
-                    disabled={!w?.hasNext}
-                    onPress={() => w && setWeek(w.next)}
-                />
-            </View>
+            <MonthBar
+                label={w?.label ?? 'Minggu ini'}
+                onPrevious={() => w && setWeek(w.previous)}
+                onNext={w?.hasNext ? () => setWeek(w.next) : undefined}
+            />
             <Chips
                 options={[
                     { value: '', label: 'Semua' },
@@ -139,6 +112,7 @@ export default function PrayerAdmin() {
                 ]}
                 value={status}
                 onChange={setStatus}
+                scroll
             />
             {message ? <Notice tone="success">{message}</Notice> : null}
             {failure ? <Notice tone="error">{failure}</Notice> : null}
@@ -154,7 +128,7 @@ export default function PrayerAdmin() {
             ) : null}
 
             {list.data?.requests.map((p) => (
-                <Panel key={p.id} tone={p.status === 'new' ? 'flame' : 'plain'}>
+                <Panel key={p.id}>
                     <Actions>
                         <Pill tone={tone[p.status]}>{p.statusLabel}</Pill>
                         <Pill tone="iris">{p.category}</Pill>
@@ -170,7 +144,23 @@ export default function PrayerAdmin() {
                             Didoakan {p.prayedBy}
                         </Body>
                     ) : null}
-                    <Actions>
+                    <CardActions
+                        onDelete={
+                            p.can.delete
+                                ? () =>
+                                      confirm(
+                                          'Hapus pokok doa?',
+                                          'Tidak bisa dibatalkan.',
+                                          'Hapus',
+                                          () =>
+                                              void send(
+                                                  `/doa/${p.id}`,
+                                                  'DELETE',
+                                              ),
+                                      )
+                                : undefined
+                        }
+                    >
                         {p.can.mark && p.status === 'new' ? (
                             <Button
                                 size="sm"
@@ -207,24 +197,7 @@ export default function PrayerAdmin() {
                                 }
                             />
                         ) : null}
-                        {p.can.delete ? (
-                            <Button
-                                size="sm"
-                                variant="danger"
-                                icon="trash-outline"
-                                title="Hapus"
-                                onPress={() =>
-                                    confirm(
-                                        'Hapus pokok doa?',
-                                        'Tidak bisa dibatalkan.',
-                                        'Hapus',
-                                        () =>
-                                            void send(`/doa/${p.id}`, 'DELETE'),
-                                    )
-                                }
-                            />
-                        ) : null}
-                    </Actions>
+                    </CardActions>
                 </Panel>
             ))}
         </Screen>

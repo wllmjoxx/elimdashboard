@@ -6,11 +6,12 @@ import { FlatList, Modal, Pressable, Text, View } from 'react-native';
 
 import {
     Backdrop,
-    useContentTop,
     Body,
+    Empty,
     ErrorState,
     Heading,
     Loading,
+    useContentTop,
 } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { Album, Photo } from '@/lib/types';
@@ -46,6 +47,9 @@ export default function AlbumScreen() {
                     numColumns={3}
                     data={query.data.photos}
                     keyExtractor={(item) => String(item.id)}
+                    ListEmptyComponent={
+                        <Empty>Belum ada foto di album ini.</Empty>
+                    }
                     ListHeaderComponent={
                         <View
                             style={{

@@ -4,13 +4,14 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import {
-    Body,
     Button,
     ErrorState,
     Field,
-    Heading,
-    Label,
+    InfoRow,
     Loading,
+    MenuItem,
+    MenuList,
+    MonthBar,
     Notice,
     Panel,
     Screen,
@@ -72,108 +73,110 @@ export default function TeamRosterScreen() {
             onRefresh={() => void query.refetch()}
         >
             <Stack.Screen options={{ title: `Jadwal ${team.name}` }} />
-            <View
-                style={{
-                    flexDirection: 'row',
-                    gap: space.sm,
-                    alignItems: 'center',
-                }}
-            >
-                <View style={{ flex: 1 }}>
-                    <Button
-                        title="‹"
-                        variant="outline"
-                        onPress={() => setMonth(roster.previous)}
-                    />
-                </View>
-                <View style={{ flex: 3, alignItems: 'center' }}>
-                    <Heading size={20}>{roster.label}</Heading>
-                </View>
-                <View style={{ flex: 1 }}>
-                    <Button
-                        title="›"
-                        variant="outline"
-                        onPress={() => setMonth(roster.next)}
-                    />
-                </View>
-            </View>
+            <MonthBar
+                label={roster.label}
+                onPrevious={() => setMonth(roster.previous)}
+                onNext={() => setMonth(roster.next)}
+            />
             {message ? <Notice tone="success">{message}</Notice> : null}
             {act.isError ? <ErrorState error={act.error} /> : null}
-            <Panel>
-                <Label
-                    color={roster.status === 'published' ? c.success : c.gold}
-                >
-                    {roster.statusLabel}
-                </Label>
-                <Body muted>
-                    Ketua:{' '}
-                    {roster.approvals.leader
-                        ? `✓ ${roster.approvals.leader.name}`
-                        : 'belum'}{' '}
-                    · Koordinator:{' '}
-                    {roster.approvals.coordinator
-                        ? `✓ ${roster.approvals.coordinator.name}`
-                        : 'belum'}
-                </Body>
-                {roster.rejectionNote ? (
-                    <Notice tone="error">{roster.rejectionNote}</Notice>
-                ) : null}
+            <MenuList
+                title="Status"
+                footer={
+                    roster.rejectionNote
+                        ? `Catatan: ${roster.rejectionNote}`
+                        : undefined
+                }
+            >
+                <MenuItem
+                    icon={
+                        roster.status === 'published'
+                            ? 'checkmark-circle'
+                            : 'document-text'
+                    }
+                    tone={roster.status === 'published' ? 'success' : 'gold'}
+                    title="Jadwal bulan ini"
+                    value={roster.statusLabel}
+                />
+                <MenuItem
+                    icon="person"
+                    tone="sky"
+                    title="Ketua tim"
+                    value={roster.approvals.leader?.name ?? 'Belum'}
+                />
+                <MenuItem
+                    icon="people"
+                    tone="iris"
+                    title="Koordinator"
+                    value={roster.approvals.coordinator?.name ?? 'Belum'}
+                />
                 {roster.can.approve ? (
-                    <Button
+                    <MenuItem
+                        icon="checkmark"
+                        tone="success"
                         title="Setujui jadwal"
-                        loading={act.isPending}
+                        value={act.isPending ? 'Menyimpan…' : undefined}
                         onPress={() => act.mutate('setujui')}
                     />
                 ) : null}
-                {roster.can.reject ? (
-                    <>
-                        <Field
-                            label="Catatan perbaikan"
-                            value={note}
-                            onChangeText={setNote}
-                            multiline
-                        />
-                        <Button
-                            title="Kembalikan"
-                            variant="outline"
-                            disabled={!note.trim()}
-                            onPress={() => act.mutate('kembalikan')}
-                        />
-                    </>
-                ) : null}
-            </Panel>
-            <Button
-                title="Izin tim"
-                variant="outline"
-                onPress={() => router.push(`/jadwal-tim/${params.id}/izin`)}
-            />
-            {roster.events.map((event) => (
-                <Panel key={event.id}>
-                    <Label color={c.gold}>{event.dateLabel}</Label>
-                    <Heading size={17}>
-                        {event.name} {event.startsAt}
-                    </Heading>
-                    <Body muted size={13}>
-                        Harus tiba {event.arriveBy}
-                    </Body>
-                    {event.needs.map((need) => (
-                        <Body key={need.positionId} size={14}>
-                            {need.position}:{' '}
-                            {need.people
-                                .map(
-                                    (p) =>
-                                        p.name +
-                                        (p.status !== 'assigned'
-                                            ? ` (${p.statusLabel})`
-                                            : ''),
-                                )
-                                .join(', ') || '-'}
-                            {need.people.length < need.needed
-                                ? ` · kurang ${need.needed - need.people.length}`
-                                : ''}
-                        </Body>
-                    ))}
+            </MenuList>
+            {roster.can.reject ? (
+                <Panel>
+                    <Field
+                        label="Catatan perbaikan"
+                        value={note}
+                        onChangeText={setNote}
+                        multiline
+                    />
+                    <Button
+                        title="Kembalikan"
+                        variant="outline"
+                        disabled={!note.trim()}
+                        onPress={() => act.mutate('kembalikan')}
+                    />
                 </Panel>
+            ) : null}
+            <MenuList>
+                <MenuItem
+                    icon="calendar-clear"
+                    tone="flame"
+                    title="Izin tim"
+                    detail="Ajukan dan putuskan izin"
+                    onPress={() => router.push(`/jadwal-tim/${params.id}/izin`)}
+                />
+            </MenuList>
+            {roster.events.map((event) => (
+                <MenuList
+                    key={event.id}
+                    title={event.dateLabel}
+                    footer={`Harus tiba ${event.arriveBy}`}
+                >
+                    <MenuItem
+                        icon="musical-notes"
+                        tone="flame"
+                        title={`${event.name} ${event.startsAt}`}
+                    />
+                    {event.needs.map((need) => (
+                        <InfoRow
+                            key={need.positionId}
+                            label={need.position}
+                            value={
+                                (need.people
+                                    .map(
+                                        (p) =>
+                                            p.name +
+                                            (p.status !== 'assigned'
+                                                ? ` (${p.statusLabel})`
+                                                : ''),
+                                    )
+                                    .join(', ') || '–') +
+                                (need.people.length < need.needed
+                                    ? ` · kurang ${need.needed - need.people.length}`
+                                    : '')
+                            }
+                        />
+                    ))}
+                </MenuList>
             ))}
         </Screen>
     );

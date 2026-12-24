@@ -3,25 +3,28 @@ import { Image } from 'expo-image';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 
+import { View } from 'react-native';
 import {
-    Actions,
     Body,
     Button,
     Chips,
     ErrorState,
     Field,
-    Heading,
+    Label,
     Loading,
+    MenuItem,
+    MenuList,
     Notice,
     Panel,
     Screen,
     SectionTitle,
+    Segmented,
     Select,
     Toggle,
 } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { errorText, kelola, pickPicture, type Saved } from '@/lib/kelola';
-import { radius } from '@/theme';
+import { radius, space, usePalette } from '@/theme';
 
 type Segment = {
     key: string;
@@ -53,6 +56,7 @@ type Data = {
 
 /** Kelola › Landing › Segmen: the three picture bands and the home gallery. */
 export default function SegmentsAdmin() {
+    const c = usePalette();
     const query = useQuery({
         queryKey: ['kelola', 'landing', 'segmen'],
         queryFn: () => kelola<Data>('/landing/segmen'),
@@ -93,6 +97,7 @@ function SegmentForm({
     segment: Segment;
     rules: Data['imageRules'];
 }) {
+    const c = usePalette();
     const queryClient = useQueryClient();
     const [values, setValues] = useState(segment);
     const [image, setImage] = useState<{ part: Blob; uri: string } | null>(
@@ -145,24 +150,15 @@ function SegmentForm({
     const preview = image?.uri ?? segment.image_url;
 
     return (
-        <Panel>
-            <Heading size={18}>{segment.label}</Heading>
-            {preview ? (
-                <Image
-                    source={preview}
-                    style={{
-                        width: '100%',
-                        aspectRatio: 16 / 9,
-                        borderRadius: radius.field,
-                    }}
-                    contentFit="cover"
-                />
-            ) : null}
-            <Actions>
-                <Button
-                    size="sm"
-                    variant="outline"
-                    icon="image-outline"
+        <View style={{ gap: space.sm }}>
+            <MenuList
+                title={segment.label}
+                footer={`Saran ${rules.recommended}, minimal ${rules.minWidth} × ${rules.minHeight} px, maks. ${rules.maxMb} MB.`}
+            >
+                <MenuItem
+                    thumb={preview ?? undefined}
+                    icon="image"
+                    tone="sky"
                     title={preview ? 'Ganti gambar' : 'Pilih gambar'}
                     onPress={async () =>
                         setImage(
@@ -172,80 +168,88 @@ function SegmentForm({
                     }
                 />
                 {segment.image_url && !image ? (
-                    <Button
-                        size="sm"
-                        variant="danger"
+                    <MenuItem
+                        icon="trash"
+                        danger
                         title="Hapus gambar"
                         onPress={() => void save(true)}
                     />
                 ) : null}
-            </Actions>
+            </MenuList>
             {error?.field('image') ? (
                 <Notice tone="error">{error.field('image')}</Notice>
             ) : null}
-            <Body muted size={12}>
-                Saran {rules.recommended}, minimal {rules.minWidth} ×{' '}
-                {rules.minHeight} px, maks. {rules.maxMb} MB.
-            </Body>
-            <Field
-                label="Label kecil"
-                value={values.eyebrow}
-                onChangeText={set('eyebrow')}
-                maxLength={60}
-                error={error?.field('eyebrow')}
-            />
-            <Field
-                label="Judul"
-                value={values.title}
-                onChangeText={set('title')}
-                maxLength={120}
-                error={error?.field('title')}
-            />
-            <Field
-                label="Teks"
-                value={values.text}
-                onChangeText={set('text')}
-                maxLength={600}
-                multiline
-                error={error?.field('text')}
-            />
-            <Field
-                label="Teks tombol"
-                value={values.button_label}
-                onChangeText={set('button_label')}
-                maxLength={40}
-                error={error?.field('button_label')}
-            />
-            <Field
-                label="Tautan tombol"
-                value={values.button_href}
-                onChangeText={set('button_href')}
-                placeholder="/halaman atau https://…"
-                autoCapitalize="none"
-                keyboardType="url"
-                error={error?.field('button_href')}
-            />
-            <Body size={13}>Posisi teks</Body>
-            <Chips
-                options={[
-                    { value: 'left', label: 'Kiri' },
-                    { value: 'center', label: 'Tengah' },
-                    { value: 'right', label: 'Kanan' },
-                ]}
-                value={values.align}
-                onChange={(align) => setValues((v) => ({ ...v, align }))}
-            />
-            <Toggle
-                label="Tampilkan di beranda"
-                value={values.is_active}
-                onChange={(is_active) =>
-                    setValues((v) => ({ ...v, is_active }))
-                }
-            />
-            {failure ? <Notice tone="error">{failure}</Notice> : null}
-            {message ? <Notice tone="success">{message}</Notice> : null}
-            <Button title="Simpan" loading={busy} onPress={() => void save()} />
-        </Panel>
+            <Panel>
+                <Field
+                    label="Label kecil"
+                    value={values.eyebrow}
+                    onChangeText={set('eyebrow')}
+                    maxLength={60}
+                    error={error?.field('eyebrow')}
+                />
+                <Field
+                    label="Judul"
+                    value={values.title}
+                    onChangeText={set('title')}
+                    maxLength={120}
+                    error={error?.field('title')}
+                />
+                <Field
+                    label="Teks"
+                    value={values.text}
+                    onChangeText={set('text')}
+                    maxLength={600}
+                    multiline
+                    error={error?.field('text')}
+                />
+                <Field
+                    label="Teks tombol"
+                    value={values.button_label}
+                    onChangeText={set('button_label')}
+                    maxLength={40}
+                    error={error?.field('button_label')}
+                />
+                <Field
+                    label="Tautan tombol"
+                    value={values.button_href}
+                    onChangeText={set('button_href')}
+                    placeholder="/halaman atau https://…"
+                    autoCapitalize="none"
+                    keyboardType="url"
+                    error={error?.field('button_href')}
+                />
+                <View style={{ gap: space.sm }}>
+                    <View style={{ marginLeft: 2 }}>
+                        <Label color={c.muted}>Posisi teks</Label>
+                    </View>
+                    <Segmented
+                        options={[
+                            { value: 'left', label: 'Kiri' },
+                            { value: 'center', label: 'Tengah' },
+                            { value: 'right', label: 'Kanan' },
+                        ]}
+                        value={values.align}
+                        onChange={(align) =>
+                            setValues((v) => ({ ...v, align }))
+                        }
+                    />
+                </View>
+                <Toggle
+                    label="Tampilkan di beranda"
+                    value={values.is_active}
+                    onChange={(is_active) =>
+                        setValues((v) => ({ ...v, is_active }))
+                    }
+                />
+                {failure ? <Notice tone="error">{failure}</Notice> : null}
+                {message ? <Notice tone="success">{message}</Notice> : null}
+                <Button
+                    title="Simpan"
+                    loading={busy}
+                    onPress={() => void save()}
+                />
+            </Panel>
+        </View>
     );
 }
 

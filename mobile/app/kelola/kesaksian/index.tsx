@@ -6,6 +6,7 @@ import {
     Actions,
     Body,
     Button,
+    CardActions,
     Chips,
     Empty,
     ErrorState,
@@ -86,6 +87,7 @@ export default function TestimoniesAdmin() {
                 }))}
                 value={status}
                 onChange={setStatus}
+                scroll
             />
             {message ? <Notice tone="success">{message}</Notice> : null}
             {failure ? <Notice tone="error">{failure}</Notice> : null}
@@ -100,7 +102,7 @@ export default function TestimoniesAdmin() {
                 <Empty>Belum ada kesaksian di sini.</Empty>
             ) : null}
             {list.data?.testimonies.data.map((item) => (
-                <Panel key={item.id} tone={item.isFeatured ? 'iris' : 'plain'}>
+                <Panel key={item.id}>
                     <Actions>
                         <Pill tone="iris">{item.categoryLabel}</Pill>
                         {item.overdue && item.status === 'pending' ? (
@@ -152,7 +154,20 @@ export default function TestimoniesAdmin() {
                             </Actions>
                         </>
                     ) : (
-                        <Actions>
+                        <CardActions
+                            onDelete={() =>
+                                confirm(
+                                    'Hapus kesaksian?',
+                                    'Kesaksian ini akan dihapus permanen.',
+                                    'Hapus',
+                                    () =>
+                                        void send(
+                                            `/kesaksian/${item.id}`,
+                                            'DELETE',
+                                        ),
+                                )
+                            }
+                        >
                             {item.status !== 'approved' ? (
                                 <Button
                                     size="sm"
@@ -215,25 +230,7 @@ export default function TestimoniesAdmin() {
                                     />
                                 </>
                             ) : null}
-                            <Button
-                                size="sm"
-                                variant="danger"
-                                icon="trash-outline"
-                                title="Hapus"
-                                onPress={() =>
-                                    confirm(
-                                        'Hapus kesaksian?',
-                                        'Kesaksian ini akan dihapus permanen.',
-                                        'Hapus',
-                                        () =>
-                                            void send(
-                                                `/kesaksian/${item.id}`,
-                                                'DELETE',
-                                            ),
-                                    )
-                                }
-                            />
-                        </Actions>
+                        </CardActions>
                     )}
                 </Panel>
             ))}

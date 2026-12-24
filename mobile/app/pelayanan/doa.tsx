@@ -6,12 +6,14 @@ import { View } from 'react-native';
 import {
     Body,
     Button,
+    CardActions,
     Chips,
     Empty,
     ErrorState,
     Heading,
     Label,
     Loading,
+    MonthBar,
     Panel,
     Screen,
 } from '@/components/ui';
@@ -76,25 +78,15 @@ export default function PrayerTeamScreen() {
         >
             {data ? (
                 <>
-                    <Label>Minggu {data.week.isCurrent ? 'ini' : ''}</Label>
-                    <Heading size={22}>{data.week.label}</Heading>
-                    <View style={{ flexDirection: 'row', gap: space.sm }}>
-                        <View style={{ flex: 1 }}>
-                            <Button
-                                title="‹ Sebelumnya"
-                                variant="outline"
-                                onPress={() => setWeek(data.week.previous)}
-                            />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                            <Button
-                                title="Berikutnya ›"
-                                variant="outline"
-                                disabled={!data.week.hasNext}
-                                onPress={() => setWeek(data.week.next)}
-                            />
-                        </View>
-                    </View>
+                    <MonthBar
+                        label={data.week.label}
+                        onPrevious={() => setWeek(data.week.previous)}
+                        onNext={
+                            data.week.hasNext
+                                ? () => setWeek(data.week.next)
+                                : undefined
+                        }
+                    />
                     <Chips
                         options={[
                             { value: '', label: 'Semua' },
@@ -105,6 +97,7 @@ export default function PrayerTeamScreen() {
                         ]}
                         value={status}
                         onChange={setStatus}
+                        scroll
                     />
                 </>
             ) : null}
@@ -149,7 +142,7 @@ export default function PrayerTeamScreen() {
                     <Body>{item.body}</Body>
                     {item.phone ? (
                         <Body muted size={13}>
-                            <Body size={13}>{item.phone}</Body>
+                            {item.phone}
                         </Body>
                     ) : null}
                     {item.prayedBy ? (
@@ -158,49 +151,49 @@ export default function PrayerTeamScreen() {
                         </Body>
                     ) : null}
                     {item.canMark ? (
-                        <View style={{ flexDirection: 'row', gap: space.sm }}>
+                        <CardActions>
                             {item.status !== 'prayed' &&
                             item.status !== 'answered' ? (
-                                <View style={{ flex: 1 }}>
-                                    <Button
-                                        title="Didoakan"
-                                        onPress={() =>
-                                            mark.mutate({
-                                                id: item.id,
-                                                value: 'prayed',
-                                            })
-                                        }
-                                    />
-                                </View>
+                                <Button
+                                    size="sm"
+                                    icon="heart"
+                                    title="Didoakan"
+                                    onPress={() =>
+                                        mark.mutate({
+                                            id: item.id,
+                                            value: 'prayed',
+                                        })
+                                    }
+                                />
                             ) : null}
                             {item.status !== 'answered' ? (
-                                <View style={{ flex: 1 }}>
-                                    <Button
-                                        title="Terjawab"
-                                        variant="outline"
-                                        onPress={() =>
-                                            mark.mutate({
-                                                id: item.id,
-                                                value: 'answered',
-                                            })
-                                        }
-                                    />
-                                </View>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    icon="sparkles"
+                                    title="Terjawab"
+                                    onPress={() =>
+                                        mark.mutate({
+                                            id: item.id,
+                                            value: 'answered',
+                                        })
+                                    }
+                                />
                             ) : null}
                             {item.phone ? (
-                                <View style={{ flex: 1 }}>
-                                    <Button
-                                        title="WA"
-                                        variant="outline"
-                                        onPress={() =>
-                                            void Linking.openURL(
-                                                `https://wa.me/${item.phone!.replace(/\D/g, '').replace(/^0/, '62')}`,
-                                            )
-                                        }
-                                    />
-                                </View>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    icon="logo-whatsapp"
+                                    title="WA"
+                                    onPress={() =>
+                                        void Linking.openURL(
+                                            `https://wa.me/${item.phone!.replace(/\D/g, '').replace(/^0/, '62')}`,
+                                        )
+                                    }
+                                />
                             ) : null}
-                        </View>
+                        </CardActions>
                     ) : null}
                 </Panel>
             ))}

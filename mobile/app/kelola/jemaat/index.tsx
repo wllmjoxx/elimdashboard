@@ -90,6 +90,7 @@ export default function MembersAdmin() {
                 }))}
                 value={status}
                 onChange={setStatus}
+                scroll
             />
             {message ? <Notice tone="success">{message}</Notice> : null}
             {failure ? <Notice tone="error">{failure}</Notice> : null}

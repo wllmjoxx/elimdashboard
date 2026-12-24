@@ -3,9 +3,9 @@ import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 
 import {
-    Actions,
     Body,
     Button,
+    CardActions,
     Empty,
     ErrorState,
     HeaderButton,
@@ -135,7 +135,23 @@ export default function DevotionalsAdmin() {
                         {item.author ? ` · ${item.author}` : ''}
                     </Body>
                     {item.can.publish || item.can.delete ? (
-                        <Actions>
+                        <CardActions
+                            onDelete={
+                                item.can.delete
+                                    ? () =>
+                                          confirm(
+                                              'Hapus renungan?',
+                                              `"${item.title}" akan dihapus.`,
+                                              'Hapus',
+                                              () =>
+                                                  void act(
+                                                      `/renungan/${item.id}`,
+                                                      'DELETE',
+                                                  ),
+                                          )
+                                    : undefined
+                            }
+                        >
                             {item.can.publish && item.status === 'draft' ? (
                                 <Button
                                     size="sm"
@@ -162,27 +178,7 @@ export default function DevotionalsAdmin() {
                                     }
                                 />
                             ) : null}
-                            {item.can.delete ? (
-                                <Button
-                                    size="sm"
-                                    variant="danger"
-                                    icon="trash-outline"
-                                    title="Hapus"
-                                    onPress={() =>
-                                        confirm(
-                                            'Hapus renungan?',
-                                            `"${item.title}" akan dihapus.`,
-                                            'Hapus',
-                                            () =>
-                                                void act(
-                                                    `/renungan/${item.id}`,
-                                                    'DELETE',
-                                                ),
-                                        )
-                                    }
-                                />
-                            ) : null}
-                        </Actions>
+                        </CardActions>
                     ) : null}
                 </Panel>
             ))}

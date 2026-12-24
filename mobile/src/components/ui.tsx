@@ -1081,22 +1081,43 @@ export function Chips<T extends string>({
     options,
     value,
     onChange,
+    scroll = false,
 }: {
     options: { value: T; label: string }[];
     value: T | null;
     onChange: (value: T) => void;
+    /** One line that scrolls sideways, edge to edge (filters). */
+    scroll?: boolean;
 }) {
+    const chips = options.map((option) => (
+        <Chip
+            key={option.value}
+            label={option.label}
+            active={option.value === value}
+            onPress={() => onChange(option.value)}
+            role="radio"
+        />
+    ));
+
+    if (scroll) {
+        return (
+            <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ marginHorizontal: -space.lg, flexGrow: 0 }}
+                contentContainerStyle={{
+                    gap: space.sm,
+                    paddingHorizontal: space.lg,
+                }}
+            >
+                {chips}
+            </ScrollView>
+        );
+    }
+
     return (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            {options.map((option) => (
-                <Chip
-                    key={option.value}
-                    label={option.label}
-                    active={option.value === value}
-                    onPress={() => onChange(option.value)}
-                    role="radio"
-                />
-            ))}
+            {chips}
         </View>
     );
 }
@@ -1894,6 +1915,48 @@ export function RowIcon({
         >
             <Ionicons name={icon} size={20} color={color ?? c.flame} />
         </Pressable>
+    );
+}
+
+/**
+ * Action row at the bottom of a card: a hairline, the actions on the left
+ * and a trash icon on the right, all on one line.
+ */
+export function CardActions({
+    children,
+    onDelete,
+    deleteLabel = 'Hapus',
+}: {
+    children?: ReactNode;
+    onDelete?: () => void;
+    deleteLabel?: string;
+}) {
+    const c = usePalette();
+
+    return (
+        <View
+            style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.sm,
+                marginTop: space.xs,
+                paddingTop: space.md,
+                borderTopWidth: StyleSheet.hairlineWidth,
+                borderTopColor: c.border,
+            }}
+        >
+            <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ flex: 1 }}
+                contentContainerStyle={{ gap: space.sm }}
+            >
+                {children}
+            </ScrollView>
+            {onDelete ? (
+                <TrashButton label={deleteLabel} onPress={onDelete} />
+            ) : null}
+        </View>
     );
 }
 

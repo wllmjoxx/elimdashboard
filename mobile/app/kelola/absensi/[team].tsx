@@ -12,6 +12,7 @@ import {
     Field,
     Heading,
     Loading,
+    MonthBar,
     Notice,
     Panel,
     Pill,
@@ -22,7 +23,7 @@ import {
 } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { errorText, kelola, type Saved } from '@/lib/kelola';
-import { fonts, sf, radius, space, usePalette } from '@/theme';
+import { fonts, radius, sf, space, usePalette } from '@/theme';
 
 type Row = {
     assignmentId: number;
@@ -124,39 +125,11 @@ export default function TeamAttendance() {
             onRefresh={() => void query.refetch()}
         >
             <Stack.Screen options={{ title: `Absensi ${d.team.name}` }} />
-            <View
-                style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: space.sm,
-                }}
-            >
-                <Button
-                    size="sm"
-                    variant="outline"
-                    icon="chevron-back"
-                    title=""
-                    onPress={() => setMonth(d.previous)}
-                />
-                <Text
-                    style={{
-                        flex: 1,
-                        textAlign: 'center',
-                        ...sf.display,
-                        fontSize: 18,
-                        color: c.text,
-                    }}
-                >
-                    {d.label}
-                </Text>
-                <Button
-                    size="sm"
-                    variant="outline"
-                    icon="chevron-forward"
-                    title=""
-                    onPress={() => setMonth(d.next)}
-                />
-            </View>
+            <MonthBar
+                label={d.label}
+                onPrevious={() => setMonth(d.previous)}
+                onNext={() => setMonth(d.next)}
+            />
 
             <View style={{ flexDirection: 'row', gap: space.sm }}>
                 <Stat value={d.summary.present} label="Hadir" tone="success" />

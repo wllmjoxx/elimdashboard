@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import {
     Body,
@@ -8,6 +8,8 @@ import {
     Heading,
     Label,
     Loading,
+    MenuItem,
+    MenuList,
     Panel,
     Screen,
 } from '@/components/ui';
@@ -51,27 +53,19 @@ export default function InfoPage() {
                 />
             ) : null}
             {query.data?.sections.map((section) => (
-                <View key={section.key} style={{ gap: space.sm }}>
-                    {typeof section.content.title === 'string' ? (
-                        <View style={{ marginHorizontal: space.xs }}>
-                            <Heading size={22}>{section.content.title}</Heading>
-                        </View>
-                    ) : null}
-                    <Panel>
-                        <Content value={section.content} />
-                    </Panel>
-                </View>
+                <Section key={section.key} section={section} />
             ))}
             {query.data?.scheduleGroups.map((group) => (
-                <Panel key={group.category}>
-                    <Label color={c.gold}>{group.label}</Label>
+                <MenuList key={group.category} title={group.label}>
                     {group.items.map((item) => (
-                        <Body key={item.id}>
-                            {item.day} {item.time} · {item.name}
-                            {item.location ? ` (${item.location})` : ''}
-                        </Body>
+                        <MenuItem
+                            key={item.id}
+                            title={item.name}
+                            detail={item.location ?? undefined}
+                            value={`${item.day} ${item.time}`}
+                        />
                     ))}
-                </Panel>
+                </MenuList>
             ))}
         </Screen>
     );
@@ -103,4 +97,173 @@ function Content({ value }: { value: unknown }): React.ReactNode {
     }
 
     return null;
+}
+
+type SectionData = { key: string; content: Record<string, unknown> };
+type Point = { heading?: string; body?: string };
+type Milestone = { year?: string; text?: string };
+
+const text = (value: unknown) =>
+    typeof value === 'string' && value.trim() !== '' ? value : null;
+
+/** One landing section, laid out for its kind; unknown kinds as text. */
+function Section({ section }: { section: SectionData }) {
+    const c = usePalette();
+    const v = section.content;
+    const title = text(v.title);
+    const heading = title ? (
+        <View style={{ marginHorizontal: space.xs }}>
+            <Heading size={22}>{title}</Heading>
+        </View>
+    ) : null;
+
+    if (section.key === 'contact') {
+        const phone = text(v.whatsapp);
+        const address = text(v.address);
+        const maps = text(v.maps_query) ?? address;
+
+        return (
+            <View style={{ gap: space.sm }}>
+                {heading}
+                <MenuList>
+                    {address ? (
+                        <MenuItem
+                            icon="location"
+                            tone="success"
+                            eyebrow="Alamat"
+                            title={address}
+                            onPress={
+                                maps
+                                    ? () =>
+                                          void Linking.openURL(
+                                              `https://maps.google.com/?q=${encodeURIComponent(maps)}`,
+                                          )
+                                    : undefined
+                            }
+                        />
+                    ) : null}
+                    {phone ? (
+                        <MenuItem
+                            icon="logo-whatsapp"
+                            tone="success"
+                            eyebrow="WhatsApp"
+                            title={phone}
+                            onPress={() =>
+                                void Linking.openURL(
+                                    `https://wa.me/${phone.replace(/\D/g, '').replace(/^0/, '62')}`,
+                                )
+                            }
+                        />
+                    ) : null}
+                    {text(v.hours) ? (
+                        <MenuItem
+                            icon="time"
+                            tone="sky"
+                            eyebrow="Jam operasional"
+                            title={text(v.hours)!}
+                        />
+                    ) : null}
+                </MenuList>
+            </View>
+        );
+    }
+
+    if (section.key === 'privacy') {
+        const points = (Array.isArray(v.points) ? v.points : []) as Point[];
+
+        return (
+            <View style={{ gap: space.md }}>
+                {heading}
+                <Panel>
+                    {text(v.effective) ? (
+                        <Body muted size={14}>
+                            Berlaku sejak {text(v.effective)}
+                        </Body>
+                    ) : null}
+                    {text(v.intro) ? <Body>{text(v.intro)}</Body> : null}
+                </Panel>
+                {points.map((point, index) => (
+                    <View key={index} style={{ gap: space.sm }}>
+                        {point.heading ? (
+                            <View style={{ marginHorizontal: space.xs }}>
+                                <Heading size={17}>{point.heading}</Heading>
+                            </View>
+                        ) : null}
+                        {point.body ? (
+                            <Panel>
+                                <Body>{point.body}</Body>
+                            </Panel>
+                        ) : null}
+                    </View>
+                ))}
+            </View>
+        );
+    }
+
+    const paragraphs = Array.isArray(v.paragraphs)
+        ? (v.paragraphs as unknown[]).map(text).filter(Boolean)
+        : [];
+    const milestones = (
+        Array.isArray(v.milestones) ? v.milestones : []
+    ) as Milestone[];
+    const known = new Set([
+        ...hidden,
+        'paragraphs',
+        'milestones',
+        'text',
+        'verse',
+        'reference',
+        'background_url',
+        'background_overlay',
+    ]);
+    const rest = Object.fromEntries(
+        Object.entries(v).filter(([key]) => !known.has(key)),
+    );
+
+    return (
+        <View style={{ gap: space.sm }}>
+            {heading}
+            {paragraphs.length || text(v.text) || text(v.verse) ? (
+                <Panel>
+                    {paragraphs.map((paragraph, index) => (
+                        <Body key={index}>{paragraph}</Body>
+                    ))}
+                    {text(v.text) ? <Body>{text(v.text)}</Body> : null}
+                    {text(v.verse) ? (
+                        <View
+                            style={{
+                                borderLeftWidth: 2,
+                                borderLeftColor: c.flame,
+                                paddingLeft: space.md,
+                                gap: 2,
+                            }}
+                        >
+                            <Body>“{text(v.verse)}”</Body>
+                            {text(v.reference) ? (
+                                <Label color={c.flame}>
+                                    {text(v.reference)!}
+                                </Label>
+                            ) : null}
+                        </View>
+                    ) : null}
+                </Panel>
+            ) : null}
+            {milestones.length ? (
+                <MenuList title="Perjalanan">
+                    {milestones.map((item, index) => (
+                        <MenuItem
+                            key={index}
+                            eyebrow={item.year}
+                            title={item.text ?? ''}
+                        />
+                    ))}
+                </MenuList>
+            ) : null}
+            {Object.keys(rest).length ? (
+                <Panel>
+                    <Content value={rest} />
+                </Panel>
+            ) : null}
+        </View>
+    );
 }

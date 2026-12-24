@@ -11,11 +11,14 @@ import {
     ErrorState,
     Field,
     Heading,
+    Label,
     Loading,
     Notice,
     Panel,
+    RowIcon,
     Screen,
     Select,
+    TrashButton,
 } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import {
@@ -30,7 +33,7 @@ import {
     SECTION_FIELDS,
     type TextField,
 } from '@/lib/landing-fields';
-import { radius, space } from '@/theme';
+import { radius, space, usePalette } from '@/theme';
 
 type Content = Record<string, unknown>;
 type Row = Record<string, string | null | undefined>;
@@ -63,6 +66,7 @@ const KEYBOARDS = {
 
 /** One landing section: its text, and its picture where it has one. */
 export default function SectionEditorScreen() {
+    const c = usePalette();
     const { key } = useLocalSearchParams<{ key: string }>();
     const queryClient = useQueryClient();
     const query = useQuery({
@@ -114,17 +118,35 @@ export default function SectionEditorScreen() {
         <Screen>
             <Stack.Screen options={{ title: section.label }} />
             {section.place ? (
-                <Body muted size={13}>
-                    Tampil di: {section.place}
-                </Body>
+                <View style={{ marginHorizontal: space.lg }}>
+                    <Body muted size={13}>
+                        Tampil di: {section.place}
+                    </Body>
+                </View>
             ) : null}
 
             {key === 'pastor' ? (
                 <PastorPhoto url={section.photoUrl} busy={busy} run={run} />
             ) : null}
 
-            <Panel>
-                {fields.map((spec) => (
+            {fields.some((spec) => spec.kind === 'text') ? (
+                <Panel>
+                    {fields
+                        .filter((spec) => spec.kind === 'text')
+                        .map((spec) => (
+                            <SpecField
+                                key={spec.key}
+                                spec={spec}
+                                content={content}
+                                setContent={setContent}
+                                error={error}
+                            />
+                        ))}
+                </Panel>
+            ) : null}
+            {fields
+                .filter((spec) => spec.kind !== 'text')
+                .map((spec) => (
                     <SpecField
                         key={spec.key}
                         spec={spec}
@@ -133,7 +155,6 @@ export default function SectionEditorScreen() {
                         error={error}
                     />
                 ))}
-            </Panel>
             {failure ? <Notice tone="error">{failure}</Notice> : null}
             {message ? <Notice tone="success">{message}</Notice> : null}
             <Button
@@ -193,21 +214,23 @@ function SpecField({
 
         return (
             <View style={{ gap: space.sm }}>
-                <Heading size={15}>{spec.label}</Heading>
-                {spec.fields.map((f) => (
-                    <Input
-                        key={f.key}
-                        field={f}
-                        value={group[f.key] ?? ''}
-                        onChange={(t) =>
-                            setContent((c) => ({
-                                ...c,
-                                [spec.key]: { ...group, [f.key]: t },
-                            }))
-                        }
-                        error={error?.field(`${spec.key}.${f.key}`)}
-                    />
-                ))}
+                <GroupTitle>{spec.label}</GroupTitle>
+                <Panel>
+                    {spec.fields.map((f) => (
+                        <Input
+                            key={f.key}
+                            field={f}
+                            value={group[f.key] ?? ''}
+                            onChange={(t) =>
+                                setContent((c) => ({
+                                    ...c,
+                                    [spec.key]: { ...group, [f.key]: t },
+                                }))
+                            }
+                            error={error?.field(`${spec.key}.${f.key}`)}
+                        />
+                    ))}
+                </Panel>
             </View>
         );
     }
@@ -226,15 +249,45 @@ function SpecField({
 
     return (
         <View style={{ gap: space.sm }}>
-            <Heading size={15}>{spec.label}</Heading>
+            <GroupTitle>{spec.label}</GroupTitle>
             {error?.field(spec.key) ? (
                 <Notice tone="error">{error.field(spec.key)}</Notice>
             ) : null}
             {items.map((item, index) => (
-                <Panel key={index} tone="sky" style={{ gap: space.sm }}>
-                    <Body size={12} muted>
-                        {spec.item} {index + 1}
-                    </Body>
+                <Panel key={index}>
+                    <View
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: space.md,
+                        }}
+                    >
+                        <View style={{ flex: 1 }}>
+                            <Heading size={17}>
+                                {spec.item} {index + 1}
+                            </Heading>
+                        </View>
+                        <RowIcon
+                            icon="arrow-up"
+                            label="Naikkan"
+                            disabled={index === 0}
+                            onPress={() => move(index, -1)}
+                        />
+                        <RowIcon
+                            icon="arrow-down"
+                            label="Turunkan"
+                            disabled={index === items.length - 1}
+                            onPress={() => move(index, 1)}
+                        />
+                        {items.length > spec.min ? (
+                            <TrashButton
+                                label={`Hapus ${spec.item.toLowerCase()} ${index + 1}`}
+                                onPress={() =>
+                                    update(items.filter((_, i) => i !== index))
+                                }
+                            />
+                        ) : null}
+                    </View>
                     {spec.fields === null ? (
                         <Field
                             label=""
@@ -269,37 +322,6 @@ function SpecField({
                             />
                         ))
                     )}
-                    <Actions>
-                        {index > 0 ? (
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                icon="arrow-up"
-                                title="Naik"
-                                onPress={() => move(index, -1)}
-                            />
-                        ) : null}
-                        {index < items.length - 1 ? (
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                icon="arrow-down"
-                                title="Turun"
-                                onPress={() => move(index, 1)}
-                            />
-                        ) : null}
-                        {items.length > spec.min ? (
-                            <Button
-                                size="sm"
-                                variant="danger"
-                                icon="trash-outline"
-                                title="Hapus"
-                                onPress={() =>
-                                    update(items.filter((_, i) => i !== index))
-                                }
-                            />
-                        ) : null}
-                    </Actions>
                 </Panel>
             ))}
             {items.length < spec.max ? (
@@ -517,5 +539,15 @@ function Background({
                 {background.rules.minWidth} × {background.rules.minHeight} px.
             </Body>
         </Panel>
+    );
+}
+
+function GroupTitle({ children }: { children: string }) {
+    const c = usePalette();
+
+    return (
+        <View style={{ marginHorizontal: space.lg, marginTop: space.sm }}>
+            <Label color={c.muted}>{children}</Label>
+        </View>
     );
 }
