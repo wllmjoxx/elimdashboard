@@ -54,6 +54,8 @@ export interface User {
         managePrayers: boolean;
         manageTeams: boolean;
         manageSites: boolean;
+        viewCore: boolean;
+        manageLanding: boolean;
     };
 }
 

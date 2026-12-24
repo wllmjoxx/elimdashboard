@@ -48,3 +48,41 @@ export function errorText(error: unknown): string | null {
         ? error.message
         : 'Terjadi kesalahan.';
 }
+
+/**
+ * Picks one picture and scales it to at most `width` px wide, so phone
+ * photos fit the upload limits. Returns null when nothing was picked.
+ */
+export async function pickPicture(
+    width: number,
+    options: { aspect?: [number, number]; png?: boolean } = {},
+): Promise<{ part: Blob; uri: string } | null> {
+    const ImagePicker = await import('expo-image-picker');
+    const { manipulateAsync, SaveFormat } =
+        await import('expo-image-manipulator');
+    const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: !!options.aspect,
+        aspect: options.aspect,
+        quality: 1,
+    });
+    const asset = result.canceled ? null : result.assets[0];
+    if (!asset) return null;
+    const out = await manipulateAsync(
+        asset.uri,
+        asset.width > width ? [{ resize: { width } }] : [],
+        options.png
+            ? { format: SaveFormat.PNG }
+            : { format: SaveFormat.JPEG, compress: 0.85 },
+    );
+    const name = options.png ? 'gambar.png' : 'gambar.jpg';
+
+    return {
+        uri: out.uri,
+        part: {
+            uri: out.uri,
+            name,
+            type: options.png ? 'image/png' : 'image/jpeg',
+        } as unknown as Blob,
+    };
+}

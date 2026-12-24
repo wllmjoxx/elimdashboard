@@ -90,7 +90,9 @@ export default function AccountScreen() {
             {Object.entries(user.can).some(
                 ([key, on]) =>
                     on &&
-                    (key.startsWith('manage') || key === 'moderateTestimonies'),
+                    (key.startsWith('manage') ||
+                        key === 'moderateTestimonies' ||
+                        key === 'viewCore'),
             ) ? (
                 <MenuList>
                     <MenuItem

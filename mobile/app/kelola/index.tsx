@@ -195,6 +195,24 @@ export default function KelolaHome() {
             tone: 'flameSoft',
             allowed: !!can?.manageSites,
         },
+        {
+            key: 'landing',
+            title: 'Landing page',
+            hint: 'Tampilan beranda',
+            icon: 'globe-outline',
+            href: '/kelola/landing',
+            tone: 'skySoft',
+            allowed: !!can?.manageLanding,
+        },
+        {
+            key: 'cabang',
+            title: 'Cabang & akses',
+            hint: 'Logo & hak akses',
+            icon: 'business-outline',
+            href: '/kelola/cabang',
+            tone: 'irisSoft',
+            allowed: !!can?.viewCore,
+        },
     ];
     const tiles = allTiles.filter((t) => t.allowed);
 
