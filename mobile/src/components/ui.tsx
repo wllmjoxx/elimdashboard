@@ -9,6 +9,7 @@ import {
     Pressable,
     RefreshControl,
     ScrollView,
+    Switch,
     Text,
     TextInput,
     type TextInputProps,
@@ -334,6 +335,7 @@ export function Button({
     loading,
     disabled,
     icon,
+    size = 'md',
 }: {
     title: string;
     onPress: () => void;
@@ -341,6 +343,7 @@ export function Button({
     loading?: boolean;
     disabled?: boolean;
     icon?: keyof typeof Ionicons.glyphMap;
+    size?: 'md' | 'sm';
 }) {
     const c = usePalette();
     const background =
@@ -370,8 +373,8 @@ export function Button({
                 gap: space.sm,
                 backgroundColor: background,
                 borderRadius: radius.pill,
-                minHeight: 50,
-                paddingHorizontal: space.xl,
+                minHeight: size === 'sm' ? 38 : 50,
+                paddingHorizontal: size === 'sm' ? space.lg : space.xl,
                 alignItems: 'center',
                 justifyContent: 'center',
                 opacity: disabled ? 0.45 : 1,
@@ -383,9 +386,19 @@ export function Button({
             ) : (
                 <>
                     {icon ? (
-                        <Ionicons name={icon} size={18} color={foreground} />
+                        <Ionicons
+                            name={icon}
+                            size={size === 'sm' ? 16 : 18}
+                            color={foreground}
+                        />
                     ) : null}
-                    <Text style={[type.button, { color: foreground }]}>
+                    <Text
+                        style={[
+                            type.button,
+                            { color: foreground },
+                            size === 'sm' && { fontSize: 13 },
+                        ]}
+                    >
                         {title}
                     </Text>
                 </>
@@ -1038,5 +1051,149 @@ export function MenuItem({
                 <Ionicons name="chevron-forward" size={18} color={c.muted} />
             )}
         </Pressable>
+    );
+}
+
+/** On/off setting with a label and an optional hint. */
+export function Toggle({
+    label,
+    hint,
+    value,
+    onChange,
+}: {
+    label: string;
+    hint?: string;
+    value: boolean;
+    onChange: (value: boolean) => void;
+}) {
+    const c = usePalette();
+
+    return (
+        <View
+            style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.md,
+                backgroundColor: c.card,
+                borderRadius: radius.field,
+                paddingHorizontal: space.lg,
+                paddingVertical: space.md,
+            }}
+        >
+            <View style={{ flex: 1, gap: 2 }}>
+                <Text style={[type.label, { fontSize: 14, color: c.text }]}>
+                    {label}
+                </Text>
+                {hint ? (
+                    <Text
+                        style={{
+                            fontFamily: fonts.body,
+                            fontSize: 13,
+                            color: c.muted,
+                        }}
+                    >
+                        {hint}
+                    </Text>
+                ) : null}
+            </View>
+            <Switch
+                value={value}
+                onValueChange={(next) => {
+                    tap();
+                    onChange(next);
+                }}
+                trackColor={{ true: c.flame, false: c.fill }}
+                thumbColor="#ffffff"
+                ios_backgroundColor={c.fill}
+                accessibilityLabel={label}
+            />
+        </View>
+    );
+}
+
+/** Small rounded status label. */
+export function Pill({
+    children,
+    tone = 'flame',
+}: {
+    children: ReactNode;
+    tone?: 'flame' | 'success' | 'muted' | 'danger' | 'sky' | 'iris';
+}) {
+    const c = usePalette();
+    const [color, background] = {
+        flame: [c.flameStrong, c.flameSoft],
+        success: [c.success, c.successSoft],
+        muted: [c.muted, c.fill],
+        danger: [c.cross, c.crossSoft],
+        sky: [c.sky, c.skySoft],
+        iris: [c.iris, c.irisSoft],
+    }[tone];
+
+    return (
+        <View
+            style={{
+                backgroundColor: background,
+                borderRadius: radius.pill,
+                paddingHorizontal: 10,
+                paddingVertical: 4,
+                alignSelf: 'flex-start',
+            }}
+        >
+            <Text style={{ fontFamily: fonts.uiBold, fontSize: 11, color }}>
+                {children}
+            </Text>
+        </View>
+    );
+}
+
+/** Round icon button for a screen header (e.g. "+ new"). */
+export function HeaderButton({
+    icon,
+    label,
+    onPress,
+}: {
+    icon: keyof typeof Ionicons.glyphMap;
+    label: string;
+    onPress: () => void;
+}) {
+    const c = usePalette();
+
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            hitSlop={8}
+            onPress={() => {
+                tap();
+                onPress();
+            }}
+            style={({ pressed }) => ({
+                width: 34,
+                height: 34,
+                borderRadius: 17,
+                backgroundColor: c.flame,
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: pressed ? 0.8 : 1,
+            })}
+        >
+            <Ionicons name={icon} size={20} color={c.onFlame} />
+        </Pressable>
+    );
+}
+
+/** Row of small actions under a card. */
+export function Actions({ children }: { children: ReactNode }) {
+    return (
+        <View
+            style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                gap: space.sm,
+                marginTop: space.xs,
+            }}
+        >
+            {children}
+        </View>
     );
 }

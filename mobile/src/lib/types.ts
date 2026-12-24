@@ -45,6 +45,11 @@ export interface User {
         viewPrayers: boolean;
         markPrayers: boolean;
         approveMembers: boolean;
+        manageDevotionals: boolean;
+        manageEvents: boolean;
+        manageAnnouncements: boolean;
+        moderateTestimonies: boolean;
+        manageGallery: boolean;
     };
 }
 

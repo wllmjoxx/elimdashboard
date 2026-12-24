@@ -87,6 +87,58 @@ export default function AccountScreen() {
                 />
             </MenuList>
 
+            {user.can.manageDevotionals ||
+            user.can.manageEvents ||
+            user.can.manageAnnouncements ||
+            user.can.moderateTestimonies ||
+            user.can.manageGallery ? (
+                <MenuList title="Kelola konten">
+                    {[
+                        user.can.manageDevotionals && {
+                            icon: 'book-outline' as const,
+                            title: 'Renungan',
+                            href: '/kelola/renungan',
+                            tone: 'flame' as const,
+                        },
+                        user.can.manageEvents && {
+                            icon: 'calendar-outline' as const,
+                            title: 'Kegiatan',
+                            href: '/kelola/kegiatan',
+                            tone: 'sky' as const,
+                        },
+                        user.can.manageAnnouncements && {
+                            icon: 'megaphone-outline' as const,
+                            title: 'Pengumuman',
+                            href: '/kelola/pengumuman',
+                            tone: 'gold' as const,
+                        },
+                        user.can.moderateTestimonies && {
+                            icon: 'chatbubble-ellipses-outline' as const,
+                            title: 'Kesaksian',
+                            href: '/kelola/kesaksian',
+                            tone: 'iris' as const,
+                        },
+                        user.can.manageGallery && {
+                            icon: 'images-outline' as const,
+                            title: 'Galeri',
+                            href: '/kelola/galeri',
+                            tone: 'success' as const,
+                        },
+                    ]
+                        .filter((item) => item !== false)
+                        .map((item, index, items) => (
+                            <MenuItem
+                                key={item.href}
+                                icon={item.icon}
+                                title={item.title}
+                                tone={item.tone}
+                                last={index === items.length - 1}
+                                onPress={() => router.push(item.href as never)}
+                            />
+                        ))}
+                </MenuList>
+            ) : null}
+
             {user.isStaff ? (
                 <MenuList title="Pelayanan">
                     {user.can.viewPrayers ? (
