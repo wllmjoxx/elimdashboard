@@ -16,6 +16,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { PageHeader } from '@/components/page-header';
+import { SegmentedTabs } from '@/components/segmented-tabs';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -52,6 +53,10 @@ type Live = {
     url: string;
     title: string;
     isLive: boolean;
+    mode: 'manual' | 'auto';
+    channel: string;
+    upcomingAt: string | null;
+    checkedAt: string | null;
     isOn: boolean;
     embeddable: boolean;
     startedAt: string | null;
@@ -143,6 +148,12 @@ function youtubePreview(url: string): string | null {
 }
 
 function LiveCard({ live }: { live: Live }) {
+    const [mode, setMode] = useState<Live['mode']>(live.mode);
+    const auto = useForm({ mode: 'auto' as const, channel: live.channel });
+    const saveAuto = (event: FormEvent) => {
+        event.preventDefault();
+        auto.put(liveUpdate.url(), { preserveScroll: true });
+    };
     const form = useForm({
         url: live.url,
         title: live.title,
@@ -151,6 +162,7 @@ function LiveCard({ live }: { live: Live }) {
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
+        form.transform((data) => ({ ...data, mode: 'manual' }));
         form.put(liveUpdate.url(), { preserveScroll: true });
     };
 
@@ -187,109 +199,166 @@ function LiveCard({ live }: { live: Live }) {
                     </CardTitle>
                     {live.isOn ? (
                         <Badge variant="destructive">Sedang tampil</Badge>
+                    ) : live.upcomingAt ? (
+                        <Badge variant="secondary">Segera live</Badge>
                     ) : (
                         <Badge variant="outline">Tidak live</Badge>
                     )}
                 </div>
+                <SegmentedTabs
+                    className="mt-2 w-fit"
+                    tabs={[
+                        { key: 'auto', title: 'Otomatis' },
+                        { key: 'manual', title: 'Manual' },
+                    ]}
+                    value={mode}
+                    onChange={setMode}
+                />
                 <CardDescription>
-                    Tempel tautan YouTube (video live atau halaman live
-                    channel). Tautan lain tampil sebagai tombol &ldquo;Tonton
-                    live&rdquo;. Live mati sendiri setelah {live.autoOffHours}{' '}
-                    jam bila lupa dimatikan.
+                    {mode === 'auto'
+                        ? 'Cukup isi channel YouTube. Situs mengecek tiap 2 menit: siaran terjadwal tampil sebagai "Segera live", lalu langsung diputar saat channel live dan turun sendiri setelah selesai.'
+                        : `Tempel tautan YouTube, boleh tautan pre-live (siaran terjadwal) dari jauh hari: beranda menampilkan "Segera live" lalu otomatis tayang saat mulai. Tautan lain tampil sebagai tombol "Tonton live". Live mati sendiri setelah ${live.autoOffHours} jam bila lupa dimatikan.`}
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <form onSubmit={submit} className="grid gap-4">
-                    <div className="grid gap-2">
-                        <Label htmlFor="live-url">Tautan live streaming</Label>
-                        <Input
-                            id="live-url"
-                            type="url"
-                            inputMode="url"
-                            placeholder="https://www.youtube.com/watch?v=…"
-                            value={form.data.url}
-                            onChange={(e) =>
-                                form.setData('url', e.target.value)
-                            }
-                        />
-                        <InputError message={form.errors.url} />
-                        {previewUrl.trim() !== '' &&
-                            (preview ? (
-                                <div className="mt-1 grid gap-1.5">
-                                    <span className="text-xs font-medium text-muted-foreground">
-                                        Pratinjau, belum tampil di beranda
-                                        sebelum disimpan
-                                    </span>
-                                    <div className="aspect-video w-full max-w-xl overflow-hidden rounded-xl bg-black">
-                                        <iframe
-                                            key={preview}
-                                            src={preview}
-                                            title="Pratinjau live streaming"
-                                            className="size-full"
-                                            allow="encrypted-media; picture-in-picture"
-                                            referrerPolicy="strict-origin-when-cross-origin"
-                                        />
-                                    </div>
-                                </div>
-                            ) : (
+                {mode === 'auto' ? (
+                    <form onSubmit={saveAuto} className="grid gap-4">
+                        <div className="grid gap-2">
+                            <Label htmlFor="live-channel">
+                                Channel YouTube
+                            </Label>
+                            <Input
+                                id="live-channel"
+                                inputMode="url"
+                                placeholder="https://www.youtube.com/@ggpelim"
+                                value={auto.data.channel}
+                                onChange={(e) =>
+                                    auto.setData('channel', e.target.value)
+                                }
+                            />
+                            <InputError message={auto.errors.channel} />
+                        </div>
+                        {live.mode === 'auto' &&
+                            (live.isOn || live.upcomingAt) && (
                                 <p className="text-sm text-muted-foreground">
-                                    Tautan ini tidak bisa disematkan, jadi
-                                    tampil sebagai tombol &ldquo;Tonton
-                                    live&rdquo; yang membuka tab baru.
+                                    {live.isOn
+                                        ? `Tampil sejak ${live.startedAt ?? '-'}.`
+                                        : `Segera live: ${live.upcomingAt}.`}
                                 </p>
-                            ))}
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="live-title">
-                            Judul{' '}
-                            <span className="font-normal text-muted-foreground">
-                                (opsional)
-                            </span>
-                        </Label>
-                        <Input
-                            id="live-title"
-                            placeholder="Ibadah Raya I"
-                            value={form.data.title}
-                            onChange={(e) =>
-                                form.setData('title', e.target.value)
-                            }
-                        />
-                        <InputError message={form.errors.title} />
-                    </div>
-                    <div className="flex items-center gap-3">
-                        <Switch
-                            id="live-on"
-                            checked={form.data.is_live}
-                            onCheckedChange={(checked) =>
-                                form.setData('is_live', checked === true)
-                            }
-                        />
-                        <Label htmlFor="live-on">
-                            Sedang live, tampilkan di beranda
-                        </Label>
-                    </div>
-                    {live.isOn && live.startedAt && (
-                        <p className="text-sm text-muted-foreground">
-                            Tampil sejak {live.startedAt}.
-                        </p>
-                    )}
-                    <div className="flex flex-wrap gap-2">
-                        <Button type="submit" disabled={form.processing}>
-                            {form.processing ? 'Menyimpan…' : 'Simpan'}
-                        </Button>
-                        {(live.isOn || live.url !== '') && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                className="text-destructive"
-                                onClick={remove}
-                            >
-                                <Trash2 />
-                                {live.isOn ? 'Hapus dari beranda' : 'Hapus'}
-                            </Button>
+                            )}
+                        {live.mode === 'auto' && live.checkedAt && (
+                            <p className="text-xs text-muted-foreground">
+                                Terakhir dicek {live.checkedAt}.
+                            </p>
                         )}
-                    </div>
-                </form>
+                        <div>
+                            <Button type="submit" disabled={auto.processing}>
+                                {auto.processing
+                                    ? 'Mengecek…'
+                                    : live.mode === 'auto'
+                                      ? 'Simpan & cek sekarang'
+                                      : 'Pakai mode otomatis'}
+                            </Button>
+                        </div>
+                    </form>
+                ) : (
+                    <form onSubmit={submit} className="grid gap-4">
+                        <div className="grid gap-2">
+                            <Label htmlFor="live-url">
+                                Tautan live streaming
+                            </Label>
+                            <Input
+                                id="live-url"
+                                type="url"
+                                inputMode="url"
+                                placeholder="https://www.youtube.com/watch?v=…"
+                                value={form.data.url}
+                                onChange={(e) =>
+                                    form.setData('url', e.target.value)
+                                }
+                            />
+                            <InputError message={form.errors.url} />
+                            {previewUrl.trim() !== '' &&
+                                (preview ? (
+                                    <div className="mt-1 grid gap-1.5">
+                                        <span className="text-xs font-medium text-muted-foreground">
+                                            Pratinjau, belum tampil di beranda
+                                            sebelum disimpan
+                                        </span>
+                                        <div className="aspect-video w-full max-w-xl overflow-hidden rounded-xl bg-black">
+                                            <iframe
+                                                key={preview}
+                                                src={preview}
+                                                title="Pratinjau live streaming"
+                                                className="size-full"
+                                                allow="encrypted-media; picture-in-picture"
+                                                referrerPolicy="strict-origin-when-cross-origin"
+                                            />
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <p className="text-sm text-muted-foreground">
+                                        Tautan ini tidak bisa disematkan, jadi
+                                        tampil sebagai tombol &ldquo;Tonton
+                                        live&rdquo; yang membuka tab baru.
+                                    </p>
+                                ))}
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="live-title">
+                                Judul{' '}
+                                <span className="font-normal text-muted-foreground">
+                                    (opsional)
+                                </span>
+                            </Label>
+                            <Input
+                                id="live-title"
+                                placeholder="Ibadah Raya I"
+                                value={form.data.title}
+                                onChange={(e) =>
+                                    form.setData('title', e.target.value)
+                                }
+                            />
+                            <InputError message={form.errors.title} />
+                        </div>
+                        <div className="flex items-center gap-3">
+                            <Switch
+                                id="live-on"
+                                checked={form.data.is_live}
+                                onCheckedChange={(checked) =>
+                                    form.setData('is_live', checked === true)
+                                }
+                            />
+                            <Label htmlFor="live-on">
+                                Sedang live, tampilkan di beranda
+                            </Label>
+                        </div>
+                        {live.mode === 'manual' &&
+                            (live.isOn || live.upcomingAt) && (
+                                <p className="text-sm text-muted-foreground">
+                                    {live.isOn
+                                        ? `Tampil sejak ${live.startedAt ?? '-'}.`
+                                        : `Segera live: ${live.upcomingAt}.`}
+                                </p>
+                            )}
+                        <div className="flex flex-wrap gap-2">
+                            <Button type="submit" disabled={form.processing}>
+                                {form.processing ? 'Menyimpan…' : 'Simpan'}
+                            </Button>
+                            {(live.isOn || live.url !== '') && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="text-destructive"
+                                    onClick={remove}
+                                >
+                                    <Trash2 />
+                                    {live.isOn ? 'Hapus dari beranda' : 'Hapus'}
+                                </Button>
+                            )}
+                        </div>
+                    </form>
+                )}
             </CardContent>
         </Card>
     );

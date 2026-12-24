@@ -72,6 +72,8 @@ return [
     // switched off on its own after this many hours, in case nobody does.
     'live' => [
         'auto_off_hours' => 6,
+        // Start times shown to Admin and visitors.
+        'timezone' => 'Asia/Jakarta',
     ],
 
     // Search engines and link previews (WhatsApp, Facebook). Tags are rendered

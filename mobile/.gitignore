@@ -12,3 +12,4 @@ web-build/
 .env.local
 android/
 ios/
+apk/

@@ -9,7 +9,9 @@ import {
     Volume2,
     VolumeX,
 } from 'lucide-react';
+import { router } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { HeroUpcoming } from './types';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { cn } from '@/lib/utils';
 
@@ -332,10 +334,12 @@ export function LiveCaption({
     title,
     author,
     url,
+    linkLabel = 'Tonton di YouTube',
 }: {
     title: string;
     author: string | null;
     url: string | null;
+    linkLabel?: string;
 }) {
     return (
         <div className="mx-auto mt-5 flex max-w-6xl flex-col items-start gap-3 text-left">
@@ -359,8 +363,105 @@ export function LiveCaption({
                         className="inline-flex items-center gap-1.5 text-sm text-band-muted underline-offset-4 hover:underline"
                     >
                         <ExternalLink className="size-3.5" />
-                        Tonton di YouTube
+                        {linkLabel}
                     </a>
+                )}
+            </div>
+        </div>
+    );
+}
+
+const dayFormat = new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'Asia/Jakarta',
+});
+const timeFormat = new Intl.DateTimeFormat('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Jakarta',
+});
+
+/** "2 hari 3 jam", "45 menit": time left before a scheduled broadcast. */
+function timeLeft(ms: number): string {
+    const minutes = Math.ceil(ms / 60_000);
+    const days = Math.floor(minutes / 1440);
+    const hours = Math.floor((minutes % 1440) / 60);
+
+    if (days > 0) {
+        return hours > 0 ? `${days} hari ${hours} jam` : `${days} hari`;
+    }
+
+    if (hours > 0) {
+        return `${hours} jam ${minutes % 60} menit`;
+    }
+
+    return `${minutes} menit`;
+}
+
+/**
+ * A scheduled broadcast in the hero frame: its cover, "Segera live" with
+ * the start time and a countdown. Once the time comes, the page checks
+ * every minute so the player appears as soon as the stream is on air.
+ */
+export function UpcomingFrame({ upcoming }: { upcoming: HeroUpcoming }) {
+    const start = new Date(upcoming.starts_at).getTime();
+    const [now, setNow] = useState<number | null>(null);
+    const [cover, setCover] = useState(upcoming.thumbnail);
+    const started = now !== null && now >= start;
+
+    useEffect(() => {
+        setNow(Date.now());
+        const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+
+        return () => window.clearInterval(timer);
+    }, []);
+
+    useEffect(() => {
+        if (!started) {
+            return;
+        }
+
+        const timer = window.setInterval(() => router.reload(), 60_000);
+
+        return () => window.clearInterval(timer);
+    }, [started]);
+
+    return (
+        <div className="absolute inset-0">
+            {cover && (
+                <img
+                    src={cover}
+                    alt=""
+                    className="absolute inset-0 size-full object-cover"
+                    onError={() =>
+                        setCover((current) =>
+                            current?.includes('_live')
+                                ? current.replace('_live', '')
+                                : null,
+                        )
+                    }
+                />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/20" />
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-white">
+                <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 font-condensed text-xs tracking-[0.24em] uppercase backdrop-blur">
+                    <span className="size-2 rounded-full bg-[#ff453a]" />
+                    Segera live
+                </span>
+                <p className="font-display text-2xl leading-tight font-black tracking-[-0.03em] sm:text-4xl">
+                    {dayFormat.format(start)}
+                    <span className="hidden sm:inline"> · </span>
+                    <br className="sm:hidden" />
+                    {timeFormat.format(start)} WIB
+                </p>
+                {now !== null && (
+                    <p className="text-sm text-white/75 sm:text-base">
+                        {started
+                            ? 'Sebentar lagi dimulai'
+                            : `Mulai dalam ${timeLeft(start - now)}`}
+                    </p>
                 )}
             </div>
         </div>

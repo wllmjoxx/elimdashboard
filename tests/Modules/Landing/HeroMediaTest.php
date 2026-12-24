@@ -11,6 +11,7 @@ use App\Modules\Landing\Models\SiteSection;
 use App\Modules\Landing\Support\LiveStream;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -27,6 +28,8 @@ class HeroMediaTest extends TestCase
         parent::setUp();
 
         Storage::fake('public');
+        // Saved YouTube links are checked with YouTube; not from tests.
+        Http::fake(['www.youtube.com/*' => Http::response('', 404)]);
         $this->seed(LandingSeeder::class);
         app(SyncRolesAndPermissions::class)->handle();
         $this->admin = User::factory()->create();

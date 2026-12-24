@@ -60,6 +60,7 @@ class PushTest extends MobileTestCase
     {
         $this->device('ExponentPushToken[elim]', $this->elim->id);
         $this->device('ExponentPushToken[mati]', $this->elim->id, ['notify_live' => false]);
+        Http::fake(['www.youtube.com/*' => Http::response('', 404)]);
         $admin = $this->user(Role::Admin);
         $live = ['url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'title' => 'Ibadah Malam Natal', 'is_live' => true];
 
@@ -67,8 +68,9 @@ class PushTest extends MobileTestCase
         // Saving again while still on air does not repeat it.
         $this->actingAs($admin)->put(route('landing.live.update'), [...$live, 'title' => 'Ibadah Natal'])->assertSessionHasNoErrors();
 
-        Http::assertSentCount(1);
-        Http::assertSent(fn (Request $request) => count($request->data()) === 1
+        $pushes = fn () => Http::recorded(fn (Request $request) => str_contains($request->url(), 'exp.host'))->count();
+        $this->assertSame(1, $pushes());
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'exp.host') && count($request->data()) === 1
             && $request->data()[0]['to'] === 'ExponentPushToken[elim]'
             && $request->data()[0]['title'] === 'Sedang live: Ibadah Malam Natal'
             && $request->data()[0]['data']['type'] === 'live');
@@ -77,7 +79,7 @@ class PushTest extends MobileTestCase
         $this->actingAs($admin)->put(route('landing.live.update'), [...$live, 'is_live' => false]);
         $this->travel(5)->minutes();
         $this->actingAs($admin)->put(route('landing.live.update'), $live);
-        Http::assertSentCount(2);
+        $this->assertSame(2, $pushes());
     }
 
     public function test_scheduled_content_waits_for_its_day(): void

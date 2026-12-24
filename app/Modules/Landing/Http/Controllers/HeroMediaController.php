@@ -7,6 +7,7 @@ use App\Modules\Landing\Http\Requests\StoreHeroVideoRequest;
 use App\Modules\Landing\Http\Requests\UpdateLiveRequest;
 use App\Modules\Landing\Models\HeroVideo;
 use App\Modules\Landing\Models\SiteSection;
+use App\Modules\Landing\Support\LiveAutoSwitch;
 use App\Modules\Landing\Support\LiveStream;
 use App\Support\Images\CleanImage;
 use Illuminate\Http\RedirectResponse;
@@ -44,9 +45,17 @@ class HeroMediaController extends Controller
                 'isOn' => LiveStream::isOn($live),
                 'embeddable' => LiveStream::embedUrl($live['url'] ?? null) !== null,
                 'startedAt' => isset($live['started_at'])
-                    ? Carbon::parse($live['started_at'])->locale('id')->translatedFormat('l, j F Y H.i')
+                    ? Carbon::parse($live['started_at'])->setTimezone((string) config('modules.landing.live.timezone'))->locale('id')->translatedFormat('l, j F Y H.i')
                     : null,
                 'autoOffHours' => (int) config('modules.landing.live.auto_off_hours'),
+                'mode' => ($live['mode'] ?? 'manual') === 'auto' ? 'auto' : 'manual',
+                'channel' => $live['channel'] ?? '',
+                'upcomingAt' => ($upcoming = LiveStream::upcomingAt($live)) !== null
+                    ? $upcoming->locale('id')->translatedFormat('l, j F Y H.i')
+                    : null,
+                'checkedAt' => isset($live['checked_at'])
+                    ? Carbon::parse($live['checked_at'])->setTimezone((string) config('modules.landing.live.timezone'))->locale('id')->translatedFormat('j F Y, H.i')
+                    : null,
             ],
             'videoMode' => $this->hero()->content['video_mode'] ?? 'frame',
             'rules' => [
@@ -58,11 +67,35 @@ class HeroMediaController extends Controller
         ]);
     }
 
-    public function updateLive(UpdateLiveRequest $request): RedirectResponse
+    public function updateLive(UpdateLiveRequest $request, LiveAutoSwitch $switch): RedirectResponse
     {
         $hero = $this->hero();
         $content = $hero->content;
         $previous = $content['live'] ?? [];
+        $mode = $request->validated('mode') ?? ($previous['mode'] ?? 'manual');
+
+        // Automatic: only the channel is set here; the checker fills in the
+        // stream (right away, then every two minutes).
+        if ($request->validated('mode') === 'auto') {
+            $sameChannel = ($previous['mode'] ?? 'manual') === 'auto' && ($previous['channel'] ?? null) === $request->validated('channel');
+
+            $content['live'] = [
+                ...($sameChannel ? $previous : ['url' => null, 'title' => null, 'is_live' => false, 'started_at' => null]),
+                'mode' => 'auto',
+                'channel' => $request->validated('channel'),
+            ];
+            $hero->content = $content;
+            $hero->save();
+
+            if (! $switch->run($hero)) {
+                return back()->with('status', 'Mode otomatis aktif. YouTube belum bisa dicek sekarang, dicoba lagi tiap 2 menit.');
+            }
+
+            return back()->with('status', ($hero->content['live']['is_live'] ?? false)
+                ? 'Channel sedang live, siaran tampil di beranda.'
+                : 'Mode otomatis aktif. Siaran tampil sendiri begitu channel live.');
+        }
+
         $isLive = $request->boolean('is_live');
 
         // Keep the start time while it stays live, so the automatic cut-off
@@ -80,9 +113,25 @@ class HeroMediaController extends Controller
             'title' => $request->validated('title'),
             'is_live' => $isLive,
             'started_at' => $startedAt,
+            // The phone app sends no mode: it keeps whatever the web set.
+            'mode' => $mode,
+            'channel' => $previous['channel'] ?? null,
+            'upcoming_at' => null,
         ];
         $hero->content = $content;
         $hero->save();
+
+        // A YouTube link is checked right away: a scheduled (pre-live) link
+        // shows as "Segera live" and turns live on its own.
+        if ($mode === 'manual' && LiveAutoSwitch::watches($content['live']) && $switch->run($hero)) {
+            $saved = $hero->content['live'];
+
+            if (! ($saved['is_live'] ?? false) && LiveStream::upcomingAt($saved) !== null) {
+                return back()->with('status', 'Siaran terjadwal. Beranda menampilkan "Segera live" lalu tampil sendiri saat mulai.');
+            }
+
+            $isLive = (bool) ($saved['is_live'] ?? false);
+        }
 
         return back()->with('status', $isLive ? 'Live streaming tampil di beranda.' : 'Pengaturan live disimpan.');
     }

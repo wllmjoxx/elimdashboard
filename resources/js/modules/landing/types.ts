@@ -23,6 +23,15 @@ export type HeroLive = {
     title: string | null;
     url: string | null;
     embed_url: string | null;
+    /** A scheduled (pre-live) broadcast, shown as "Segera live". */
+    upcoming?: HeroUpcoming | null;
+};
+
+export type HeroUpcoming = {
+    title: string | null;
+    url: string;
+    starts_at: string;
+    thumbnail: string | null;
 };
 
 export type HeroContent = {

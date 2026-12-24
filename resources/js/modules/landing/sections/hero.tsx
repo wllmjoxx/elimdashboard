@@ -7,9 +7,15 @@ import { cn } from '@/lib/utils';
 import { index as devotionals } from '@/routes/devotionals/public';
 import { prayer } from '@/routes/landing';
 import { sectionIds, SmartLink } from '../components';
-import { LiveCaption, LivePlayer } from '../live-player';
+import { LiveCaption, LivePlayer, UpcomingFrame } from '../live-player';
 import type { LiveInfo } from '../live-player';
-import type { HeroContent, HeroLive, HeroSlide, HeroVideo } from '../types';
+import type {
+    HeroContent,
+    HeroLive,
+    HeroSlide,
+    HeroUpcoming,
+    HeroVideo,
+} from '../types';
 
 /** Time each theme slide stays on screen. */
 const SLIDE_MS = 7000;
@@ -33,6 +39,9 @@ export function HeroSection({ content }: { content: HeroContent }) {
     const slides = content.slides ?? [];
     const videos = content.videos ?? [];
     const live = content.live?.is_live ? content.live : null;
+    // A scheduled broadcast takes the frame the same way a live one does.
+    const upcoming = live ? null : (content.live?.upcoming ?? null);
+    const onAir = live !== null || upcoming !== null;
     const [liveInfo, setLiveInfo] = useState<LiveInfo | null>(null);
     const background = content.video_mode === 'background' && videos.length > 0;
 
@@ -116,7 +125,7 @@ export function HeroSection({ content }: { content: HeroContent }) {
                 aria-hidden="true"
                 className={cn(
                     'absolute bottom-8 left-6 hidden h-28 w-52 border-r border-b border-band-line bg-[linear-gradient(var(--band-line)_1px,transparent_1px),linear-gradient(90deg,var(--band-line)_1px,transparent_1px)] bg-[size:22px_20px] lg:left-10',
-                    !live && 'sm:block',
+                    !onAir && 'sm:block',
                 )}
             />
 
@@ -131,20 +140,21 @@ export function HeroSection({ content }: { content: HeroContent }) {
                     {content.subheadline || 'di GGP ELIM Rumah Kasih Karunia'}
                 </p>
 
-                {background && !live && (
+                {background && !onAir && (
                     <div className="mt-10 flex flex-wrap justify-center gap-3">
                         {ctas}
                     </div>
                 )}
 
-                {(!background || live) && (
+                {(!background || onAir) && (
                     <MediaFrame
                         live={live}
+                        upcoming={upcoming}
                         onLiveInfo={setLiveInfo}
                         videos={background ? [] : videos}
                         playing={playing}
                     >
-                        {!live && (
+                        {!onAir && (
                             <div className="absolute inset-x-0 bottom-0 flex flex-col gap-4 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-6">
                                 {theme && <ThemeCard slide={theme} />}
                                 <div className="flex flex-wrap items-center gap-3">
@@ -167,9 +177,18 @@ export function HeroSection({ content }: { content: HeroContent }) {
                         url={live.url}
                     />
                 )}
+
+                {upcoming && (
+                    <LiveCaption
+                        title={upcoming.title ?? 'Ibadah live'}
+                        author={null}
+                        url={upcoming.url}
+                        linkLabel="Ingatkan saya di YouTube"
+                    />
+                )}
             </div>
 
-            {background && !live && (
+            {background && !onAir && (
                 <div className="relative mx-auto mt-auto flex w-full max-w-7xl flex-col gap-4 pt-16 sm:flex-row sm:items-end sm:justify-between">
                     {theme ? <ThemeCard slide={theme} /> : <span />}
                     {pauseButton}
@@ -205,12 +224,14 @@ export function HeroSection({ content }: { content: HeroContent }) {
  */
 function MediaFrame({
     live,
+    upcoming = null,
     onLiveInfo,
     videos,
     playing,
     children,
 }: {
     live: HeroLive | null;
+    upcoming?: HeroUpcoming | null;
     onLiveInfo?: (info: LiveInfo) => void;
     videos: HeroVideo[];
     playing: boolean;
@@ -218,14 +239,15 @@ function MediaFrame({
 }) {
     // Dark only when it shows a video or the live player; an empty frame
     // follows the light or dark theme like the rest of the band.
-    const hasMedia = live !== null || videos.length > 0;
+    const onAir = live !== null || upcoming !== null;
+    const hasMedia = onAir || videos.length > 0;
 
     return (
         <div
             className={cn(
                 'relative mx-auto mt-10 max-w-6xl overflow-hidden rounded-2xl text-left text-band-fg sm:mt-14',
                 // A live stream keeps the video's own shape, nothing cut off.
-                live
+                onAir
                     ? 'aspect-video'
                     : 'aspect-[4/5] sm:aspect-video lg:aspect-[16/7]',
                 hasMedia
@@ -235,6 +257,8 @@ function MediaFrame({
         >
             {live ? (
                 <LiveFrame live={live} onInfo={onLiveInfo} />
+            ) : upcoming ? (
+                <UpcomingFrame upcoming={upcoming} />
             ) : (
                 videos.length > 0 && (
                     <VideoPlaylist
@@ -244,7 +268,7 @@ function MediaFrame({
                     />
                 )
             )}
-            {!live && videos.length > 0 && (
+            {!onAir && videos.length > 0 && (
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
             )}
             {children}

@@ -2,11 +2,13 @@
 
 namespace App\Modules\Landing;
 
+use App\Modules\Landing\Console\CheckLiveChannel;
 use App\Modules\Landing\Database\Seeders\LandingSeeder;
 use App\Modules\Landing\Models\SiteSection;
 use App\Modules\Landing\Support\SeoMeta;
 use App\Modules\Mobile\Support\MobileApi;
 use App\Support\Modules\ModuleServiceProvider;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\View;
 use Illuminate\View\View as ViewInstance;
 
@@ -64,6 +66,15 @@ class LandingServiceProvider extends ModuleServiceProvider
 
     protected function bootModule(): void
     {
+        if ($this->app->runningInConsole()) {
+            $this->commands([CheckLiveChannel::class]);
+        }
+
+        // Automatic live mode: watch the linked YouTube channel.
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('landing:check-live')->everyTwoMinutes()->withoutOverlapping(5);
+        });
+
         $this->loadViewsFrom($this->path('resources/views'), 'landing');
 
         if (class_exists(MobileApi::class)) {
