@@ -1507,10 +1507,13 @@ const InGroup = createContext(false);
 export function MenuList({
     title,
     footer,
+    inset = ROW_TEXT_INSET,
     children,
 }: {
     title?: string;
     footer?: string;
+    /** Where separators start (default: after the row icon). */
+    inset?: number;
     children: ReactNode;
 }) {
     const c = usePalette();
@@ -1543,7 +1546,7 @@ export function MenuList({
                                     style={{
                                         height: StyleSheet.hairlineWidth,
                                         backgroundColor: c.border,
-                                        marginLeft: ROW_TEXT_INSET,
+                                        marginLeft: inset,
                                     }}
                                 />
                             ) : null}
