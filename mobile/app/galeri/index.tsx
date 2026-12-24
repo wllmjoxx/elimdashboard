@@ -5,6 +5,8 @@ import * as WebBrowser from 'expo-web-browser';
 import { FlatList, Pressable, View } from 'react-native';
 
 import {
+    Backdrop,
+    useContentTop,
     Body,
     Button,
     Empty,
@@ -32,6 +34,7 @@ type Gallery = Paginated<Album> & {
 };
 
 export default function GalleryScreen() {
+    const contentTop = useContentTop();
     const c = usePalette();
     const list = useInfiniteQuery({
         queryKey: ['gallery'],
@@ -59,18 +62,76 @@ export default function GalleryScreen() {
 
     if (instagram && first?.source === 'instagram') {
         return (
+            <Backdrop>
+                <FlatList
+                    contentInsetAdjustmentBehavior="never"
+                    style={{ backgroundColor: 'transparent' }}
+                    numColumns={3}
+                    data={instagram.posts}
+                    keyExtractor={(item) => item.id}
+                    ListHeaderComponent={
+                        <View
+                            style={{
+                                padding: space.lg,
+                                paddingTop: contentTop + space.lg,
+                                gap: space.sm,
+                            }}
+                        >
+                            <Label>Instagram</Label>
+                            <Heading size={22}>@{instagram.username}</Heading>
+                            <Button
+                                title="Buka Instagram"
+                                variant="outline"
+                                onPress={() =>
+                                    void WebBrowser.openBrowserAsync(
+                                        instagram.profileUrl,
+                                    )
+                                }
+                            />
+                        </View>
+                    }
+                    renderItem={({ item }) => (
+                        <Pressable
+                            style={{ flex: 1 / 3, aspectRatio: 1, padding: 1 }}
+                            onPress={() =>
+                                void WebBrowser.openBrowserAsync(item.permalink)
+                            }
+                        >
+                            <Image
+                                source={item.image}
+                                style={{ flex: 1 }}
+                                contentFit="cover"
+                            />
+                        </Pressable>
+                    )}
+                />
+            </Backdrop>
+        );
+    }
+
+    return (
+        <Backdrop>
             <FlatList
-                contentInsetAdjustmentBehavior="automatic"
+                contentInsetAdjustmentBehavior="never"
                 style={{ backgroundColor: 'transparent' }}
-                numColumns={3}
-                data={instagram.posts}
-                keyExtractor={(item) => item.id}
+                contentContainerStyle={{
+                    padding: space.lg,
+                    paddingTop: contentTop + space.lg,
+                    gap: space.lg,
+                }}
+                data={list.data.pages.flatMap((page) => page.data)}
+                keyExtractor={(item) => String(item.id)}
+                onEndReached={() =>
+                    list.hasNextPage &&
+                    !list.isFetchingNextPage &&
+                    void list.fetchNextPage()
+                }
+                refreshing={list.isRefetching}
+                onRefresh={() => void list.refetch()}
                 ListHeaderComponent={
-                    <View style={{ padding: space.lg, gap: space.sm }}>
-                        <Label>Instagram</Label>
-                        <Heading size={22}>@{instagram.username}</Heading>
+                    instagram ? (
                         <Button
-                            title="Buka Instagram"
+                            title={`Lihat Instagram @${instagram.username}`}
                             variant="outline"
                             onPress={() =>
                                 void WebBrowser.openBrowserAsync(
@@ -78,78 +139,35 @@ export default function GalleryScreen() {
                                 )
                             }
                         />
-                    </View>
+                    ) : undefined
                 }
+                ListEmptyComponent={<Empty>Belum ada album.</Empty>}
                 renderItem={({ item }) => (
                     <Pressable
-                        style={{ flex: 1 / 3, aspectRatio: 1, padding: 1 }}
-                        onPress={() =>
-                            void WebBrowser.openBrowserAsync(item.permalink)
-                        }
+                        onPress={() => router.push(`/galeri/${item.slug}`)}
+                        style={{ gap: space.sm }}
                     >
-                        <Image
-                            source={item.image}
-                            style={{ flex: 1 }}
-                            contentFit="cover"
-                        />
+                        {item.coverUrl ? (
+                            <Image
+                                source={item.coverUrl}
+                                style={{ width: '100%', aspectRatio: 3 / 2 }}
+                                contentFit="cover"
+                                transition={200}
+                            />
+                        ) : null}
+                        <Label>
+                            {item.eventDateLabel ??
+                                `${item.photoCount ?? 0} foto`}
+                        </Label>
+                        <Heading size={19}>{item.title}</Heading>
+                        {item.description ? (
+                            <Body muted size={14}>
+                                {item.description}
+                            </Body>
+                        ) : null}
                     </Pressable>
                 )}
             />
-        );
-    }
-
-    return (
-        <FlatList
-            contentInsetAdjustmentBehavior="automatic"
-            style={{ backgroundColor: 'transparent' }}
-            contentContainerStyle={{ padding: space.lg, gap: space.lg }}
-            data={list.data.pages.flatMap((page) => page.data)}
-            keyExtractor={(item) => String(item.id)}
-            onEndReached={() =>
-                list.hasNextPage &&
-                !list.isFetchingNextPage &&
-                void list.fetchNextPage()
-            }
-            refreshing={list.isRefetching}
-            onRefresh={() => void list.refetch()}
-            ListHeaderComponent={
-                instagram ? (
-                    <Button
-                        title={`Lihat Instagram @${instagram.username}`}
-                        variant="outline"
-                        onPress={() =>
-                            void WebBrowser.openBrowserAsync(
-                                instagram.profileUrl,
-                            )
-                        }
-                    />
-                ) : undefined
-            }
-            ListEmptyComponent={<Empty>Belum ada album.</Empty>}
-            renderItem={({ item }) => (
-                <Pressable
-                    onPress={() => router.push(`/galeri/${item.slug}`)}
-                    style={{ gap: space.sm }}
-                >
-                    {item.coverUrl ? (
-                        <Image
-                            source={item.coverUrl}
-                            style={{ width: '100%', aspectRatio: 3 / 2 }}
-                            contentFit="cover"
-                            transition={200}
-                        />
-                    ) : null}
-                    <Label>
-                        {item.eventDateLabel ?? `${item.photoCount ?? 0} foto`}
-                    </Label>
-                    <Heading size={19}>{item.title}</Heading>
-                    {item.description ? (
-                        <Body muted size={14}>
-                            {item.description}
-                        </Body>
-                    ) : null}
-                </Pressable>
-            )}
-        />
+        </Backdrop>
     );
 }

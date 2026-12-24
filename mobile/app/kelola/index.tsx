@@ -4,6 +4,7 @@ import { router, Stack } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import {
+    glassStyle,
     Band,
     Body,
     Heading,
@@ -277,7 +278,7 @@ export default function KelolaHome() {
                         }}
                         style={({ pressed }) => ({
                             width: '47.5%',
-                            backgroundColor: c.card,
+                            ...glassStyle(c, true),
                             borderRadius: radius.card,
                             padding: space.lg,
                             gap: space.md,

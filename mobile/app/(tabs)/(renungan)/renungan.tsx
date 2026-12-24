@@ -3,6 +3,7 @@ import { FlatList, View } from 'react-native';
 
 import { DevotionalCard } from '@/components/Cards';
 import {
+    Backdrop,
     Empty,
     ErrorState,
     Loading,
@@ -32,46 +33,48 @@ export default function DevotionalsScreen() {
     if (list.isPending) return <Loading />;
 
     return (
-        <FlatList
-            contentInsetAdjustmentBehavior="never"
-            style={{ backgroundColor: 'transparent' }}
-            contentContainerStyle={{
-                padding: space.lg,
-                paddingTop: top + space.sm,
-                paddingBottom: space.lg + inset,
-                gap: space.md,
-            }}
-            scrollIndicatorInsets={{ bottom: inset }}
-            data={items}
-            keyExtractor={(item) => String(item.id)}
-            renderItem={({ item }) => <DevotionalCard item={item} />}
-            onEndReached={() =>
-                list.hasNextPage &&
-                !list.isFetchingNextPage &&
-                void list.fetchNextPage()
-            }
-            onEndReachedThreshold={0.4}
-            refreshing={list.isRefetching}
-            onRefresh={() => void list.refetch()}
-            ListHeaderComponent={
-                <View style={{ gap: space.md }}>
-                    <PageTop title="Renungan" />
-                    {list.isError ? (
-                        <ErrorState
-                            error={list.error}
-                            onRetry={() => void list.refetch()}
-                        />
-                    ) : undefined}
-                </View>
-            }
-            ListEmptyComponent={
-                list.isError ? undefined : (
-                    <Empty>Belum ada renungan yang terbit.</Empty>
-                )
-            }
-            ListFooterComponent={
-                list.isFetchingNextPage ? <Loading /> : <View />
-            }
-        />
+        <Backdrop>
+            <FlatList
+                contentInsetAdjustmentBehavior="never"
+                style={{ backgroundColor: 'transparent' }}
+                contentContainerStyle={{
+                    padding: space.lg,
+                    paddingTop: top + space.sm,
+                    paddingBottom: space.lg + inset,
+                    gap: space.md,
+                }}
+                scrollIndicatorInsets={{ bottom: inset }}
+                data={items}
+                keyExtractor={(item) => String(item.id)}
+                renderItem={({ item }) => <DevotionalCard item={item} />}
+                onEndReached={() =>
+                    list.hasNextPage &&
+                    !list.isFetchingNextPage &&
+                    void list.fetchNextPage()
+                }
+                onEndReachedThreshold={0.4}
+                refreshing={list.isRefetching}
+                onRefresh={() => void list.refetch()}
+                ListHeaderComponent={
+                    <View style={{ gap: space.md }}>
+                        <PageTop title="Renungan" />
+                        {list.isError ? (
+                            <ErrorState
+                                error={list.error}
+                                onRetry={() => void list.refetch()}
+                            />
+                        ) : undefined}
+                    </View>
+                }
+                ListEmptyComponent={
+                    list.isError ? undefined : (
+                        <Empty>Belum ada renungan yang terbit.</Empty>
+                    )
+                }
+                ListFooterComponent={
+                    list.isFetchingNextPage ? <Loading /> : <View />
+                }
+            />
+        </Backdrop>
     );
 }

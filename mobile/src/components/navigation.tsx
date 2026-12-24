@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { Tabs } from 'expo-router/tabs';
 import type { ComponentProps } from 'react';
 import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -32,7 +33,31 @@ export function headerOptions(
                 {children}
             </Text>
         ),
-        headerStyle: { backgroundColor: c.background },
+        // iOS 26: the header is clear glass over the page, which scrolls
+        // under it.
+        headerTransparent: true,
+        headerBackground: () => (
+            <View style={StyleSheet.absoluteFill}>
+                <BlurView
+                    intensity={Platform.OS === 'ios' ? 60 : 40}
+                    tint={c.dark ? 'dark' : 'light'}
+                    experimentalBlurMethod="dimezisBlurView"
+                    style={StyleSheet.absoluteFill}
+                />
+                <View
+                    style={[
+                        StyleSheet.absoluteFill,
+                        {
+                            backgroundColor: c.dark
+                                ? 'rgba(11,10,15,0.55)'
+                                : 'rgba(247,243,238,0.55)',
+                            borderBottomWidth: StyleSheet.hairlineWidth,
+                            borderBottomColor: c.glassRimLow,
+                        },
+                    ]}
+                />
+            </View>
+        ),
         headerShadowVisible: false,
         headerBackButtonDisplayMode: 'minimal',
         headerTitleAlign: 'center',
@@ -56,7 +81,6 @@ type TabBarProps = Parameters<
 
 const BAR_HEIGHT = 64;
 const BAR_GAP = 12; // space under the floating bar
-const DOT = 48; // round button of one tab
 
 /**
  * Floating dark pill in the middle of the bottom edge, like the reference
@@ -89,31 +113,45 @@ function GlassTabBar({
                 style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: 6,
+                    alignSelf: 'stretch',
+                    marginHorizontal: space.lg + 4,
                     height: BAR_HEIGHT,
-                    paddingHorizontal: 8,
+                    paddingHorizontal: 6,
                     borderRadius: BAR_HEIGHT / 2,
                     overflow: 'hidden',
-                    borderWidth: StyleSheet.hairlineWidth,
-                    borderColor: 'rgba(255,255,255,0.14)',
-                    shadowColor: '#000',
-                    shadowOpacity: 0.25,
-                    shadowRadius: 18,
-                    shadowOffset: { width: 0, height: 8 },
+                    borderWidth: 1,
+                    borderTopColor: c.glassRim,
+                    borderLeftColor: c.glassRim,
+                    borderRightColor: c.glassRimLow,
+                    borderBottomColor: c.glassRimLow,
+                    shadowColor: c.glassShadow,
+                    shadowOpacity: c.dark ? 0.5 : 0.18,
+                    shadowRadius: 24,
+                    shadowOffset: { width: 0, height: 10 },
                     elevation: 12,
                 }}
             >
                 <BlurView
-                    intensity={Platform.OS === 'ios' ? 50 : 30}
-                    tint="dark"
+                    intensity={Platform.OS === 'ios' ? 60 : 40}
+                    tint={c.dark ? 'dark' : 'light'}
                     experimentalBlurMethod="dimezisBlurView"
                     style={StyleSheet.absoluteFill}
                 />
                 <View
                     style={[
                         StyleSheet.absoluteFill,
-                        { backgroundColor: 'rgba(20,19,24,0.86)' },
+                        {
+                            backgroundColor: c.dark
+                                ? 'rgba(28,27,34,0.72)'
+                                : 'rgba(255,255,255,0.62)',
+                        },
                     ]}
+                />
+                <LinearGradient
+                    colors={[c.glassShine, 'rgba(255,255,255,0)']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 0, y: 0.8 }}
+                    style={StyleSheet.absoluteFill}
                 />
                 {state.routes.map((route, index) => {
                     const tab = tabs.find((t) => t.name === route.name);
@@ -142,34 +180,35 @@ function GlassTabBar({
                                 }
                             }}
                             style={({ pressed }) => ({
-                                width: DOT,
-                                height: DOT,
-                                borderRadius: DOT / 2,
+                                flex: 1,
+                                height: BAR_HEIGHT - 12,
+                                borderRadius: (BAR_HEIGHT - 12) / 2,
                                 alignItems: 'center',
                                 justifyContent: 'center',
+                                gap: 2,
                                 backgroundColor: focused
-                                    ? '#f7f3ee'
+                                    ? c.dark
+                                        ? 'rgba(255,255,255,0.12)'
+                                        : 'rgba(255,255,255,0.85)'
                                     : 'transparent',
                                 transform: [{ scale: pressed ? 0.92 : 1 }],
                             })}
                         >
                             <Ionicons
                                 name={focused ? tab.iconActive : tab.icon}
-                                size={22}
-                                color={focused ? '#141318' : '#d9d6de'}
+                                size={23}
+                                color={focused ? c.flame : c.text}
                             />
-                            {focused ? (
-                                <View
-                                    style={{
-                                        position: 'absolute',
-                                        bottom: 6,
-                                        width: 4,
-                                        height: 4,
-                                        borderRadius: 2,
-                                        backgroundColor: c.flame,
-                                    }}
-                                />
-                            ) : null}
+                            <Text
+                                numberOfLines={1}
+                                style={{
+                                    fontFamily: fonts.uiBold,
+                                    fontSize: 10,
+                                    color: focused ? c.flame : c.text,
+                                }}
+                            >
+                                {tab.title}
+                            </Text>
                         </Pressable>
                     );
                 })}

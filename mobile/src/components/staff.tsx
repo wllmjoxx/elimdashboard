@@ -1,11 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import type { StaffTile } from '@/lib/staff-menu';
 import { fonts, radius, space, usePalette } from '@/theme';
 
-import { Empty, IconOrb, tap } from './ui';
+import { Empty, Glass, IconOrb } from './ui';
 
 /** Two-column grid of admin screens: soft icon, title and a short hint. */
 export function TileGrid({ tiles }: { tiles: StaffTile[] }) {
@@ -18,24 +18,15 @@ export function TileGrid({ tiles }: { tiles: StaffTile[] }) {
     return (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
             {tiles.map((tile) => (
-                <Pressable
+                <Glass
                     key={tile.key}
-                    accessibilityRole="button"
-                    accessibilityLabel={tile.title}
-                    onPress={() => {
-                        tap();
-                        router.push(tile.href as never);
-                    }}
-                    style={({ pressed }) => ({
+                    label={tile.title}
+                    onPress={() => router.push(tile.href as never)}
+                    style={{
                         width: '47.8%',
-                        backgroundColor: c.card,
-                        borderRadius: radius.card,
-                        borderWidth: 1,
-                        borderColor: c.border,
                         padding: space.lg,
                         gap: space.lg,
-                        transform: [{ scale: pressed ? 0.97 : 1 }],
-                    })}
+                    }}
                 >
                     <View
                         style={{
@@ -71,7 +62,7 @@ export function TileGrid({ tiles }: { tiles: StaffTile[] }) {
                             {tile.hint}
                         </Text>
                     </View>
-                </Pressable>
+                </Glass>
             ))}
         </View>
     );

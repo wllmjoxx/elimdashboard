@@ -11,6 +11,8 @@ import {
     EventCard,
 } from '@/components/Cards';
 import {
+    depth,
+    glassStyle,
     IconOrb,
     Band,
     Body,
@@ -414,9 +416,8 @@ function QuickMenu({ c }: { c: Palette }) {
                         paddingRight: space.lg,
                         height: 48,
                         borderRadius: radius.pill,
-                        backgroundColor: c.card,
-                        borderWidth: 1,
-                        borderColor: c.border,
+                        ...glassStyle(c, true),
+                        ...depth(c),
                         transform: [{ scale: pressed ? 0.96 : 1 }],
                     })}
                 >

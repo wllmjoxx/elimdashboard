@@ -1,9 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { createContext, type ReactNode, useContext, useState } from 'react';
+import { HeaderHeightContext } from 'expo-router/react-navigation';
 import {
     ActivityIndicator,
     Modal,
@@ -11,6 +13,7 @@ import {
     Pressable,
     RefreshControl,
     ScrollView,
+    StyleSheet,
     Switch,
     Text,
     TextInput,
@@ -69,6 +72,226 @@ export function tap() {
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
 }
+
+/**
+ * Liquid glass edge (iOS 26): see-through fill and a rim that is bright on
+ * the top-left, where the light falls, and faint on the bottom-right.
+ */
+export function glassStyle(c: Palette, strong = false): ViewStyle {
+    return {
+        backgroundColor: strong ? c.glassStrong : c.glass,
+        borderWidth: 1,
+        borderTopColor: c.glassRim,
+        borderLeftColor: c.glassRim,
+        borderRightColor: c.glassRimLow,
+        borderBottomColor: c.glassRimLow,
+    };
+}
+
+/** Soft drop shadow that lifts a glass surface off the page. */
+export function depth(c: Palette, level: 1 | 2 = 1): ViewStyle {
+    return {
+        shadowColor: c.glassShadow,
+        shadowOpacity: c.dark ? 0.45 : level === 1 ? 0.1 : 0.16,
+        shadowRadius: level === 1 ? 18 : 28,
+        shadowOffset: { width: 0, height: level === 1 ? 8 : 14 },
+    };
+}
+
+/**
+ * A pane of glass: fill, rim, a shine across the top and a shadow under it.
+ * Children sit on top; `style` sets padding, layout and size.
+ */
+export function Glass({
+    children,
+    style,
+    onPress,
+    radius: corner = radius.card,
+    tintColor,
+    strong,
+    label,
+}: {
+    children?: ReactNode;
+    style?: ViewStyle;
+    onPress?: () => void;
+    radius?: number;
+    /** Colour washed into the glass (for coloured cards). */
+    tintColor?: string;
+    strong?: boolean;
+    label?: string;
+}) {
+    const c = usePalette();
+    const pane = (
+        <View
+            pointerEvents="none"
+            style={[
+                StyleSheet.absoluteFill,
+                { borderRadius: corner, overflow: 'hidden' },
+            ]}
+        >
+            <BlurView
+                intensity={Platform.OS === 'ios' ? 40 : 28}
+                tint={c.dark ? 'dark' : 'light'}
+                experimentalBlurMethod="dimezisBlurView"
+                style={StyleSheet.absoluteFill}
+            />
+            <View
+                style={[
+                    StyleSheet.absoluteFill,
+                    { backgroundColor: strong ? c.glassStrong : c.glass },
+                ]}
+            />
+            {tintColor ? (
+                <View
+                    style={[
+                        StyleSheet.absoluteFill,
+                        { backgroundColor: tintColor, opacity: 0.4 },
+                    ]}
+                />
+            ) : null}
+            <LinearGradient
+                colors={[c.glassShine, 'rgba(255,255,255,0)']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 0.55, y: 0.7 }}
+                style={StyleSheet.absoluteFill}
+            />
+            <View
+                style={[
+                    StyleSheet.absoluteFill,
+                    {
+                        borderRadius: corner,
+                        borderWidth: 1,
+                        borderTopColor: c.glassRim,
+                        borderLeftColor: c.glassRim,
+                        borderRightColor: c.glassRimLow,
+                        borderBottomColor: c.glassRimLow,
+                    },
+                ]}
+            />
+        </View>
+    );
+    const base: ViewStyle = {
+        borderRadius: corner,
+        ...depth(c),
+        ...style,
+    };
+
+    if (!onPress) {
+        return (
+            <View style={base}>
+                {pane}
+                {children}
+            </View>
+        );
+    }
+
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            onPress={() => {
+                tap();
+                onPress();
+            }}
+            style={({ pressed }) => [
+                base,
+                pressed && { transform: [{ scale: 0.97 }] },
+            ]}
+        >
+            {pane}
+            {children}
+        </Pressable>
+    );
+}
+
+/**
+ * Room for the see-through header of a stack screen (0 on tab roots, which
+ * draw their own TopBar).
+ */
+export function useContentTop(): number {
+    return useContext(HeaderHeightContext) ?? 0;
+}
+
+/** Full-screen ambient light, for screens built on a list. */
+export function Backdrop({ children }: { children: ReactNode }) {
+    const c = usePalette();
+
+    return (
+        <View style={{ flex: 1, backgroundColor: c.background }}>
+            <Ambient />
+            {children}
+        </View>
+    );
+}
+
+/**
+ * Coloured light behind every screen, so the glass has something to show
+ * through: soft orange, violet, blue and gold, like iOS wallpapers.
+ */
+export function Ambient() {
+    const c = usePalette();
+    const [a, b, d, e] = c.ambient;
+
+    return (
+        <View
+            pointerEvents="none"
+            style={[
+                StyleSheet.absoluteFill,
+                { backgroundColor: c.background, overflow: 'hidden' },
+            ]}
+        >
+            <Blob color={a} size={520} left={-220} top={-160} c={c} />
+            <Blob color={b} size={480} right={-220} top={160} c={c} />
+            <Blob color={d} size={520} left={-180} bottom={-40} c={c} />
+            <Blob color={e} size={380} right={-140} bottom={-160} c={c} />
+        </View>
+    );
+}
+
+function Blob({
+    color,
+    size,
+    c,
+    ...place
+}: {
+    color: string;
+    size: number;
+    c: Palette;
+    left?: number;
+    right?: number;
+    top?: number;
+    bottom?: number;
+}) {
+    return (
+        <View
+            style={{
+                position: 'absolute',
+                width: size,
+                height: size,
+                alignItems: 'center',
+                justifyContent: 'center',
+                ...place,
+            }}
+        >
+            {BLOB_RINGS.map((scale) => (
+                <View
+                    key={scale}
+                    style={{
+                        position: 'absolute',
+                        width: size * scale,
+                        height: size * scale,
+                        borderRadius: size,
+                        backgroundColor: color,
+                        opacity: c.ambientStrength / 7,
+                    }}
+                />
+            ))}
+        </View>
+    );
+}
+
+// Many faint rings read as one soft light (no blur needed, fast on Android).
+const BLOB_RINGS = Array.from({ length: 30 }, (_, i) => 1 - i * 0.031);
 
 /** Two-colour fill of the round icons on menu cards, as on Pilih akses. */
 export const toneGradient: Record<
@@ -144,16 +367,19 @@ export function Screen({
 }) {
     const c = usePalette();
     const inset = useTabBarInset();
+    const headerTop = useContentTop();
 
     return (
         <SafeAreaView
             edges={top ? ['top', 'left', 'right'] : ['left', 'right']}
             style={{ flex: 1, backgroundColor: c.background }}
         >
+            <Ambient />
             <ScrollView
                 scrollIndicatorInsets={{ bottom: inset }}
                 contentContainerStyle={{
                     padding: padded ? space.lg : 0,
+                    paddingTop: (padded ? space.lg : 0) + (top ? 0 : headerTop),
                     paddingBottom: space.xxl + inset,
                     gap: space.lg,
                 }}
@@ -304,30 +530,15 @@ export function Panel({
     tone?: Tone;
 }) {
     const c = usePalette();
-    const panel: ViewStyle = {
-        backgroundColor: tint(c, tone),
-        borderRadius: radius.card,
-        padding: space.lg + 2,
-        gap: space.sm,
-        ...(style?.borderColor ? { borderWidth: 1.5 } : null),
-        ...style,
-    };
-
-    if (!onPress) {
-        return <View style={panel}>{children}</View>;
-    }
 
     return (
-        <Pressable
+        <Glass
             onPress={onPress}
-            style={({ pressed }) => [
-                panel,
-                pressed && { transform: [{ scale: 0.98 }], opacity: 0.92 },
-            ]}
-            accessibilityRole="button"
+            tintColor={tone === 'plain' ? undefined : tint(c, tone)}
+            style={{ padding: space.lg + 2, gap: space.sm, ...style }}
         >
             {children}
-        </Pressable>
+        </Glass>
     );
 }
 
@@ -508,9 +719,8 @@ export function TopBar({
                         width: 44,
                         height: 44,
                         borderRadius: 22,
-                        backgroundColor: c.card,
-                        borderWidth: 1,
-                        borderColor: c.border,
+                        ...glassStyle(c, true),
+                        ...depth(c),
                         alignItems: 'center',
                         justifyContent: 'center',
                         transform: [{ scale: pressed ? 0.94 : 1 }],
@@ -662,9 +872,13 @@ export function Field({
                 }}
                 style={{
                     fontFamily: fonts.body,
-                    backgroundColor: c.card,
-                    borderWidth: 1.5,
-                    borderColor: error ? c.cross : focused ? c.flame : c.border,
+                    ...glassStyle(c, true),
+                    ...(error || focused
+                        ? {
+                              borderWidth: 1.5,
+                              borderColor: error ? c.cross : c.flame,
+                          }
+                        : null),
                     borderRadius: radius.field,
                     color: c.text,
                     paddingHorizontal: space.lg,
@@ -838,7 +1052,8 @@ export function Segmented<T extends string>({
             accessibilityRole="tablist"
             style={{
                 flexDirection: 'row',
-                backgroundColor: c.card,
+                ...glassStyle(c, true),
+                ...depth(c),
                 borderRadius: radius.pill,
                 padding: 4,
             }}
@@ -919,9 +1134,10 @@ export function Select<T extends string>({
                 style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    backgroundColor: c.card,
-                    borderWidth: 1.5,
-                    borderColor: error ? c.cross : c.border,
+                    ...glassStyle(c, true),
+                    ...(error
+                        ? { borderWidth: 1.5, borderColor: c.cross }
+                        : null),
                     borderRadius: radius.field,
                     paddingHorizontal: space.lg,
                     height: 52,
@@ -1222,24 +1438,15 @@ export function MenuItem({
     const c = usePalette();
 
     return (
-        <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={title}
-            onPress={() => {
-                tap();
-                onPress();
-            }}
-            style={({ pressed }) => ({
+        <Glass
+            label={title}
+            onPress={onPress}
+            style={{
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: space.lg,
                 padding: space.lg,
-                borderRadius: radius.card,
-                backgroundColor: c.card,
-                borderWidth: 1,
-                borderColor: c.border,
-                transform: [{ scale: pressed ? 0.98 : 1 }],
-            })}
+            }}
         >
             <IconOrb icon={icon} tone={danger ? 'danger' : tone} />
             <View style={{ flex: 1, gap: 2 }}>
@@ -1269,7 +1476,7 @@ export function MenuItem({
             {danger ? null : (
                 <Ionicons name="arrow-forward" size={22} color={c.text} />
             )}
-        </Pressable>
+        </Glass>
     );
 }
 
@@ -1293,7 +1500,7 @@ export function Toggle({
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: space.md,
-                backgroundColor: c.card,
+                ...glassStyle(c, true),
                 borderRadius: radius.field,
                 paddingHorizontal: space.lg,
                 paddingVertical: space.md,
@@ -1496,26 +1703,19 @@ export function Stat({
     const c = usePalette();
 
     return (
-        <Pressable
-            disabled={!onPress}
+        <Glass
             onPress={onPress}
-            accessibilityRole={onPress ? 'button' : undefined}
-            style={({ pressed }) => ({
-                flex: 1,
-                backgroundColor: tint(c, tone),
-                borderRadius: radius.card,
-                padding: space.lg,
-                gap: 2,
-                transform: [{ scale: pressed ? 0.97 : 1 }],
-            })}
+            label={label}
+            tintColor={tint(c, tone)}
+            style={{ flex: 1, padding: space.lg, gap: 2 }}
         >
             <Text
-                style={{ fontFamily: fonts.black, fontSize: 26, color: c.text }}
+                style={{ fontFamily: fonts.black, fontSize: 28, color: c.text }}
             >
                 {value}
             </Text>
             <Text style={[type.label, { color: c.muted }]}>{label}</Text>
-        </Pressable>
+        </Glass>
     );
 }
 

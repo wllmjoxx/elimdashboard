@@ -32,6 +32,21 @@ const light = {
     crossSoft: '#fde4e4',
     band: '#c2410c',
     bandText: '#ffffff',
+    // Liquid glass (iOS 26): a see-through fill, a bright top-left rim and a
+    // soft shine, over the coloured ambient light behind every screen.
+    glass: 'rgba(255,255,255,0.26)',
+    glassStrong: 'rgba(255,255,255,0.48)',
+    glassRim: 'rgba(255,255,255,0.95)',
+    glassRimLow: 'rgba(255,255,255,0.35)',
+    glassShine: 'rgba(255,255,255,0.65)',
+    glassShadow: '#3a2350',
+    ambient: ['#ff8a3d', '#a77bff', '#4fa3ff', '#ffc24a'] as [
+        string,
+        string,
+        string,
+        string,
+    ],
+    ambientStrength: 0.42,
     dark: false,
 };
 
@@ -58,6 +73,14 @@ const dark: typeof light = {
     skySoft: 'rgba(96,165,250,0.16)',
     successSoft: 'rgba(74,222,128,0.14)',
     crossSoft: 'rgba(248,113,113,0.16)',
+    glass: 'rgba(255,255,255,0.05)',
+    glassStrong: 'rgba(255,255,255,0.12)',
+    glassRim: 'rgba(255,255,255,0.32)',
+    glassRimLow: 'rgba(255,255,255,0.08)',
+    glassShine: 'rgba(255,255,255,0.14)',
+    glassShadow: '#000000',
+    ambient: ['#f97316', '#7c3aed', '#2563eb', '#d97706'],
+    ambientStrength: 0.5,
     band: '#c2410c',
     bandText: '#ffffff',
     dark: true,
@@ -93,6 +116,22 @@ export const type = {
 
 /** Corners: big soft cards, pill buttons and chips. */
 export const radius = { card: 26, band: 30, field: 18, pill: 999 };
+
+/** iOS text sizes (points), used across screens. */
+export const ios = {
+    largeTitle: 34,
+    title1: 28,
+    title2: 22,
+    title3: 20,
+    headline: 17,
+    body: 17,
+    callout: 16,
+    subhead: 15,
+    footnote: 13,
+    caption: 12,
+    row: 52, // list row height
+    margin: 16, // screen side margin
+};
 
 /** The website's dark band: near-black with orange and magenta light. */
 export const ember = {

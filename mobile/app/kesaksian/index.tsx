@@ -3,6 +3,8 @@ import { router } from 'expo-router';
 import { FlatList, View } from 'react-native';
 
 import {
+    Backdrop,
+    useContentTop,
     Body,
     Button,
     Empty,
@@ -17,6 +19,7 @@ import type { Paginated, Testimony } from '@/lib/types';
 import { space, usePalette } from '@/theme';
 
 export default function TestimoniesScreen() {
+    const contentTop = useContentTop();
     const c = usePalette();
     const list = useInfiniteQuery({
         queryKey: ['testimonies'],
@@ -32,46 +35,54 @@ export default function TestimoniesScreen() {
     if (list.isPending) return <Loading />;
 
     return (
-        <FlatList
-            contentInsetAdjustmentBehavior="automatic"
-            style={{ backgroundColor: 'transparent' }}
-            contentContainerStyle={{ padding: space.lg, gap: space.md }}
-            data={list.data?.pages.flatMap((page) => page.data) ?? []}
-            keyExtractor={(item) => String(item.id)}
-            onEndReached={() =>
-                list.hasNextPage &&
-                !list.isFetchingNextPage &&
-                void list.fetchNextPage()
-            }
-            refreshing={list.isRefetching}
-            onRefresh={() => void list.refetch()}
-            ListHeaderComponent={
-                <View style={{ gap: space.md }}>
-                    <Button
-                        title="Bagikan kesaksian Anda"
-                        onPress={() => router.push('/kesaksian/kirim')}
-                    />
-                    {list.isError ? (
-                        <ErrorState
-                            error={list.error}
-                            onRetry={() => void list.refetch()}
+        <Backdrop>
+            <FlatList
+                contentInsetAdjustmentBehavior="never"
+                style={{ backgroundColor: 'transparent' }}
+                contentContainerStyle={{
+                    padding: space.lg,
+                    paddingTop: contentTop + space.lg,
+                    gap: space.md,
+                }}
+                data={list.data?.pages.flatMap((page) => page.data) ?? []}
+                keyExtractor={(item) => String(item.id)}
+                onEndReached={() =>
+                    list.hasNextPage &&
+                    !list.isFetchingNextPage &&
+                    void list.fetchNextPage()
+                }
+                refreshing={list.isRefetching}
+                onRefresh={() => void list.refetch()}
+                ListHeaderComponent={
+                    <View style={{ gap: space.md }}>
+                        <Button
+                            title="Bagikan kesaksian Anda"
+                            onPress={() => router.push('/kesaksian/kirim')}
                         />
-                    ) : null}
-                </View>
-            }
-            ListEmptyComponent={
-                list.isError ? undefined : <Empty>Belum ada kesaksian.</Empty>
-            }
-            renderItem={({ item }) => (
-                <Panel>
-                    <Label color={c.iris}>{item.category}</Label>
-                    <Heading size={18}>{item.title}</Heading>
-                    <Body>{item.body}</Body>
-                    <Body muted size={13}>
-                        — {item.name}
-                    </Body>
-                </Panel>
-            )}
-        />
+                        {list.isError ? (
+                            <ErrorState
+                                error={list.error}
+                                onRetry={() => void list.refetch()}
+                            />
+                        ) : null}
+                    </View>
+                }
+                ListEmptyComponent={
+                    list.isError ? undefined : (
+                        <Empty>Belum ada kesaksian.</Empty>
+                    )
+                }
+                renderItem={({ item }) => (
+                    <Panel>
+                        <Label color={c.iris}>{item.category}</Label>
+                        <Heading size={18}>{item.title}</Heading>
+                        <Body>{item.body}</Body>
+                        <Body muted size={13}>
+                            — {item.name}
+                        </Body>
+                    </Panel>
+                )}
+            />
+        </Backdrop>
     );
 }
