@@ -15,6 +15,17 @@ import { GlassEdges, tap } from './ui';
  * Header of every stack: same color as the page, no line, a short centered
  * title. It stays in place while the page scrolls.
  */
+/** The thinnest blur material on iOS: clear glass that still hides text. */
+function clearTint(c: Palette) {
+    if (Platform.OS === 'ios') {
+        return c.dark
+            ? ('systemUltraThinMaterialDark' as const)
+            : ('systemUltraThinMaterialLight' as const);
+    }
+
+    return c.dark ? ('dark' as const) : ('light' as const);
+}
+
 export function headerOptions(
     c: Palette,
 ): ComponentProps<typeof Stack>['screenOptions'] {
@@ -38,8 +49,8 @@ export function headerOptions(
         headerBackground: () => (
             <View style={StyleSheet.absoluteFill}>
                 <BlurView
-                    intensity={Platform.OS === 'ios' ? 60 : 40}
-                    tint={c.dark ? 'dark' : 'light'}
+                    intensity={100}
+                    tint={clearTint(c)}
                     experimentalBlurMethod="dimezisBlurView"
                     style={StyleSheet.absoluteFill}
                 />
@@ -48,8 +59,8 @@ export function headerOptions(
                         StyleSheet.absoluteFill,
                         {
                             backgroundColor: c.dark
-                                ? 'rgba(11,10,15,0.55)'
-                                : 'rgba(247,243,238,0.55)',
+                                ? 'rgba(11,10,15,0.18)'
+                                : 'rgba(247,243,238,0.18)',
                             borderBottomWidth: StyleSheet.hairlineWidth,
                             borderBottomColor: c.glassRimLow,
                         },
@@ -127,8 +138,8 @@ function GlassTabBar({
             >
                 {/* Clear, strongly blurred glass, like iOS Control Center. */}
                 <BlurView
-                    intensity={Platform.OS === 'ios' ? 80 : 60}
-                    tint={c.dark ? 'dark' : 'light'}
+                    intensity={100}
+                    tint={clearTint(c)}
                     experimentalBlurMethod="dimezisBlurView"
                     style={StyleSheet.absoluteFill}
                 />
@@ -137,8 +148,8 @@ function GlassTabBar({
                         StyleSheet.absoluteFill,
                         {
                             backgroundColor: c.dark
-                                ? 'rgba(40,38,48,0.28)'
-                                : 'rgba(255,255,255,0.16)',
+                                ? 'rgba(40,38,48,0.12)'
+                                : 'rgba(255,255,255,0.06)',
                         },
                     ]}
                 />
