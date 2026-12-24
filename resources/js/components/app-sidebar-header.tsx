@@ -1,11 +1,12 @@
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { HeaderClock } from '@/components/header-clock';
 import { NavUser } from '@/components/nav-user';
+import { NotificationBell } from '@/components/notification-bell';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
 
-/** Top bar of the admin app: page path, clock and the profile menu. */
+/** Top bar of the admin app: page path, clock, notifications and the profile menu. */
 export function AppSidebarHeader({
     breadcrumbs = [],
 }: {
@@ -19,6 +20,7 @@ export function AppSidebarHeader({
                 <Breadcrumbs breadcrumbs={breadcrumbs} />
             </div>
             <HeaderClock />
+            <NotificationBell />
             <ThemeToggle />
             <span aria-hidden className="hidden h-8 w-px bg-border sm:block" />
             <NavUser />

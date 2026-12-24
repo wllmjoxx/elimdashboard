@@ -3,6 +3,7 @@
 use App\Modules\Core\Http\Controllers\BrandingController;
 use App\Modules\Core\Http\Controllers\ChurchController;
 use App\Modules\Core\Http\Controllers\CoreController;
+use App\Modules\Core\Http\Controllers\NotificationInboxController;
 use App\Modules\Core\Http\Controllers\OtpLoginController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +20,16 @@ Route::middleware('guest')
         Route::post('/', 'store')->middleware('throttle:otp-send')->name('store');
         Route::get('/verifikasi', 'edit')->name('verify');
         Route::post('/verifikasi', 'update')->middleware('throttle:otp-verify')->name('update');
+    });
+
+// The bell in the admin header: one's own notifications.
+Route::middleware(['auth', 'throttle:60,1'])
+    ->prefix('notifikasi')
+    ->name('core.notifications.')
+    ->controller(NotificationInboxController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/{notification}/baca', 'read')->whereUuid('notification')->name('read');
     });
 
 Route::middleware(['auth', 'verified', 'can:core.view'])

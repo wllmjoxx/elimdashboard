@@ -838,3 +838,38 @@
     border-radius: 0.875rem;
     padding-inline: 1rem;
 }
+
+/* New notification card at the top of the admin pages, before it flies
+   into the bell: liquid glass like the other floating layers. */
+.notification-fly {
+    background-color: color-mix(in oklab, var(--popover) 85%, transparent);
+    color: var(--popover-foreground);
+    box-shadow:
+        var(--nav-rim),
+        0 18px 40px -12px rgb(0 0 0 / 0.4);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    backdrop-filter: blur(30px) saturate(180%);
+}
+
+@keyframes notification-in {
+    from {
+        transform: translateY(-24px) scale(0.96);
+        opacity: 0;
+    }
+}
+
+@keyframes bell-bump {
+    30% {
+        transform: scale(1.25) rotate(-12deg);
+    }
+    60% {
+        transform: scale(0.95) rotate(8deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .notification-fly {
+        animation: none !important;
+        transition: opacity 200ms !important;
+    }
+}
