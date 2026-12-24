@@ -15,6 +15,8 @@ const config: ExpoConfig = {
     ios: {
         bundleIdentifier: 'com.ggpelim.app',
         supportsTablet: true,
+        // Lets the admin see the Wi-Fi name when saving a check-in site.
+        entitlements: { 'com.apple.developer.networking.wifi-info': true },
     },
     android: {
         package: 'com.ggpelim.app',
