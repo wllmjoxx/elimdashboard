@@ -5,6 +5,7 @@ namespace App\Modules\Landing\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Core\Models\AuditLog;
 use App\Modules\Landing\Models\SiteSection;
+use App\Support\Images\CleanImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -48,7 +49,7 @@ class SectionBackgroundController extends Controller
                 $disk->delete($old);
             }
 
-            $background['image'] = $request->file('image')->store($config['directory'], $config['disk']);
+            $background['image'] = CleanImage::store($request->file('image'), $config['directory'], $config['disk']);
         }
 
         $background['overlay'] = (int) $data['overlay'];

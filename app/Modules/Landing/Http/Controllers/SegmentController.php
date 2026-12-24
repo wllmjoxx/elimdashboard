@@ -5,6 +5,7 @@ namespace App\Modules\Landing\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Landing\Http\Requests\UpdateSegmentRequest;
 use App\Modules\Landing\Models\SiteSection;
+use App\Support\Images\CleanImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 
@@ -32,7 +33,7 @@ class SegmentController extends Controller
         }
 
         if ($request->hasFile('image')) {
-            $image = $request->file('image')->store($config['directory'], $config['disk']);
+            $image = CleanImage::store($request->file('image'), $config['directory'], $config['disk']);
         }
 
         $section->content = [

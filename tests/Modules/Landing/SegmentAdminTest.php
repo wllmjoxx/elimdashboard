@@ -209,6 +209,12 @@ class SegmentAdminTest extends TestCase
      */
     private static function png(int $width, int $height): File
     {
+        // Small pictures are real (the server re-draws them); huge ones are
+        // only a header, enough for the size check that rejects them.
+        if ($width * $height <= 4_000_000) {
+            return UploadedFile::fake()->image('banner.png', $width, $height);
+        }
+
         $chunk = fn (string $type, string $data) => pack('N', strlen($data)).$type.$data.pack('N', crc32($type.$data));
 
         $bytes = "\x89PNG\r\n\x1a\n"

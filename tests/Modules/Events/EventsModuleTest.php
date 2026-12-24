@@ -59,7 +59,7 @@ class EventsModuleTest extends TestCase
         $this->actingAs($this->admin)
             ->post(route('events.store'), [
                 ...$this->payload(),
-                'image' => UploadedFile::fake()->create('poster.jpg', 200, 'image/jpeg'),
+                'image' => UploadedFile::fake()->image('poster.jpg', 800, 450),
             ])
             ->assertRedirect(route('events.index'))
             ->assertSessionHasNoErrors();

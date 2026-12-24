@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Members\Http\Requests\UpdateProfileRequest;
 use App\Modules\Members\Models\Member;
 use App\Modules\Members\Support\ProfilePresenter;
+use App\Support\Images\CleanImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +40,7 @@ class ProfileController extends Controller
         $oldPhoto = $profile->photo;
 
         if ($request->hasFile('photo')) {
-            $profile->photo = $request->file('photo')->store($config['directory'], $config['disk']);
+            $profile->photo = CleanImage::store($request->file('photo'), $config['directory'], $config['disk'], 'photo');
         } elseif ($request->boolean('remove_photo')) {
             $profile->photo = null;
         }

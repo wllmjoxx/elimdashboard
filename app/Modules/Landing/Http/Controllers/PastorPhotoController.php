@@ -4,6 +4,7 @@ namespace App\Modules\Landing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Landing\Models\SiteSection;
+use App\Support\Images\CleanImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -37,7 +38,7 @@ class PastorPhotoController extends Controller
 
         $section->content = [
             ...$section->content,
-            'photo' => $request->file('photo')->store($config['directory'], $config['disk']),
+            'photo' => CleanImage::store($request->file('photo'), $config['directory'], $config['disk'], 'photo'),
         ];
         $section->save();
 

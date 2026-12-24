@@ -8,6 +8,7 @@ use App\Modules\Landing\Http\Requests\UpdateLiveRequest;
 use App\Modules\Landing\Models\HeroVideo;
 use App\Modules\Landing\Models\SiteSection;
 use App\Modules\Landing\Support\LiveStream;
+use App\Support\Images\CleanImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -112,7 +113,7 @@ class HeroMediaController extends Controller
         HeroVideo::query()->create([
             'title' => $request->validated('title'),
             'path' => $file->store($config['directory'], $config['disk']),
-            'poster_path' => $request->file('poster')?->store($config['directory'].'/posters', $config['disk']),
+            'poster_path' => $request->file('poster') ? CleanImage::store($request->file('poster'), $config['directory'].'/posters', $config['disk'], 'poster') : null,
             'mime' => (string) $file->getMimeType(),
             'size' => (int) $file->getSize(),
             'sort_order' => (int) HeroVideo::query()->max('sort_order') + 10,

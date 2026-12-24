@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Events\Http\Requests\SaveEventRequest;
 use App\Modules\Events\Models\Event;
 use App\Modules\Events\Support\EventFeed;
+use App\Support\Images\CleanImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -107,7 +108,9 @@ class EventsController extends Controller
     {
         $config = config('modules.events.image');
 
-        return $request->file('image')?->store($config['directory'], $config['disk']);
+        $file = $request->file('image');
+
+        return $file ? CleanImage::store($file, $config['directory'], $config['disk']) : null;
     }
 
     private function deleteImage(Event $event): void

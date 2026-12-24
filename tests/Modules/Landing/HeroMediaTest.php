@@ -62,7 +62,7 @@ class HeroMediaTest extends TestCase
             ->post('/admin/landing/videos', [
                 'video' => $this->video(),
                 'title' => 'Ibadah Raya',
-                'poster' => UploadedFile::fake()->create('sampul.jpg', 200, 'image/jpeg'),
+                'poster' => UploadedFile::fake()->image('sampul.jpg', 1280, 720),
             ])
             ->assertSessionHasNoErrors();
 
