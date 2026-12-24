@@ -12,6 +12,8 @@ const config: ExpoConfig = {
     orientation: 'portrait',
     userInterfaceStyle: 'automatic',
     backgroundColor: '#08080b',
+    // App icon: the GGP Elim flame on the dark ember band (assets/).
+    icon: './assets/icon.png',
     ios: {
         bundleIdentifier: 'com.ggpelim.app',
         supportsTablet: true,
@@ -20,13 +22,20 @@ const config: ExpoConfig = {
     },
     android: {
         package: 'com.ggpelim.app',
-        adaptiveIcon: { backgroundColor: '#08080b' },
+        adaptiveIcon: {
+            foregroundImage: './assets/adaptive-icon.png',
+            monochromeImage: './assets/monochrome-icon.png',
+            backgroundColor: '#08080b',
+        },
         permissions: ['POST_NOTIFICATIONS'],
     },
     plugins: [
         'expo-router',
         'expo-secure-store',
-        ['expo-notifications', { color: '#f97316' }],
+        [
+            'expo-notifications',
+            { color: '#f97316', icon: './assets/notification-icon.png' },
+        ],
         [
             'expo-location',
             {
@@ -44,6 +53,8 @@ const config: ExpoConfig = {
         [
             'expo-splash-screen',
             {
+                image: './assets/splash-icon.png',
+                imageWidth: 120,
                 backgroundColor: '#f6f4fa',
                 resizeMode: 'contain',
                 dark: { backgroundColor: '#0e0d12' },
