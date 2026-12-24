@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { ChevronDown, Menu } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
@@ -21,7 +22,12 @@ import {
 import { cn } from '@/lib/utils';
 import { dashboard, home, login, register } from '@/routes';
 
-export type PublicNavItem = { label: string; href: string };
+/**
+ * A menu item. Items with an icon are shown as a highlighted icon button
+ * next to the theme switch instead of in the text menu (the mobile menu
+ * lists them with their label).
+ */
+export type PublicNavItem = { label: string; href: string; icon?: LucideIcon };
 
 type PublicLayoutProps = {
     children: ReactNode;
@@ -75,9 +81,14 @@ function NavLink({
         <Link
             href={item.href}
             aria-current={active ? 'page' : undefined}
-            className={cn(className, active && activeClassName)}
+            className={cn(
+                className,
+                item.icon && 'flex items-center gap-3',
+                active && activeClassName,
+            )}
             onClick={onNavigate}
         >
+            {item.icon && <item.icon className="size-6 text-flame" />}
             {item.label}
         </Link>
     );
@@ -234,6 +245,32 @@ function Wordmark() {
     );
 }
 
+/** A highlighted icon button in the header, e.g. the app download. */
+function IconNavLink({ item }: { item: PublicNavItem }) {
+    const { url } = usePage();
+    const Icon = item.icon!;
+    const active = url.split(/[?#]/)[0] === item.href;
+
+    return (
+        <Link
+            href={item.href}
+            aria-label={item.label}
+            title={item.label}
+            aria-current={active ? 'page' : undefined}
+            className={cn(
+                'group relative flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-flame to-gold text-white shadow-[0_6px_20px_-6px_var(--flame)] transition-transform duration-200 hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-flame/50 focus-visible:outline-none',
+                active && 'ring-2 ring-band-fg/60',
+            )}
+        >
+            <Icon className="size-5 transition-transform duration-200 group-hover:rotate-[-8deg]" />
+            <span
+                aria-hidden="true"
+                className="absolute -top-1 -right-1 size-2.5 rounded-full border-2 border-band bg-gold motion-safe:animate-pulse"
+            />
+        </Link>
+    );
+}
+
 function AuthButtons({ className }: { className?: string }) {
     const { auth } = usePage().props;
 
@@ -303,9 +340,14 @@ export default function PublicLayout({
                 <header className="pointer-events-auto mx-auto flex h-16 items-center gap-4 rounded-3xl glass-float px-4 text-band-fg sm:h-[72px] sm:px-6 lg:max-w-[calc(80rem+2.5rem)]">
                     <Wordmark />
 
-                    <FittingNav nav={nav} />
+                    <FittingNav nav={nav.filter((item) => !item.icon)} />
 
                     <div className="ml-auto flex shrink-0 items-center gap-2 xl:ml-0">
+                        {nav
+                            .filter((item) => item.icon)
+                            .map((item) => (
+                                <IconNavLink key={item.href} item={item} />
+                            ))}
                         <AppearanceMenu className="rounded-xl border border-band-line bg-transparent text-band-fg shadow-none hover:bg-band-fg/10 dark:hover:bg-band-fg/10" />
                         <div className="hidden items-center gap-2 md:flex">
                             <AuthButtons className="rounded-xl px-4 py-2.5 font-nav font-medium tracking-[0.08em]" />
