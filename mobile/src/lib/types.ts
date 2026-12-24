@@ -342,6 +342,11 @@ export interface Duty {
     arriveBy: string;
     rehearsalAt: string | null;
     position: string;
+    /** Details of special services (Natal…); null for regular ones. */
+    venue?: string | null;
+    rehearsalNotes?: string | null;
+    songs?: string | null;
+    notes?: string | null;
     status: 'assigned' | 'excused';
     statusLabel: string;
     viaSwap: boolean;

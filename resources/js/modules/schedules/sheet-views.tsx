@@ -166,7 +166,7 @@ export function WeekGrid({
                             </tr>
                             <tr className="border-t text-muted-foreground">
                                 <td className="sticky left-0 z-10 bg-card px-4 py-2">
-                                    Waktu latihan
+                                    Latihan / tiba
                                 </td>
                                 {roster.weeks.map((week) => {
                                     const event = inWeek(week);
@@ -319,7 +319,7 @@ export function PeopleStats({ roster }: { roster: RosterData }) {
                     tersering dihitung dari 6 bulan terakhir.
                 </p>
             </div>
-            <table className="w-full min-w-[640px] text-sm">
+            <table className="w-full min-w-[900px] text-sm">
                 <thead>
                     <tr className="border-b text-left text-xs text-muted-foreground">
                         <th className="px-4 py-2 font-medium">Nama</th>
@@ -350,7 +350,7 @@ export function PeopleStats({ roster }: { roster: RosterData }) {
                 <tbody className="divide-y">
                     {roster.people.map((person) => (
                         <tr key={person.userId}>
-                            <td className="px-4 py-2 font-medium">
+                            <td className="px-4 py-2 font-medium whitespace-nowrap">
                                 {person.name}
                             </td>
                             {roster.weeks.map((week) => {
@@ -383,7 +383,7 @@ export function PeopleStats({ roster }: { roster: RosterData }) {
                                 {person.total}
                             </td>
                             <td className="px-4 py-2">
-                                <div className="flex flex-wrap gap-1">
+                                <div className="flex gap-1 whitespace-nowrap">
                                     {person.topPositions.map((top) => (
                                         <span
                                             key={top.position}

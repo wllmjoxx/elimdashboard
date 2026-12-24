@@ -143,6 +143,21 @@ export default function MyScheduleScreen() {
                             ? ` · ${duty.statusLabel}`
                             : ''}
                     </Body>
+                    {(
+                        [
+                            ['Tempat', duty.venue],
+                            ['Jadwal latihan', duty.rehearsalNotes],
+                            ['Daftar lagu', duty.songs],
+                            ['Catatan', duty.notes],
+                        ] as const
+                    ).map(([label, value]) =>
+                        value ? (
+                            <View key={label} style={{ gap: 2 }}>
+                                <Label color={c.muted}>{label}</Label>
+                                <Body>{value}</Body>
+                            </View>
+                        ) : null,
+                    )}
                     {duty.canSwap &&
                     swapping?.assignmentId !== duty.assignmentId ? (
                         <Button

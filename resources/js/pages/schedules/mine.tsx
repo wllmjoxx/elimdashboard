@@ -28,6 +28,10 @@ type Duty = {
     arriveBy: string;
     rehearsalAt: string | null;
     position: string;
+    venue?: string | null;
+    rehearsalNotes?: string | null;
+    songs?: string | null;
+    notes?: string | null;
     status: 'assigned' | 'excused';
     statusLabel: string;
     viaSwap: boolean;
@@ -174,6 +178,25 @@ export default function MySchedule({ duties, incoming, teams, flash }: Props) {
                                 <p className="text-sm">
                                     Harus tiba <strong>{duty.arriveBy}</strong>
                                 </p>
+                                {(
+                                    [
+                                        ['Tempat', duty.venue],
+                                        ['Jadwal latihan', duty.rehearsalNotes],
+                                        ['Daftar lagu', duty.songs],
+                                        ['Catatan', duty.notes],
+                                    ] as const
+                                ).map(([label, value]) =>
+                                    value ? (
+                                        <div key={label} className="text-sm">
+                                            <p className="text-xs text-muted-foreground">
+                                                {label}
+                                            </p>
+                                            <p className="whitespace-pre-line">
+                                                {value}
+                                            </p>
+                                        </div>
+                                    ) : null,
+                                )}
                                 {duty.canSwap && (
                                     <Button
                                         size="sm"

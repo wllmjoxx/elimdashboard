@@ -245,6 +245,11 @@ class ScheduleView
                 'arriveBy' => $a->event->local('arrive_by')->format('H:i'),
                 'rehearsalAt' => $a->event->rehearsal_at ? $a->event->local('rehearsal_at')->format('H:i') : null,
                 'position' => $a->position->name,
+                // Details of special services, for the servant's card.
+                'venue' => $a->event->venue,
+                'rehearsalNotes' => $a->event->rehearsal_notes,
+                'songs' => $a->event->songs,
+                'notes' => $a->event->notes,
                 'status' => $a->status->value,
                 'statusLabel' => $a->status->label(),
                 'viaSwap' => $a->swapped_from_id !== null,

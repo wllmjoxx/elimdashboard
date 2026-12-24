@@ -46,6 +46,9 @@ type Event = {
     rehearsalAt: string | null;
     arriveBy: string | null;
     notes: string | null;
+    venue?: string | null;
+    rehearsalNotes?: string | null;
+    songs?: string | null;
     needs: Need[];
 };
 type Preview = {
@@ -86,6 +89,14 @@ type Data = {
             reject: boolean;
         };
         events: Event[];
+        weeks?: { key: string; label: string; sunday: string }[];
+        people?: {
+            userId: number;
+            name: string | null;
+            weeks: Record<string, number>;
+            total: number;
+            topPositions: { position: string; count: number }[];
+        }[];
     };
     members: { userId: number; name: string; level: string; email?: string }[];
     warnings: string[];
@@ -99,6 +110,9 @@ type EventForm = {
     rehearsal_at: string;
     arrive_by: string;
     notes: string;
+    venue: string;
+    rehearsal_notes: string;
+    songs: string;
 };
 
 /** Kelola › Jadwal tim: build, send and approve one team's month. */
@@ -374,6 +388,9 @@ export default function RosterBuilder() {
                                 rehearsal_at: '',
                                 arrive_by: '',
                                 notes: '',
+                                venue: '',
+                                rehearsal_notes: '',
+                                songs: '',
                             })
                         }
                     />
@@ -568,6 +585,104 @@ export default function RosterBuilder() {
                 </Panel>
             ) : null}
 
+            {r.people && r.people.length > 0 && !eventForm ? (
+                <Panel>
+                    <Heading size={17}>Hitungan per orang</Heading>
+                    <Body muted size={12}>
+                        Per minggu; oranye = 2× atau lebih di minggu itu. Posisi
+                        tersering dari 6 bulan terakhir.
+                    </Body>
+                    {r.people.map((person) => (
+                        <View
+                            key={person.userId}
+                            style={{
+                                gap: 4,
+                                paddingVertical: space.sm,
+                                borderTopWidth: 0.5,
+                                borderTopColor: c.border,
+                            }}
+                        >
+                            <View
+                                style={{
+                                    flexDirection: 'row',
+                                    justifyContent: 'space-between',
+                                }}
+                            >
+                                <Text
+                                    style={{
+                                        ...sf.uiBold,
+                                        fontSize: 15,
+                                        color: c.text,
+                                    }}
+                                >
+                                    {person.name}
+                                </Text>
+                                <Text
+                                    style={{
+                                        ...sf.uiBold,
+                                        fontSize: 15,
+                                        color: c.text,
+                                    }}
+                                >
+                                    {person.total}×
+                                </Text>
+                            </View>
+                            <View
+                                style={{
+                                    flexDirection: 'row',
+                                    flexWrap: 'wrap',
+                                    gap: 6,
+                                }}
+                            >
+                                {(r.weeks ?? []).map((week) => {
+                                    const times = person.weeks[week.key] ?? 0;
+
+                                    return (
+                                        <Text
+                                            key={week.key}
+                                            style={{
+                                                ...sf.ui,
+                                                fontSize: 12,
+                                                color:
+                                                    times >= 2
+                                                        ? c.flame
+                                                        : times === 0
+                                                          ? c.muted
+                                                          : c.text,
+                                            }}
+                                        >
+                                            {new Date(
+                                                `${week.sunday}T00:00:00`,
+                                            ).toLocaleDateString('id-ID', {
+                                                day: 'numeric',
+                                                month: 'short',
+                                            })}
+                                            : {times}
+                                        </Text>
+                                    );
+                                })}
+                            </View>
+                            {person.topPositions.length > 0 ? (
+                                <Text
+                                    style={{
+                                        ...sf.ui,
+                                        fontSize: 12,
+                                        color: c.muted,
+                                    }}
+                                >
+                                    Sering:{' '}
+                                    {person.topPositions
+                                        .map(
+                                            (t) => `${t.position} (${t.count})`,
+                                        )
+                                        .join(', ')}
+                                </Text>
+                            ) : null}
+                        </View>
+                    ))}
+                </Panel>
+            ) : null}
+
             {eventForm ? (
                 <Panel tone="sky">
                     <Heading size={16}>
@@ -624,6 +739,29 @@ export default function RosterBuilder() {
                             setEventForm({ ...eventForm, notes: t })
                         }
                     />
+                    <Field
+                        label="Tempat ibadah (opsional)"
+                        value={eventForm.venue}
+                        onChangeText={(t) =>
+                            setEventForm({ ...eventForm, venue: t })
+                        }
+                    />
+                    <Field
+                        label="Jadwal latihan (opsional)"
+                        value={eventForm.rehearsal_notes}
+                        multiline
+                        onChangeText={(t) =>
+                            setEventForm({ ...eventForm, rehearsal_notes: t })
+                        }
+                    />
+                    <Field
+                        label="Daftar lagu (opsional)"
+                        value={eventForm.songs}
+                        multiline
+                        onChangeText={(t) =>
+                            setEventForm({ ...eventForm, songs: t })
+                        }
+                    />
                     <Button
                         title="Simpan"
                         loading={busy}
@@ -634,6 +772,9 @@ export default function RosterBuilder() {
                                 rehearsal_at: body.rehearsal_at || null,
                                 arrive_by: body.arrive_by || null,
                                 notes: body.notes || null,
+                                venue: body.venue || null,
+                                rehearsal_notes: body.rehearsal_notes || null,
+                                songs: body.songs || null,
                             };
                             if (
                                 await run(
@@ -876,6 +1017,10 @@ export default function RosterBuilder() {
                                         rehearsal_at: event.rehearsalAt ?? '',
                                         arrive_by: event.arriveBy ?? '',
                                         notes: event.notes ?? '',
+                                        venue: event.venue ?? '',
+                                        rehearsal_notes:
+                                            event.rehearsalNotes ?? '',
+                                        songs: event.songs ?? '',
                                     })
                                 }
                             />
