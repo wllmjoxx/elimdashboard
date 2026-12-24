@@ -213,22 +213,22 @@ export default function MembersIndex({
                         Tidak ada akun dengan status ini.
                     </p>
                 ) : (
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div className="overflow-x-auto panel p-0">
                         <table className="w-full text-sm">
-                            <thead className="bg-muted/50 text-left">
+                            <thead className="border-b text-left text-xs text-muted-foreground">
                                 <tr>
                                     <th className="px-4 py-3 font-medium">
                                         Nama
                                     </th>
-                                    <th className="px-4 py-3 font-medium">
+                                    <th className="hidden px-4 py-3 font-medium md:table-cell">
                                         Kontak
                                     </th>
                                     {showChurch && (
-                                        <th className="px-4 py-3 font-medium">
+                                        <th className="hidden px-4 py-3 font-medium md:table-cell">
                                             Cabang
                                         </th>
                                     )}
-                                    <th className="px-4 py-3 font-medium">
+                                    <th className="hidden px-4 py-3 font-medium md:table-cell">
                                         {status === 'pending'
                                             ? 'Mendaftar'
                                             : 'Disetujui'}
@@ -273,24 +273,30 @@ export default function MembersIndex({
                                                     )}
                                                 </div>
                                             )}
+                                            <p className="mt-0.5 text-xs text-muted-foreground md:hidden">
+                                                {member.email}
+                                                {member.phone
+                                                    ? ` · ${member.phone}`
+                                                    : ''}
+                                            </p>
                                             {member.reviewNote && (
                                                 <p className="mt-1 max-w-sm text-xs text-muted-foreground">
                                                     Catatan: {member.reviewNote}
                                                 </p>
                                             )}
                                         </td>
-                                        <td className="px-4 py-3">
+                                        <td className="hidden px-4 py-3 md:table-cell">
                                             <div>{member.email}</div>
                                             <div className="text-muted-foreground">
                                                 {member.phone ?? '-'}
                                             </div>
                                         </td>
                                         {showChurch && (
-                                            <td className="px-4 py-3">
+                                            <td className="hidden px-4 py-3 md:table-cell">
                                                 {member.church ?? '-'}
                                             </td>
                                         )}
-                                        <td className="px-4 py-3 whitespace-nowrap">
+                                        <td className="hidden px-4 py-3 whitespace-nowrap md:table-cell">
                                             {formatDate(
                                                 status === 'pending'
                                                     ? member.registeredAt

@@ -232,13 +232,13 @@ export default function TeamsIndex({
                                         <th className="px-4 py-3 font-medium">
                                             Tim
                                         </th>
-                                        <th className="px-4 py-3 font-medium">
+                                        <th className="hidden px-4 py-3 font-medium sm:table-cell">
                                             Koordinator
                                         </th>
-                                        <th className="px-4 py-3 font-medium">
+                                        <th className="hidden px-4 py-3 font-medium sm:table-cell">
                                             Ketua
                                         </th>
-                                        <th className="px-4 py-3 font-medium">
+                                        <th className="hidden px-4 py-3 font-medium sm:table-cell">
                                             Anggota
                                         </th>
                                         <th className="px-4 py-3" />
@@ -262,15 +262,21 @@ export default function TeamsIndex({
                                                         Nonaktif
                                                     </Badge>
                                                 )}
+                                                <p className="mt-0.5 text-xs text-muted-foreground sm:hidden">
+                                                    {row.members} orang
+                                                    {row.leaders.length
+                                                        ? ` · Ketua: ${row.leaders.join(', ')}`
+                                                        : ''}
+                                                </p>
                                             </td>
-                                            <td className="px-4 py-3">
+                                            <td className="hidden px-4 py-3 sm:table-cell">
                                                 {row.coordinators.join(', ') ||
                                                     '-'}
                                             </td>
-                                            <td className="px-4 py-3">
+                                            <td className="hidden px-4 py-3 sm:table-cell">
                                                 {row.leaders.join(', ') || '-'}
                                             </td>
-                                            <td className="px-4 py-3">
+                                            <td className="hidden px-4 py-3 sm:table-cell">
                                                 {row.members}
                                             </td>
                                             <td className="px-4 py-3">
