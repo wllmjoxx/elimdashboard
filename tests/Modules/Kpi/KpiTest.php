@@ -3,6 +3,7 @@
 namespace Tests\Modules\Kpi;
 
 use App\Models\User;
+use App\Modules\Core\Enums\Role;
 use App\Modules\Attendance\Models\Checkin;
 use App\Modules\Kpi\Models\KpiNote;
 use App\Modules\Kpi\Support\KpiReport;
@@ -166,5 +167,15 @@ class KpiTest extends TeamsTestCase
         $token = app(MobileTokens::class)->issue($this->leader, 'Pixel')['token'];
         $this->withToken($token)->getJson('/api/v1/pelayanan/dasbor')->assertOk()->assertJsonPath('teams.0.name', 'Multimedia');
         $this->withToken($token)->getJson("/api/v1/pelayanan/tim/{$this->team->id}/kpi?bulan=2027-01")->assertOk()->assertJsonPath('summary.absent', 1);
+    }
+
+    public function test_superadmin_and_admin_open_kpi_without_being_in_a_team(): void
+    {
+        foreach ([Role::Superadmin, Role::Admin] as $role) {
+            $this->actingAs($this->user($role))
+                ->get(route('kpi.team', $this->team).'?bulan=2027-01')
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page->component('kpi/team'));
+        }
     }
 }

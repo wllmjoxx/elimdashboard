@@ -204,7 +204,9 @@ class TeamAccess
 
     public function hasServiceAccess(User $user): bool
     {
-        return $this->memberships($user)->isNotEmpty() || $this->headedDivisions($user)->isNotEmpty();
+        // Admin and Superadmin oversee every team, member or not.
+        return $this->isAdmin($user)
+            || $this->memberships($user)->isNotEmpty() || $this->headedDivisions($user)->isNotEmpty();
     }
 
     public function isStaff(User $user): bool

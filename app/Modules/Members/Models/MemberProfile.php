@@ -49,7 +49,7 @@ class MemberProfile extends Model
     ];
 
     protected $attributes = [
-        'membership_status' => 'sympathizer',
+        'membership_status' => 'member',
         'baptized' => false,
     ];
 

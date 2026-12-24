@@ -34,11 +34,24 @@
 </head>
 <body>
     <main class="relative isolate flex min-h-screen flex-col overflow-hidden bg-ember grain px-6 py-10 text-band-fg sm:px-10" style="display:flex;flex-direction:column;min-height:100vh;padding:2.5rem 1.5rem;">
+        @php
+            // The branch logo set in Admin (Cabang & Akses); the flame mark
+            // when there is none or the database cannot be reached.
+            try {
+                $brandLogo = \App\Modules\Core\Support\Branding::for(auth()->user())['logoUrl'] ?? null;
+            } catch (\Throwable) {
+                $brandLogo = null;
+            }
+        @endphp
         <a href="/" class="flex items-center gap-3 self-start" style="display:flex;align-items:center;gap:.75rem;color:inherit;text-decoration:none;">
-            <span class="grid size-11 place-items-center rounded-full border border-band-line" style="display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:9999px;border:1px solid rgba(255,255,255,.2);">
-                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="fill:#ff5a1f"><path d="M12.4 1.5c.5 3.1 2.3 4.9 4 6.7 1.7 1.8 3.1 3.8 3.1 6.6A7.5 7.5 0 0 1 12 22.3a7.5 7.5 0 0 1-7.5-7.5c0-2.6 1.2-4.6 2.8-6.1.1 1.9.9 3.3 2.4 4-.9-4.1.4-8.2 2.7-11.2Zm-.9 11.6c-1.6 1.3-2.6 2.8-2.6 4.6a3.1 3.1 0 0 0 6.2 0c0-1.5-.8-2.6-1.8-3.6-.4.8-1 1.3-1.8 1.4.3-.8.3-1.6 0-2.4Z"/></svg>
-            </span>
-            <span class="font-display text-lg font-extrabold tracking-tight">GGP ELIM</span>
+            @if ($brandLogo)
+                <img src="{{ $brandLogo }}" alt="GGP Elim" style="height:2.75rem;width:auto;max-width:10rem;object-fit:contain;">
+            @else
+                <span class="grid size-11 place-items-center rounded-full border border-band-line" style="display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:9999px;border:1px solid rgba(255,255,255,.2);">
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="fill:#ff5a1f"><path d="M12.4 1.5c.5 3.1 2.3 4.9 4 6.7 1.7 1.8 3.1 3.8 3.1 6.6A7.5 7.5 0 0 1 12 22.3a7.5 7.5 0 0 1-7.5-7.5c0-2.6 1.2-4.6 2.8-6.1.1 1.9.9 3.3 2.4 4-.9-4.1.4-8.2 2.7-11.2Zm-.9 11.6c-1.6 1.3-2.6 2.8-2.6 4.6a3.1 3.1 0 0 0 6.2 0c0-1.5-.8-2.6-1.8-3.6-.4.8-1 1.3-1.8 1.4.3-.8.3-1.6 0-2.4Z"/></svg>
+                </span>
+                <span class="font-display text-lg font-extrabold tracking-tight">GGP ELIM</span>
+            @endif
         </a>
 
         <div class="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center py-16" style="flex:1;display:flex;flex-direction:column;justify-content:center;max-width:64rem;width:100%;margin:0 auto;">

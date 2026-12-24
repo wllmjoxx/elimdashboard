@@ -47,7 +47,7 @@ class ProfileTest extends TestCase
                 ->component('members/profile')
                 ->where('profile.email', $member->email)
                 ->where('profile.church', 'GGP Elim')
-                ->where('profile.membershipStatus', 'sympathizer')
+                ->where('profile.membershipStatus', 'member')
                 ->where('profile.privacy.show_phone', false)
                 ->has('options.genders', 2));
     }
@@ -87,12 +87,12 @@ class ProfileTest extends TestCase
         $member = $this->user(Role::Member, $this->elim);
 
         $this->actingAs($member)->post(route('members.profile.update'), $this->payload([
-            'membership_status' => 'member',
+            'membership_status' => 'moved',
             'baptized' => true,
         ]));
 
         $profile = MemberProfile::query()->findOrFail($member->id);
-        $this->assertSame(MembershipStatus::Sympathizer, $profile->membership_status);
+        $this->assertSame(MembershipStatus::Member, $profile->membership_status);
         $this->assertFalse($profile->baptized);
 
         $this->actingAs($member)

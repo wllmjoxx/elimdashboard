@@ -7,15 +7,15 @@ namespace App\Modules\Members\Enums;
  */
 enum MembershipStatus: string
 {
-    case Sympathizer = 'sympathizer';
     case Member = 'member';
+    case Sympathizer = 'sympathizer';
     case Moved = 'moved';
 
     public function label(): string
     {
         return match ($this) {
+            self::Member => 'Jemaat',
             self::Sympathizer => 'Simpatisan',
-            self::Member => 'Anggota jemaat',
             self::Moved => 'Pindah gereja',
         };
     }

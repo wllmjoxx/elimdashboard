@@ -129,11 +129,11 @@ export default function CoreIndex({
                                         {(canBrand || canManage) && (
                                             <CardContent className="flex items-center gap-3 border-t pt-4">
                                                 {church.logoUrl ? (
-                                                    <div className="grid h-10 w-28 place-items-center overflow-hidden rounded-xl bg-muted">
+                                                    <div className="h-12 w-32 shrink-0 overflow-hidden rounded-xl bg-muted p-1.5">
                                                         <img
                                                             src={church.logoUrl}
                                                             alt=""
-                                                            className="max-h-full max-w-full object-contain"
+                                                            className="size-full object-contain"
                                                         />
                                                     </div>
                                                 ) : (
