@@ -11,8 +11,10 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Responses\LogoutResponse;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -21,7 +23,17 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Forget the encrypted page history on logout, so Back cannot
+        // show a signed-in page afterwards.
+        $this->app->singleton(LogoutResponseContract::class, fn () => new class extends LogoutResponse
+        {
+            public function toResponse($request)
+            {
+                Inertia::clearHistory();
+
+                return parent::toResponse($request);
+            }
+        });
     }
 
     /**

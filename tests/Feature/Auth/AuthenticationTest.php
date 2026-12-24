@@ -72,8 +72,19 @@ class AuthenticationTest extends TestCase
         $response = $this->actingAs($user)->post(route('logout'));
 
         $response->assertRedirect(route('home'));
+        $response->assertSessionHas('inertia.clear_history', true);
 
         $this->assertGuest();
+    }
+
+    public function test_page_history_is_encrypted()
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get(route('dashboard'));
+
+        $response->assertOk();
+        $this->assertTrue($response->viewData('page')['encryptHistory']);
     }
 
     public function test_users_are_rate_limited()

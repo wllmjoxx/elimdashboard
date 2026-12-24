@@ -7,6 +7,7 @@ use App\Modules\Core\Enums\Role;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -37,6 +38,7 @@ class LogOutIdleStaff
             Auth::guard('web')->logout();
             $session->invalidate();
             $session->regenerateToken();
+            Inertia::clearHistory();
 
             return redirect()->guest(route('login'))
                 ->with('status', "Sesi berakhir karena tidak ada aktivitas selama {$minutes} menit. Silakan masuk kembali.");
