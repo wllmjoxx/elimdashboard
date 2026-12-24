@@ -26,7 +26,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
         <div className="flex flex-1 flex-col gap-6 soft-backdrop p-6">
             <PageHeader icon={Settings} title="Pengaturan" />
 
-            <div className="grid gap-4 rounded-2xl frost p-3 lg:grid-cols-[13rem_minmax(0,1fr)] lg:p-4">
+            <div className="grid gap-4 lg:grid-cols-[13rem_minmax(0,1fr)]">
                 <aside className="h-fit rounded-xl frost p-3">
                     <p className="px-3 pt-1 pb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
                         Akun

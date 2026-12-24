@@ -35,7 +35,7 @@ export default function Profile({
             <div className="relative overflow-hidden p-0!">
                 <div
                     aria-hidden
-                    className="h-28 bg-muted bg-[repeating-linear-gradient(120deg,var(--backdrop-a)_0_2px,transparent_2px_18px)]"
+                    className="h-28 bg-linear-to-br from-orange-400/35 via-amber-200/25 to-violet-300/30"
                 />
                 <div className="flex flex-wrap items-end gap-4 px-6 pb-6">
                     <Avatar className="-mt-10 size-20 rounded-full border-4 border-card">

@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { CheckCircle2, MapPinCheck } from 'lucide-react';
 import { useState } from 'react';
+import { EmptyState } from '@/components/empty-state';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -81,15 +82,17 @@ export default function MyAttendance({ duties, flash }: Props) {
                     </p>
                 )}
                 {duties.length === 0 && (
-                    <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-                        Tidak ada tugas dalam dua minggu ke depan.
-                    </p>
+                    <EmptyState
+                        icon={MapPinCheck}
+                        title="Belum ada tugas"
+                        description="Tidak ada tugas dalam dua minggu ke depan."
+                    />
                 )}
                 <ul className="grid gap-4 md:grid-cols-2">
                     {duties.map((duty) => (
                         <li
                             key={duty.assignmentId}
-                            className="flex flex-col gap-3 rounded-xl border p-5"
+                            className="flex flex-col gap-3 panel rounded-[1.25rem] p-5"
                         >
                             <div className="flex items-start justify-between gap-2">
                                 <div>
