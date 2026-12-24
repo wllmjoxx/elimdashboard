@@ -5,11 +5,41 @@
  * the committed code (HEAD), production vendor/ and the built front end.
  * No .env, tests, mobile app or Git data. Works on Windows and Linux.
  *
- *   composer package
+ *   composer package                       (feature name from the last commit)
+ *   composer package -- "halaman error"    (feature name given)
+ *
+ * The name is DATE-TIME (WIB)_feature_commit.zip, e.g.
+ * 20261224-1254_halaman-error_1bda9d4.zip.
  */
 
 $root = dirname(__DIR__);
 chdir($root);
+
+/**
+ * Short kebab-case name of what this package ships: the argument, or the
+ * last commit ("Merge branch 'feat/app-download'" -> app-download,
+ * "feat: halaman error ..." -> halaman-error).
+ */
+function featureSlug(array $argv): string
+{
+    $text = trim(implode(' ', array_slice($argv, 1)));
+
+    if ($text === '') {
+        $subject = trim((string) shell_exec('git log -1 --format=%s'));
+
+        if (preg_match("~^Merge branch '(?:[\\w-]+/)?([^']+)'~", $subject, $m)) {
+            $text = $m[1];
+        } else {
+            $text = preg_replace('~^\\w+(\\([^)]*\\))?!?:\\s*~', '', $subject);
+            $text = preg_split('~[(,.;:]~', $text)[0];
+        }
+    }
+
+    $slug = strtolower(trim((string) preg_replace('~[^A-Za-z0-9]+~', '-', $text), '-'));
+    $slug = rtrim(substr($slug, 0, 40), '-');
+
+    return $slug !== '' ? $slug : 'update';
+}
 
 function run(string $command, ?string $cwd = null): void
 {
@@ -76,7 +106,7 @@ if (trim((string) shell_exec('git status --porcelain --untracked-files=no')) !==
 }
 
 $sha = trim((string) shell_exec('git rev-parse --short HEAD'));
-$name = 'ggpelim-live-'.date('Ymd-Hi').'-'.$sha;
+$name = date_create('now', new DateTimeZone('Asia/Jakarta'))->format('Ymd-Hi').'_'.featureSlug($argv).'_'.$sha;
 $work = sys_get_temp_dir().DIRECTORY_SEPARATOR.$name;
 $app = $work.DIRECTORY_SEPARATOR.'ggpelim';
 remove($work);

@@ -37,8 +37,11 @@ this repo; follow CONTRIBUTING.md (Bahasa Indonesia) to avoid merge conflicts.
 - After a sizeable feature (routes, permissions, forms, uploads, API,
   personal data) run the `security-check` skill, or ask the user whether
   to. Merging and the zip follow the `release` skill; here the zip is
-  `composer package` → `deploy-folder/ggpelim-live-*.zip` (upload with
-  `deploy/CPANEL.md`). Every deploy runs in a new session ("room baru"):
+  `composer package -- "<fitur>"` → `deploy-folder/<YYYYMMDD-HHmm>_<fitur>_<commit>.zip`
+  (WIB). Commit it to branch `deploy-file` as `deploy_file/<name>.zip`
+  (keep only the newest there); the user runs `composer ambil-zip` on the
+  laptop to copy it into local `deploy_file/`, then uploads with
+  `deploy/CPANEL.md`. Every deploy runs in a new session ("room baru"):
   open a session on this repo and type `/release` (or "deploy"); it ships
   GitHub `main` as described in the skill.
 - Every new feature gets its own branch from `main` (`feat/<short-name>`,

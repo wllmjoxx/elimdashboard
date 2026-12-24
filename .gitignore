@@ -42,3 +42,6 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+
+# Upload packages pulled from GitHub with `composer ambil-zip`
+/deploy_file

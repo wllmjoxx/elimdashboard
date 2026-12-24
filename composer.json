@@ -92,7 +92,8 @@
         "package": [
             "Composer\\Config::disableProcessTimeout",
             "@php deploy/package.php"
-        ]
+        ],
+        "ambil-zip": "@php deploy/fetch-zip.php"
     },
     "extra": {
         "laravel": {
