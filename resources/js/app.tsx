@@ -1,4 +1,4 @@
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
@@ -37,6 +37,28 @@ void createInertiaApp({
     progress: {
         color: '#4B5563',
     },
+});
+
+// An error while moving between pages (404, 403, 500, an expired session
+// ...) shows the site's own error page instead of Inertia's white modal.
+router.on('httpException', (event) => {
+    const { response } = event.detail;
+
+    if (typeof response.data !== 'string') {
+        return;
+    }
+
+    event.preventDefault();
+
+    if (response.status === 419) {
+        window.location.reload();
+
+        return;
+    }
+
+    document.open();
+    document.write(response.data);
+    document.close();
 });
 
 // This will set light / dark mode on load...
