@@ -3,6 +3,7 @@
 namespace App\Modules\Schedules;
 
 use App\Modules\Mobile\Support\MobileApi;
+use App\Modules\Schedules\Database\Seeders\SchedulesSeeder;
 use App\Modules\Schedules\Support\Conflicts;
 use App\Modules\Schedules\Support\Leaves;
 use App\Modules\Schedules\Support\Rosters;
@@ -48,5 +49,12 @@ class SchedulesServiceProvider extends ModuleServiceProvider
         if (class_exists(MobileApi::class)) {
             MobileApi::routes($this->path('routes/api.php'), 'schedules.api.');
         }
+    }
+
+    public function seeders(): array
+    {
+        return [
+            SchedulesSeeder::class,
+        ];
     }
 }
