@@ -169,13 +169,13 @@ class KpiTest extends TeamsTestCase
         $this->withToken($token)->getJson("/api/v1/pelayanan/tim/{$this->team->id}/kpi?bulan=2027-01")->assertOk()->assertJsonPath('summary.absent', 1);
     }
 
-    public function test_superadmin_and_admin_open_kpi_without_being_in_a_team(): void
+    public function test_admin_outside_the_team_is_told_why_kpi_is_closed(): void
     {
         foreach ([Role::Superadmin, Role::Admin] as $role) {
             $this->actingAs($this->user($role))
                 ->get(route('kpi.team', $this->team).'?bulan=2027-01')
-                ->assertOk()
-                ->assertInertia(fn (Assert $page) => $page->component('kpi/team'));
+                ->assertForbidden()
+                ->assertSee('khusus anggota tim pelayanan', false);
         }
     }
 }

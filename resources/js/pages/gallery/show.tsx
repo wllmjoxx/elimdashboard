@@ -1,5 +1,6 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { FileInput } from '@/components/file-input';
+import { startUpload } from '@/lib/uploads';
 import {
     ArrowDown,
     ArrowUp,
@@ -150,14 +151,22 @@ function UploadForm({
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.post(photosRoutes.store.url(album.id), {
-            forceFormData: true,
-            preserveScroll: true,
-            onSuccess: () => {
-                form.reset();
-                setInputKey((value) => value + 1);
-            },
+
+        // Runs in the background (tray in the corner): the admin can move
+        // to other pages while the photos upload.
+        const data = new FormData();
+        form.data.photos.forEach((file) => data.append('photos[]', file));
+        startUpload({
+            url: photosRoutes.store.url(album.id),
+            data,
+            label: `Galeri · ${album.title}`,
+            fileName:
+                form.data.photos.length === 1
+                    ? form.data.photos[0].name
+                    : `${form.data.photos.length} foto`,
         });
+        form.reset();
+        setInputKey((value) => value + 1);
     };
 
     const fileErrors = Object.entries(form.errors)
@@ -220,14 +229,13 @@ function UploadForm({
                         <Button
                             type="submit"
                             disabled={
-                                form.processing ||
                                 form.data.photos.length === 0 ||
                                 tooMany ||
                                 tooBig
                             }
                         >
                             <Upload />
-                            {form.processing ? 'Mengunggah…' : 'Unggah'}
+                            Unggah
                         </Button>
                     </div>
                 </form>

@@ -16,7 +16,7 @@ class RequireServiceAccess
 
     public function handle(Request $request, Closure $next): Response
     {
-        abort_unless($request->user() && $this->access->hasServiceAccess($request->user()), 403, 'Anda belum terdaftar di tim pelayanan mana pun.');
+        abort_unless($request->user() && $this->access->hasServiceAccess($request->user()), 403, 'Halaman ini khusus anggota tim pelayanan. Minta Ketua atau Koordinator tim menambahkan Anda bila perlu akses.');
 
         return $next($request);
     }

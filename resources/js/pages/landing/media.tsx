@@ -1,5 +1,6 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { FileInput } from '@/components/file-input';
+import { startUpload } from '@/lib/uploads';
 import {
     ArrowDown,
     ArrowUp,
@@ -236,17 +237,32 @@ function VideosCard({
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.post(store.url(), {
-            forceFormData: true,
-            preserveScroll: true,
-            onSuccess: () => {
-                form.reset();
 
-                if (fileInput.current) {
-                    fileInput.current.value = '';
-                }
-            },
+        if (!form.data.video) {
+            return;
+        }
+
+        // Runs in the background (tray in the corner), so the admin can
+        // move to other pages while it uploads.
+        const data = new FormData();
+        data.append('video', form.data.video);
+
+        if (form.data.poster) {
+            data.append('poster', form.data.poster);
+        }
+
+        data.append('title', form.data.title);
+        startUpload({
+            url: store.url(),
+            data,
+            label: 'Video beranda',
+            fileName: form.data.video.name,
         });
+        form.reset();
+
+        if (fileInput.current) {
+            fileInput.current.value = '';
+        }
     };
 
     const move = (index: number, step: number) => {
@@ -330,33 +346,18 @@ function VideosCard({
                             <InputError message={form.errors.poster} />
                         </div>
                     </div>
-                    {form.progress && (
-                        <div
-                            role="progressbar"
-                            aria-label="Mengunggah video"
-                            aria-valuenow={form.progress.percentage ?? 0}
-                            aria-valuemin={0}
-                            aria-valuemax={100}
-                            className="h-2 overflow-hidden rounded-full bg-muted"
-                        >
-                            <div
-                                className="h-full bg-primary transition-[width]"
-                                style={{
-                                    width: `${form.progress.percentage ?? 0}%`,
-                                }}
-                            />
-                        </div>
-                    )}
                     <div>
                         <Button
                             type="submit"
-                            disabled={
-                                full || !form.data.video || form.processing
-                            }
+                            disabled={full || !form.data.video}
                         >
                             <Upload />
-                            {form.processing ? 'Mengunggah…' : 'Unggah video'}
+                            Unggah video
                         </Button>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                            Progres tampil di pojok kanan bawah. Anda boleh
+                            pindah halaman selama mengunggah.
+                        </p>
                         {full && (
                             <p className="mt-2 text-sm text-muted-foreground">
                                 Sudah {rules.maxCount} video. Hapus salah satu

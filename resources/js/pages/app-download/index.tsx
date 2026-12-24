@@ -1,5 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
 import { FileInput } from '@/components/file-input';
+import { startUpload } from '@/lib/uploads';
 import { Smartphone, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/empty-state';
@@ -152,19 +153,28 @@ function UploadDialog({
                     ? `Menggantikan versi ${current}.`
                     : 'APK pertama untuk halaman Aplikasi.'
             }
-            onSubmit={() =>
-                form.post(upload.url(), {
-                    forceFormData: true,
-                    preserveScroll: true,
-                    onSuccess: onClose,
-                })
-            }
-            processing={form.processing}
-            submitLabel={
-                form.progress
-                    ? `Mengunggah ${form.progress.percentage ?? 0}%`
-                    : 'Unggah'
-            }
+            onSubmit={() => {
+                if (!form.data.file) {
+                    return;
+                }
+
+                // Runs in the background (tray in the corner), so the
+                // dialog closes and the admin can move on.
+                const data = new FormData();
+                data.append('version', form.data.version);
+                data.append('notes', form.data.notes);
+                data.append('required', form.data.required ? '1' : '0');
+                data.append('file', form.data.file);
+                startUpload({
+                    url: upload.url(),
+                    data,
+                    label: `APK versi ${form.data.version}`,
+                    fileName: form.data.file.name,
+                });
+                onClose();
+            }}
+            processing={false}
+            submitLabel="Unggah"
             canSubmit={!!form.data.file && form.data.version !== ''}
         >
             <div className="grid gap-2">

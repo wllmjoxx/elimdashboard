@@ -111,6 +111,43 @@ class RosterSheet
     {
         $this->rosters->ensureEditable($roster);
 
+        $lines = [];
+
+        foreach ($this->read($file) as $index => $cells) {
+            if ($index === 0 || trim((string) ($cells[0] ?? '')) === '') {
+                continue;
+            }
+
+            $lines[] = [
+                'line' => $index + 1,
+                'code' => trim((string) $cells[0]),
+                'emails' => array_slice($cells, count(self::FIXED)),
+            ];
+        }
+
+        return $this->check($roster, $lines);
+    }
+
+    /**
+     * Checks rows edited in the preview dialog (same rules as a file).
+     *
+     * @param  list<array{line: int, code: string, emails: list<mixed>}>  $lines
+     * @return array{token: string, rows: list<array<string, mixed>>, errors: int, warnings: int}
+     */
+    public function recheck(Roster $roster, array $lines): array
+    {
+        $this->rosters->ensureEditable($roster);
+
+        return $this->check($roster, $lines);
+    }
+
+    /**
+     * @param  list<array{line: int, code: string, emails: list<mixed>}>  $lines
+     * @return array{token: string, rows: list<array<string, mixed>>, errors: int, warnings: int}
+     */
+    private function check(Roster $roster, array $lines): array
+    {
+
         $needs = $this->needs($roster)->keyBy(fn (EventPosition $need) => $this->code($need->event_id, $need->position_id));
         $members = TeamMember::query()
             ->with('user:id,name,email')
@@ -123,19 +160,15 @@ class RosterSheet
         $plan = [];
         $sameDay = [];
 
-        foreach ($this->read($file) as $index => $cells) {
-            if ($index === 0 || trim((string) ($cells[0] ?? '')) === '') {
-                continue;
-            }
-
-            $code = trim((string) $cells[0]);
+        foreach ($lines as $line) {
+            $code = $line['code'];
             $need = $needs->get($code);
-            $emails = array_values(array_filter(array_map(
+            $emails = array_values(array_unique(array_filter(array_map(
                 fn ($value) => mb_strtolower(trim((string) $value)),
-                array_slice($cells, count(self::FIXED)),
-            )));
+                $line['emails'],
+            ))));
 
-            $row = ['line' => $index + 1, 'code' => $code, 'event' => null, 'position' => null, 'people' => [], 'errors' => [], 'warnings' => []];
+            $row = ['line' => $line['line'], 'code' => $code, 'event' => null, 'position' => null, 'needed' => $need?->needed, 'people' => [], 'errors' => [], 'warnings' => []];
 
             if ($need === null) {
                 $row['errors'][] = 'Kode tidak dikenal. Unduh ulang template bulan ini.';
@@ -175,7 +208,7 @@ class RosterSheet
                         $warnings[] = "Juga ditugaskan di baris {$sameDay[$key]} pada hari yang sama.";
                     }
 
-                    $sameDay[$key] ??= $index + 1;
+                    $sameDay[$key] ??= $line['line'];
 
                     if ($warnings !== []) {
                         $person['status'] = 'warning';

@@ -218,6 +218,23 @@ class RosterController extends Controller
         return back()->with('preview', $sheet->preview($this->roster($request, $team), $request->file('file')));
     }
 
+    /**
+     * The preview dialog after the admin edited names in it.
+     */
+    public function recheckImport(Request $request, Team $team, RosterSheet $sheet): RedirectResponse
+    {
+        $this->manage($request, $team);
+        $data = $request->validate([
+            'rows' => ['required', 'array', 'max:500'],
+            'rows.*.line' => ['required', 'integer', 'min:1'],
+            'rows.*.code' => ['required', 'string', 'max:40'],
+            'rows.*.emails' => ['present', 'array', 'max:20'],
+            'rows.*.emails.*' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        return back()->with('preview', $sheet->recheck($this->roster($request, $team), array_values($data['rows'])));
+    }
+
     public function confirmImport(Request $request, Team $team, RosterSheet $sheet): RedirectResponse
     {
         $this->manage($request, $team);

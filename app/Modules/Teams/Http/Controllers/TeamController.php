@@ -31,7 +31,7 @@ class TeamController extends Controller
 
     public function show(Request $request, Team $team): Response
     {
-        $this->actions->authorize($this->access->canView($request->user(), $team));
+        abort_unless($this->access->canView($request->user(), $team), 403, 'Halaman ini khusus anggota tim '.$team->name.'. Minta Ketua atau Koordinator tim menambahkan Anda bila perlu akses.');
 
         return Inertia::render('teams/show', [
             'team' => $this->presenter->detail($team, $request->user()),
