@@ -254,7 +254,7 @@ cd mobile && EXPO_PUBLIC_API_URL=https://ggpelim.com npx eas build -p android --
 ## Update berikutnya (setiap ada versi baru)
 
 ```bash
-cd ~/ggpelim && bash deploy/cpanel-update.sh
+cd ~/ggpelim && bash deploy/cpanel-update.sh   # hanya bila server memakai Git
 ```
 
 Skrip ini: mode maintenance → `git pull` → composer → build (bila Node ada)

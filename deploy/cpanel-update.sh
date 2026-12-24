@@ -13,6 +13,14 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 BRANCH="${1:-main}"
 
+# Installed from a zip (no Git here): nothing to pull. Say what to run.
+if [ ! -d .git ]; then
+    echo "Folder ini dipasang dari zip (tanpa Git), jadi skrip ini tidak dipakai."
+    echo "Upload dan extract zip terbaru, lalu jalankan:"
+    echo "  php artisan optimize:clear && php artisan migrate --force && php artisan optimize && php artisan up"
+    exit 1
+fi
+
 php artisan down --retry=15 --refresh=15 || true
 trap 'php artisan up >/dev/null 2>&1 || true' EXIT
 
