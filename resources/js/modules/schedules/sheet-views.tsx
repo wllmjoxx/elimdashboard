@@ -323,7 +323,7 @@ export function PeopleStats({ roster }: { roster: RosterData }) {
                     bulan terakhir.
                 </p>
             </div>
-            <table className="w-full min-w-[860px] text-sm">
+            <table className="w-full min-w-[1000px] text-sm">
                 <thead>
                     <tr className="border-b text-left text-xs text-muted-foreground">
                         <th className="px-4 py-2 font-medium">Nama</th>
@@ -339,9 +339,14 @@ export function PeopleStats({ roster }: { roster: RosterData }) {
                             </th>
                         ))}
                         <th className="px-3 py-2 font-medium">Per minggu</th>
-                        <th className="px-4 py-2 font-medium">
-                            Posisi tersering
-                        </th>
+                        {[1, 2, 3].map((rank) => (
+                            <th
+                                key={rank}
+                                className="w-36 px-3 py-2 font-medium"
+                            >
+                                Posisi tersering #{rank}
+                            </th>
+                        ))}
                     </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -389,27 +394,31 @@ export function PeopleStats({ roster }: { roster: RosterData }) {
                                     })}
                                 </div>
                             </td>
-                            <td className="px-4 py-2">
-                                {person.topPositions.length === 0 ? (
-                                    <span className="text-xs text-muted-foreground">
-                                        Belum ada yang berulang
-                                    </span>
-                                ) : (
-                                    <ol className="flex gap-1 whitespace-nowrap">
-                                        {person.topPositions.map((top, i) => (
-                                            <li
-                                                key={top.position}
-                                                className="rounded-full bg-muted px-2 py-0.5 text-xs"
-                                            >
-                                                {i + 1}. {top.position}{' '}
-                                                <span className="text-muted-foreground">
+                            {[0, 1, 2].map((index) => {
+                                const top = person.topPositions[index];
+
+                                return (
+                                    <td
+                                        key={index}
+                                        className="w-36 px-3 py-2 whitespace-nowrap"
+                                    >
+                                        {top ? (
+                                            <span className="flex items-baseline justify-between gap-2">
+                                                <span className="truncate">
+                                                    {top.position}
+                                                </span>
+                                                <span className="text-xs text-muted-foreground tabular-nums">
                                                     {top.count}×
                                                 </span>
-                                            </li>
-                                        ))}
-                                    </ol>
-                                )}
-                            </td>
+                                            </span>
+                                        ) : (
+                                            <span className="text-muted-foreground/50">
+                                                —
+                                            </span>
+                                        )}
+                                    </td>
+                                );
+                            })}
                         </tr>
                     ))}
                 </tbody>
