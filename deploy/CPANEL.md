@@ -262,7 +262,8 @@ Skrip ini: mode maintenance → `git pull` → composer → build (bila Node ada
 
 ### Lewat zip dari laptop (tanpa Git di server)
 
-1. Di laptop, di folder proyek: `composer ambil-zip`. Paket terbaru masuk ke
+1. Di laptop: klik dua kali `deploy\ambil-zip.cmd` di folder proyek (cukup
+   Git; dengan PHP bisa juga `composer ambil-zip`). Paket terbaru masuk ke
    folder `deploy_file/`, namanya `TANGGAL-JAM_FITUR_COMMIT.zip` (jam WIB).
 2. Terminal cPanel: `cd ~/ggpelim && php artisan down`
 3. File Manager → `/home/USER` → **Upload** zip itu → **Extract** (timpa) →

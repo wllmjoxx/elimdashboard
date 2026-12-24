@@ -27,3 +27,6 @@ README.md export-ignore
 
 # Windows batch files need CRLF.
 *.cmd text eol=crlf
+
+# Windows batch files need CRLF (labels and goto break with LF).
+*.cmd text eol=crlf

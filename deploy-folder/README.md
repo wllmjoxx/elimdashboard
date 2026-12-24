@@ -12,6 +12,6 @@ bisa ditulis sendiri: `composer package -- "halaman error"`. Isinya kode,
 `vendor` dan tampilan yang sudah di-build, tanpa `.env`.
 
 Paket yang dibuat Claude di cloud ada di branch GitHub `deploy-file`. Di
-laptop, `composer ambil-zip` menyalinnya ke folder `deploy_file/` (tidak
+laptop, `deploy\ambil-zip.cmd` (klik dua kali) atau `composer ambil-zip` menyalinnya ke folder `deploy_file/` (tidak
 ikut Git); upload dari sana. Upload ke cPanel lalu ikuti
 `deploy/CPANEL.md`. File ZIP tidak ikut Git (terlalu besar).
