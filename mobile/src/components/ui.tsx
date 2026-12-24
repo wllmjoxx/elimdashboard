@@ -70,6 +70,47 @@ export function tap() {
     }
 }
 
+/** Two-colour fill of the round icons on menu cards, as on Pilih akses. */
+export const toneGradient: Record<
+    Exclude<Tone, 'plain'> | 'danger',
+    [string, string]
+> = {
+    flame: ['#fb923c', '#ea580c'],
+    gold: ['#fbbf24', '#d97706'],
+    iris: ['#a78bfa', '#7c3aed'],
+    sky: ['#60a5fa', '#2563eb'],
+    success: ['#34d399', '#059669'],
+    danger: ['#f87171', '#dc2626'],
+};
+
+/** Round gradient badge with a white icon. */
+export function IconOrb({
+    icon,
+    tone = 'flame',
+    size = 48,
+}: {
+    icon: keyof typeof Ionicons.glyphMap;
+    tone?: keyof typeof toneGradient;
+    size?: number;
+}) {
+    return (
+        <LinearGradient
+            colors={toneGradient[tone]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={{
+                width: size,
+                height: size,
+                borderRadius: size / 2,
+                alignItems: 'center',
+                justifyContent: 'center',
+            }}
+        >
+            <Ionicons name={icon} size={size * 0.46} color="#ffffff" />
+        </LinearGradient>
+    );
+}
+
 function tint(c: Palette, tone: Tone): string {
     switch (tone) {
         case 'flame':
@@ -1153,20 +1194,15 @@ export function MenuList({
                     {title}
                 </Text>
             ) : null}
-            <View
-                style={{
-                    backgroundColor: c.card,
-                    borderRadius: radius.card,
-                    overflow: 'hidden',
-                }}
-            >
-                {children}
-            </View>
+            <View style={{ gap: space.sm + 2 }}>{children}</View>
         </View>
     );
 }
 
-/** One row of a MenuList: round icon, label, optional detail and ›. */
+/**
+ * One menu card (as on Pilih akses): gradient icon, title, optional
+ * detail and an arrow. `last` is kept for older callers.
+ */
 export function MenuItem({
     icon,
     title,
@@ -1174,7 +1210,6 @@ export function MenuItem({
     onPress,
     tone = 'flame',
     danger,
-    last,
 }: {
     icon: keyof typeof Ionicons.glyphMap;
     title: string;
@@ -1185,11 +1220,11 @@ export function MenuItem({
     last?: boolean;
 }) {
     const c = usePalette();
-    const color = danger ? c.cross : c.text;
 
     return (
         <Pressable
             accessibilityRole="button"
+            accessibilityLabel={title}
             onPress={() => {
                 tap();
                 onPress();
@@ -1197,35 +1232,33 @@ export function MenuItem({
             style={({ pressed }) => ({
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: space.md,
-                paddingHorizontal: space.lg,
-                paddingVertical: space.md + 2,
-                backgroundColor: pressed ? c.fill : 'transparent',
-                borderBottomWidth: last ? 0 : 1,
-                borderBottomColor: c.border,
+                gap: space.lg,
+                padding: space.lg,
+                borderRadius: radius.card,
+                backgroundColor: c.card,
+                borderWidth: 1,
+                borderColor: c.border,
+                transform: [{ scale: pressed ? 0.98 : 1 }],
             })}
         >
-            <View
-                style={{
-                    width: 38,
-                    height: 38,
-                    borderRadius: 12,
-                    backgroundColor: danger ? c.crossSoft : tint(c, tone),
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                }}
-            >
-                <Ionicons name={icon} size={19} color={color} />
-            </View>
-            <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: fonts.uiBold, fontSize: 15, color }}>
+            <IconOrb icon={icon} tone={danger ? 'danger' : tone} />
+            <View style={{ flex: 1, gap: 2 }}>
+                <Text
+                    style={{
+                        fontFamily: fonts.display,
+                        fontSize: 18,
+                        letterSpacing: -0.4,
+                        color: danger ? c.cross : c.text,
+                    }}
+                >
                     {title}
                 </Text>
                 {detail ? (
                     <Text
                         style={{
                             fontFamily: fonts.body,
-                            fontSize: 13,
+                            fontSize: 14,
+                            lineHeight: 19,
                             color: c.muted,
                         }}
                     >
@@ -1234,7 +1267,7 @@ export function MenuItem({
                 ) : null}
             </View>
             {danger ? null : (
-                <Ionicons name="chevron-forward" size={18} color={c.muted} />
+                <Ionicons name="arrow-forward" size={22} color={c.text} />
             )}
         </Pressable>
     );

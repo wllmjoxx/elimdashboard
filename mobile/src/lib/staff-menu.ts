@@ -12,7 +12,7 @@ export type StaffTile = {
     hint: string;
     icon: keyof typeof Ionicons.glyphMap;
     href: string;
-    tone: 'flameSoft' | 'skySoft' | 'irisSoft' | 'successSoft' | 'goldSoft';
+    tone: 'flame' | 'sky' | 'iris' | 'success' | 'gold';
 };
 
 /** Every admin screen in the app, with the right it needs. */
@@ -27,7 +27,7 @@ export function staffTiles(user: User | null): StaffTile[] {
             hint: 'Tulis & terbitkan',
             icon: 'book-outline',
             href: '/kelola/renungan',
-            tone: 'skySoft',
+            tone: 'sky',
             allowed: !!can?.manageDevotionals,
         },
         {
@@ -37,7 +37,7 @@ export function staffTiles(user: User | null): StaffTile[] {
             hint: 'Kabar terbaru',
             icon: 'megaphone-outline',
             href: '/kelola/pengumuman',
-            tone: 'goldSoft',
+            tone: 'gold',
             allowed: !!can?.manageAnnouncements,
         },
         {
@@ -47,7 +47,7 @@ export function staffTiles(user: User | null): StaffTile[] {
             hint: 'Acara gereja',
             icon: 'calendar-outline',
             href: '/kelola/kegiatan',
-            tone: 'successSoft',
+            tone: 'success',
             allowed: !!can?.manageEvents,
         },
         {
@@ -57,7 +57,7 @@ export function staffTiles(user: User | null): StaffTile[] {
             hint: 'Album & foto',
             icon: 'images-outline',
             href: '/kelola/galeri',
-            tone: 'irisSoft',
+            tone: 'iris',
             allowed: !!can?.manageGallery,
         },
         {
@@ -67,7 +67,7 @@ export function staffTiles(user: User | null): StaffTile[] {
             hint: 'Cek kiriman',
             icon: 'chatbubble-ellipses-outline',
             href: '/kelola/kesaksian',
-            tone: 'flameSoft',
+            tone: 'flame',
             allowed: !!can?.moderateTestimonies,
         },
         {
@@ -77,7 +77,7 @@ export function staffTiles(user: User | null): StaffTile[] {
             hint: 'Tampilan beranda web',
             icon: 'globe-outline',
             href: '/kelola/landing',
-            tone: 'skySoft',
+            tone: 'sky',
             allowed: !!can?.manageLanding,
         },
         // Pelayanan
@@ -88,7 +88,7 @@ export function staffTiles(user: User | null): StaffTile[] {
             hint: 'Jadwal, absensi, anggota',
             icon: 'people-circle-outline',
             href: '/kelola/tim',
-            tone: 'successSoft',
+            tone: 'success',
             allowed: !!can?.manageTeams,
         },
         {
@@ -98,7 +98,7 @@ export function staffTiles(user: User | null): StaffTile[] {
             hint: 'Permohonan jemaat',
             icon: 'heart-outline',
             href: '/kelola/doa',
-            tone: 'flameSoft',
+            tone: 'flame',
             allowed: !!can?.managePrayers,
         },
         {
@@ -108,7 +108,7 @@ export function staffTiles(user: User | null): StaffTile[] {
             hint: 'Titik & jaringan Wi-Fi',
             icon: 'location-outline',
             href: '/kelola/lokasi-absen',
-            tone: 'goldSoft',
+            tone: 'gold',
             allowed: !!can?.manageSites,
         },
         // Administrasi
@@ -119,7 +119,7 @@ export function staffTiles(user: User | null): StaffTile[] {
             hint: 'Pendaftar & data',
             icon: 'people-outline',
             href: '/kelola/jemaat',
-            tone: 'goldSoft',
+            tone: 'gold',
             allowed: !!can?.manageMembers,
         },
         {
@@ -129,7 +129,7 @@ export function staffTiles(user: User | null): StaffTile[] {
             hint: 'Logo & hak akses',
             icon: 'business-outline',
             href: '/kelola/cabang',
-            tone: 'irisSoft',
+            tone: 'iris',
             allowed: !!can?.viewCore,
         },
     ];

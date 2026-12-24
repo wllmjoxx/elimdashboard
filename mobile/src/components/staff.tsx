@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import type { StaffTile } from '@/lib/staff-menu';
 import { fonts, radius, space, usePalette } from '@/theme';
 
-import { Empty, tap } from './ui';
+import { Empty, IconOrb, tap } from './ui';
 
 /** Two-column grid of admin screens: soft icon, title and a short hint. */
 export function TileGrid({ tiles }: { tiles: StaffTile[] }) {
@@ -43,26 +43,11 @@ export function TileGrid({ tiles }: { tiles: StaffTile[] }) {
                             justifyContent: 'space-between',
                         }}
                     >
-                        <View
-                            style={{
-                                width: 46,
-                                height: 46,
-                                borderRadius: 23,
-                                backgroundColor: c[tile.tone],
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                            }}
-                        >
-                            <Ionicons
-                                name={tile.icon}
-                                size={22}
-                                color={c.text}
-                            />
-                        </View>
+                        <IconOrb icon={tile.icon} tone={tile.tone} />
                         <Ionicons
                             name="arrow-forward"
-                            size={18}
-                            color={c.muted}
+                            size={22}
+                            color={c.text}
                         />
                     </View>
                     <View style={{ gap: 2 }}>
