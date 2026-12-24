@@ -2,7 +2,13 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { FlatList, View } from 'react-native';
 
 import { DevotionalCard } from '@/components/Cards';
-import { Empty, ErrorState, Loading } from '@/components/ui';
+import {
+    Empty,
+    ErrorState,
+    Loading,
+    PageTop,
+    useTopInset,
+} from '@/components/ui';
 import { useTabBarInset } from '@/components/tab-inset';
 import { api } from '@/lib/api';
 import type { Devotional, Paginated } from '@/lib/types';
@@ -10,6 +16,7 @@ import { space } from '@/theme';
 
 export default function DevotionalsScreen() {
     const inset = useTabBarInset();
+    const top = useTopInset();
     const list = useInfiniteQuery({
         queryKey: ['devotionals'],
         queryFn: ({ pageParam }) =>
@@ -26,10 +33,11 @@ export default function DevotionalsScreen() {
 
     return (
         <FlatList
-            contentInsetAdjustmentBehavior="automatic"
+            contentInsetAdjustmentBehavior="never"
             style={{ backgroundColor: 'transparent' }}
             contentContainerStyle={{
                 padding: space.lg,
+                paddingTop: top + space.sm,
                 paddingBottom: space.lg + inset,
                 gap: space.md,
             }}
@@ -46,12 +54,15 @@ export default function DevotionalsScreen() {
             refreshing={list.isRefetching}
             onRefresh={() => void list.refetch()}
             ListHeaderComponent={
-                list.isError ? (
-                    <ErrorState
-                        error={list.error}
-                        onRetry={() => void list.refetch()}
-                    />
-                ) : undefined
+                <View style={{ gap: space.md }}>
+                    <PageTop title="Renungan" />
+                    {list.isError ? (
+                        <ErrorState
+                            error={list.error}
+                            onRetry={() => void list.refetch()}
+                        />
+                    ) : undefined}
+                </View>
             }
             ListEmptyComponent={
                 list.isError ? undefined : (

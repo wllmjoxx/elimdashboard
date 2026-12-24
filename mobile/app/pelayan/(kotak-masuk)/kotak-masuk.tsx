@@ -4,7 +4,7 @@ import {
     useQueryClient,
 } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
-import { FlatList } from 'react-native';
+import { FlatList, View } from 'react-native';
 
 import {
     Body,
@@ -15,6 +15,8 @@ import {
     Label,
     Loading,
     Panel,
+    PageTop,
+    useTopInset,
 } from '@/components/ui';
 import { useTabBarInset } from '@/components/tab-inset';
 import { api } from '@/lib/api';
@@ -29,6 +31,7 @@ type Inbox = Paginated<InboxItem> & { unread: number };
  */
 export default function InboxScreen() {
     const inset = useTabBarInset();
+    const top = useTopInset();
     const c = usePalette();
     const queryClient = useQueryClient();
     const list = useInfiniteQuery({
@@ -58,11 +61,12 @@ export default function InboxScreen() {
 
     return (
         <FlatList
-            contentInsetAdjustmentBehavior="automatic"
+            contentInsetAdjustmentBehavior="never"
             data={items}
             keyExtractor={(item) => item.id}
             contentContainerStyle={{
                 padding: space.lg,
+                paddingTop: top + space.sm,
                 paddingBottom: space.lg + inset,
                 gap: space.md,
             }}
@@ -72,18 +76,21 @@ export default function InboxScreen() {
             onRefresh={() => void list.refetch()}
             onEndReached={() => list.hasNextPage && void list.fetchNextPage()}
             ListHeaderComponent={
-                list.isError ? (
-                    <ErrorState
-                        error={list.error}
-                        onRetry={() => void list.refetch()}
-                    />
-                ) : unread > 0 ? (
-                    <Button
-                        title={`Tandai ${unread} sudah dibaca`}
-                        variant="outline"
-                        onPress={() => read.mutate(undefined)}
-                    />
-                ) : undefined
+                <View style={{ gap: space.md }}>
+                    <PageTop title="Notifikasi" subtitle="Pelayanan" close />
+                    {list.isError ? (
+                        <ErrorState
+                            error={list.error}
+                            onRetry={() => void list.refetch()}
+                        />
+                    ) : unread > 0 ? (
+                        <Button
+                            title={`Tandai ${unread} sudah dibaca`}
+                            variant="outline"
+                            onPress={() => read.mutate(undefined)}
+                        />
+                    ) : undefined}
+                </View>
             }
             ListEmptyComponent={<Empty>Belum ada notifikasi.</Empty>}
             renderItem={({ item }) => (

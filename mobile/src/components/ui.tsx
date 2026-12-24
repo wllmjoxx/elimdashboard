@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { createContext, type ReactNode, useContext, useState } from 'react';
@@ -17,7 +18,10 @@ import {
     View,
     type ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+    SafeAreaView,
+    useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 
 import { useTabBarInset } from './tab-inset';
 
@@ -1475,3 +1479,45 @@ export function Stat({
 
 // Many faint rings read as one soft light (no blur needed).
 const RINGS = Array.from({ length: 14 }, (_, i) => 1 - i * 0.065);
+
+/**
+ * Top of a tab: big title and the round gear to Pengaturan (or a close
+ * button for screens opened on top of the app, like Pelayanan saya).
+ */
+export function PageTop({
+    title,
+    subtitle,
+    close,
+}: {
+    title: string;
+    subtitle?: string;
+    close?: boolean;
+}) {
+    return (
+        <TopBar
+            title={title}
+            subtitle={subtitle}
+            actions={[
+                close
+                    ? {
+                          icon: 'close',
+                          label: 'Tutup',
+                          onPress: () =>
+                              router.canGoBack()
+                                  ? router.back()
+                                  : router.replace('/'),
+                      }
+                    : {
+                          icon: 'settings-outline',
+                          label: 'Pengaturan',
+                          onPress: () => router.push('/pengaturan'),
+                      },
+            ]}
+        />
+    );
+}
+
+/** Safe-area top padding for lists that are not inside a Screen. */
+export function useTopInset(): number {
+    return useSafeAreaInsets().top;
+}

@@ -12,6 +12,7 @@ import {
     Notice,
     Screen,
     Select,
+    PageTop,
 } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -93,7 +94,8 @@ export default function PrayerScreen() {
     const limitReached = form.data?.remaining === 0;
 
     return (
-        <Screen>
+        <Screen top>
+            <PageTop title="Doa" />
             <Label>Form Doa</Label>
             <Heading>Butuh didoakan?</Heading>
             <Body muted>

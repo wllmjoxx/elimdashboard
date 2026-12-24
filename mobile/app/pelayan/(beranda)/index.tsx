@@ -13,6 +13,7 @@ import {
     Panel,
     Screen,
     SectionTitle,
+    PageTop,
 } from '@/components/ui';
 import { useServiceHome } from '@/lib/portal';
 import { useSession } from '@/lib/session';
@@ -29,9 +30,11 @@ export default function ServiceHomeScreen() {
 
     return (
         <Screen
+            top
             refreshing={home.isRefetching}
             onRefresh={() => void home.refetch()}
         >
+            <PageTop title="Beranda" subtitle="Pelayanan" close />
             <Band>
                 <Label>Pelayanan</Label>
                 <Heading color={c.bandText}>

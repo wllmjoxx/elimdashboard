@@ -16,6 +16,7 @@ import {
     Panel,
     Screen,
     Select,
+    PageTop,
 } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import type { Duty, MySchedule } from '@/lib/types';
@@ -57,7 +58,8 @@ export default function MyScheduleScreen() {
     if (query.isPending) return <Loading />;
     if (!query.data)
         return (
-            <Screen>
+            <Screen top>
+                <PageTop title="Jadwal" subtitle="Pelayanan" close />
                 <ErrorState
                     error={query.error}
                     onRetry={() => void query.refetch()}
@@ -69,9 +71,11 @@ export default function MyScheduleScreen() {
 
     return (
         <Screen
+            top
             refreshing={query.isRefetching}
             onRefresh={() => void query.refetch()}
         >
+            <PageTop title="Jadwal" subtitle="Pelayanan" close />
             {message ? <Notice tone="success">{message}</Notice> : null}
             {answer.isError ? <ErrorState error={answer.error} /> : null}
 

@@ -11,6 +11,7 @@ import {
     Heading,
     Loading,
     Screen,
+    PageTop,
 } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { ChurchEvent } from '@/lib/types';
@@ -31,9 +32,11 @@ export default function EventsScreen() {
 
     return (
         <Screen
+            top
             refreshing={events.isRefetching}
             onRefresh={() => void events.refetch()}
         >
+            <PageTop title="Kegiatan" />
             <MenuList>
                 <MenuItem
                     icon="megaphone-outline"

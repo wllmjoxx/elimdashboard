@@ -11,6 +11,7 @@ import {
     Loading,
     Panel,
     Screen,
+    PageTop,
 } from '@/components/ui';
 import { api } from '@/lib/api';
 import { usePortal, useServiceHome } from '@/lib/portal';
@@ -41,7 +42,8 @@ export default function ServantProfileScreen() {
     if (query.isPending) return <Loading />;
     if (!query.data)
         return (
-            <Screen>
+            <Screen top>
+                <PageTop title="Profil pelayan" subtitle="Pelayanan" close />
                 <ErrorState
                     error={query.error}
                     onRetry={() => void query.refetch()}
@@ -64,9 +66,11 @@ export default function ServantProfileScreen() {
 
     return (
         <Screen
+            top
             refreshing={query.isRefetching}
             onRefresh={() => void query.refetch()}
         >
+            <PageTop title="Profil pelayan" subtitle="Pelayanan" close />
             <Heading>{s.name}</Heading>
             <Body muted>
                 {s.servingSince
