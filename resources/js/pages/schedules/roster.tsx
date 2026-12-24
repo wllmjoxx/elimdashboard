@@ -15,6 +15,7 @@ import {
     Repeat,
     Send,
     Settings2,
+    Share2,
     Trash2,
     Upload,
     UserPlus,
@@ -22,6 +23,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { EmptyState } from '@/components/empty-state';
 import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
@@ -189,6 +191,17 @@ export default function RosterPage(props: Props) {
                                     <ChevronRight />
                                 </Button>
                             </div>
+                            {hasEvents && (
+                                <ShareButton
+                                    url={teamUrl(
+                                        team.id,
+                                        '/gambar',
+                                        roster.month,
+                                    )}
+                                    fileName={`jadwal-${team.name}-${roster.month}.jpg`}
+                                    title={`Jadwal ${team.name} ${roster.label}`}
+                                />
+                            )}
                             {manage && (
                                 <>
                                     <Button variant="outline" asChild>
@@ -863,6 +876,64 @@ function ImportDialog({
                 </li>
             </ol>
         </FormDialog>
+    );
+}
+
+/**
+ * "Bagikan": the month as a JPG made on the server (its look changes every
+ * month). On a phone it opens the share sheet (WhatsApp group and so on);
+ * elsewhere the file is downloaded.
+ */
+function ShareButton({
+    url,
+    fileName,
+    title,
+}: {
+    url: string;
+    fileName: string;
+    title: string;
+}) {
+    const [busy, setBusy] = useState(false);
+
+    const share = async () => {
+        setBusy(true);
+
+        try {
+            const response = await fetch(url, { credentials: 'same-origin' });
+
+            if (!response.ok) {
+                throw new Error();
+            }
+
+            const file = new File([await response.blob()], fileName, {
+                type: 'image/jpeg',
+            });
+
+            if (navigator.canShare?.({ files: [file] })) {
+                await navigator.share({ files: [file], title }).catch(() => {
+                    // Closed without sharing.
+                });
+
+                return;
+            }
+
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(file);
+            link.download = fileName;
+            link.click();
+            window.setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+        } catch {
+            toast.error('Gambar jadwal gagal dibuat. Coba lagi.');
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <Button variant="outline" onClick={() => void share()} disabled={busy}>
+            <Share2 />
+            {busy ? 'Membuat gambar…' : 'Bagikan'}
+        </Button>
     );
 }
 

@@ -8,6 +8,7 @@ use App\Modules\Schedules\Models\Position;
 use App\Modules\Schedules\Models\Roster;
 use App\Modules\Schedules\Models\ScheduleEvent;
 use App\Modules\Schedules\Support\Rosters;
+use App\Modules\Schedules\Support\RosterImage;
 use App\Modules\Schedules\Support\RosterSheet;
 use App\Modules\Schedules\Support\ScheduleSettings;
 use App\Modules\Schedules\Support\ScheduleView;
@@ -208,6 +209,25 @@ class RosterController extends Controller
         return response()
             ->download($sheet->template($roster), 'jadwal-'.$team->slug.'-'.$roster->month->format('Y-m').'.xlsx')
             ->deleteFileAfterSend();
+    }
+
+    /**
+     * The month as a JPG to share in the team's group; anyone who may see
+     * the month may download it.
+     */
+    public function image(Request $request, Team $team, RosterImage $image): \Illuminate\Http\Response
+    {
+        $roster = $this->roster($request, $team);
+        abort_unless($this->view->canSee($request->user(), $team, $roster), 403, 'Jadwal bulan ini belum terbit.');
+        abort_unless($roster->exists, 404);
+
+        $name = 'jadwal-'.$team->slug.'-'.$roster->month->format('Y-m').'.jpg';
+
+        return response($image->render($roster->setRelation('team', $team)), 200, [
+            'Content-Type' => 'image/jpeg',
+            'Content-Disposition' => 'inline; filename="'.$name.'"',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     public function import(Request $request, Team $team, RosterSheet $sheet): RedirectResponse

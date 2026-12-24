@@ -40,6 +40,7 @@ Route::middleware(['auth', 'verified', 'throttle:service'])->prefix('pelayanan')
             Route::put('/ibadah/{event}/kebutuhan', 'need')->name('events.need');
             Route::put('/ibadah/{event}/petugas', 'assign')->name('events.assign');
             Route::get('/template', 'template')->name('template');
+            Route::get('/gambar', 'image')->middleware('throttle:20,1')->name('image');
             Route::post('/unggah', 'import')->middleware('throttle:service-upload')->name('import');
             Route::post('/unggah/periksa', 'recheckImport')->middleware('throttle:60,1')->name('import.recheck');
             Route::post('/unggah/simpan', 'confirmImport')->name('import.confirm');

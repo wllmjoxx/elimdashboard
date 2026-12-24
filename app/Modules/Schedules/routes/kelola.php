@@ -20,6 +20,7 @@ Route::prefix('tim/{team}')->group(function () {
         Route::delete('/ibadah/{event}', 'destroyEvent')->name('events.destroy');
         Route::put('/ibadah/{event}/kebutuhan', 'need')->name('events.need');
         Route::put('/ibadah/{event}/petugas', 'assign')->name('events.assign');
+        Route::get('/gambar', 'image')->middleware('throttle:20,1')->name('image');
         Route::post('/unggah', 'import')->middleware('throttle:service-upload')->name('import');
         Route::post('/unggah/periksa', 'recheckImport')->middleware('throttle:60,1')->name('import.recheck');
         Route::post('/unggah/simpan', 'confirmImport')->name('import.confirm');

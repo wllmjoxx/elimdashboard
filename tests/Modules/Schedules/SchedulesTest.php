@@ -202,6 +202,51 @@ class SchedulesTest extends TeamsTestCase
         $this->actingAs($a)->post($url, ['rows' => [['line' => 2, 'code' => $rows[1][0], 'emails' => []]]])->assertForbidden();
     }
 
+    public function test_month_picture_is_a_jpg_for_team_members_only(): void
+    {
+        $this->generate();
+        $url = route('schedules.image', ['team' => $this->team, 'bulan' => '2027-01']);
+
+        $response = $this->actingAs($this->leader)->get($url)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $info = getimagesizefromstring($response->getContent());
+        $this->assertSame([1080, IMAGETYPE_JPEG], [$info[0], $info[2]]);
+        $this->assertGreaterThanOrEqual(1350, $info[1]);
+
+        if ($dir = getenv('ROSTER_IMAGE_DIR')) {
+            // Sample pictures for a visual check (not part of the test run).
+            $people = collect(['Yohanes Pratama', 'Maria Angelina Kusuma', 'Daniel Wijaya', 'Ruth Simanjuntak'])
+                ->map(fn ($name) => $this->serving(TeamLevel::Member, null, $this->user(attributes: ['name' => $name])));
+            $fill = function ($roster) use ($people) {
+                foreach (\App\Modules\Schedules\Models\ScheduleEvent::query()->where('roster_id', $roster->id)->with('needs')->get() as $i => $event) {
+                    foreach ($event->needs as $need) {
+                        foreach ($people->shuffle()->take($need->needed) as $person) {
+                            $event->assignments()->create(['position_id' => $need->position_id, 'user_id' => $person->id]);
+                        }
+                    }
+                }
+            };
+            $first = \App\Modules\Schedules\Support\Rosters::find($this->team, \Illuminate\Support\Carbon::create(2027, 1, 1));
+            $fill($first);
+            file_put_contents("{$dir}/2027-01.jpg", app(\App\Modules\Schedules\Support\RosterImage::class)->render($first->load('team')));
+
+            foreach (range(2, 12) as $month) {
+                $roster = \App\Modules\Schedules\Support\Rosters::find($this->team, \Illuminate\Support\Carbon::create(2027, $month, 1));
+                $roster->save();
+                app(\App\Modules\Schedules\Support\Rosters::class)->generate($roster);
+                $fill($roster);
+                file_put_contents(sprintf('%s/2027-%02d.jpg', $dir, $month), app(\App\Modules\Schedules\Support\RosterImage::class)->render($roster->load('team')));
+            }
+        }
+
+        $this->actingAs($this->user())->get($url)->assertForbidden();
+
+        // The app downloads it through the API with its token.
+        $token = app(\App\Modules\Mobile\Support\MobileTokens::class)->issue($this->leader, 'Pixel')['token'];
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->get("/api/v1/kelola/tim/{$this->team->id}/jadwal/gambar?bulan=2027-01")
+            ->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+    }
+
     public function test_template_of_an_empty_month_is_filled_with_regular_services(): void
     {
         $response = $this->actingAs($this->leader)->get(route('schedules.template', ['team' => $this->team, 'bulan' => '2027-01']))->assertOk();

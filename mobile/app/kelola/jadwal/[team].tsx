@@ -28,6 +28,7 @@ import {
 } from '@/components/ui';
 import { API_URL, ApiError } from '@/lib/api';
 import { confirm, errorText, kelola, type Saved } from '@/lib/kelola';
+import { shareServerImage } from '@/lib/share-image';
 import { fonts, radius, sf, space, usePalette } from '@/theme';
 
 type Need = {
@@ -121,6 +122,7 @@ export default function RosterBuilder() {
     const [failure, setFailure] = useState<string | null>(null);
     const [formError, setFormError] = useState<ApiError | null>(null);
     const [busy, setBusy] = useState(false);
+    const [sharing, setSharing] = useState(false);
 
     const q = month ? `?bulan=${month}` : '';
     const roster = useQuery({
@@ -251,6 +253,29 @@ export default function RosterBuilder() {
                     title="Jadwal bulan ini"
                     value={r.statusLabel}
                 />
+                {r.events.length > 0 ? (
+                    <MenuItem
+                        icon="share-outline"
+                        tone="iris"
+                        title="Bagikan jadwal"
+                        detail="Gambar JPG untuk grup, desainnya ganti tiap bulan"
+                        value={sharing ? 'Membuat…' : undefined}
+                        onPress={async () => {
+                            setSharing(true);
+                            try {
+                                await shareServerImage(
+                                    `/kelola${withMonth('/gambar')}`,
+                                    `jadwal-${team}-${m}.jpg`,
+                                    `Jadwal ${data.team.name} ${r.label}`,
+                                );
+                            } catch (e) {
+                                setFailure(errorText(e));
+                            } finally {
+                                setSharing(false);
+                            }
+                        }}
+                    />
+                ) : null}
                 {!rejecting && r.can.submit ? (
                     <MenuItem
                         icon={
