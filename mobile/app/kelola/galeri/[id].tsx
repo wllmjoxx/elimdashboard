@@ -99,6 +99,18 @@ export default function AlbumAdmin() {
         }
     };
 
+    const [caption, setCaption] = useState('');
+
+    const move = (direction: 'up' | 'down') =>
+        selected
+            ? run(() =>
+                  kelola<Saved>(`/galeri/${id}/foto/${selected.id}/pindah`, {
+                      method: 'POST',
+                      body: { direction },
+                  }),
+              )
+            : Promise.resolve(false);
+
     const upload = async () => {
         const max = album.data?.uploadRules.maxFiles ?? 20;
         const result = await ImagePicker.launchImageLibraryAsync({
@@ -286,7 +298,51 @@ export default function AlbumAdmin() {
                         }}
                         contentFit="cover"
                     />
+                    <Field
+                        label="Keterangan foto"
+                        value={caption}
+                        onChangeText={setCaption}
+                        error={error?.field('caption')}
+                    />
                     <Actions>
+                        <Button
+                            size="sm"
+                            icon="checkmark"
+                            title="Simpan"
+                            loading={busy}
+                            onPress={() =>
+                                void run(() =>
+                                    kelola<Saved>(
+                                        `/galeri/${id}/foto/${selected.id}`,
+                                        {
+                                            method: 'PUT',
+                                            body: {
+                                                caption: caption || null,
+                                                is_active: selected.isActive,
+                                            },
+                                        },
+                                    ),
+                                )
+                            }
+                        />
+                        {data.can.manage ? (
+                            <>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    icon="arrow-back"
+                                    title="Maju"
+                                    onPress={() => void move('up')}
+                                />
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    icon="arrow-forward"
+                                    title="Mundur"
+                                    onPress={() => void move('down')}
+                                />
+                            </>
+                        ) : null}
                         <Button
                             size="sm"
                             variant="outline"
@@ -358,7 +414,10 @@ export default function AlbumAdmin() {
                         accessibilityRole="button"
                         accessibilityLabel={photo.caption ?? 'Foto'}
                         disabled={!photo.canEdit}
-                        onPress={() => setSelected(photo)}
+                        onPress={() => {
+                            setSelected(photo);
+                            setCaption(photo.caption ?? '');
+                        }}
                         style={{
                             width: '32.6%',
                             aspectRatio: 1,

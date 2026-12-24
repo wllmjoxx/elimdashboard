@@ -18,6 +18,10 @@ import {
     Pill,
     Screen,
 } from '@/components/ui';
+import {
+    GallerySourcePanel,
+    type GallerySource,
+} from '@/components/gallery-source';
 import { ApiError } from '@/lib/api';
 import { kelola, type Saved } from '@/lib/kelola';
 import { radius, space, usePalette } from '@/theme';
@@ -47,7 +51,11 @@ export default function GalleryAdmin() {
     const list = useQuery({
         queryKey: ['kelola', 'galeri'],
         queryFn: () =>
-            kelola<{ albums: Album[]; canManage: boolean }>('/galeri'),
+            kelola<{
+                albums: Album[];
+                canManage: boolean;
+                source: GallerySource;
+            }>('/galeri'),
     });
 
     const create = async () => {
@@ -137,6 +145,12 @@ export default function GalleryAdmin() {
                         onPress={() => setAdding(false)}
                     />
                 </Panel>
+            ) : null}
+            {list.data?.canManage ? (
+                <GallerySourcePanel
+                    key={list.data.source.mode}
+                    source={list.data.source}
+                />
             ) : null}
             {list.isPending ? <Loading /> : null}
             {list.isError ? (
