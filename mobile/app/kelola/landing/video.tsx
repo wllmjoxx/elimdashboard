@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { WebView } from 'react-native-webview';
 
 import {
     Actions,
@@ -35,6 +36,7 @@ import {
     type Saved,
 } from '@/lib/kelola';
 import { startUpload } from '@/lib/uploads';
+import { youtubePreview } from '@/lib/youtube';
 import { radius, space, usePalette } from '@/theme';
 
 type Video = {
@@ -70,6 +72,14 @@ export default function MediaAdmin() {
         queryFn: () => kelola<Data>('/landing/video'),
     });
     const [live, setLive] = useState({ url: '', title: '', is_live: false });
+    // Preview follows the typed link after a short pause.
+    const [previewUrl, setPreviewUrl] = useState('');
+    useEffect(() => {
+        const timer = setTimeout(() => setPreviewUrl(live.url), 600);
+
+        return () => clearTimeout(timer);
+    }, [live.url]);
+    const preview = youtubePreview(previewUrl);
     const [message, setMessage] = useState<string | null>(null);
     const [failure, setFailure] = useState<string | null>(null);
     const [error, setError] = useState<ApiError | null>(null);
@@ -158,6 +168,32 @@ export default function MediaAdmin() {
                     placeholder="https://youtube.com/live/…"
                     error={error?.field('url')}
                 />
+                {preview ? (
+                    <View style={{ gap: space.xs }}>
+                        <Body muted size={12}>
+                            Pratinjau, belum tampil di beranda sebelum disimpan
+                        </Body>
+                        <View
+                            style={{
+                                aspectRatio: 16 / 9,
+                                borderRadius: radius.field,
+                                overflow: 'hidden',
+                                backgroundColor: '#000',
+                            }}
+                        >
+                            <WebView
+                                source={{ uri: preview }}
+                                allowsInlineMediaPlayback
+                                allowsFullscreenVideo
+                            />
+                        </View>
+                    </View>
+                ) : previewUrl.trim() !== '' ? (
+                    <Body muted size={12}>
+                        Tautan ini tidak bisa disematkan, jadi tampil sebagai
+                        tombol “Tonton live”.
+                    </Body>
+                ) : null}
                 <Field
                     label="Judul (opsional)"
                     value={live.title}
@@ -187,6 +223,41 @@ export default function MediaAdmin() {
                         )
                     }
                 />
+                {data.live.isOn || data.live.url !== '' ? (
+                    <Button
+                        title={
+                            data.live.isOn ? 'Hapus dari beranda' : 'Hapus live'
+                        }
+                        variant="danger"
+                        loading={busy === 'live-remove'}
+                        onPress={() =>
+                            confirm(
+                                'Hapus live?',
+                                'Tautan dan judulnya ikut dihapus dari beranda.',
+                                'Hapus',
+                                () =>
+                                    void run('live-remove', () =>
+                                        kelola<Saved>('/landing/live', {
+                                            method: 'PUT',
+                                            body: {
+                                                url: '',
+                                                title: '',
+                                                is_live: false,
+                                            },
+                                        }),
+                                    ).then(
+                                        (ok) =>
+                                            ok &&
+                                            setLive({
+                                                url: '',
+                                                title: '',
+                                                is_live: false,
+                                            }),
+                                    ),
+                            )
+                        }
+                    />
+                ) : null}
             </Panel>
 
             <View style={{ gap: space.sm }}>
