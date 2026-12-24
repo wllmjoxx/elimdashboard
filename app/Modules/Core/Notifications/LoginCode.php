@@ -5,6 +5,7 @@ namespace App\Modules\Core\Notifications;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\HtmlString;
 
 /**
  * Six-digit sign-in code (PRD 4.4). Not queued: LoginCodes sends it right
@@ -30,7 +31,7 @@ class LoginCode extends Notification
             ->subject("Kode masuk GGP Elim: {$this->code}")
             ->greeting("Shalom, {$notifiable->name}!")
             ->line('Gunakan kode berikut untuk masuk ke website GGP Elim:')
-            ->line("**{$this->code}**")
+            ->line(new HtmlString('<p class="otp">'.e($this->code).'</p>'))
             ->line("Kode berlaku {$this->minutes} menit dan hanya bisa dipakai sekali.")
             ->line('Jika Anda tidak meminta kode ini, abaikan email ini. Jangan berikan kode kepada siapa pun.')
             ->salutation('Tuhan Yesus memberkati, GGP Elim');

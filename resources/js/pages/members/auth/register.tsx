@@ -1,6 +1,5 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import InputError from '@/components/input-error';
-import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,7 +14,7 @@ type Props = {
 };
 
 const selectClass =
-    'h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
+    'h-[52px] w-full rounded-md border border-[#dddfe2] bg-white px-4 text-[17px] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:border-[#3e4042] dark:bg-[#3a3b3c]';
 
 /**
  * Member registration (PRD 4.4). No password here: Admin approves the
@@ -28,57 +27,63 @@ export default function Register({ churches, defaultChurchId }: Props) {
             <Form
                 {...store.form()}
                 disableWhileProcessing
-                className="flex flex-col gap-6"
+                className="flex flex-col"
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="grid gap-6">
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">Nama lengkap</Label>
+                        <div className="grid gap-3">
+                            <div className="grid gap-1">
+                                <Label htmlFor="name" className="sr-only">
+                                    Nama lengkap
+                                </Label>
                                 <Input
                                     id="name"
                                     name="name"
                                     required
                                     autoFocus
                                     autoComplete="name"
-                                    placeholder="Sesuai identitas"
+                                    placeholder="Nama lengkap (sesuai identitas)"
                                 />
                                 <InputError message={errors.name} />
                             </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email</Label>
+                            <div className="grid gap-1">
+                                <Label htmlFor="email" className="sr-only">
+                                    Email
+                                </Label>
                                 <Input
                                     id="email"
                                     name="email"
                                     type="email"
                                     required
                                     autoComplete="email"
-                                    placeholder="email@contoh.com"
+                                    placeholder="Alamat email"
                                 />
                                 <InputError message={errors.email} />
                             </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="phone">
-                                    Nomor HP/WA{' '}
-                                    <span className="font-normal text-muted-foreground">
-                                        (opsional)
-                                    </span>
+                            <div className="grid gap-1">
+                                <Label htmlFor="phone" className="sr-only">
+                                    Nomor HP/WA (opsional)
                                 </Label>
                                 <Input
                                     id="phone"
                                     name="phone"
                                     type="tel"
                                     autoComplete="tel"
-                                    placeholder="0812 3456 7890"
+                                    placeholder="Nomor HP/WA (opsional)"
                                 />
                                 <InputError message={errors.phone} />
                             </div>
 
                             {churches.length > 1 ? (
-                                <div className="grid gap-2">
-                                    <Label htmlFor="church_id">Cabang</Label>
+                                <div className="grid gap-1">
+                                    <Label
+                                        htmlFor="church_id"
+                                        className="text-xs font-normal text-[#606770] dark:text-[#b0b3b8]"
+                                    >
+                                        Cabang
+                                    </Label>
                                     <select
                                         id="church_id"
                                         name="church_id"
@@ -112,24 +117,33 @@ export default function Register({ churches, defaultChurchId }: Props) {
                                 </>
                             )}
 
-                            <p className="text-sm text-muted-foreground">
+                            <p className="mt-1 text-xs leading-snug text-[#777] dark:text-[#b0b3b8]">
                                 Pendaftaran ditinjau Admin. Setelah disetujui,
                                 Anda menerima email untuk membuat password.
                             </p>
-
-                            <Button type="submit" className="w-full">
-                                {processing && <Spinner />}
-                                Daftar
-                            </Button>
                             <PrivacyNote
                                 action="mendaftar"
-                                className="text-center"
+                                className="text-xs"
                             />
+
+                            <div className="mt-2 flex justify-center">
+                                <Button
+                                    type="submit"
+                                    className="w-auto min-w-48 !bg-[#42b72a] px-10 hover:!bg-[#36a420]"
+                                >
+                                    {processing && <Spinner />}
+                                    Daftar
+                                </Button>
+                            </div>
                         </div>
 
-                        <div className="text-center text-sm text-muted-foreground">
-                            Sudah punya akun?{' '}
-                            <TextLink href={login()}>Masuk</TextLink>
+                        <div className="mt-5 text-center text-[17px]">
+                            <Link
+                                href={login()}
+                                className="font-medium text-flame hover:underline"
+                            >
+                                Sudah punya akun?
+                            </Link>
                         </div>
                     </>
                 )}
@@ -139,6 +153,6 @@ export default function Register({ churches, defaultChurchId }: Props) {
 }
 
 Register.layout = {
-    title: 'Daftar akun jemaat',
-    description: 'Isi data Anda. Admin GGP Elim akan meninjau pendaftaran.',
+    title: 'Buat akun baru',
+    description: 'Cepat dan mudah. Admin GGP Elim meninjau pendaftaran.',
 };

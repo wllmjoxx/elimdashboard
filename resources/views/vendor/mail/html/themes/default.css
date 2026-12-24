@@ -1,0 +1,347 @@
+/* GGP Elim email: warm ivory page, white card with a flame accent line,
+   soft greys for text, the brand orange for buttons and the sign-in code. */
+
+body,
+body *:not(html):not(style):not(br):not(tr):not(code) {
+    box-sizing: border-box;
+    font-family:
+        -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial,
+        sans-serif;
+    position: relative;
+}
+
+body {
+    -webkit-text-size-adjust: none;
+    background-color: #f6f3ee;
+    color: #4a4650;
+    height: 100%;
+    line-height: 1.6;
+    margin: 0;
+    padding: 0;
+    width: 100% !important;
+}
+
+p,
+ul,
+ol,
+blockquote {
+    line-height: 1.6;
+    text-align: left;
+}
+
+a {
+    color: #c2410c;
+}
+
+a img {
+    border: none;
+}
+
+h1 {
+    color: #1c1a1f;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    margin-top: 0;
+    margin-bottom: 14px;
+    text-align: left;
+}
+
+h2 {
+    color: #1c1a1f;
+    font-size: 17px;
+    font-weight: 700;
+    margin-top: 0;
+    text-align: left;
+}
+
+h3 {
+    color: #1c1a1f;
+    font-size: 15px;
+    font-weight: 700;
+    margin-top: 0;
+    text-align: left;
+}
+
+p {
+    font-size: 15px;
+    line-height: 1.65em;
+    margin-top: 0;
+    margin-bottom: 14px;
+    text-align: left;
+}
+
+p.sub {
+    font-size: 12px;
+}
+
+img {
+    max-width: 100%;
+}
+
+/* Layout */
+
+.wrapper {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    background-color: #f6f3ee;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+.content {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+/* Header */
+
+.header {
+    padding: 36px 0 22px;
+    text-align: center;
+}
+
+.header a {
+    color: #1c1a1f;
+    text-decoration: none;
+}
+
+.logo {
+    display: block;
+    height: 48px;
+    margin: 0 auto 10px;
+    width: 48px;
+}
+
+.logo-custom {
+    height: 56px;
+    max-width: 200px;
+    width: auto;
+}
+
+.wordmark {
+    color: #1c1a1f;
+    display: block;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: 4px;
+}
+
+.tagline {
+    color: #a8a1ab;
+    display: block;
+    font-size: 11px;
+    letter-spacing: 2.5px;
+    margin-top: 2px;
+    text-transform: uppercase;
+}
+
+/* Body */
+
+.body {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    background-color: #f6f3ee;
+    border-bottom: 1px solid #f6f3ee;
+    border-top: 1px solid #f6f3ee;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+.inner-body {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 570px;
+    background-color: #ffffff;
+    border: 1px solid #ece6dc;
+    border-radius: 18px;
+    box-shadow: 0 10px 30px rgba(60, 40, 20, 0.06);
+    margin: 0 auto;
+    overflow: hidden;
+    padding: 0;
+    width: 570px;
+}
+
+.accent {
+    background-color: #f97316;
+    background-image: linear-gradient(90deg, #f97316, #f59e0b, #c026d3);
+    height: 4px;
+}
+
+.inner-body a {
+    word-break: break-all;
+}
+
+/* Subcopy */
+
+.subcopy {
+    border-top: 1px solid #f0ebe3;
+    margin-top: 24px;
+    padding-top: 22px;
+}
+
+.subcopy p {
+    color: #8a8390;
+    font-size: 13px;
+}
+
+/* Footer */
+
+.footer {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 570px;
+    margin: 0 auto;
+    padding: 0;
+    text-align: center;
+    width: 570px;
+}
+
+.footer p {
+    color: #a8a1ab;
+    font-size: 12px;
+    line-height: 1.6em;
+    text-align: center;
+}
+
+.footer a {
+    color: #a8a1ab;
+    text-decoration: underline;
+}
+
+/* Tables */
+
+.table table {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    margin: 30px auto;
+    width: 100%;
+}
+
+.table th {
+    border-bottom: 1px solid #ece6dc;
+    margin: 0;
+    padding-bottom: 8px;
+}
+
+.table td {
+    color: #4a4650;
+    font-size: 15px;
+    line-height: 18px;
+    margin: 0;
+    padding: 10px 0;
+}
+
+.content-cell {
+    max-width: 100vw;
+    padding: 36px 40px 32px;
+}
+
+/* Buttons */
+
+.action {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    margin: 28px auto;
+    padding: 0;
+    text-align: center;
+    width: 100%;
+    float: unset;
+}
+
+.button {
+    -webkit-text-size-adjust: none;
+    border-radius: 999px;
+    color: #fff;
+    display: inline-block;
+    font-size: 15px;
+    font-weight: 600;
+    overflow: hidden;
+    text-decoration: none;
+}
+
+.button-blue,
+.button-primary {
+    background-color: #f97316;
+    border-bottom: 12px solid #f97316;
+    border-left: 28px solid #f97316;
+    border-right: 28px solid #f97316;
+    border-top: 12px solid #f97316;
+}
+
+.button-green,
+.button-success {
+    background-color: #16a34a;
+    border-bottom: 12px solid #16a34a;
+    border-left: 28px solid #16a34a;
+    border-right: 28px solid #16a34a;
+    border-top: 12px solid #16a34a;
+}
+
+.button-red,
+.button-error {
+    background-color: #dc2626;
+    border-bottom: 12px solid #dc2626;
+    border-left: 28px solid #dc2626;
+    border-right: 28px solid #dc2626;
+    border-top: 12px solid #dc2626;
+}
+
+/* Panels */
+
+.panel {
+    border-left: #f97316 solid 3px;
+    margin: 21px 0;
+}
+
+.panel-content {
+    background-color: #fff7f0;
+    border-radius: 0 10px 10px 0;
+    color: #4a4650;
+    padding: 16px;
+}
+
+.panel-content p {
+    color: #4a4650;
+}
+
+.panel-item {
+    padding: 0;
+}
+
+.panel-item p:last-of-type {
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+
+/* Sign-in code */
+
+.otp {
+    background-color: #fff7f0;
+    border: 1px solid #fde3cf;
+    border-radius: 14px;
+    color: #c2410c;
+    font-family: 'SF Mono', Menlo, Consolas, 'Courier New', monospace;
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: 10px;
+    margin: 6px 0 20px;
+    padding: 18px 10px 18px 20px;
+    text-align: center;
+}
+
+/* Utilities */
+
+.break-all {
+    word-break: break-all;
+}

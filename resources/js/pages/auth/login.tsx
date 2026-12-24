@@ -1,7 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
-import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -25,16 +24,24 @@ export default function Login({ status, canResetPassword }: Props) {
 
             <PasskeyVerify />
 
+            {status && (
+                <div className="mb-3 rounded-md bg-green-50 px-3 py-2 text-center text-sm font-medium text-green-700 dark:bg-green-950/40 dark:text-green-400">
+                    {status}
+                </div>
+            )}
+
             <Form
                 {...store.form()}
                 resetOnSuccess={['password']}
-                className="flex flex-col gap-6"
+                className="flex flex-col"
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="grid gap-6">
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Alamat email</Label>
+                        <div className="grid gap-3">
+                            <div className="grid gap-1">
+                                <Label htmlFor="email" className="sr-only">
+                                    Alamat email
+                                </Label>
                                 <Input
                                     id="email"
                                     type="email"
@@ -43,24 +50,15 @@ export default function Login({ status, canResetPassword }: Props) {
                                     autoFocus
                                     tabIndex={1}
                                     autoComplete="email"
-                                    placeholder="email@example.com"
+                                    placeholder="Alamat email"
                                 />
                                 <InputError message={errors.email} />
                             </div>
 
-                            <div className="grid gap-2">
-                                <div className="flex items-center">
-                                    <Label htmlFor="password">Password</Label>
-                                    {canResetPassword && (
-                                        <TextLink
-                                            href={request()}
-                                            className="ml-auto text-sm"
-                                            tabIndex={5}
-                                        >
-                                            Lupa password?
-                                        </TextLink>
-                                    )}
-                                </div>
+                            <div className="grid gap-1">
+                                <Label htmlFor="password" className="sr-only">
+                                    Password
+                                </Label>
                                 <PasswordInput
                                     id="password"
                                     name="password"
@@ -72,53 +70,68 @@ export default function Login({ status, canResetPassword }: Props) {
                                 <InputError message={errors.password} />
                             </div>
 
-                            <div className="flex items-center space-x-3">
-                                <Checkbox
-                                    id="remember"
-                                    name="remember"
-                                    tabIndex={3}
-                                />
-                                <Label htmlFor="remember">Ingat saya</Label>
-                            </div>
-
                             <Button
                                 type="submit"
-                                className="mt-4 w-full"
-                                tabIndex={4}
+                                className="w-full"
+                                tabIndex={3}
                                 disabled={processing}
                                 data-test="login-button"
                             >
                                 {processing && <Spinner />}
                                 Masuk
                             </Button>
+
+                            <div className="flex items-center justify-center gap-2 text-sm">
+                                <Checkbox
+                                    id="remember"
+                                    name="remember"
+                                    tabIndex={4}
+                                />
+                                <Label
+                                    htmlFor="remember"
+                                    className="font-normal"
+                                >
+                                    Ingat saya
+                                </Label>
+                            </div>
                         </div>
 
-                        <Button asChild variant="outline" className="w-full">
-                            <Link href={otpLogin()}>
+                        <div className="mt-4 flex flex-col items-center gap-3 text-sm">
+                            {canResetPassword && (
+                                <Link
+                                    href={request()}
+                                    tabIndex={5}
+                                    className="font-medium text-flame hover:underline"
+                                >
+                                    Lupa password?
+                                </Link>
+                            )}
+                            <Link
+                                href={otpLogin()}
+                                tabIndex={6}
+                                className="font-medium text-flame hover:underline"
+                            >
                                 Masuk dengan kode email
                             </Link>
-                        </Button>
+                        </div>
 
-                        <div className="text-center text-sm text-muted-foreground">
-                            Belum punya akun?{' '}
-                            <TextLink href={register()} tabIndex={5}>
-                                Daftar
-                            </TextLink>
+                        <div className="my-5 border-t border-[#dadde1] dark:border-[#3e4042]" />
+
+                        <div className="flex justify-center">
+                            <Link
+                                href={register()}
+                                tabIndex={7}
+                                className="inline-flex h-12 items-center rounded-md bg-[#42b72a] px-4 text-[17px] font-bold text-white hover:bg-[#36a420] focus-visible:ring-[3px] focus-visible:ring-[#42b72a]/40 focus-visible:outline-none"
+                            >
+                                Buat akun baru
+                            </Link>
                         </div>
                     </>
                 )}
             </Form>
-
-            {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    {status}
-                </div>
-            )}
         </>
     );
 }
 
-Login.layout = {
-    title: 'Masuk ke akun Anda',
-    description: 'Masukkan email dan password Anda untuk masuk',
-};
+// No card header: the sign-in card holds only the form.
+Login.layout = { title: '' };
