@@ -135,10 +135,15 @@ class AttendanceTest extends TeamsTestCase
             return str_contains($n->subject, '3 hari lagi') && str_contains($n->link, 'siap-bertugas');
         });
 
-        // The email button confirms without signing in.
+        // Opening the email link (as a mail scanner would) changes nothing;
+        // the button on the page confirms without signing in.
         $link = $reminders->confirmLink($this->assignment);
-        $this->get($link)->assertOk()->assertInertia(fn (Assert $page) => $page->component('attendance/auth/confirmed'));
+        $this->get($link)->assertOk()->assertInertia(fn (Assert $page) => $page->component('attendance/auth/confirmed')->where('confirmed', false));
+        $this->assertDatabaseMissing('attendance_confirmations', ['assignment_id' => $this->assignment->id]);
+        $this->post($link)->assertRedirect($link);
+        $this->get($link)->assertInertia(fn (Assert $page) => $page->where('confirmed', true));
         $this->get(route('attendance.confirm.link', $this->assignment))->assertForbidden();
+        $this->post(route('attendance.confirm.store', $this->assignment))->assertForbidden();
 
         Carbon::setTestNow(Carbon::parse('2027-01-01 18:05', 'Asia/Jakarta'));
         $this->assertSame(0, $reminders->daily());

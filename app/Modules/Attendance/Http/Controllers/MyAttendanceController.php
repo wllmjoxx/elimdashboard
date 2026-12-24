@@ -3,6 +3,7 @@
 namespace App\Modules\Attendance\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Attendance\Models\Confirmation;
 use App\Modules\Attendance\Support\AttendanceView;
 use App\Modules\Attendance\Support\CheckIns;
 use App\Modules\Schedules\Models\Assignment;
@@ -49,12 +50,27 @@ class MyAttendanceController extends Controller
      */
     public function confirmFromEmail(Assignment $assignment): Response
     {
+        // Opening the link only shows the button: mail scanners that open
+        // links by themselves must not mark someone ready.
+        return $this->confirmPage($assignment);
+    }
+
+    public function storeFromEmail(Request $request, Assignment $assignment): RedirectResponse
+    {
         $this->checkIns->confirm($assignment, 'email');
+
+        // Back to the same signed page, now showing the thank-you.
+        return redirect()->to($request->fullUrl());
+    }
+
+    private function confirmPage(Assignment $assignment): Response
+    {
         $assignment->loadMissing('event', 'position');
 
         return Inertia::render('attendance/auth/confirmed', [
             'duty' => "{$assignment->position->name}, {$assignment->event->label()}",
             'arriveBy' => $assignment->event->local('arrive_by')->format('H.i'),
+            'confirmed' => Confirmation::query()->where('assignment_id', $assignment->id)->exists(),
         ]);
     }
 

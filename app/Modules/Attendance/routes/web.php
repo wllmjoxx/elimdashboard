@@ -9,10 +9,14 @@ use Illuminate\Support\Facades\Route;
 // Routes of the Absensi module. Loaded with the "web" middleware group.
 // Keep every route name under the "attendance." prefix.
 
-// "Siap bertugas" straight from the reminder email.
+// "Siap bertugas" from the reminder email: the link opens a page, the button
+// on it records the answer.
 Route::get('/siap-bertugas/{assignment}', [MyAttendanceController::class, 'confirmFromEmail'])
     ->middleware(['signed', 'throttle:20,1'])
     ->name('attendance.confirm.link');
+Route::post('/siap-bertugas/{assignment}', [MyAttendanceController::class, 'storeFromEmail'])
+    ->middleware(['signed', 'throttle:20,1'])
+    ->name('attendance.confirm.store');
 
 Route::middleware(['auth', 'verified', 'throttle:service'])->name('attendance.')->group(function () {
     Route::middleware(RequireServiceAccess::class)->prefix('pelayanan/absen')->controller(MyAttendanceController::class)->group(function () {
