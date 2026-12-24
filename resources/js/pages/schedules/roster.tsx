@@ -223,16 +223,19 @@ export default function RosterPage(props: Props) {
                                             </Button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
-                                            <DropdownMenuItem
-                                                onSelect={() =>
-                                                    setDialog({
-                                                        type: 'import',
-                                                    })
-                                                }
-                                            >
-                                                <FileSpreadsheet />
-                                                Impor dari Excel
-                                            </DropdownMenuItem>
+                                            {/* Empty month: the Excel card is already on screen. */}
+                                            {hasEvents && (
+                                                <DropdownMenuItem
+                                                    onSelect={() =>
+                                                        setDialog({
+                                                            type: 'import',
+                                                        })
+                                                    }
+                                                >
+                                                    <FileSpreadsheet />
+                                                    Impor dari Excel
+                                                </DropdownMenuItem>
+                                            )}
                                             <DropdownMenuItem
                                                 onSelect={() =>
                                                     setDialog({

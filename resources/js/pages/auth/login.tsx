@@ -97,7 +97,7 @@ export default function Login({ status, canResetPassword }: Props) {
                             </div>
                         </div>
 
-                        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                        <div className="mt-4 flex items-center justify-center gap-2">
                             {canResetPassword && (
                                 <Link
                                     href={request()}
@@ -114,7 +114,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                 className="auth-pill"
                             >
                                 <Mail className="size-3.5" />
-                                Masuk dengan kode email
+                                Masuk pakai kode
                             </Link>
                         </div>
 

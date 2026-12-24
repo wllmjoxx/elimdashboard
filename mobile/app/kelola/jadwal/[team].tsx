@@ -380,7 +380,7 @@ export default function RosterBuilder() {
                     <MenuItem
                         icon="document"
                         tone="success"
-                        title="Import Excel"
+                        title="Impor Excel"
                         onPress={() => void importExcel()}
                     />
                     <MenuItem
