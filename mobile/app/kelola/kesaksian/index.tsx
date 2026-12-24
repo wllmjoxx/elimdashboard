@@ -97,7 +97,7 @@ export default function TestimoniesAdmin() {
                 />
             ) : null}
             {list.data?.testimonies.data.length === 0 ? (
-                <Empty>Tidak ada kesaksian di sini.</Empty>
+                <Empty>Belum ada kesaksian di sini.</Empty>
             ) : null}
             {list.data?.testimonies.data.map((item) => (
                 <Panel key={item.id} tone={item.isFeatured ? 'iris' : 'plain'}>
@@ -178,7 +178,7 @@ export default function TestimoniesAdmin() {
                                     title={
                                         item.isFeatured
                                             ? 'Batal sorot'
-                                            : 'Sorot di Beranda'
+                                            : 'Sorot'
                                     }
                                     onPress={() =>
                                         void send(

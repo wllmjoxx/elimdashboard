@@ -50,6 +50,8 @@ export interface User {
         manageAnnouncements: boolean;
         moderateTestimonies: boolean;
         manageGallery: boolean;
+        manageMembers: boolean;
+        managePrayers: boolean;
     };
 }
 

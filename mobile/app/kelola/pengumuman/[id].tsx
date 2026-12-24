@@ -119,7 +119,7 @@ export default function AnnouncementForm() {
                 value={values.body}
                 onChangeText={set('body')}
                 error={error?.field('body')}
-                hint="Pisahkan paragraf dengan satu baris kosong."
+                hint="Enter dua kali untuk paragraf baru."
             />
             <Field
                 label="Tayang mulai (TTTT-BB-HH)"
@@ -142,8 +142,8 @@ export default function AnnouncementForm() {
                 onChange={setPinned}
             />
             <Toggle
-                label="Tampilkan di situs dan app"
-                hint="Matikan untuk menyimpan sebagai draf."
+                label="Tampilkan"
+                hint="Matikan kalau mau simpan dulu."
                 value={published}
                 onChange={setPublished}
             />

@@ -133,7 +133,7 @@ export default function DevotionalForm() {
                 value={values.body}
                 onChangeText={set('body')}
                 error={error?.field('body')}
-                hint="Pisahkan paragraf dengan satu baris kosong."
+                hint="Enter dua kali untuk paragraf baru."
             />
             <Field
                 label="Tanggal terbit (TTTT-BB-HH)"
@@ -145,12 +145,12 @@ export default function DevotionalForm() {
             {form.data?.canPublish ? (
                 <Toggle
                     label="Terbitkan"
-                    hint="Matikan untuk menyimpan sebagai draf."
+                    hint="Matikan kalau mau simpan dulu."
                     value={publish}
                     onChange={setPublish}
                 />
             ) : (
-                <Notice>Draf akan ditinjau Admin sebelum terbit.</Notice>
+                <Notice>Nanti Admin yang cek sebelum terbit.</Notice>
             )}
             {error && !Object.keys(error.errors).length ? (
                 <Notice tone="error">{error.message}</Notice>

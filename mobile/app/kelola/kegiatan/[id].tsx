@@ -259,8 +259,8 @@ export default function EventForm() {
                 error={error?.field('registration_url')}
             />
             <Toggle
-                label="Tampilkan di situs dan app"
-                hint="Matikan untuk menyimpan sebagai draf."
+                label="Tampilkan"
+                hint="Matikan kalau mau simpan dulu."
                 value={published}
                 onChange={setPublished}
             />

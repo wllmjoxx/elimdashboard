@@ -198,7 +198,7 @@ export default function GalleryAdmin() {
             </View>
             {list.data && !list.data.canManage ? (
                 <Notice>
-                    Anda bisa mengunggah foto ke album yang sudah ada.
+                    Kamu bisa unggah foto ke album yang ada.
                 </Notice>
             ) : null}
         </Screen>

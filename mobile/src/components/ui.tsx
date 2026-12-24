@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { createContext, type ReactNode, useContext, useState } from 'react';
@@ -1195,5 +1196,99 @@ export function Actions({ children }: { children: ReactNode }) {
         >
             {children}
         </View>
+    );
+}
+
+/** Round picture or initials of a person. */
+export function Avatar({
+    name,
+    uri,
+    headers,
+    size = 44,
+    tone = 'flame',
+}: {
+    name: string;
+    uri?: string | null;
+    headers?: Record<string, string>;
+    size?: number;
+    tone?: Exclude<Tone, 'plain'>;
+}) {
+    const c = usePalette();
+    const initials = name
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part.charAt(0).toUpperCase())
+        .join('');
+
+    if (uri) {
+        return (
+            <Image
+                source={{ uri, headers }}
+                style={{ width: size, height: size, borderRadius: size / 2 }}
+                contentFit="cover"
+            />
+        );
+    }
+
+    return (
+        <View
+            style={{
+                width: size,
+                height: size,
+                borderRadius: size / 2,
+                backgroundColor: tint(c, tone),
+                alignItems: 'center',
+                justifyContent: 'center',
+            }}
+        >
+            <Text
+                style={{
+                    fontFamily: fonts.display,
+                    fontSize: size * 0.38,
+                    color: c.text,
+                }}
+            >
+                {initials || '?'}
+            </Text>
+        </View>
+    );
+}
+
+/** Small number tile, like "860 PTS" in a card. */
+export function Stat({
+    value,
+    label,
+    tone = 'flame',
+    onPress,
+}: {
+    value: number | string;
+    label: string;
+    tone?: Exclude<Tone, 'plain'>;
+    onPress?: () => void;
+}) {
+    const c = usePalette();
+
+    return (
+        <Pressable
+            disabled={!onPress}
+            onPress={onPress}
+            accessibilityRole={onPress ? 'button' : undefined}
+            style={({ pressed }) => ({
+                flex: 1,
+                backgroundColor: tint(c, tone),
+                borderRadius: radius.card,
+                padding: space.lg,
+                gap: 2,
+                transform: [{ scale: pressed ? 0.97 : 1 }],
+            })}
+        >
+            <Text
+                style={{ fontFamily: fonts.black, fontSize: 26, color: c.text }}
+            >
+                {value}
+            </Text>
+            <Text style={[type.label, { color: c.muted }]}>{label}</Text>
+        </Pressable>
     );
 }

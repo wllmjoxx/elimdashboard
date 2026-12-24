@@ -169,7 +169,7 @@ export default function AlbumAdmin() {
                         }
                     />
                     <Toggle
-                        label="Tampilkan di situs dan app"
+                        label="Tampilkan"
                         value={active}
                         onChange={setActive}
                     />
@@ -270,8 +270,7 @@ export default function AlbumAdmin() {
                     </Actions>
                     <Body muted size={12}>
                         Maks. {data.uploadRules.maxFiles} foto sekali unggah,{' '}
-                        {data.uploadRules.maxMb} MB per foto, sisi terpendek
-                        minimal {data.uploadRules.minSide} px.
+                        {data.uploadRules.maxMb} MB per foto.
                     </Body>
                 </Panel>
             )}
@@ -375,7 +374,7 @@ export default function AlbumAdmin() {
                 ))}
             </View>
             {data.photos.length === 0 ? (
-                <Body muted>Belum ada foto. Tekan "Unggah foto".</Body>
+                <Body muted>Belum ada foto.</Body>
             ) : null}
             <View style={{ height: space.lg }} />
         </Screen>
