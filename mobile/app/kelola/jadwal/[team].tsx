@@ -70,6 +70,7 @@ type Data = {
         can: {
             manage: boolean;
             submit: boolean;
+            submitPublishes?: boolean;
             approve: boolean;
             reject: boolean;
         };
@@ -226,9 +227,17 @@ export default function RosterBuilder() {
                 />
                 {!rejecting && r.can.submit ? (
                     <MenuItem
-                        icon="paper-plane"
-                        tone="sky"
-                        title="Kirim untuk disetujui"
+                        icon={
+                            r.can.submitPublishes
+                                ? 'checkmark-circle'
+                                : 'paper-plane'
+                        }
+                        tone={r.can.submitPublishes ? 'success' : 'sky'}
+                        title={
+                            r.can.submitPublishes
+                                ? 'Setujui & terbitkan'
+                                : 'Kirim untuk disetujui'
+                        }
                         value={busy ? 'Mengirim…' : undefined}
                         onPress={() => void run(withMonth('/kirim'), 'POST')}
                     />

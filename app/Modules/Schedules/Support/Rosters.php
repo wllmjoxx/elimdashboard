@@ -284,6 +284,17 @@ class Rosters
     /**
      * Which approval this person can give now: 'leader', 'coordinator' or null.
      */
+    /**
+     * Sending counts as the sender's own approval; in a team without a
+     * Ketua a Koordinator (or above) approves for both, so the month is
+     * published at once.
+     */
+    public function submitPublishes(Roster $roster, User $user): bool
+    {
+        return $this->access->rank($user, $roster->team) >= TeamLevel::Coordinator->rank()
+            && ! $this->hasLevel($roster->team, TeamLevel::Leader);
+    }
+
     public function approvalSlot(Roster $roster, User $user): ?string
     {
         if ($roster->status !== RosterStatus::Submitted) {

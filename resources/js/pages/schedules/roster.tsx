@@ -3,6 +3,7 @@ import { FileInput } from '@/components/file-input';
 import { SelectField } from '@/components/select-field';
 import {
     CalendarDays,
+    CircleCheck,
     CalendarPlus,
     ChevronLeft,
     ChevronRight,
@@ -274,8 +275,14 @@ export default function RosterPage(props: Props) {
                             <div className="flex flex-wrap gap-2 lg:justify-end">
                                 {roster.can.submit && (
                                     <Button onClick={() => post('/kirim')}>
-                                        <Send />
-                                        Kirim untuk disetujui
+                                        {roster.can.submitPublishes ? (
+                                            <CircleCheck />
+                                        ) : (
+                                            <Send />
+                                        )}
+                                        {roster.can.submitPublishes
+                                            ? 'Setujui & terbitkan'
+                                            : 'Kirim untuk disetujui'}
                                     </Button>
                                 )}
                                 {roster.can.approve && (

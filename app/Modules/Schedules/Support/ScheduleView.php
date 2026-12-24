@@ -77,6 +77,7 @@ class ScheduleView
             'can' => [
                 'manage' => $manage,
                 'submit' => $manage && in_array($roster->status, [RosterStatus::Draft, RosterStatus::Rejected], true) && $events->isNotEmpty(),
+                'submitPublishes' => $manage && $this->rosters->submitPublishes($roster, $user),
                 'approve' => $this->rosters->approvalSlot($roster, $user) !== null,
                 'reject' => $roster->status === RosterStatus::Submitted && $this->access->rank($user, $team) >= TeamLevel::Leader->rank(),
             ],

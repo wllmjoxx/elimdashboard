@@ -85,6 +85,7 @@ export type RosterData = {
     can: {
         manage: boolean;
         submit: boolean;
+        submitPublishes: boolean;
         approve: boolean;
         reject: boolean;
     };
