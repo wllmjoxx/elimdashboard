@@ -159,11 +159,13 @@ php artisan storage:link
 php artisan optimize
 ```
 
-Mulai bersih? Isi konten awal situs (Tentang, Jadwal, Kontak, tim pelayan).
-Ini bukan data dummy; **jangan** jalankan `db:seed` biasa karena itu membuat
-akun uji dengan password `password`:
+Mulai bersih? Buat cabang utama beserta peran, lalu isi konten awal situs
+(Tentang, Jadwal, Kontak, tim pelayan). Ini bukan data dummy; **jangan**
+jalankan `db:seed` biasa karena itu membuat akun uji dengan password
+`password`:
 
 ```bash
+php artisan db:seed --force --class="App\Modules\Core\Database\Seeders\CoreSeeder"
 php artisan db:seed --force --class="App\Modules\Landing\Database\Seeders\LandingSeeder"
 php artisan db:seed --force --class="App\Modules\Teams\Database\Seeders\TeamsSeeder"
 php artisan db:seed --force --class="App\Modules\Schedules\Database\Seeders\SchedulesSeeder"

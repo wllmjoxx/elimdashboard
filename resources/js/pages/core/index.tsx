@@ -1,9 +1,11 @@
 import { Head } from '@inertiajs/react';
 import { useState } from 'react';
-import { Building2, ImageIcon } from 'lucide-react';
+import { Building2, ImageIcon, Pencil, Plus } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
 import { SegmentedTabs } from '@/components/segmented-tabs';
 import { BrandingDialog } from '@/modules/core/branding-dialog';
+import { ChurchDialog } from '@/modules/core/church-dialog';
+import type { ChurchRow } from '@/modules/core/church-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,14 +16,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 
-type Church = {
-    id: number;
-    name: string;
-    slug: string;
-    address: string | null;
-    whatsapp: string | null;
-    isActive: boolean;
-    usersCount: number;
+type Church = ChurchRow & {
     logoUrl: string | null;
     faviconUrl: string | null;
     logoAdaptive: boolean;
@@ -37,18 +32,40 @@ type Props = {
     churches: Church[];
     roles: Role[];
     canBrand: boolean;
+    canManage: boolean;
+    timezones: string[];
     flash: string | null;
 };
 
-export default function CoreIndex({ churches, roles, canBrand, flash }: Props) {
+export default function CoreIndex({
+    churches,
+    roles,
+    canBrand,
+    canManage,
+    timezones,
+    flash,
+}: Props) {
     const [tab, setTab] = useState<'cabang' | 'akses'>('cabang');
     const [branding, setBranding] = useState<Church | null>(null);
+    const [editing, setEditing] = useState<Church | 'new' | null>(null);
 
     return (
         <>
             <Head title="Cabang & Akses" />
             <div className="flex flex-1 flex-col gap-6 p-6">
-                <PageHeader icon={Building2} title="Cabang & Akses">
+                <PageHeader
+                    icon={Building2}
+                    title="Cabang & Akses"
+                    actions={
+                        tab === 'cabang' &&
+                        canManage && (
+                            <Button onClick={() => setEditing('new')}>
+                                <Plus />
+                                Cabang baru
+                            </Button>
+                        )
+                    }
+                >
                     <SegmentedTabs
                         tabs={[
                             { key: 'cabang', title: 'Cabang' },
@@ -109,7 +126,7 @@ export default function CoreIndex({ churches, roles, canBrand, flash }: Props) {
                                                 </span>
                                             )}
                                         </CardContent>
-                                        {canBrand && (
+                                        {(canBrand || canManage) && (
                                             <CardContent className="flex items-center gap-3 border-t pt-4">
                                                 <div className="grid h-10 w-28 place-items-center overflow-hidden rounded-md bg-muted">
                                                     {church.logoUrl ? (
@@ -122,16 +139,35 @@ export default function CoreIndex({ churches, roles, canBrand, flash }: Props) {
                                                         <ImageIcon className="size-4 text-muted-foreground" />
                                                     )}
                                                 </div>
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    className="ml-auto"
-                                                    onClick={() =>
-                                                        setBranding(church)
-                                                    }
-                                                >
-                                                    Logo & ikon tab
-                                                </Button>
+                                                <div className="ml-auto flex gap-2">
+                                                    {canManage && (
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            onClick={() =>
+                                                                setEditing(
+                                                                    church,
+                                                                )
+                                                            }
+                                                        >
+                                                            <Pencil />
+                                                            Ubah
+                                                        </Button>
+                                                    )}
+                                                    {canBrand && (
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            onClick={() =>
+                                                                setBranding(
+                                                                    church,
+                                                                )
+                                                            }
+                                                        >
+                                                            Logo & ikon tab
+                                                        </Button>
+                                                    )}
+                                                </div>
                                             </CardContent>
                                         )}
                                     </Card>
@@ -183,6 +219,14 @@ export default function CoreIndex({ churches, roles, canBrand, flash }: Props) {
                     </section>
                 )}
             </div>
+            {editing && (
+                <ChurchDialog
+                    key={editing === 'new' ? 'new' : editing.id}
+                    church={editing === 'new' ? null : editing}
+                    timezones={timezones}
+                    onClose={() => setEditing(null)}
+                />
+            )}
             {branding && (
                 <BrandingDialog
                     church={branding}

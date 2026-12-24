@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Core\Http\Controllers\BrandingController;
+use App\Modules\Core\Http\Controllers\ChurchController;
 use App\Modules\Core\Http\Controllers\CoreController;
 use App\Modules\Core\Http\Controllers\OtpLoginController;
 use Illuminate\Support\Facades\Route;
@@ -28,4 +29,14 @@ Route::middleware(['auth', 'verified', 'can:core.view'])
         Route::post('/cabang/{church}/identitas', [BrandingController::class, 'update'])
             ->middleware(['can:core.branding.manage', 'throttle:20,1'])
             ->name('branding.update');
+
+        Route::middleware('can:core.churches.manage')
+            ->prefix('cabang')
+            ->name('churches.')
+            ->controller(ChurchController::class)
+            ->group(function () {
+                Route::post('/', 'store')->name('store');
+                Route::put('/{church}', 'update')->name('update');
+                Route::delete('/{church}', 'destroy')->name('destroy');
+            });
     });

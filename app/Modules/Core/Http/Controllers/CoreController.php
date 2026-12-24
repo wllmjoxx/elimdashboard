@@ -30,6 +30,10 @@ class CoreController extends Controller
                 'slug' => $church->slug,
                 'address' => $church->address,
                 'whatsapp' => $church->contact['whatsapp'] ?? null,
+                'phone' => $church->contact['phone'] ?? null,
+                'email' => $church->contact['email'] ?? null,
+                'timezone' => $church->timezone,
+                'isDefault' => $church->slug === config('modules.core.default_church'),
                 'isActive' => $church->is_active,
                 'usersCount' => $church->users_count,
                 'logoUrl' => Branding::url($church, $church->logo),
@@ -52,6 +56,8 @@ class CoreController extends Controller
             'churches' => $churches,
             'roles' => $roles,
             'canBrand' => (bool) request()->user()?->can('core.branding.manage'),
+            'canManage' => (bool) request()->user()?->can('core.churches.manage'),
+            'timezones' => ChurchController::TIMEZONES,
             'flash' => request()->session()->get('status'),
         ]);
     }
