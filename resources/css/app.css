@@ -242,20 +242,21 @@
     --glass-border: rgb(255 255 255 / 0.14);
     --glass-highlight: rgb(255 255 255 / 0.12);
     --glass-shadow: 0 12px 40px -12px rgb(0 0 0 / 0.5);
-    --haze-opacity: 0.2;
+    --haze-opacity: 0.3;
 
-    --band-bg: #050507;
+    --band-bg: #0b0911;
     --band-fg: #ffffff;
     --band-muted: rgb(255 255 255 / 0.8);
     --band-accent: #ffd2b8;
     --band-line: rgb(255 255 255 / 0.45);
     --band-solid: #ffffff;
     --band-solid-fg: #0a0a0d;
-    /* Mostly black: the slide colors stay as faint light, not blocks. */
-    --ember-1: rgb(255 58 20 / 0.16);
-    --ember-2: rgb(255 120 24 / 0.1);
-    --ember-3: rgb(194 24 122 / 0.08);
-    --ember-4: rgb(63 52 230 / 0.1);
+    /* Night sky lit by the slide colors: warm ember, magenta and iris glow
+       through, so dark mode keeps its gradient instead of flat black. */
+    --ember-1: rgb(255 66 24 / 0.36);
+    --ember-2: rgb(255 128 36 / 0.26);
+    --ember-3: rgb(214 36 140 / 0.22);
+    --ember-4: rgb(88 70 240 / 0.28);
     --grain-opacity: 0.1;
     --band-glow: 0 0 40px rgb(255 255 255 / 0.12);
 

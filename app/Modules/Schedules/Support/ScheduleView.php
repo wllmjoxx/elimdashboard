@@ -31,6 +31,7 @@ class ScheduleView
         private readonly Rosters $rosters,
         private readonly Leaves $leaves,
         private readonly Swaps $swaps,
+        private readonly RosterStats $stats,
     ) {}
 
     public function canManage(User $user, Team $team): bool
@@ -58,6 +59,7 @@ class ScheduleView
         $events = $roster->events()->with(['needs.position', 'assignments.user:id,name'])->get();
         $manage = $this->canManage($user, $team) && $roster->status->editable();
         $month = Carbon::parse($roster->month->toDateString(), ScheduleSettings::timezone());
+        $regular = $this->stats->regularNames($team);
 
         return [
             'id' => $roster->id,
@@ -81,7 +83,10 @@ class ScheduleView
                 'approve' => $this->rosters->approvalSlot($roster, $user) !== null,
                 'reject' => $roster->status === RosterStatus::Submitted && $this->access->rank($user, $team) >= TeamLevel::Leader->rank(),
             ],
-            'events' => $events->map(fn (ScheduleEvent $event) => $this->event($event))->values(),
+            'events' => $events->map(fn (ScheduleEvent $event) => $this->event($event, $regular))->values(),
+            // Per-week view and the counters beside it.
+            'weeks' => $this->stats->weeks($roster),
+            'people' => $this->stats->people($team, $roster, $events),
             'leaves' => Leave::query()->with('user:id,name')
                 ->where('team_id', $team->id)
                 ->whereIn('status', [LeaveStatus::Approved->value, LeaveStatus::Pending->value])
@@ -96,7 +101,10 @@ class ScheduleView
     /**
      * @return array<string, mixed>
      */
-    public function event(ScheduleEvent $event): array
+    /**
+     * @param  list<string>|null  $regular  lower-case names of regular services
+     */
+    public function event(ScheduleEvent $event, ?array $regular = null): array
     {
         return [
             'id' => $event->id,
@@ -107,6 +115,13 @@ class ScheduleView
             'rehearsalAt' => $event->rehearsal_at ? $event->local('rehearsal_at')->format('H:i') : null,
             'arriveBy' => $event->local('arrive_by')->format('H:i'),
             'notes' => $event->notes,
+            'venue' => $event->venue,
+            'rehearsalNotes' => $event->rehearsal_notes,
+            'songs' => $event->songs,
+            'week' => RosterStats::weekKey($event),
+            'weekday' => $event->local('starts_at')->translatedFormat('l'),
+            // Regular service (Pagi, Sore…) or komisi / special one.
+            'regular' => $regular === null || in_array(mb_strtolower(trim($event->name)), $regular, true),
             'needs' => $event->needs->sortBy(fn (EventPosition $need) => $need->position->sort)->map(fn (EventPosition $need) => [
                 'positionId' => $need->position_id,
                 'position' => $need->position->name,

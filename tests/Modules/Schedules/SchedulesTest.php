@@ -14,8 +14,10 @@ use App\Modules\Schedules\Models\Roster;
 use App\Modules\Schedules\Models\ScheduleEvent;
 use App\Modules\Schedules\Models\Swap;
 use App\Modules\Schedules\Notifications\ScheduleNotification;
+use App\Modules\Schedules\Support\RosterImage;
 use App\Modules\Schedules\Support\Rosters;
 use App\Modules\Teams\Enums\TeamLevel;
+use App\Modules\Teams\Models\Team;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
@@ -217,7 +219,7 @@ class SchedulesTest extends TeamsTestCase
             $people = collect(['Yohanes Pratama', 'Maria Angelina Kusuma', 'Daniel Wijaya', 'Ruth Simanjuntak'])
                 ->map(fn ($name) => $this->serving(TeamLevel::Member, null, $this->user(attributes: ['name' => $name])));
             $fill = function ($roster) use ($people) {
-                foreach (\App\Modules\Schedules\Models\ScheduleEvent::query()->where('roster_id', $roster->id)->with('needs')->get() as $i => $event) {
+                foreach (ScheduleEvent::query()->where('roster_id', $roster->id)->with('needs')->get() as $i => $event) {
                     foreach ($event->needs as $need) {
                         foreach ($people->shuffle()->take($need->needed) as $person) {
                             $event->assignments()->create(['position_id' => $need->position_id, 'user_id' => $person->id]);
@@ -225,23 +227,36 @@ class SchedulesTest extends TeamsTestCase
                     }
                 }
             };
-            $first = \App\Modules\Schedules\Support\Rosters::find($this->team, \Illuminate\Support\Carbon::create(2027, 1, 1));
+            $first = Rosters::find($this->team, Carbon::create(2027, 1, 1));
             $fill($first);
-            file_put_contents("{$dir}/2027-01.jpg", app(\App\Modules\Schedules\Support\RosterImage::class)->render($first->load('team')));
+            file_put_contents("{$dir}/2027-01.jpg", app(RosterImage::class)->render($first->load('team')));
+
+            // A long month (extra services) turns into a 16:9 picture.
+            $long = Rosters::find($this->team, Carbon::create(2027, 2, 1));
+            $long->save();
+            app(Rosters::class)->generate($long);
+            foreach ([4, 11, 18, 25] as $day) {
+                app(Rosters::class)->addEvent($long, 'Ibadah Sore', Carbon::create(2027, 2, $day, 17, 0, 0, 'Asia/Jakarta')->next(Carbon::SUNDAY)->setTime(17, 0), null, null, [$this->slides->id => 2]);
+            }
+            app(Rosters::class)->addEvent($long, 'Kaum Wanita', Carbon::create(2027, 2, 4, 18, 0, 0, 'Asia/Jakarta'), null, null, [$this->slides->id => 1]);
+            $fill($long);
+            file_put_contents("{$dir}/long.jpg", app(RosterImage::class)->render($long->load('team')));
+            $long->events()->delete();
+            $long->delete();
 
             foreach (range(2, 12) as $month) {
-                $roster = \App\Modules\Schedules\Support\Rosters::find($this->team, \Illuminate\Support\Carbon::create(2027, $month, 1));
+                $roster = Rosters::find($this->team, Carbon::create(2027, $month, 1));
                 $roster->save();
-                app(\App\Modules\Schedules\Support\Rosters::class)->generate($roster);
+                app(Rosters::class)->generate($roster);
                 $fill($roster);
-                file_put_contents(sprintf('%s/2027-%02d.jpg', $dir, $month), app(\App\Modules\Schedules\Support\RosterImage::class)->render($roster->load('team')));
+                file_put_contents(sprintf('%s/2027-%02d.jpg', $dir, $month), app(RosterImage::class)->render($roster->load('team')));
             }
         }
 
         $this->actingAs($this->user())->get($url)->assertForbidden();
 
         // The app downloads it through the API with its token.
-        $token = app(\App\Modules\Mobile\Support\MobileTokens::class)->issue($this->leader, 'Pixel')['token'];
+        $token = app(MobileTokens::class)->issue($this->leader, 'Pixel')['token'];
         $this->app['auth']->forgetGuards();
         $this->withToken($token)->get("/api/v1/kelola/tim/{$this->team->id}/jadwal/gambar?bulan=2027-01")
             ->assertOk()->assertHeader('Content-Type', 'image/jpeg');
@@ -421,6 +436,69 @@ class SchedulesTest extends TeamsTestCase
 
         $added = $roster->events()->where('name', 'Doa Malam')->firstOrFail();
         $this->assertSame([$this->slides->id => 1], $added->needs()->pluck('needed', 'position_id')->all());
+    }
+
+    public function test_each_regular_service_has_its_own_master_posts(): void
+    {
+        $sound = new Position(['name' => 'Soundman', 'default_slots' => 1]);
+        $sound->team_id = $this->team->id;
+        $sound->save();
+        $other = Team::query()->create(['name' => 'Musik', 'division_id' => $this->division->id, 'church_id' => $this->elim->id]);
+        $foreign = Position::query()->forceCreate(['team_id' => $other->id, 'name' => 'Asing', 'default_slots' => 1]);
+
+        $this->actingAs($this->leader)->put(route('schedules.settings', $this->team), [
+            'publish_day' => 20, 'leave_deadline_days' => 7, 'sudden_leave_hours' => 12,
+            'arrive_minutes_before_service' => 90, 'arrive_minutes_before_rehearsal' => 30,
+            'services' => [
+                ['name' => 'Ibadah Pagi', 'weekday' => 0, 'time' => '08:00', 'positions' => [$this->slides->id => 2, $sound->id => 1]],
+                ['name' => 'Ibadah Sore', 'weekday' => 0, 'time' => '17:00', 'positions' => [$this->slides->id => 0, $sound->id => 1, $foreign->id => 3]],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $roster = $this->generate();
+
+        $this->assertSame(10, $roster->events()->count());
+        $morning = $roster->events()->where('name', 'Ibadah Pagi')->firstOrFail();
+        $evening = $roster->events()->where('name', 'Ibadah Sore')->firstOrFail();
+        $this->assertEqualsCanonicalizing([$this->slides->id => 2, $sound->id => 1], $morning->needs()->pluck('needed', 'position_id')->all());
+        // 0 = not at this service; another team's position is dropped.
+        $this->assertSame([$sound->id => 1], $evening->needs()->pluck('needed', 'position_id')->all());
+    }
+
+    public function test_week_view_counts_people_per_week_and_lists_komisi(): void
+    {
+        $roster = $this->generate();
+        $a = $this->serving(TeamLevel::Member);
+        $first = $this->firstEvent();
+
+        $this->actingAs($this->leader)->post(route('schedules.events.store', ['team' => $this->team, 'bulan' => '2027-01']), [
+            'name' => 'Kaum Wanita', 'date' => '2027-01-07', 'starts_at' => '18:00',
+            'venue' => 'Aula Spoude', 'rehearsal_notes' => '1. Sabtu 2 Jan, 14.00', 'songs' => "Sungguh Besar\nBapa Engkau", 'notes' => 'Standby 16.00',
+            'needs' => [['position_id' => $this->slides->id, 'needed' => 1]],
+        ])->assertSessionHasNoErrors();
+        $komisi = $roster->events()->where('name', 'Kaum Wanita')->firstOrFail();
+        $this->assertSame('Aula Spoude', $komisi->venue);
+        $this->assertSame('Standby 16.00', $komisi->notes);
+
+        // A serves Sunday 3 Jan and Thursday 7 Jan: same Monday–Sunday week? No:
+        // 3 Jan is the Sunday closing the week of 28 Dec.
+        $this->actingAs($this->leader)->put(route('schedules.events.assign', [$this->team, $first]), ['position_id' => $this->slides->id, 'user_ids' => [$a->id]]);
+        $this->actingAs($this->leader)->put(route('schedules.events.assign', [$this->team, $komisi]), ['position_id' => $this->slides->id, 'user_ids' => [$a->id]]);
+        $second = $roster->events()->orderBy('starts_at')->get()->firstWhere(fn ($e) => $e->local('starts_at')->toDateString() === '2027-01-10');
+        $this->actingAs($this->leader)->put(route('schedules.events.assign', [$this->team, $second]), ['position_id' => $this->slides->id, 'user_ids' => [$a->id]]);
+
+        $this->actingAs($this->leader)->get(route('schedules.roster', ['team' => $this->team, 'bulan' => '2027-01']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('roster.weeks', 5)
+                ->where('roster.weeks.0.key', '2026-12-28')
+                ->where('roster.events', fn ($events) => collect($events)->firstWhere('name', 'Kaum Wanita')['regular'] === false
+                    && collect($events)->firstWhere('name', 'Kaum Wanita')['venue'] === 'Aula Spoude'
+                    && collect($events)->firstWhere('name', 'Ibadah Raya')['regular'] === true)
+                ->where('roster.people.0.userId', $a->id)
+                ->where('roster.people.0.total', 3)
+                ->where('roster.people.0.weeks', ['2026-12-28' => 1, '2027-01-04' => 2])
+                ->where('roster.people.0.services', ['Ibadah Raya' => 2, 'Komisi & lainnya' => 1])
+                ->where('roster.people.0.topPositions.0', ['position' => 'Operator Slide', 'count' => 3]));
     }
 
     public function test_app_endpoints(): void

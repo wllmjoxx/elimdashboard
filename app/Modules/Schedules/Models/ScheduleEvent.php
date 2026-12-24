@@ -19,12 +19,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonInterface|null $rehearsal_at
  * @property CarbonInterface $arrive_by
  * @property string|null $notes
+ * @property string|null $venue
+ * @property string|null $rehearsal_notes
+ * @property string|null $songs
  */
 class ScheduleEvent extends Model
 {
     protected $table = 'schedule_events';
 
-    protected $fillable = ['name', 'starts_at', 'rehearsal_at', 'arrive_by', 'notes'];
+    protected $fillable = ['name', 'starts_at', 'rehearsal_at', 'arrive_by', 'notes', 'venue', 'rehearsal_notes', 'songs'];
 
     protected function casts(): array
     {

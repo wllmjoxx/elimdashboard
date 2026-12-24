@@ -7,8 +7,8 @@ use App\Modules\Core\Models\AuditLog;
 use App\Modules\Schedules\Models\Position;
 use App\Modules\Schedules\Models\Roster;
 use App\Modules\Schedules\Models\ScheduleEvent;
-use App\Modules\Schedules\Support\Rosters;
 use App\Modules\Schedules\Support\RosterImage;
+use App\Modules\Schedules\Support\Rosters;
 use App\Modules\Schedules\Support\RosterSheet;
 use App\Modules\Schedules\Support\ScheduleSettings;
 use App\Modules\Schedules\Support\ScheduleView;
@@ -63,7 +63,24 @@ class RosterController extends Controller
             'services.*.name' => ['required', 'string', 'max:80'],
             'services.*.weekday' => ['required', 'integer', 'between:0,6'],
             'services.*.time' => ['required', 'date_format:H:i'],
+            // Master posts of each regular service: position id => people.
+            'services.*.positions' => ['nullable', 'array', 'max:60'],
+            'services.*.positions.*' => ['integer', 'between:0,20'],
         ], [], ['services.*.name' => 'nama ibadah', 'services.*.time' => 'jam ibadah']);
+
+        $own = Position::query()->where('team_id', $team->id)->pluck('id')->map(fn ($id) => (string) $id)->all();
+
+        foreach ($data['services'] as $i => $service) {
+            if (! isset($service['positions'])) {
+                continue;
+            }
+
+            // Only this team's positions; 0 means "not at this service".
+            $data['services'][$i]['positions'] = collect($service['positions'])
+                ->filter(fn ($needed, $id) => in_array((string) $id, $own, true))
+                ->map(fn ($needed) => (int) $needed)
+                ->all();
+        }
 
         ScheduleSettings::save($team, $data);
         AuditLog::record('schedules.settings.updated', $team);
@@ -113,7 +130,7 @@ class RosterController extends Controller
     {
         $this->manage($request, $team);
         $roster = $this->roster($request, $team);
-        [$name, $startsAt, $rehearsal, $arrive] = $this->validateEvent($request, $team);
+        [$name, $startsAt, $rehearsal, $arrive, $details] = $this->validateEvent($request, $team);
 
         if (! $startsAt->isSameMonth(Carbon::parse($roster->month->toDateString(), ScheduleSettings::timezone()))) {
             return back()->withErrors(['date' => 'Tanggal harus di bulan '.$roster->label().'.']);
@@ -121,7 +138,8 @@ class RosterController extends Controller
 
         $positions = $this->needsFrom($request, $team)
             ?? Position::query()->where('team_id', $team->id)->pluck('default_slots', 'id')->all();
-        $this->rosters->addEvent($roster, $name, $startsAt, $rehearsal, $arrive, $positions);
+        $event = $this->rosters->addEvent($roster, $name, $startsAt, $rehearsal, $arrive, $positions);
+        $event->update($details);
 
         return back()->with('status', "{$name} ditambahkan.");
     }
@@ -129,14 +147,14 @@ class RosterController extends Controller
     public function updateEvent(Request $request, Team $team, ScheduleEvent $event): RedirectResponse
     {
         $this->manageEvent($request, $team, $event);
-        [$name, $startsAt, $rehearsal, $arrive] = $this->validateEvent($request, $team);
+        [$name, $startsAt, $rehearsal, $arrive, $details] = $this->validateEvent($request, $team);
 
         $event->update([
+            ...$details,
             'name' => $name,
             'starts_at' => $startsAt->utc(),
             'rehearsal_at' => $rehearsal?->utc(),
             'arrive_by' => ($arrive ?? ScheduleSettings::arriveBy($team, $startsAt, $rehearsal))->utc(),
-            'notes' => $request->input('notes'),
         ]);
 
         foreach ($this->needsFrom($request, $team) ?? [] as $positionId => $needed) {
@@ -345,11 +363,21 @@ class RosterController extends Controller
             'rehearsal_at' => ['nullable', 'date_format:H:i'],
             'arrive_by' => ['nullable', 'date_format:H:i'],
             'notes' => ['nullable', 'string', 'max:500'],
-        ], [], ['name' => 'nama ibadah', 'date' => 'tanggal', 'starts_at' => 'jam mulai', 'rehearsal_at' => 'jam latihan', 'arrive_by' => 'harus tiba']);
+            'venue' => ['nullable', 'string', 'max:120'],
+            'rehearsal_notes' => ['nullable', 'string', 'max:1000'],
+            'songs' => ['nullable', 'string', 'max:2000'],
+        ], [], ['name' => 'nama ibadah', 'date' => 'tanggal', 'starts_at' => 'jam mulai', 'rehearsal_at' => 'jam latihan', 'arrive_by' => 'harus tiba', 'venue' => 'tempat', 'rehearsal_notes' => 'jadwal latihan', 'songs' => 'daftar lagu']);
 
         $tz = ScheduleSettings::timezone();
         $at = fn (?string $time) => $time ? Carbon::parse("{$data['date']} {$time}", $tz) : null;
 
-        return [$data['name'], $at($data['starts_at']), $at($data['rehearsal_at'] ?? null), $at($data['arrive_by'] ?? null)];
+        $details = [
+            'notes' => $data['notes'] ?? null,
+            'venue' => $data['venue'] ?? null,
+            'rehearsal_notes' => $data['rehearsal_notes'] ?? null,
+            'songs' => $data['songs'] ?? null,
+        ];
+
+        return [$data['name'], $at($data['starts_at']), $at($data['rehearsal_at'] ?? null), $at($data['arrive_by'] ?? null), $details];
     }
 }

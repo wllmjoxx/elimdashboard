@@ -20,9 +20,22 @@ use RuntimeException;
  */
 class RosterImage
 {
-    private const WIDTH = 1080;
+    /** Portrait (4:5 and longer) for a short month. */
+    private const PORTRAIT = 1080;
+
+    /** Wide (16:9) when the portrait would be longer than 9:16. */
+    private const WIDE = 1920;
+
+    private const COLUMNS = 3;
+
+    private const GAP = 36;
 
     private const PAD = 84;
+
+    private int $width = self::PORTRAIT;
+
+    /** Width of one service card. */
+    private int $card = self::PORTRAIT - self::PAD * 2;
 
     /**
      * One theme per month: background from/to, accent, text, soft text,
@@ -61,29 +74,42 @@ class RosterImage
 
         // Measure first: the picture grows with the number of services.
         $headerHeight = $theme[7] === 'big' ? 520 : 440;
-        $listHeight = 0;
+        $this->width = self::PORTRAIT;
+        $this->card = self::PORTRAIT - self::PAD * 2;
+        $columns = [$blocks];
+        $listHeight = array_sum(array_map(fn (array $block) => $this->blockHeight($block), $blocks));
 
-        foreach ($blocks as $block) {
-            $listHeight += $this->blockHeight($block);
+        // Too long for a phone screen: lay the services out in three
+        // columns on a 16:9 picture, so everything still fits.
+        if ($headerHeight + $listHeight + 180 > 1920) {
+            $this->width = self::WIDE;
+            $this->card = intdiv(self::WIDE - self::PAD * 2 - self::GAP * (self::COLUMNS - 1), self::COLUMNS);
+            $columns = $this->columns($blocks);
+            $listHeight = max(array_map(fn (array $column) => array_sum(array_map(fn (array $block) => $this->blockHeight($block), $column)), $columns));
         }
 
-        $height = max(1350, $headerHeight + $listHeight + 180);
+        $height = max($this->width === self::WIDE ? 1080 : 1350, $headerHeight + $listHeight + 180);
 
-        $image = imagecreatetruecolor(self::WIDTH, $height);
+        $image = imagecreatetruecolor($this->width, $height);
         imagealphablending($image, true);
         imagesavealpha($image, false);
 
         $this->gradient($image, $theme[0], $theme[1], $height);
         $this->pattern($image, $theme[6], $this->rgba($image, $theme[2], 112), $year, $height);
 
-        $y = $this->header($image, $theme, $roster, $month, $year);
+        $top = $this->header($image, $theme, $roster, $month, $year);
 
         if ($blocks === []) {
-            $this->text($image, 'Belum ada ibadah di bulan ini.', 'medium', 34, self::PAD, $y + 40, $theme[4]);
+            $this->text($image, 'Belum ada ibadah di bulan ini.', 'medium', 34, self::PAD, $top + 40, $theme[4]);
         }
 
-        foreach ($blocks as $block) {
-            $y = $this->drawBlock($image, $theme, $block, $y);
+        foreach ($columns as $index => $column) {
+            $x = self::PAD + $index * ($this->card + self::GAP);
+            $y = $top;
+
+            foreach ($column as $block) {
+                $y = $this->drawBlock($image, $theme, $block, $x, $y);
+            }
         }
 
         $this->text($image, 'GGP ELIM CIPUTAT · RUMAH KASIH KARUNIA', 'label', 22, self::PAD, $height - 70, $theme[4], 6);
@@ -92,6 +118,36 @@ class RosterImage
         imagejpeg($image, null, 90);
 
         return (string) ob_get_clean();
+    }
+
+    /**
+     * Splits the services, in date order, into columns of about the same
+     * height (read top to bottom, then the next column).
+     *
+     * @param  list<array<string, mixed>>  $blocks
+     * @return list<list<array<string, mixed>>>
+     */
+    private function columns(array $blocks): array
+    {
+        $heights = array_map(fn (array $block) => $this->blockHeight($block), $blocks);
+        $target = array_sum($heights) / self::COLUMNS;
+        $columns = [[]];
+        $filled = 0;
+
+        foreach ($blocks as $i => $block) {
+            $last = count($columns) - 1;
+
+            if ($columns[$last] !== [] && $last < self::COLUMNS - 1 && $filled + $heights[$i] / 2 > $target) {
+                $columns[] = [];
+                $last++;
+                $filled = 0;
+            }
+
+            $columns[$last][] = $block;
+            $filled += $heights[$i];
+        }
+
+        return $columns;
     }
 
     /**
@@ -158,9 +214,9 @@ class RosterImage
             // Faint, behind the title, flush right.
             $number = str_pad((string) $month, 2, '0', STR_PAD_LEFT);
             $box = imagettfbbox(320, 0, $this->font('black'), $number);
-            $this->text($image, $number, 'black', 320, self::WIDTH - 30 - ($box[2] - $box[0]), 380, $theme[2], 0, 100);
+            $this->text($image, $number, 'black', 320, $this->width - 30 - ($box[2] - $box[0]), 380, $theme[2], 0, 100);
             $this->text($image, 'JADWAL PELAYANAN', 'label', 26, self::PAD, 150, $theme[2], 8);
-            $this->text($image, $team, 'black', $this->fit($team, 'black', 72, self::WIDTH - self::PAD * 2), self::PAD, 250, $theme[3]);
+            $this->text($image, $team, 'black', $this->fit($team, 'black', 72, $this->width - self::PAD * 2), self::PAD, 250, $theme[3]);
             $this->text($image, "{$monthName} {$year}", 'bold', 44, self::PAD, 320, $theme[4]);
             imagefilledrectangle($image, self::PAD, 380, self::PAD + 120, 388, $this->rgba($image, $theme[2]));
 
@@ -169,9 +225,9 @@ class RosterImage
 
         if ($theme[7] === 'center') {
             $this->centered($image, 'JADWAL PELAYANAN', 'label', 26, 140, $theme[2], 8);
-            $this->centered($image, $monthName, 'black', $this->fit($monthName, 'black', 104, self::WIDTH - self::PAD * 2), 260, $theme[3]);
-            $this->centered($image, "{$team} · {$year}", 'bold', $this->fit("{$team} · {$year}", 'bold', 36, self::WIDTH - self::PAD * 2), 320, $theme[4]);
-            $mid = intdiv(self::WIDTH, 2);
+            $this->centered($image, $monthName, 'black', $this->fit($monthName, 'black', 104, $this->width - self::PAD * 2), 260, $theme[3]);
+            $this->centered($image, "{$team} · {$year}", 'bold', $this->fit("{$team} · {$year}", 'bold', 36, $this->width - self::PAD * 2), 320, $theme[4]);
+            $mid = intdiv($this->width, 2);
             imagefilledrectangle($image, $mid - 60, 352, $mid + 60, 358, $this->rgba($image, $theme[2]));
 
             return 410;
@@ -180,7 +236,7 @@ class RosterImage
         // Left: label above a stacked month and year.
         imagefilledrectangle($image, self::PAD, 110, self::PAD + 10, 330, $this->rgba($image, $theme[2]));
         $this->text($image, 'JADWAL PELAYANAN · '.$team, 'label', 24, self::PAD + 40, 145, $theme[2], 6);
-        $this->text($image, $monthName, 'black', $this->fit($monthName, 'black', 110, self::WIDTH - self::PAD * 2 - 40), self::PAD + 36, 265, $theme[3]);
+        $this->text($image, $monthName, 'black', $this->fit($monthName, 'black', 110, $this->width - self::PAD * 2 - 40), self::PAD + 36, 265, $theme[3]);
         $this->text($image, (string) $year, 'bold', 46, self::PAD + 40, 325, $theme[4]);
 
         return 400;
@@ -190,20 +246,20 @@ class RosterImage
      * @param  array<int, string>  $theme
      * @param  array{date: string, title: string, rows: list<array{0: string, 1: string}>}  $block
      */
-    private function drawBlock(GdImage $image, array $theme, array $block, int $y): int
+    private function drawBlock(GdImage $image, array $theme, array $block, int $left, int $y): int
     {
         $height = $this->blockHeight($block) - 26;
         [$fill, $alpha] = explode(':', $theme[5]);
-        $this->roundedRect($image, self::PAD, $y, self::WIDTH - self::PAD, $y + $height, 34, $this->rgba($image, $fill, (int) $alpha));
+        $this->roundedRect($image, $left, $y, $left + $this->card, $y + $height, 34, $fill, (int) $alpha);
 
         // Date badge.
-        $this->roundedRect($image, self::PAD + 28, $y + 28, self::PAD + 28 + 150, $y + 28 + 62, 31, $this->rgba($image, $theme[2]));
-        $this->text($image, $block['date'], 'label', 24, self::PAD + 50, $y + 70, $this->onAccent($theme), 2);
-        $this->text($image, $block['title'], 'bold', $this->fit($block['title'], 'bold', 32, self::WIDTH - self::PAD * 2 - 245), self::PAD + 205, $y + 72, $theme[3]);
+        $this->roundedRect($image, $left + 28, $y + 28, $left + 28 + 150, $y + 28 + 62, 31, $theme[2]);
+        $this->text($image, $block['date'], 'label', 22, $left + 46, $y + 69, $this->onAccent($theme), 1);
+        $this->text($image, $block['title'], 'bold', $this->fit($block['title'], 'bold', 32, $this->card - 245), $left + 205, $y + 72, $theme[3]);
 
         // Each position: a small label, the names under it.
         $line = $y + 134;
-        $x = self::PAD + 205;
+        $x = $left + 205;
 
         foreach ($block['rows'] as [$position, $names]) {
             $this->text($image, mb_strtoupper($position), 'label', 18, $x, $line, $theme[4], 3);
@@ -226,7 +282,7 @@ class RosterImage
         while ($size > 14) {
             $box = imagettfbbox($size, 0, $this->font($font), $text);
 
-            if ($box[2] - $box[0] <= $width) {
+            if ($width >= $box[2] - $box[0]) {
                 break;
             }
 
@@ -238,7 +294,7 @@ class RosterImage
 
     private function namesWidth(): int
     {
-        return self::WIDTH - self::PAD * 2 - 205 - 40;
+        return $this->card - 205 - 40;
     }
 
     /**
@@ -259,7 +315,7 @@ class RosterImage
         for ($y = 0; $y < $height; $y++) {
             $t = $y / max(1, $height - 1);
             $color = imagecolorallocate($image, (int) ($r1 + ($r2 - $r1) * $t), (int) ($g1 + ($g2 - $g1) * $t), (int) ($b1 + ($b2 - $b1) * $t));
-            imageline($image, 0, $y, self::WIDTH, $y, $color);
+            imageline($image, 0, $y, $this->width, $y, $color);
         }
     }
 
@@ -271,7 +327,7 @@ class RosterImage
 
         switch ($kind) {
             case 'rays':
-                $cx = self::WIDTH - 80 - $shift;
+                $cx = $this->width - 80 - $shift;
                 for ($a = 0; $a < 360; $a += 12) {
                     $rad = deg2rad($a + $shift);
                     imageline($image, $cx, -40, (int) ($cx + cos($rad) * 1600), (int) (-40 + sin($rad) * 1600), $color);
@@ -279,13 +335,13 @@ class RosterImage
                 break;
             case 'rings':
                 for ($r = 120; $r < 1800; $r += 90) {
-                    imageellipse($image, self::WIDTH - 120 + $shift, 120, $r, $r, $color);
+                    imageellipse($image, $this->width - 120 + $shift, 120, $r, $r, $color);
                 }
                 break;
             case 'waves':
                 for ($row = 60 + $shift; $row < $height; $row += 110) {
                     $previous = null;
-                    for ($x = 0; $x <= self::WIDTH; $x += 12) {
+                    for ($x = 0; $x <= $this->width; $x += 12) {
                         $point = [$x, (int) ($row + sin(($x + $shift * 3) / 80) * 18)];
                         if ($previous) {
                             imageline($image, $previous[0], $previous[1], $point[0], $point[1], $color);
@@ -296,21 +352,21 @@ class RosterImage
                 break;
             case 'dots':
                 for ($y = 30 + $shift % 60; $y < $height; $y += 60) {
-                    for ($x = 30 + ($y / 60 % 2) * 30; $x < self::WIDTH; $x += 60) {
+                    for ($x = 30 + ($y / 60 % 2) * 30; $x < $this->width; $x += 60) {
                         imagefilledellipse($image, (int) $x, (int) $y, 7, 7, $color);
                     }
                 }
                 break;
             case 'grid':
-                for ($x = $shift % 90; $x < self::WIDTH; $x += 90) {
+                for ($x = $shift % 90; $x < $this->width; $x += 90) {
                     imageline($image, $x, 0, $x, $height, $color);
                 }
                 for ($y = $shift % 90; $y < $height; $y += 90) {
-                    imageline($image, 0, $y, self::WIDTH, $y, $color);
+                    imageline($image, 0, $y, $this->width, $y, $color);
                 }
                 break;
             default: // diagonal
-                for ($x = -$height + $shift; $x < self::WIDTH; $x += 46) {
+                for ($x = -$height + $shift; $x < $this->width; $x += 46) {
                     imageline($image, $x, 0, $x + $height, $height, $color);
                 }
         }
@@ -318,15 +374,29 @@ class RosterImage
         imagesetthickness($image, 1);
     }
 
-    private function roundedRect(GdImage $image, int $x1, int $y1, int $x2, int $y2, int $r, int $color): void
+    /**
+     * A rounded box. See-through fills are drawn solid on a scratch image
+     * and merged once, so the overlapping pieces leave no seams.
+     */
+    private function roundedRect(GdImage $image, int $x1, int $y1, int $x2, int $y2, int $r, string $hex, int $alpha = 0): void
     {
-        imagefilledrectangle($image, $x1 + $r, $y1, $x2 - $r, $y2, $color);
-        imagefilledrectangle($image, $x1, $y1 + $r, $x1 + $r - 1, $y2 - $r, $color);
-        imagefilledrectangle($image, $x2 - $r + 1, $y1 + $r, $x2, $y2 - $r, $color);
-        imagefilledarc($image, $x1 + $r, $y1 + $r, $r * 2, $r * 2, 180, 270, $color, IMG_ARC_PIE);
-        imagefilledarc($image, $x2 - $r, $y1 + $r, $r * 2, $r * 2, 270, 360, $color, IMG_ARC_PIE);
-        imagefilledarc($image, $x1 + $r, $y2 - $r, $r * 2, $r * 2, 90, 180, $color, IMG_ARC_PIE);
-        imagefilledarc($image, $x2 - $r, $y2 - $r, $r * 2, $r * 2, 0, 90, $color, IMG_ARC_PIE);
+        $w = $x2 - $x1 + 1;
+        $h = $y2 - $y1 + 1;
+        $shape = imagecreatetruecolor($w, $h);
+        $key = imagecolorallocate($shape, 255, 0, 255);
+        imagefill($shape, 0, 0, $key);
+        imagecolortransparent($shape, $key);
+        [$red, $green, $blue] = $this->hex($hex);
+        $color = imagecolorallocate($shape, $red, $green, $blue);
+
+        imagefilledrectangle($shape, $r, 0, $w - 1 - $r, $h - 1, $color);
+        imagefilledrectangle($shape, 0, $r, $w - 1, $h - 1 - $r, $color);
+        imagefilledellipse($shape, $r, $r, $r * 2, $r * 2, $color);
+        imagefilledellipse($shape, $w - 1 - $r, $r, $r * 2, $r * 2, $color);
+        imagefilledellipse($shape, $r, $h - 1 - $r, $r * 2, $r * 2, $color);
+        imagefilledellipse($shape, $w - 1 - $r, $h - 1 - $r, $r * 2, $r * 2, $color);
+
+        imagecopymerge($image, $shape, $x1, $y1, 0, 0, $w, $h, (int) round((127 - $alpha) / 127 * 100));
     }
 
     private function text(GdImage $image, string $text, string $font, int $size, int $x, int $y, string $color, int $tracking = 0, int $alpha = 0): void
@@ -350,7 +420,7 @@ class RosterImage
     {
         $box = imagettfbbox($size, 0, $this->font($font), $text);
         $width = $box[2] - $box[0] + $tracking * max(0, mb_strlen($text) - 1);
-        $this->text($image, $text, $font, $size, intdiv(self::WIDTH - $width, 2), $y, $color, $tracking);
+        $this->text($image, $text, $font, $size, intdiv($this->width - $width, 2), $y, $color, $tracking);
     }
 
     /**
@@ -365,7 +435,7 @@ class RosterImage
             $try = $current === '' ? $word : "{$current} {$word}";
             $box = imagettfbbox($size, 0, $this->font($font), $try);
 
-            if ($current !== '' && $box[2] - $box[0] > $width) {
+            if ($current !== '' && $width < $box[2] - $box[0]) {
                 $lines[] = $current;
                 $current = $word;
             } else {

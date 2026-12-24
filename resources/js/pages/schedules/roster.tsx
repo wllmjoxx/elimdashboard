@@ -42,9 +42,17 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import type { Step } from '@/modules/schedules/progress';
 import { ProgressSteps } from '@/modules/schedules/progress';
+import {
+    EventGrid,
+    KomisiPanel,
+    PeopleStats,
+    WeekGrid,
+} from '@/modules/schedules/sheet-views';
+import { SegmentedTabs } from '@/components/segmented-tabs';
 import type {
     EventRow,
     Need,
+    PersonStats,
     PositionRow,
     Preview,
     RosterData,
@@ -126,6 +134,7 @@ export default function RosterPage(props: Props) {
     } = props;
     const [dialog, setDialog] = useState<Dialog>(null);
     const [showPreview, setShowPreview] = useState(preview !== null);
+    const [view, setView] = useState<'minggu' | 'acara' | 'daftar'>('minggu');
     const manage = roster.can.manage;
     const month = roster.month;
     const hasEvents = roster.events.length > 0;
@@ -386,38 +395,131 @@ export default function RosterPage(props: Props) {
                         />
                     ))}
 
-                {roster.events.map((event) => (
-                    <article
-                        key={event.id}
-                        className="overflow-hidden panel p-0"
-                    >
-                        <header className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
-                            <div>
-                                <p className="text-xs text-muted-foreground">
-                                    {event.dateLabel}
-                                </p>
-                                <p className="text-lg font-medium">
-                                    {event.name}
-                                </p>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <Badge variant="secondary">
-                                    Mulai {event.startsAt}
-                                </Badge>
-                                {event.rehearsalAt && (
+                {hasEvents && (
+                    <SegmentedTabs
+                        tabs={[
+                            { key: 'minggu', title: 'Per minggu' },
+                            { key: 'acara', title: 'Acara khusus' },
+                            { key: 'daftar', title: 'Daftar' },
+                        ]}
+                        value={view}
+                        onChange={setView}
+                    />
+                )}
+
+                {hasEvents && view === 'minggu' && (
+                    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+                        <WeekGrid
+                            roster={roster}
+                            positions={positions}
+                            serviceOrder={settings.services.map((s) => s.name)}
+                            onCell={
+                                manage
+                                    ? (event, need) =>
+                                          setDialog({
+                                              type: 'assign',
+                                              event,
+                                              need,
+                                          })
+                                    : undefined
+                            }
+                        />
+                        <KomisiPanel
+                            roster={roster}
+                            onOpen={
+                                manage
+                                    ? (event) =>
+                                          setDialog({ type: 'event', event })
+                                    : undefined
+                            }
+                        />
+                    </div>
+                )}
+
+                {hasEvents && view === 'acara' && (
+                    <EventGrid
+                        roster={roster}
+                        events={roster.events.filter((e) => !e.regular)}
+                        positions={positions}
+                        onCell={
+                            manage
+                                ? (event, need) =>
+                                      setDialog({ type: 'assign', event, need })
+                                : undefined
+                        }
+                        onEdit={
+                            manage
+                                ? (event) => setDialog({ type: 'event', event })
+                                : undefined
+                        }
+                    />
+                )}
+
+                {hasEvents && view !== 'daftar' && (
+                    <PeopleStats roster={roster} />
+                )}
+
+                {view === 'daftar' &&
+                    roster.events.map((event) => (
+                        <article
+                            key={event.id}
+                            className="overflow-hidden panel p-0"
+                        >
+                            <header className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+                                <div>
+                                    <p className="text-xs text-muted-foreground">
+                                        {event.dateLabel}
+                                    </p>
+                                    <p className="text-lg font-medium">
+                                        {event.name}
+                                    </p>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2">
                                     <Badge variant="secondary">
-                                        Latihan {event.rehearsalAt}
+                                        Mulai {event.startsAt}
                                     </Badge>
-                                )}
-                                <Badge variant="outline">
-                                    Tiba {event.arriveBy}
-                                </Badge>
-                                {manage && (
-                                    <div className="ml-1 flex">
-                                        <Button
-                                            size="icon"
-                                            variant="ghost"
-                                            aria-label={`Ubah ${event.name}`}
+                                    {event.rehearsalAt && (
+                                        <Badge variant="secondary">
+                                            Latihan {event.rehearsalAt}
+                                        </Badge>
+                                    )}
+                                    <Badge variant="outline">
+                                        Tiba {event.arriveBy}
+                                    </Badge>
+                                    {manage && (
+                                        <div className="ml-1 flex">
+                                            <Button
+                                                size="icon"
+                                                variant="ghost"
+                                                aria-label={`Ubah ${event.name}`}
+                                                onClick={() =>
+                                                    setDialog({
+                                                        type: 'event',
+                                                        event,
+                                                    })
+                                                }
+                                            >
+                                                <Pencil />
+                                            </Button>
+                                            <Button
+                                                size="icon"
+                                                variant="ghost"
+                                                aria-label={`Hapus ${event.name}`}
+                                                onClick={() => remove(event)}
+                                            >
+                                                <Trash2 />
+                                            </Button>
+                                        </div>
+                                    )}
+                                </div>
+                            </header>
+                            {event.needs.length === 0 ? (
+                                <p className="px-5 py-4 text-sm text-muted-foreground">
+                                    Belum ada posisi.{' '}
+                                    {manage && (
+                                        <button
+                                            type="button"
+                                            className="font-medium text-primary hover:underline"
                                             onClick={() =>
                                                 setDialog({
                                                     type: 'event',
@@ -425,111 +527,91 @@ export default function RosterPage(props: Props) {
                                                 })
                                             }
                                         >
-                                            <Pencil />
-                                        </Button>
-                                        <Button
-                                            size="icon"
-                                            variant="ghost"
-                                            aria-label={`Hapus ${event.name}`}
-                                            onClick={() => remove(event)}
-                                        >
-                                            <Trash2 />
-                                        </Button>
-                                    </div>
-                                )}
-                            </div>
-                        </header>
-                        {event.needs.length === 0 ? (
-                            <p className="px-5 py-4 text-sm text-muted-foreground">
-                                Belum ada posisi.{' '}
-                                {manage && (
-                                    <button
-                                        type="button"
-                                        className="font-medium text-primary hover:underline"
-                                        onClick={() =>
-                                            setDialog({ type: 'event', event })
-                                        }
-                                    >
-                                        Atur posisi
-                                    </button>
-                                )}
-                            </p>
-                        ) : (
-                            <ul className="divide-y">
-                                {event.needs.map((need) => {
-                                    const filled = need.people.filter(
-                                        (p) => p.status === 'assigned',
-                                    ).length;
+                                            Atur posisi
+                                        </button>
+                                    )}
+                                </p>
+                            ) : (
+                                <ul className="divide-y">
+                                    {event.needs.map((need) => {
+                                        const filled = need.people.filter(
+                                            (p) => p.status === 'assigned',
+                                        ).length;
 
-                                    return (
-                                        <li
-                                            key={need.positionId}
-                                            className="flex flex-wrap items-center gap-3 px-5 py-3"
-                                        >
-                                            <div className="w-44">
-                                                <p className="font-medium">
-                                                    {need.position}
-                                                </p>
-                                                <p
-                                                    className={cn(
-                                                        'text-xs',
-                                                        filled < need.needed
-                                                            ? 'font-medium text-foreground'
-                                                            : 'text-muted-foreground',
+                                        return (
+                                            <li
+                                                key={need.positionId}
+                                                className="flex flex-wrap items-center gap-3 px-5 py-3"
+                                            >
+                                                <div className="w-44">
+                                                    <p className="font-medium">
+                                                        {need.position}
+                                                    </p>
+                                                    <p
+                                                        className={cn(
+                                                            'text-xs',
+                                                            filled < need.needed
+                                                                ? 'font-medium text-foreground'
+                                                                : 'text-muted-foreground',
+                                                        )}
+                                                    >
+                                                        {filled}/{need.needed}{' '}
+                                                        orang
+                                                    </p>
+                                                </div>
+                                                <div className="flex flex-1 flex-wrap gap-1.5">
+                                                    {need.people.map(
+                                                        (person) => (
+                                                            <Badge
+                                                                key={
+                                                                    person.assignmentId
+                                                                }
+                                                                variant={
+                                                                    person.status ===
+                                                                    'assigned'
+                                                                        ? 'secondary'
+                                                                        : 'outline'
+                                                                }
+                                                            >
+                                                                {person.name}
+                                                                {person.status !==
+                                                                    'assigned' &&
+                                                                    ` (${person.statusLabel})`}
+                                                                {person.viaSwap &&
+                                                                    ' ⇄'}
+                                                            </Badge>
+                                                        ),
                                                     )}
-                                                >
-                                                    {filled}/{need.needed} orang
-                                                </p>
-                                            </div>
-                                            <div className="flex flex-1 flex-wrap gap-1.5">
-                                                {need.people.map((person) => (
-                                                    <Badge
-                                                        key={
-                                                            person.assignmentId
-                                                        }
-                                                        variant={
-                                                            person.status ===
-                                                            'assigned'
-                                                                ? 'secondary'
-                                                                : 'outline'
+                                                    {need.people.length ===
+                                                        0 && (
+                                                        <span className="text-sm text-muted-foreground">
+                                                            Belum diisi
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                {manage && (
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() =>
+                                                            setDialog({
+                                                                type: 'assign',
+                                                                event,
+                                                                need,
+                                                            })
                                                         }
                                                     >
-                                                        {person.name}
-                                                        {person.status !==
-                                                            'assigned' &&
-                                                            ` (${person.statusLabel})`}
-                                                        {person.viaSwap && ' ⇄'}
-                                                    </Badge>
-                                                ))}
-                                                {need.people.length === 0 && (
-                                                    <span className="text-sm text-muted-foreground">
-                                                        Belum diisi
-                                                    </span>
+                                                        <UserPlus />
+                                                        Pilih petugas
+                                                    </Button>
                                                 )}
-                                            </div>
-                                            {manage && (
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    onClick={() =>
-                                                        setDialog({
-                                                            type: 'assign',
-                                                            event,
-                                                            need,
-                                                        })
-                                                    }
-                                                >
-                                                    <UserPlus />
-                                                    Pilih petugas
-                                                </Button>
-                                            )}
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        )}
-                    </article>
-                ))}
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            )}
+                        </article>
+                    ))}
             </div>
 
             {dialog?.type === 'event' && (
@@ -547,6 +629,7 @@ export default function RosterPage(props: Props) {
                     event={dialog.event}
                     need={dialog.need}
                     members={members}
+                    stats={roster.people}
                     onClose={close}
                 />
             )}
@@ -575,6 +658,7 @@ export default function RosterPage(props: Props) {
                 <SettingsDialog
                     teamId={team.id}
                     settings={settings}
+                    positions={positions}
                     onClose={close}
                 />
             )}
@@ -638,6 +722,9 @@ function EventDialog({
         rehearsal_at: event?.rehearsalAt ?? '',
         arrive_by: event?.arriveBy ?? '',
         notes: event?.notes ?? '',
+        venue: event?.venue ?? '',
+        rehearsal_notes: event?.rehearsalNotes ?? '',
+        songs: event?.songs ?? '',
         needs: Object.fromEntries(
             positions.map((p) => [
                 p.id,
@@ -744,6 +831,67 @@ function EventDialog({
             <p className="-mt-2 text-xs text-muted-foreground">
                 Kosongkan jam tiba agar dihitung otomatis.
             </p>
+
+            <details
+                className="group rounded-lg border px-3 py-2"
+                open={Boolean(
+                    event?.venue ||
+                    event?.rehearsalNotes ||
+                    event?.songs ||
+                    event?.notes,
+                )}
+            >
+                <summary className="cursor-pointer text-sm font-medium">
+                    Detail acara (opsional)
+                </summary>
+                <p className="mt-1 text-xs text-muted-foreground">
+                    Untuk acara khusus: tampil di tab Acara khusus.
+                </p>
+                <div className="mt-3 grid gap-3">
+                    <div className="grid gap-2">
+                        <Label htmlFor="ev-venue">Tempat ibadah</Label>
+                        <Input
+                            id="ev-venue"
+                            placeholder="R. Ibadah Utama (Aula Spoude)"
+                            value={form.data.venue}
+                            onChange={(e) =>
+                                form.setData('venue', e.target.value)
+                            }
+                        />
+                        <InputError message={form.errors.venue} />
+                    </div>
+                    {(
+                        [
+                            [
+                                'rehearsal_notes',
+                                'Jadwal latihan',
+                                '1. Sabtu 12 Des, 09.00\n2. Minggu 13 Des, 11.00 (GR)',
+                            ],
+                            ['songs', 'Daftar lagu', 'Satu lagu per baris'],
+                            [
+                                'notes',
+                                'Catatan',
+                                'Ibadah mulai 17.00, standby 12.00',
+                            ],
+                        ] as const
+                    ).map(([key, label, placeholder]) => (
+                        <div key={key} className="grid gap-2">
+                            <Label htmlFor={`ev-${key}`}>{label}</Label>
+                            <textarea
+                                id={`ev-${key}`}
+                                rows={3}
+                                className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                placeholder={placeholder}
+                                value={form.data[key]}
+                                onChange={(e) =>
+                                    form.setData(key, e.target.value)
+                                }
+                            />
+                            <InputError message={form.errors[key]} />
+                        </div>
+                    ))}
+                </div>
+            </details>
 
             <div className="flex flex-col gap-2 border-t pt-4">
                 <Label>Petugas per posisi</Label>
@@ -1202,14 +1350,29 @@ function AssignDialog({
     event,
     need,
     members,
+    stats,
     onClose,
 }: {
     teamId: number;
     event: EventRow;
     need: Need;
     members: Member[];
+    /** Counters, to see who already serves that week. */
+    stats: PersonStats[];
     onClose: () => void;
 }) {
+    const already = new Set(
+        need.people.filter((p) => p.status === 'assigned').map((p) => p.userId),
+    );
+    const info = (userId: number) => {
+        const person = stats.find((p) => p.userId === userId);
+        // This post's own people are counted in already; leave them out.
+        const week =
+            (person?.weeks[event.week] ?? 0) - (already.has(userId) ? 1 : 0);
+        const top = person?.topPositions[0];
+
+        return { week, top };
+    };
     const [chosen, setChosen] = useState<number[]>(
         need.people.filter((p) => p.status === 'assigned').map((p) => p.userId),
     );
@@ -1264,6 +1427,29 @@ function AssignDialog({
                         <span className="text-muted-foreground">
                             · {member.level}
                         </span>
+                        {(() => {
+                            const { week, top } = info(member.userId);
+
+                            return (
+                                <span className="ml-auto flex shrink-0 gap-1.5 text-xs">
+                                    {top && (
+                                        <span className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground">
+                                            Sering: {top.position}
+                                        </span>
+                                    )}
+                                    <span
+                                        className={cn(
+                                            'rounded-full px-2 py-0.5 tabular-nums',
+                                            week >= 1
+                                                ? 'bg-flame/15 font-medium text-flame-strong'
+                                                : 'text-muted-foreground',
+                                        )}
+                                    >
+                                        {week}× minggu ini
+                                    </span>
+                                </span>
+                            );
+                        })()}
                     </label>
                 ))}
             </div>
@@ -1275,10 +1461,12 @@ function AssignDialog({
 function SettingsDialog({
     teamId,
     settings,
+    positions,
     onClose,
 }: {
     teamId: number;
     settings: Settings;
+    positions: PositionRow[];
     onClose: () => void;
 }) {
     const form = useForm<Settings>(settings);
@@ -1290,6 +1478,9 @@ function SettingsDialog({
         });
 
     const services = form.data.services;
+    // A service without its own list uses every position's default.
+    const postCount = (service: Settings['services'][number], p: PositionRow) =>
+        service.positions?.[String(p.id)] ?? p.defaultSlots;
     const setService = (
         index: number,
         change: Partial<Settings['services'][number]>,
@@ -1355,56 +1546,123 @@ function SettingsDialog({
             </div>
             <div className="flex flex-col gap-2">
                 <Label>Ibadah rutin</Label>
+                <p className="-mt-1 text-xs text-muted-foreground">
+                    Tiap ibadah punya pos pelayanannya sendiri (mis. Sore lebih
+                    sedikit). Template Excel dan &ldquo;Ibadah rutin&rdquo;
+                    diisi dari sini.
+                </p>
                 {services.map((service, index) => (
                     <div
                         key={index}
-                        className="flex flex-wrap items-center gap-2"
+                        className="flex flex-col gap-2 rounded-lg border p-3"
                     >
-                        <Input
-                            className="flex-1"
-                            value={service.name}
-                            aria-label="Nama ibadah"
-                            onChange={(e) =>
-                                setService(index, { name: e.target.value })
-                            }
-                        />
-                        <SelectField
-                            className="w-32"
-                            value={service.weekday}
-                            onChange={(value) =>
-                                setService(index, {
-                                    weekday: Number(value),
-                                })
-                            }
-                            aria-label="Hari"
-                            options={weekdays.map((day, i) => ({
-                                value: String(i),
-                                label: day,
-                            }))}
-                        />
-                        <Input
-                            type="time"
-                            className="w-28"
-                            value={service.time}
-                            aria-label="Jam"
-                            onChange={(e) =>
-                                setService(index, { time: e.target.value })
-                            }
-                        />
-                        <Button
-                            type="button"
-                            size="icon"
-                            variant="ghost"
-                            aria-label="Hapus ibadah rutin"
-                            onClick={() =>
-                                form.setData(
-                                    'services',
-                                    services.filter((_, i) => i !== index),
-                                )
-                            }
-                        >
-                            <Trash2 />
-                        </Button>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Input
+                                className="flex-1"
+                                value={service.name}
+                                aria-label="Nama ibadah"
+                                onChange={(e) =>
+                                    setService(index, { name: e.target.value })
+                                }
+                            />
+                            <SelectField
+                                className="w-32"
+                                value={service.weekday}
+                                onChange={(value) =>
+                                    setService(index, {
+                                        weekday: Number(value),
+                                    })
+                                }
+                                aria-label="Hari"
+                                options={weekdays.map((day, i) => ({
+                                    value: String(i),
+                                    label: day,
+                                }))}
+                            />
+                            <Input
+                                type="time"
+                                className="w-28"
+                                value={service.time}
+                                aria-label="Jam"
+                                onChange={(e) =>
+                                    setService(index, { time: e.target.value })
+                                }
+                            />
+                            <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                aria-label="Hapus ibadah rutin"
+                                onClick={() =>
+                                    form.setData(
+                                        'services',
+                                        services.filter((_, i) => i !== index),
+                                    )
+                                }
+                            >
+                                <Trash2 />
+                            </Button>
+                        </div>
+                        {positions.length > 0 && (
+                            <details>
+                                <summary className="cursor-pointer text-sm text-muted-foreground">
+                                    Pos pelayanan ·{' '}
+                                    {
+                                        positions.filter(
+                                            (p) => postCount(service, p) > 0,
+                                        ).length
+                                    }{' '}
+                                    dari {positions.length} pos
+                                </summary>
+                                <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                                    {positions.map((p) => (
+                                        <li
+                                            key={p.id}
+                                            className="flex items-center gap-2 text-sm"
+                                        >
+                                            <span className="flex-1">
+                                                {p.name}
+                                            </span>
+                                            <Input
+                                                type="number"
+                                                min={0}
+                                                max={20}
+                                                className="h-8 w-16"
+                                                aria-label={`${p.name} di ${service.name}`}
+                                                value={postCount(service, p)}
+                                                onChange={(e) =>
+                                                    setService(index, {
+                                                        positions: {
+                                                            ...Object.fromEntries(
+                                                                positions.map(
+                                                                    (q) => [
+                                                                        String(
+                                                                            q.id,
+                                                                        ),
+                                                                        postCount(
+                                                                            service,
+                                                                            q,
+                                                                        ),
+                                                                    ],
+                                                                ),
+                                                            ),
+                                                            [String(p.id)]:
+                                                                Number(
+                                                                    e.target
+                                                                        .value,
+                                                                ),
+                                                        },
+                                                    })
+                                                }
+                                            />
+                                        </li>
+                                    ))}
+                                </ul>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    0 = pos ini tidak ada di {service.name}.
+                                </p>
+                            </details>
+                        )}
                     </div>
                 ))}
                 <Button

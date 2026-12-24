@@ -61,8 +61,9 @@ class Rosters
     }
 
     /**
-     * Fills an empty month with the team's regular services, each needing
-     * every position's default number of people.
+     * Fills an empty month with the team's regular services, each with its
+     * master posts (Pagi and Sore can differ), or every position's default
+     * number of people when the service has none set.
      */
     public function generate(Roster $roster): int
     {
@@ -89,7 +90,11 @@ class Rosters
                     }
 
                     $startsAt = Carbon::parse($day->toDateString().' '.($service['time'] ?? '08:00'), $tz);
-                    $this->addEvent($roster, (string) ($service['name'] ?? 'Ibadah'), $startsAt, null, null, $positions->pluck('default_slots', 'id')->all());
+                    // The service's own master posts, else every position.
+                    $needs = isset($service['positions']) && is_array($service['positions'])
+                        ? array_intersect_key($service['positions'], $positions->keyBy('id')->all())
+                        : $positions->pluck('default_slots', 'id')->all();
+                    $this->addEvent($roster, (string) ($service['name'] ?? 'Ibadah'), $startsAt, null, null, $needs);
                     $count++;
                 }
             }

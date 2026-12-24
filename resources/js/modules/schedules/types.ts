@@ -23,7 +23,28 @@ export type EventRow = {
     rehearsalAt: string | null;
     arriveBy: string;
     notes: string | null;
+    venue: string | null;
+    rehearsalNotes: string | null;
+    songs: string | null;
+    /** Monday of the event's week, e.g. "2026-08-03". */
+    week: string;
+    weekday: string;
+    /** Regular service (Pagi, Sore…); false = komisi or special. */
+    regular: boolean;
     needs: Need[];
+};
+
+export type Week = { key: string; label: string; sunday: string };
+
+export type PersonStats = {
+    userId: number;
+    name: string | null;
+    /** Services per week, by the week's Monday. */
+    weeks: Record<string, number>;
+    /** Per regular service name; others under "Komisi & lainnya". */
+    services: Record<string, number>;
+    total: number;
+    topPositions: { position: string; count: number }[];
 };
 
 export type LeaveRow = {
@@ -90,6 +111,8 @@ export type RosterData = {
         reject: boolean;
     };
     events: EventRow[];
+    weeks: Week[];
+    people: PersonStats[];
     leaves: LeaveRow[];
 };
 
@@ -100,7 +123,13 @@ export type PositionRow = {
     sort: number;
 };
 
-export type Service = { name: string; weekday: number; time: string };
+export type Service = {
+    name: string;
+    weekday: number;
+    time: string;
+    /** Master posts: position id => people (0 = not at this service). */
+    positions?: Record<string, number>;
+};
 
 export type Settings = {
     publish_day: number;
