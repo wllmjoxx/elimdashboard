@@ -23,7 +23,10 @@ function clearTint(c: Palette) {
             : ('systemUltraThinMaterialLight' as const);
     }
 
-    return c.dark ? ('dark' as const) : ('light' as const);
+    // Android and web lay a tint over the blur; these are the thinnest.
+    return c.dark
+        ? ('systemUltraThinMaterialDark' as const)
+        : ('default' as const);
 }
 
 export function headerOptions(
