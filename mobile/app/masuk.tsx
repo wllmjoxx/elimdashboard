@@ -2,9 +2,9 @@ import { router } from 'expo-router';
 import * as Device from 'expo-device';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
 import {
+    BackButton,
     Body,
     Button,
     Field,
@@ -15,7 +15,7 @@ import {
     Segmented,
 } from '@/components/ui';
 import { api, API_URL, ApiError } from '@/lib/api';
-import { staffHome, useMode } from '@/lib/mode';
+import { afterSignIn } from '@/lib/portal';
 import { useSession } from '@/lib/session';
 import type { LoginResult } from '@/lib/types';
 
@@ -28,7 +28,6 @@ type Step = 'start' | 'code' | 'two-factor';
  */
 export default function SignInScreen() {
     const { signIn } = useSession();
-    const { mode, open } = useMode();
     const [method, setMethod] = useState<Method>('code');
     const [step, setStep] = useState<Step>('start');
     const [email, setEmail] = useState('');
@@ -69,25 +68,11 @@ export default function SignInScreen() {
 
         await signIn(result.token, result.user);
 
-        // Staf mode opens the dashboard; Jemaat goes back where it was.
-        if (mode === 'staf') {
-            const home = staffHome(result.user);
+        await afterSignIn();
+    };
 
-            if (home) {
-                router.replace(home);
-
-                return;
-            }
-
-            Alert.alert(
-                'Belum ada akses staf',
-                'Akun ini belum punya akses staf, jadi aplikasi dibuka sebagai Jemaat.',
-            );
-            await open('jemaat');
-
-            return;
-        }
-
+    // Back from Masuk: the previous screen, else Beranda.
+    const leave = () => {
         if (router.canGoBack()) {
             router.back();
         } else {
@@ -150,6 +135,7 @@ export default function SignInScreen() {
                     variant="outline"
                     onPress={() => setUseRecovery(!useRecovery)}
                 />
+                <BackButton onPress={() => setStep('start')} />
             </Screen>
         );
     }
@@ -205,6 +191,7 @@ export default function SignInScreen() {
                     variant="outline"
                     onPress={() => setStep('start')}
                 />
+                <BackButton onPress={() => setStep('start')} />
             </Screen>
         );
     }
@@ -286,6 +273,7 @@ export default function SignInScreen() {
                 variant="outline"
                 onPress={() => router.replace('/daftar')}
             />
+            <BackButton onPress={leave} />
         </Screen>
     );
 }

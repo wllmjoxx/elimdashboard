@@ -15,8 +15,7 @@ import {
     Screen,
 } from '@/components/ui';
 import { API_URL } from '@/lib/api';
-import { useMode } from '@/lib/mode';
-import { useServiceHome } from '@/lib/portal';
+import { usePortal, useServiceHome } from '@/lib/portal';
 import { useSession } from '@/lib/session';
 import { space } from '@/theme';
 
@@ -26,12 +25,10 @@ import { space } from '@/theme';
  */
 export default function SettingsScreen() {
     const { user, signOut } = useSession();
-    const { mode, open } = useMode();
+    const { portal } = usePortal();
     const home = useServiceHome();
-    const serves = (home.data?.portals ?? []).some(
-        (p) => p.key === 'pelayanan',
-    );
-    const staf = mode === 'staf';
+    const portals = home.data?.portals ?? [];
+    const current = portals.find((p) => p.key === (portal ?? 'jemaat'));
 
     return (
         <Screen>
@@ -74,30 +71,18 @@ export default function SettingsScreen() {
                 </Band>
             )}
 
-            <MenuList title="Akses">
-                <MenuItem
-                    icon="swap-horizontal-outline"
-                    title={staf ? 'Ganti ke Jemaat' : 'Ganti ke Staf'}
-                    detail={
-                        staf
-                            ? 'Tampilan seperti website gereja'
-                            : 'Dasbor admin, perlu akun staf'
-                    }
-                    tone={staf ? 'flame' : 'iris'}
-                    last={!serves}
-                    onPress={() => void open(staf ? 'jemaat' : 'staf')}
-                />
-                {serves ? (
+            {user && portals.length > 1 ? (
+                <MenuList title="Akses">
                     <MenuItem
-                        icon="people-circle-outline"
-                        title="Pelayanan saya"
-                        detail="Jadwal tugas, absen dan izin"
-                        tone="success"
+                        icon="swap-horizontal-outline"
+                        title="Ganti akses"
+                        detail={`Sekarang: ${current?.title ?? 'Jemaat'}`}
+                        tone="iris"
                         last
-                        onPress={() => router.push('/pelayan')}
+                        onPress={() => router.push('/akses')}
                     />
-                ) : null}
-            </MenuList>
+                </MenuList>
+            ) : null}
 
             {user ? (
                 <MenuList title="Akun">
@@ -172,11 +157,9 @@ export default function SettingsScreen() {
                                     text: 'Keluar',
                                     style: 'destructive',
                                     onPress: () => {
-                                        void signOut();
-
-                                        if (staf) {
-                                            void open('jemaat');
-                                        }
+                                        void signOut().then(() =>
+                                            router.replace('/'),
+                                        );
                                     },
                                 },
                             ])

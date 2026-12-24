@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import {
+    BackButton,
     Body,
     Button,
     Field,
@@ -110,6 +111,7 @@ export default function RegisterScreen() {
                 onPress={() => register.mutate()}
                 loading={register.isPending}
             />
+            <BackButton />
         </Screen>
     );
 }

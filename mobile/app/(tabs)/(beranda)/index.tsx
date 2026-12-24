@@ -11,6 +11,7 @@ import {
     EventCard,
 } from '@/components/Cards';
 import {
+    IconOrb,
     Band,
     Body,
     Button,
@@ -384,6 +385,8 @@ const quick: {
     },
 ];
 
+type Orb = 'flame' | 'gold' | 'iris' | 'sky' | 'success';
+
 /** Shortcuts to the other pages, as pills like the website's menu. */
 function QuickMenu({ c }: { c: Palette }) {
     return (
@@ -409,7 +412,7 @@ function QuickMenu({ c }: { c: Palette }) {
                         gap: space.sm,
                         paddingLeft: 6,
                         paddingRight: space.lg,
-                        height: 44,
+                        height: 48,
                         borderRadius: radius.pill,
                         backgroundColor: c.card,
                         borderWidth: 1,
@@ -417,18 +420,11 @@ function QuickMenu({ c }: { c: Palette }) {
                         transform: [{ scale: pressed ? 0.96 : 1 }],
                     })}
                 >
-                    <View
-                        style={{
-                            width: 32,
-                            height: 32,
-                            borderRadius: 16,
-                            backgroundColor: c[item.tone],
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                        }}
-                    >
-                        <Ionicons name={item.icon} size={17} color={c.text} />
-                    </View>
+                    <IconOrb
+                        icon={item.icon}
+                        tone={item.tone.replace('Soft', '') as Orb}
+                        size={34}
+                    />
                     <Text
                         style={{
                             fontFamily: fonts.uiBold,
