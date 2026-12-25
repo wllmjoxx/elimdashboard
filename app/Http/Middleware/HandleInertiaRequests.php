@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Support\Modules\ModuleRegistry;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Middleware;
@@ -54,6 +55,12 @@ class HandleInertiaRequests extends Middleware
                     ? ['id' => Str::random(12), 'text' => $text]
                     : null;
             }),
+            // Pages of the whole site in Pengaturan (layouts/settings).
+            'systemSettings' => fn () => array_keys(array_filter(
+                ['backup.index' => 'backup.manage', 'guard.index' => 'guard.view'],
+                fn (string $permission, string $route) => Route::has($route) && $request->user()?->can($permission),
+                ARRAY_FILTER_USE_BOTH,
+            )),
             // Sidebar items contributed by app/Modules/* (see ModuleServiceProvider::navigation()).
             'navigation' => fn () => $request->user()
                 ? app(ModuleRegistry::class)->navigation($request->user(), $this->portal($request))

@@ -31,7 +31,8 @@ export function AppSidebarHeader({
             {lens.filter}
             <div
                 ref={lens.ref}
-                data-island={island ? '' : undefined}
+                data-island-room
+                data-island={island && !island.leaving ? '' : undefined}
                 style={lens.style}
                 className="relative flex h-16 items-center gap-2 rounded-full glass-nav px-3 sm:gap-3"
             >

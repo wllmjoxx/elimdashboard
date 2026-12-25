@@ -54,4 +54,21 @@ class RateLimitTest extends TestCase
         $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'password'])->assertTooManyRequests();
         $this->post('/login', ['email' => ['a' => 'x'], 'password' => 'x'])->assertRedirect();
     }
+
+    public function test_each_page_counts_by_itself(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        for ($i = 0; $i < 20; $i++) {
+            $this->getJson('/notifikasi')->assertOk();
+        }
+
+        $this->put('/settings/password', [])->assertRedirect();
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->put('/settings/password', []);
+        }
+
+        $this->put('/settings/password', [])->assertTooManyRequests();
+    }
 }

@@ -3,6 +3,7 @@
 namespace App\Modules\Guard;
 
 use App\Modules\Guard\Console\CheckFiles;
+use App\Modules\Guard\Support\Guard;
 use App\Support\Modules\ModuleServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
 
@@ -22,6 +23,12 @@ class GuardServiceProvider extends ModuleServiceProvider
         return 'Penjaga Situs';
     }
 
+    public function permissions(): array
+    {
+        // Superadmin only: it is about the whole site.
+        return ['guard.view'];
+    }
+
     protected function bootModule(): void
     {
         if ($this->app->runningInConsole()) {
@@ -29,6 +36,7 @@ class GuardServiceProvider extends ModuleServiceProvider
         }
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->call(fn () => app(Guard::class)->beat())->name('guard:beat')->everyMinute();
             $schedule->command('guard:check')->hourlyAt(25)->withoutOverlapping(30);
         });
     }

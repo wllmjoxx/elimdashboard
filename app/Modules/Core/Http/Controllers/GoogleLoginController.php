@@ -39,10 +39,29 @@ class GoogleLoginController extends Controller
         return redirect()->away($this->google->start($request, $challenge));
     }
 
+    /** Someone signed in confirms that it is them (ConfirmWithGoogle). */
+    public function confirm(Request $request): RedirectResponse
+    {
+        abort_unless(GoogleSignIn::enabled(), 404);
+        // Only pages of Pengaturan ask for it.
+        $back = $request->validate(['back' => ['required', 'string', 'regex:#^/settings/[a-z-]+$#']])['back'];
+
+        return redirect()->away($this->google->start($request, confirmFor: $back));
+    }
+
     public function callback(Request $request): RedirectResponse
     {
         abort_unless(GoogleSignIn::enabled(), 404);
-        ['app' => $challenge, 'person' => $person] = $this->google->finish($request);
+        ['app' => $challenge, 'confirm' => $confirm, 'person' => $person] = $this->google->finish($request);
+
+        if ($confirm !== null) {
+            $ok = $person !== null
+                && $request->user()?->getAuthIdentifier() === $confirm['user']
+                && $this->google->confirm($request, $person);
+
+            return redirect($confirm['back'])->with('status', $ok ? null : 'Akun Google itu tidak bisa dipakai. Pilih yang emailnya sama dengan akun Anda.');
+        }
+
         $account = $person === null ? 'failed' : $this->google->account($person);
 
         if ($challenge !== null) {

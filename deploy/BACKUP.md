@@ -2,7 +2,7 @@
 
 ## Cadangan database
 
-Tiap 6 jam (00.10, 06.10, 12.10, 18.10 WIB) database disalin ke ZIP
+Tiap 6 jam (bisa diubah di Pengaturan › Cadangan database) database disalin ke ZIP
 berpassword (AES-256), disimpan di `storage/app/private/backups` (12 terakhir)
 dan dikirim ke email. Butuh cron `schedule:run` (CPANEL.md bagian 9).
 

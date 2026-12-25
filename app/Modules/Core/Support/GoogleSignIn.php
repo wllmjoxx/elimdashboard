@@ -18,6 +18,11 @@ class GoogleSignIn
 {
     private const SESSION = 'core.google';
 
+    private const CONFIRMED = 'core.google.confirmed';
+
+    /** Minutes a confirmation counts. */
+    private const CONFIRMED_MINUTES = 15;
+
     /** Minutes the app has to trade its one-time code for a token. */
     private const HANDOVER_MINUTES = 2;
 
@@ -30,14 +35,16 @@ class GoogleSignIn
      * Google's page to send the browser to.
      *
      * @param  string|null  $appChallenge  set when the app asked (see handOver)
+     * @param  string|null  $confirmFor  page to go on to, when someone signed in only confirms it is them
      */
-    public function start(Request $request, ?string $appChallenge = null): string
+    public function start(Request $request, ?string $appChallenge = null, ?string $confirmFor = null): string
     {
         $keep = [
             'state' => Str::random(40),
             'nonce' => Str::random(40),
             'verifier' => Str::random(64),
             'app' => $appChallenge,
+            'confirm' => $confirmFor === null ? null : ['user' => $request->user()?->getAuthIdentifier(), 'back' => $confirmFor],
             'at' => now()->getTimestamp(),
         ];
         $request->session()->put(self::SESSION, $keep);
@@ -53,6 +60,7 @@ class GoogleSignIn
             'code_challenge_method' => 'S256',
             // Families share phones: always ask which account.
             'prompt' => 'select_account',
+            ...($confirmFor === null ? [] : ['login_hint' => (string) $request->user()?->email]),
         ]);
     }
 
@@ -60,17 +68,18 @@ class GoogleSignIn
      * What Google sent back, checked. Null when it was cancelled, forged or
      * too old.
      *
-     * @return array{app: string|null, person: array{id: string, email: string, name: string}|null}
+     * @return array{app: string|null, confirm: array{user: int, back: string}|null, person: array{id: string, email: string, name: string}|null}
      */
     public function finish(Request $request): array
     {
         $keep = (array) $request->session()->pull(self::SESSION, []);
         $app = $keep['app'] ?? null;
+        $confirm = $keep['confirm'] ?? null;
         $state = (string) $request->query('state');
 
         if (! isset($keep['state']) || $state === '' || ! hash_equals($keep['state'], $state)
             || now()->getTimestamp() - (int) $keep['at'] > 600 || ! is_string($request->query('code'))) {
-            return ['app' => $app, 'person' => null];
+            return ['app' => $app, 'confirm' => $confirm, 'person' => null];
         }
 
         try {
@@ -86,10 +95,10 @@ class GoogleSignIn
             // Without the answer's text: it can hold codes.
             report(new \RuntimeException('Google sign-in: token request failed ('.$error::class.', '.$error->getCode().')'));
 
-            return ['app' => $app, 'person' => null];
+            return ['app' => $app, 'confirm' => $confirm, 'person' => null];
         }
 
-        return ['app' => $app, 'person' => $this->person($token, $keep['nonce'])];
+        return ['app' => $app, 'confirm' => $confirm, 'person' => $this->person($token, $keep['nonce'])];
     }
 
     /**
@@ -180,6 +189,41 @@ class GoogleSignIn
         $user = User::query()->find($kept['user_id']);
 
         return $user !== null && ($user->getAttribute('status') ?? 'active') === 'active' ? $user : null;
+    }
+
+    /**
+     * Remembers that the person signed in is the owner of this Google
+     * account; false when it is someone else's.
+     *
+     * @param  array{id: string, email: string, name: string}  $person
+     */
+    public function confirm(Request $request, array $person): bool
+    {
+        $user = $request->user();
+        $own = $user instanceof User && ($user->getAttribute('google_id') !== null
+            ? hash_equals((string) $user->getAttribute('google_id'), $person['id'])
+            : $person['email'] !== '' && $person['email'] === Str::lower($user->email));
+
+        if (! $own) {
+            return false;
+        }
+
+        if ($user->getAttribute('google_id') === null && ! User::query()->where('google_id', $person['id'])->exists()) {
+            $user->forceFill(['google_id' => $person['id']])->saveQuietly();
+        }
+
+        $request->session()->put(self::CONFIRMED, ['user' => $user->getAuthIdentifier(), 'at' => now()->getTimestamp()]);
+
+        return true;
+    }
+
+    public static function isConfirmed(Request $request): bool
+    {
+        $kept = (array) $request->session()->get(self::CONFIRMED, []);
+
+        return ($kept['user'] ?? null) === $request->user()?->getAuthIdentifier()
+            && $request->user() !== null
+            && now()->getTimestamp() - (int) ($kept['at'] ?? 0) < self::CONFIRMED_MINUTES * 60;
     }
 
     public static function challenge(string $verifier): string

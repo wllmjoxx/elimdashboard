@@ -3,12 +3,13 @@
 namespace App\Modules\Backup;
 
 use App\Modules\Backup\Console\BackupDatabase;
+use App\Modules\Backup\Support\Plan;
 use App\Support\Modules\ModuleServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
 
 /**
- * Cadangan Database: every six hours a copy, locked with a password, on the
- * server and by email. No pages; see deploy/BACKUP.md.
+ * Cadangan Database: every few hours a copy, locked with a password, on the
+ * server and by email. See deploy/BACKUP.md.
  */
 class BackupServiceProvider extends ModuleServiceProvider
 {
@@ -22,6 +23,12 @@ class BackupServiceProvider extends ModuleServiceProvider
         return 'Cadangan Database';
     }
 
+    public function permissions(): array
+    {
+        // Superadmin only: a copy holds the data of every branch.
+        return ['backup.manage'];
+    }
+
     protected function bootModule(): void
     {
         if ($this->app->runningInConsole()) {
@@ -29,11 +36,10 @@ class BackupServiceProvider extends ModuleServiceProvider
         }
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
-            // 00.10, 06.10, 12.10 and 18.10 WIB.
-            $schedule->command('backup:database')
-                ->cron('10 5,11,17,23 * * *')
-                ->timezone('UTC')
-                ->when(fn (): bool => filled(config('modules.backup.password')))
+            // Every hour is looked at; Plan says which ones count.
+            $schedule->command('backup:database --automatic')
+                ->hourlyAt(Plan::MINUTE)
+                ->when(fn (): bool => filled(config('modules.backup.password')) && Plan::isNow())
                 ->withoutOverlapping(60);
         });
     }

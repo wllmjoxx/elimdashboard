@@ -10,6 +10,7 @@ use App\Modules\Core\Enums\Role;
 use App\Modules\Core\Http\Middleware\LogOutIdleStaff;
 use App\Modules\Core\Http\Middleware\PlainQuery;
 use App\Modules\Core\Http\Middleware\ScopeToCurrentChurch;
+use App\Modules\Core\Http\Middleware\ThrottlePerPage;
 use App\Modules\Core\Models\Church;
 use App\Modules\Core\Models\LoginOtp;
 use App\Modules\Core\Support\Branding;
@@ -23,6 +24,7 @@ use Illuminate\Contracts\Http\Kernel as HttpKernelContract;
 use Illuminate\Foundation\Http\Kernel as HttpKernel;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
@@ -100,6 +102,7 @@ class CoreServiceProvider extends ModuleServiceProvider
             $this->app->afterResolving(HttpKernelContract::class, $scope);
         }
 
+        $this->app->bind(ThrottleRequests::class, ThrottlePerPage::class);
         $this->configureOtpLimits();
         $this->limitPasswordResets();
 
