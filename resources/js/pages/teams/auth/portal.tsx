@@ -1,13 +1,14 @@
 import { Head, router } from '@inertiajs/react';
-import { ArrowRight, Church, HandHeart, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Hand, LayoutGrid, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Portal } from '@/modules/teams/types';
 import { store } from '@/routes/teams/portal';
 
-const icons: Record<string, typeof Church> = {
-    jemaat: Church,
-    pelayanan: HandHeart,
-    staf: ShieldCheck,
+// The same marks and colours as "Masuk sebagai" in the app.
+const looks: Record<string, { icon: typeof Users; tint: string }> = {
+    jemaat: { icon: Users, tint: 'from-[#fb923c] to-[#ea580c]' },
+    pelayanan: { icon: Hand, tint: 'from-[#34d399] to-[#059669]' },
+    staf: { icon: LayoutGrid, tint: 'from-[#a78bfa] to-[#7c3aed]' },
 };
 
 type Props = { portals: Portal[]; current: string | null };
@@ -21,31 +22,38 @@ export default function ChoosePortal({ portals, current }: Props) {
             <Head title="Masuk sebagai" />
             <div className="flex flex-col gap-3">
                 {portals.map((portal) => {
-                    const Icon = icons[portal.key] ?? Church;
+                    const { icon: Icon, tint } =
+                        looks[portal.key] ?? looks.jemaat;
+                    const active = current === portal.key;
 
                     return (
                         <button
                             key={portal.key}
                             type="button"
+                            aria-current={active || undefined}
                             onClick={() => choose(portal.key)}
                             className={cn(
-                                'group flex items-center gap-4 border p-4 text-left transition-colors hover:border-flame hover:bg-flame/5 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
-                                current === portal.key &&
-                                    'border-flame bg-flame/5',
+                                'group flex w-full items-center gap-4 rounded-[1.25rem] border-[1.5px] border-transparent bg-foreground/[0.045] p-4 text-left transition duration-200 hover:bg-foreground/[0.08] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.985] dark:bg-white/[0.07] dark:hover:bg-white/[0.11]',
+                                active && 'border-flame',
                             )}
                         >
-                            <span className="grid size-11 shrink-0 place-items-center bg-muted text-flame-strong">
-                                <Icon className="size-5" />
+                            <span
+                                className={cn(
+                                    'grid size-12 shrink-0 place-items-center rounded-full bg-linear-to-br text-white',
+                                    tint,
+                                )}
+                            >
+                                <Icon className="size-5.5" />
                             </span>
-                            <span className="flex-1">
-                                <span className="block font-display text-lg font-black tracking-tight">
+                            <span className="min-w-0 flex-1">
+                                <span className="block text-lg leading-tight font-bold tracking-tight">
                                     {portal.title}
                                 </span>
-                                <span className="block text-sm text-muted-foreground">
+                                <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">
                                     {portal.description}
                                 </span>
                             </span>
-                            <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-1" />
+                            <ArrowRight className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
                         </button>
                     );
                 })}
