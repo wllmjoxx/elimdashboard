@@ -5,6 +5,7 @@ namespace App\Modules\Core\Support;
 use App\Models\User;
 use App\Modules\Core\Models\LoginOtp;
 use App\Modules\Core\Notifications\LoginCode;
+use Illuminate\Auth\Events\Failed;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -95,6 +96,11 @@ class LoginCodes
 
         if (! hash_equals($otp->code_hash, $this->hash(preg_replace('/\D/', '', $code) ?? ''))) {
             $otp->increment('attempts');
+            event(new Failed(
+                request()->is('api/*') ? 'mobile' : 'web',
+                User::query()->where('email', $email)->first(),
+                ['email' => $email, 'reason' => 'Kode email salah'],
+            ));
 
             return null;
         }

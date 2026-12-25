@@ -18,6 +18,9 @@ use App\Modules\Mobile\Models\MobileDevice;
 use App\Modules\Mobile\Support\MobileTokens;
 use App\Modules\Prayer\Models\PrayerRequest;
 use App\Modules\Testimonies\Models\Testimony;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -49,6 +52,8 @@ class AuthController extends Controller
         $user = User::query()->where('email', Str::lower(trim($data['email'])))->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
+            event(new Failed('mobile', $user, ['email' => $data['email']]));
+
             throw ValidationException::withMessages(['email' => 'Email atau password salah.']);
         }
 
@@ -137,6 +142,8 @@ class AuthController extends Controller
         }
 
         if (! $valid) {
+            event(new Failed('mobile', $user, ['reason' => 'Kode autentikasi salah']));
+
             throw ValidationException::withMessages(['code' => 'Kode autentikasi tidak valid.']);
         }
 
@@ -176,6 +183,7 @@ class AuthController extends Controller
         }
 
         $token?->delete();
+        event(new Logout('mobile', $request->user()));
 
         return response()->json(['message' => 'Anda sudah keluar.']);
     }
@@ -198,6 +206,7 @@ class AuthController extends Controller
     private function issue(User $user, ?string $deviceName): JsonResponse
     {
         $issued = $this->tokens->issue($user, $deviceName ?? 'Aplikasi');
+        event(new Login('mobile', $user, false));
 
         return response()->json([
             'two_factor' => false,
