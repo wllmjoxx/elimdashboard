@@ -3,6 +3,7 @@
 namespace App\Modules\Guard\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Guard\Support\Domain;
 use App\Modules\Guard\Support\Guard;
 use App\Modules\Guard\Support\Health;
 use Illuminate\Http\RedirectResponse;
@@ -17,8 +18,9 @@ class GuardController extends Controller
         return Inertia::render('guard/settings/index', ['lines' => $health->lines()]);
     }
 
-    public function check(Guard $guard): RedirectResponse
+    public function check(Guard $guard, Domain $domain): RedirectResponse
     {
+        rescue(fn () => $domain->check());
         $result = $guard->check();
 
         return back()->with('status', match (true) {

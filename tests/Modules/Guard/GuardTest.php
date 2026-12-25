@@ -5,9 +5,12 @@ namespace Tests\Modules\Guard;
 use App\Models\User;
 use App\Modules\Core\Database\Seeders\CoreSeeder;
 use App\Modules\Core\Enums\Role;
+use App\Modules\Guard\Notifications\DomainWarning;
 use App\Modules\Guard\Notifications\FilesChanged;
+use App\Modules\Guard\Support\Domain;
 use App\Modules\Guard\Support\FileCheck;
 use App\Modules\Guard\Support\Guard;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
@@ -111,6 +114,50 @@ class GuardTest extends TestCase
         $this->write('public/slot.html', 'judi');
         $this->post('/settings/cek-keamanan')->assertRedirect();
         $this->assertSame(['bad', ['File asing: public/slot.html']], [$lines()['files']['state'], $lines()['files']['items']]);
+    }
+
+    public function test_a_domain_that_moves_or_a_certificate_that_ends_is_told_once(): void
+    {
+        config(['app.url' => 'https://ggpelim.test']);
+        $boss = User::factory()->create();
+        $boss->assignRole(Role::Superadmin->value);
+        $domain = new class extends Domain
+        {
+            public array $ns = ['ns1.hosting.test'];
+
+            public array $ip = ['1.1.1.1'];
+
+            public int $days = 60;
+
+            protected function nameservers(string $host): array
+            {
+                return $this->ns;
+            }
+
+            protected function addresses(string $host): array
+            {
+                return $this->ip;
+            }
+
+            protected function certificateUntil(string $host): ?CarbonImmutable
+            {
+                return CarbonImmutable::parse('2027-01-01')->addDays($this->days);
+            }
+        };
+        $this->travelTo('2027-01-01');
+        $this->assertSame([], $domain->check());
+
+        // The lookup failed for a moment: no alarm, nothing forgotten.
+        $domain->ip = [];
+        $this->assertSame([], $domain->check());
+        $domain->ip = ['6.6.6.6'];
+        $this->assertSame(['Alamat server ggpelim.test berubah dari 1.1.1.1 menjadi 6.6.6.6.'], $domain->check());
+        $this->assertSame([], $domain->check());
+
+        $domain->days = 5;
+        $this->assertSame(['Sertifikat HTTPS ggpelim.test habis pada 6 Januari 2027.'], $domain->check());
+        $this->assertSame([], $domain->check());
+        Notification::assertSentToTimes($boss, DomainWarning::class, 2);
     }
 
     private function write(string $path, string $text): void

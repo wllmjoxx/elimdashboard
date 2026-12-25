@@ -44,3 +44,6 @@ di File Manager selain `.env`: itu akan dilaporkan sebagai perubahan.
 Penjaga ini memberi tahu, tidak memperbaiki. Bila ada laporan yang tidak
 dikenal: ganti password cPanel dan email, extract ulang zip rilis terakhir,
 lalu kirim daftarnya ke pengelola website.
+
+Tiap jam juga diperiksa alamat DNS domain dan masa berlaku sertifikat HTTPS
+(`php artisan guard:domain`). Ringkasannya ada di Pengaturan › Cek keamanan.

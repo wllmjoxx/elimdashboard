@@ -12,14 +12,14 @@ use Carbon\CarbonImmutable;
 /** The security of the site in a few lines, each good or with what to do. */
 class Health
 {
-    public function __construct(private readonly Guard $guard) {}
+    public function __construct(private readonly Guard $guard, private readonly Domain $domain) {}
 
     /**
      * @return list<array{key: string, title: string, state: 'good'|'warn'|'bad', value: string, todo: string|null, items: list<string>}>
      */
     public function lines(): array
     {
-        return array_values(array_filter([$this->files(), $this->backup(), $this->cron(), $this->twoFactor(), $this->attacks(), $this->server()]));
+        return array_values(array_filter([$this->files(), $this->backup(), $this->cron(), $this->domain(), $this->twoFactor(), $this->attacks(), $this->server()]));
     }
 
     private function files(): array
@@ -66,6 +66,19 @@ class Health
             $last < now()->subMinutes(20)->getTimestamp() => $this->line('cron', 'Tugas otomatis', 'bad', 'Berhenti sejak '.$this->ago($last), 'Periksa cron schedule:run di cPanel.'),
             $every !== null && $every > 1 && $every !== 5 => $this->line('cron', 'Tugas otomatis', 'warn', "Berjalan tiap {$every} menit", 'Ubah cron schedule:run di cPanel menjadi setiap menit. Bila tidak bisa, pakai */5.'),
             default => $this->line('cron', 'Tugas otomatis', 'good', 'Berjalan, '.$this->ago($last)),
+        };
+    }
+
+    private function domain(): array
+    {
+        $known = $this->domain->known();
+        $until = isset($known['until']) ? CarbonImmutable::createFromTimestamp((int) $known['until'])->locale('id') : null;
+
+        return match (true) {
+            ! isset($known['at']) => $this->line('domain', 'Domain dan HTTPS', 'warn', 'Belum diperiksa', 'Tekan Periksa sekarang.'),
+            $until === null || ($known['ip'] ?? []) === [] => $this->line('domain', 'Domain dan HTTPS', 'warn', 'Belum bisa diperiksa dari server'),
+            $until->lt(now()->addDays(Domain::DAYS)) => $this->line('domain', 'Domain dan HTTPS', 'bad', $until->isPast() ? 'Sertifikat sudah habis' : 'Sertifikat habis '.$until->translatedFormat('j F Y'), 'Jalankan AutoSSL di cPanel, SSL/TLS Status.'),
+            default => $this->line('domain', 'Domain dan HTTPS', 'good', 'Sertifikat berlaku sampai '.$until->translatedFormat('j F Y')),
         };
     }
 

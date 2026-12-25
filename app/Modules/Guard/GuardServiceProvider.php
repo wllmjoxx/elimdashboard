@@ -2,6 +2,7 @@
 
 namespace App\Modules\Guard;
 
+use App\Modules\Guard\Console\CheckDomain;
 use App\Modules\Guard\Console\CheckFiles;
 use App\Modules\Guard\Support\Guard;
 use App\Support\Modules\ModuleServiceProvider;
@@ -32,12 +33,13 @@ class GuardServiceProvider extends ModuleServiceProvider
     protected function bootModule(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([CheckFiles::class]);
+            $this->commands([CheckFiles::class, CheckDomain::class]);
         }
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->call(fn () => app(Guard::class)->beat())->name('guard:beat')->everyMinute();
             $schedule->command('guard:check')->hourlyAt(25)->withoutOverlapping(30);
+            $schedule->command('guard:domain')->hourlyAt(50)->withoutOverlapping(30);
         });
     }
 }

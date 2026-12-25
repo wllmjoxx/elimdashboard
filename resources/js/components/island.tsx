@@ -148,11 +148,10 @@ function Drop({ message }: { message: IslandMessage }) {
     const { icon: Icon, className } = looks[message.kind];
     const box = useRef<HTMLButtonElement>(null);
     const badge = useRef<HTMLSpanElement>(null);
+    const [overBell, setOverBell] = useState(false);
     // The words go first. News then flies off, and only after that the drop
-    // shrinks; on a phone it lies over the bell, so there it shrinks at once.
-    const shrinks =
-        message.stays +
-        (news && matchMedia('(width >= 40rem)').matches ? 660 : 40);
+    // shrinks; where it lies over the bell it makes room at once.
+    const shrinks = message.stays + (news && !overBell ? 660 : 40);
 
     // Starts and ends exactly as wide as the waiting bar.
     useLayoutEffect(() => {
@@ -160,6 +159,15 @@ function Drop({ message }: { message: IslandMessage }) {
 
         if (drop) {
             const bar = drop.parentElement?.querySelector('.island-bar');
+            const bell = document
+                .getElementById('notification-bell')
+                ?.getBoundingClientRect();
+            // Its place at full size, whatever the animation does just now.
+            const middle = drop.offsetParent?.getBoundingClientRect();
+            const right = middle
+                ? middle.left + drop.offsetLeft + drop.offsetWidth
+                : 0;
+            setOverBell(!!bell && right > bell.left - 4);
             drop.style.setProperty(
                 '--island-from',
                 String(
