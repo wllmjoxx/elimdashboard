@@ -29,6 +29,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppConfig } from '@/lib/config';
 
 import { GlassBackdrop, GlassPane, glassShadow } from './glass';
+// Written by `npm run logo`: the ground the logo was made for.
+import ground from '../../assets/icon-ground.json';
 import { Sheet } from './sheet';
 import { Switch } from './switch';
 import { useTabBarInset } from './tab-inset';
@@ -512,17 +514,46 @@ function Glow({
     );
 }
 
-/** The church's logo from Admin, else GGP Elim's flame. */
-export function FlameMark({ size = 20 }: { size?: number }) {
+/**
+ * The church's logo from Admin, else GGP Elim's flame. A white logo cannot
+ * be seen on a light page (nor a black one on a dark page): there it gets
+ * the ground of the app icon behind it.
+ */
+export function FlameMark({
+    size = 20,
+    onDark,
+}: {
+    size?: number;
+    /** On a ground that is dark in either theme. */
+    onDark?: boolean;
+}) {
+    const c = usePalette();
     const logo = useAppConfig().data?.logoUrl;
+    const forDark = ground.color !== '#ffffff';
+    const tile = forDark !== (onDark || c.dark);
+    const inner = tile ? Math.round(size * 0.8) : size;
 
     return (
-        <Image
-            source={logo ?? require('../../assets/splash-icon.png')}
-            style={{ width: size, height: size }}
-            contentFit="contain"
-            accessibilityIgnoresInvertColors
-        />
+        <View
+            style={{
+                width: size,
+                height: size,
+                borderRadius: size * 0.26,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: tile ? ground.color : 'transparent',
+            }}
+        >
+            <Image
+                source={logo ?? require('../../assets/splash-icon.png')}
+                // Until the picture is here, or without a connection.
+                placeholder={require('../../assets/splash-icon.png')}
+                placeholderContentFit="contain"
+                style={{ width: inner, height: inner }}
+                contentFit="contain"
+                accessibilityIgnoresInvertColors
+            />
+        </View>
     );
 }
 
