@@ -47,6 +47,13 @@
                 $brandLogo = null;
             }
         @endphp
+        @if ($bare ?? false)
+            @php($now = now('Asia/Jakarta')->locale('id'))
+            <p class="font-display" style="position:absolute;top:2.5rem;right:1.5rem;margin:0;text-align:right;line-height:1.3;">
+                <span id="clock-time" style="display:block;font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums;">{{ $now->format('H.i') }} WIB</span>
+                <span id="clock-date" style="display:block;font-size:.8125rem;opacity:.7;">{{ $now->translatedFormat('l, j F Y') }}</span>
+            </p>
+        @endif
         <a href="/" class="flex items-center gap-3 self-start" style="display:flex;align-items:center;gap:.75rem;color:inherit;text-decoration:none;">
             @if ($brandLogo)
                 <img src="{{ $brandLogo }}" alt="GGP Elim" style="height:2.75rem;width:auto;max-width:10rem;object-fit:contain;">
@@ -59,15 +66,18 @@
         </a>
 
         <div class="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center py-16" style="flex:1;display:flex;flex-direction:column;justify-content:center;max-width:64rem;width:100%;margin:0 auto;">
+            @unless ($bare ?? false)
             <p class="font-condensed text-sm tracking-[0.32em] text-band-accent uppercase" style="letter-spacing:.32em;text-transform:uppercase;font-size:.875rem;">
                 {{ $eyebrow ?? 'Mohon maaf' }}
             </p>
+            @endunless
             <p aria-hidden="true" class="err-code mt-2 font-display text-[7rem] leading-[0.85] font-black tracking-[-0.06em] sm:text-[11rem]" style="font-size:clamp(6rem,20vw,11rem);line-height:.85;font-weight:900;margin:.5rem 0 0;">
                 {{ $code ?? '!' }}
             </p>
             <h1 class="mt-8 max-w-3xl font-display text-4xl leading-[0.95] font-black tracking-[-0.03em] text-balance sm:text-6xl" style="font-size:clamp(2.25rem,6vw,3.75rem);line-height:.95;font-weight:900;margin:2rem 0 0;">
                 {{ $title }}
             </h1>
+            @unless ($bare ?? false)
             <p class="mt-5 max-w-xl text-lg text-pretty text-band-muted" style="margin:1.25rem 0 0;max-width:36rem;font-size:1.125rem;opacity:.8;">
                 {{ $message }}
             </p>
@@ -83,6 +93,7 @@
                     </a>
                 @endforeach
             </div>
+            @endunless
         </div>
 
         <p class="text-xs text-band-muted" style="font-size:.75rem;opacity:.6;">
@@ -93,6 +104,16 @@
         // "Kembali": the previous page of this site, else Beranda. When the
         // app drew this page over the current one (address bar unchanged),
         // that page is simply reloaded.
+        // The time in Jakarta, whatever the visitor's own clock is set to.
+        var time = document.getElementById('clock-time');
+        if (time) {
+            var zone = { timeZone: 'Asia/Jakarta' };
+            setInterval(function () {
+                var now = new Date();
+                time.textContent = new Intl.DateTimeFormat('id-ID', Object.assign({ hour: '2-digit', minute: '2-digit' }, zone)).format(now) + ' WIB';
+                document.getElementById('clock-date').textContent = new Intl.DateTimeFormat('id-ID', Object.assign({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }, zone)).format(now);
+            }, 1000);
+        }
         document.querySelectorAll('[data-reload]').forEach(function (link) {
             link.addEventListener('click', function (event) {
                 event.preventDefault();

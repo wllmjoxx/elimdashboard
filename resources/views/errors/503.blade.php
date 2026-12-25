@@ -1,6 +1,6 @@
 @include('errors.layout', [
     'code' => 503,
-    'title' => 'Sedang ada pembaruan',
-    'message' => 'Website GGP Elim sedang diperbarui dan akan kembali sebentar lagi. Halaman ini memuat ulang sendiri.',
-    'actions' => [['label' => 'Muat ulang', 'href' => '', 'reload' => true]],
+    'title' => 'Under maintenance',
+    // Nothing else to say or press: the page looks again by itself.
+    'bare' => true,
 ])

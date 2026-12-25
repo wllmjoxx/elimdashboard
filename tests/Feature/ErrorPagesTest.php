@@ -22,7 +22,7 @@ class ErrorPagesTest extends TestCase
     {
         Route::get('/_test/{status}', fn (int $status) => abort($status))->middleware('web');
 
-        foreach ([403 => 'Anda tidak punya akses', 419 => 'Sesi sudah berakhir', 429 => 'Terlalu banyak percobaan', 503 => 'Sedang ada pembaruan', 418 => 'Halaman tidak bisa dibuka', 502 => 'Ada gangguan di server'] as $status => $title) {
+        foreach ([403 => 'Anda tidak punya akses', 419 => 'Sesi sudah berakhir', 429 => 'Terlalu banyak percobaan', 503 => 'Under maintenance', 418 => 'Halaman tidak bisa dibuka', 502 => 'Ada gangguan di server'] as $status => $title) {
             $this->get("/_test/{$status}")->assertStatus($status)->assertSee($title);
         }
     }
