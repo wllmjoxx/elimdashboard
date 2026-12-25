@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { KeyRound, Mail } from 'lucide-react';
+import { GoogleButton } from '@/components/google-button';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,7 @@ export default function Login({ canResetPassword }: Props) {
         <>
             <Head title="Masuk" />
 
+            <GoogleButton className="mb-3" />
             <PasskeyVerify />
 
             <Form

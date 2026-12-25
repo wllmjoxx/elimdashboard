@@ -15,6 +15,13 @@ return [
 
     // Email sign-in codes (PRD 4.4): lifetime, wrong guesses allowed per
     // code, and how often codes may be requested.
+    // "Masuk dengan Google": from Google Cloud Console (deploy/GOOGLE.md).
+    // Without both the button is not shown.
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+    ],
+
     'otp' => [
         'minutes' => 10,
         'max_attempts' => 5,

@@ -13,6 +13,7 @@ use App\Modules\Core\Models\Church;
 use App\Modules\Core\Models\LoginOtp;
 use App\Modules\Core\Support\Branding;
 use App\Modules\Core\Support\CurrentChurch;
+use App\Modules\Core\Support\GoogleSignIn;
 use App\Modules\Mobile\Support\MobileApi;
 use App\Support\Modules\ModuleServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -97,6 +98,9 @@ class CoreServiceProvider extends ModuleServiceProvider
         }
 
         $this->configureOtpLimits();
+
+        // Whether the sign-in pages show "Masuk dengan Google".
+        Inertia::share('googleSignIn', fn (): bool => GoogleSignIn::enabled());
 
         // Daily clean-up of expired sign-in codes (needs the scheduler cron).
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {

@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { SelectField } from '@/components/select-field';
+import { GoogleButton } from '@/components/google-button';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,16 +13,26 @@ import { store } from '@/routes/register';
 type Props = {
     churches: { id: number; name: string }[];
     defaultChurchId: number | null;
+    prefill: { name: string; email: string } | null;
 };
 
 /**
  * Member registration (PRD 4.4). No password here: Admin approves the
  * account first, then the member creates a password from the email.
  */
-export default function Register({ churches, defaultChurchId }: Props) {
+export default function Register({
+    churches,
+    defaultChurchId,
+    prefill,
+}: Props) {
     return (
         <>
             <Head title="Daftar" />
+            {!prefill && (
+                <GoogleButton className="mb-5">
+                    Daftar dengan Google
+                </GoogleButton>
+            )}
             <Form
                 {...store.form()}
                 disableWhileProcessing
@@ -37,6 +48,7 @@ export default function Register({ churches, defaultChurchId }: Props) {
                                 <Input
                                     id="name"
                                     name="name"
+                                    defaultValue={prefill?.name}
                                     required
                                     autoFocus
                                     autoComplete="name"
@@ -53,6 +65,7 @@ export default function Register({ churches, defaultChurchId }: Props) {
                                     id="email"
                                     name="email"
                                     type="email"
+                                    defaultValue={prefill?.email}
                                     required
                                     autoComplete="email"
                                     placeholder="Alamat email"
