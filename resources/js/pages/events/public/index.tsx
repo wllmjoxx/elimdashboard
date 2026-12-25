@@ -1,3 +1,5 @@
+import { EmptyScene } from '@/components/empty-scene';
+import { CalendarDays } from 'lucide-react';
 import { Head } from '@inertiajs/react';
 import { EventCard } from '@/modules/events/event-card';
 import type { PublicEvent } from '@/modules/events/types';
@@ -72,9 +74,11 @@ export default function EventsPublicIndex({ ongoing, upcoming, past }: Props) {
             />
 
             {empty && (
-                <p className="mx-auto max-w-7xl px-4 py-16 text-lg text-muted-foreground sm:px-6 lg:px-10">
-                    Belum ada kegiatan yang diumumkan.
-                </p>
+                <EmptyScene
+                    icon={CalendarDays}
+                    title="Belum ada kegiatan"
+                    description="Kegiatan baru akan tampil di sini begitu diumumkan. Silakan kembali lagi."
+                />
             )}
 
             <Group

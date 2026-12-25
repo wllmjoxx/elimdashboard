@@ -4,6 +4,7 @@ namespace App\Modules\Core\Support;
 
 use App\Models\User;
 use App\Modules\Core\Models\Church;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -25,6 +26,45 @@ final class Branding
             'faviconUrl' => self::url($church, $church?->favicon),
             'logoAdaptive' => (bool) ($church->logo_adaptive ?? true),
         ];
+    }
+
+    /**
+     * Is the default branch's logo mostly white? Then it needs a dark
+     * ground where the page cannot change its colours, as in emails.
+     */
+    public static function logoIsLight(): bool
+    {
+        $church = Church::default();
+        $path = $church?->logo;
+
+        if (blank($path)) {
+            return false;
+        }
+
+        return (bool) Cache::remember('core.logo-light.'.md5($path), now()->addMonth(), fn () => rescue(function () use ($path): bool {
+            $image = imagecreatefromstring((string) Storage::disk(config('modules.core.branding.disk'))->get($path));
+
+            if ($image === false) {
+                return false;
+            }
+
+            imagepalettetotruecolor($image);
+            $light = $solid = 0;
+
+            // A coarse grid is enough to tell white from dark.
+            for ($x = 0, $w = imagesx($image); $x < $w; $x += max(1, intdiv($w, 60))) {
+                for ($y = 0, $h = imagesy($image); $y < $h; $y += max(1, intdiv($h, 60))) {
+                    $color = imagecolorsforindex($image, (int) imagecolorat($image, $x, $y));
+
+                    if ($color['alpha'] < 64) {
+                        $solid++;
+                        $light += 0.299 * $color['red'] + 0.587 * $color['green'] + 0.114 * $color['blue'] > 200 ? 1 : 0;
+                    }
+                }
+            }
+
+            return $solid > 0 && $light / $solid > 0.5;
+        }, false, false));
     }
 
     public static function url(?Church $church, ?string $path): ?string

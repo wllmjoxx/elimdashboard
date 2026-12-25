@@ -2,6 +2,8 @@
 
 namespace App\Modules\Prayer;
 
+use App\Modules\Core\Notifications\StaffAlert;
+use App\Modules\Core\Support\StaffAlerts;
 use App\Modules\Mobile\Support\MobileApi;
 use App\Modules\Prayer\Database\Seeders\PrayerSeeder;
 use App\Modules\Prayer\Enums\PrayerStatus;
@@ -101,6 +103,16 @@ class PrayerServiceProvider extends ModuleServiceProvider
         }
 
         Gate::policy(PrayerRequest::class, PrayerRequestPolicy::class);
+
+        // Only the category: names and what to pray for stay encrypted.
+        PrayerRequest::created(function (PrayerRequest $prayer): void {
+            StaffAlerts::send('prayer.view', $prayer->church_id, new StaffAlert(
+                'Pokok doa baru',
+                "Kategori {$prayer->category->label()}.",
+                route('prayer.index'),
+                '/kelola/doa',
+            ), $prayer->user_id);
+        });
         $this->loadViewsFrom($this->path('resources/views'), 'prayer');
 
         // Guests: a few per hour per IP on top of the captcha. Members are

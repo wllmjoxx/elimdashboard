@@ -1,5 +1,6 @@
+import { EmptyScene } from '@/components/empty-scene';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowRight, Pin } from 'lucide-react';
+import { ArrowRight, Pin, Megaphone } from 'lucide-react';
 import { PageHero, Pagination } from '@/modules/landing/components';
 import { nav } from '@/modules/landing/nav';
 import { Reveal } from '@/modules/landing/reveal';
@@ -37,11 +38,17 @@ export default function AnnouncementsPublicIndex({ announcements }: Props) {
 
             <section className="px-4 py-16 sm:px-6 sm:py-24 lg:px-10">
                 <div className="mx-auto max-w-7xl">
-                    <div className="max-w-4xl">
+                    <div
+                        className={
+                            announcements.data.length ? 'max-w-4xl' : undefined
+                        }
+                    >
                         {announcements.data.length === 0 ? (
-                            <p className="text-lg text-muted-foreground">
-                                Belum ada pengumuman.
-                            </p>
+                            <EmptyScene
+                                icon={Megaphone}
+                                title="Belum ada pengumuman"
+                                description="Kabar terbaru gereja akan muncul di sini."
+                            />
                         ) : (
                             <ul className="divide-y divide-foreground/10 border-y border-foreground/10">
                                 {announcements.data.map((item) => (

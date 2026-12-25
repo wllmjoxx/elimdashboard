@@ -15,23 +15,13 @@ import { create, store, update } from '@/routes/core/otp';
 type Props = {
     email: string;
     minutes: number;
-    status: string | null;
 };
 
 /** Step 2 of "Masuk dengan kode email": type the code (PRD 4.4). */
-export default function OtpVerify({ email, minutes, status }: Props) {
+export default function OtpVerify({ email, minutes }: Props) {
     return (
         <>
             <Head title="Masukkan kode" />
-
-            {status && (
-                <p
-                    role="status"
-                    className="mb-4 text-center text-sm font-medium text-green-600"
-                >
-                    {status}
-                </p>
-            )}
 
             <Form
                 {...update.form()}

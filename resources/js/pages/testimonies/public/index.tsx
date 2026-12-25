@@ -1,6 +1,7 @@
+import { EmptyScene } from '@/components/empty-scene';
 import { Head, useForm } from '@inertiajs/react';
 import { SelectField } from '@/components/select-field';
-import { CheckCircle2, EyeOff, Quote } from 'lucide-react';
+import { CheckCircle2, EyeOff, Quote, HeartHandshake } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
@@ -114,9 +115,11 @@ export default function TestimoniesPublic({
             <section className="px-4 py-16 sm:px-6 sm:py-24 lg:px-10">
                 <div className="mx-auto max-w-7xl">
                     {testimonies.data.length === 0 ? (
-                        <p className="text-lg text-muted-foreground">
-                            Belum ada kesaksian yang tampil.
-                        </p>
+                        <EmptyScene
+                            icon={HeartHandshake}
+                            title="Belum ada kesaksian"
+                            description="Jadilah yang pertama membagikan karya Tuhan dalam hidup Anda."
+                        />
                     ) : (
                         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                             {testimonies.data.map((item) => (

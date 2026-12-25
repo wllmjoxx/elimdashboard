@@ -14,22 +14,15 @@ import { request } from '@/routes/password';
 import PasskeyVerify from '@/components/passkey-verify';
 
 type Props = {
-    status?: string;
     canResetPassword: boolean;
 };
 
-export default function Login({ status, canResetPassword }: Props) {
+export default function Login({ canResetPassword }: Props) {
     return (
         <>
             <Head title="Masuk" />
 
             <PasskeyVerify />
-
-            {status && (
-                <div className="mb-3 rounded-xl bg-green-50 px-3 py-2 text-center text-sm font-medium text-green-700 dark:bg-green-950/40 dark:text-green-400">
-                    {status}
-                </div>
-            )}
 
             <Form
                 {...store.form()}

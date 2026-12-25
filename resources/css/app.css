@@ -1013,3 +1013,291 @@
 body:has([data-public-menu]) [data-slot='sheet-overlay'] {
     background-color: rgb(0 0 0 / 0.18);
 }
+
+/* Notices: a clear glass capsule card that glides in from the right. The
+   text stays full black or white, so it reads over anything. */
+[data-sonner-toaster] {
+    --width: 23rem;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+    gap: 0.75rem;
+    padding: 0.875rem 1.125rem 0.875rem 0.875rem;
+    border: 0;
+    border-radius: 1.5rem;
+    background: rgb(255 255 255 / 0.58);
+    color: #0b0b0d;
+    font-family: inherit;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    box-shadow:
+        inset 0 1.5px 1px rgb(255 255 255 / 0.95),
+        inset 0 0 0 1px rgb(255 255 255 / 0.5),
+        inset 5px 6px 12px -8px rgb(255 255 255 / 0.7),
+        0 18px 50px -14px rgb(20 20 40 / 0.35),
+        0 0 1px rgb(20 20 40 / 0.35);
+    -webkit-backdrop-filter: blur(18px) saturate(190%);
+    backdrop-filter: blur(18px) saturate(190%);
+    transition:
+        transform 550ms cubic-bezier(0.22, 1.1, 0.36, 1),
+        opacity 350ms ease,
+        height 400ms ease;
+}
+
+.dark [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+    background: rgb(44 44 50 / 0.6);
+    color: #ffffff;
+    box-shadow:
+        inset 0 1.5px 1px rgb(255 255 255 / 0.34),
+        inset 0 0 0 1px rgb(255 255 255 / 0.13),
+        0 18px 50px -14px rgb(0 0 0 / 0.75);
+}
+
+[data-sonner-toaster][data-x-position='right']
+    [data-sonner-toast][data-styled='true'][data-mounted='false'] {
+    --y: translateX(110%) scale(0.94);
+}
+
+[data-sonner-toaster] [data-sonner-toast] [data-title] {
+    font-weight: 600;
+    text-wrap: pretty;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-icon] {
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin: 0;
+    flex-shrink: 0;
+    place-content: center;
+    place-items: center;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #fb923c, #ea580c);
+    color: #ffffff;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-icon] svg {
+    margin: 0;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type='success'] [data-icon] {
+    background: linear-gradient(135deg, #34d399, #059669);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type='error'] [data-icon] {
+    background: linear-gradient(135deg, #f87171, #dc2626);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+        background: var(--popover);
+        color: var(--popover-foreground);
+    }
+}
+
+/* Empty pages of the public site (empty-scene.tsx). Everything that moves
+   does so by transform and opacity alone: no blur or shadow is redrawn. */
+.empty-scene .empty-card {
+    border-radius: 1.5rem;
+    background: linear-gradient(
+        150deg,
+        rgb(255 255 255 / 0.95),
+        rgb(255 255 255 / 0.62)
+    );
+    box-shadow:
+        inset 0 1.5px 1px rgb(255 255 255 / 1),
+        inset 0 0 0 1px rgb(255 255 255 / 0.6),
+        0 22px 44px -22px rgb(60 30 60 / 0.4),
+        0 0 1px rgb(60 30 60 / 0.35);
+    will-change: transform;
+}
+
+.dark .empty-scene .empty-card {
+    background: linear-gradient(
+        150deg,
+        rgb(62 60 74 / 0.94),
+        rgb(30 29 38 / 0.9)
+    );
+    box-shadow:
+        inset 0 1.5px 1px rgb(255 255 255 / 0.32),
+        inset 0 0 0 1px rgb(255 255 255 / 0.1),
+        0 22px 44px -20px rgb(0 0 0 / 0.8);
+}
+
+.empty-card-left {
+    animation: empty-left 6s ease-in-out infinite alternate;
+}
+
+.empty-card-right {
+    animation: empty-right 7s ease-in-out infinite alternate;
+}
+
+.empty-card-front {
+    animation: empty-front 5s ease-in-out infinite alternate;
+}
+
+.empty-mark {
+    animation: empty-mark 5s ease-in-out infinite;
+    will-change: transform;
+}
+
+.empty-shine {
+    background: linear-gradient(
+        100deg,
+        transparent,
+        rgb(255 255 255 / 0.75) 50%,
+        transparent
+    );
+    animation: empty-shine 5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    will-change: transform;
+}
+
+.dark .empty-shine {
+    opacity: 0.22;
+}
+
+.empty-glow {
+    background: radial-gradient(
+        circle,
+        rgb(249 115 22 / 0.3),
+        rgb(139 92 246 / 0.16) 45%,
+        transparent 70%
+    );
+    animation: empty-glow 8s ease-in-out infinite alternate;
+    will-change: transform, opacity;
+}
+
+.empty-ring {
+    animation: empty-ring 5s ease-out infinite;
+    opacity: 0;
+    will-change: transform, opacity;
+}
+
+.empty-ring-late {
+    animation-delay: 2.5s;
+}
+
+.empty-spark {
+    animation: empty-spark 4.5s ease-in infinite;
+    opacity: 0;
+    will-change: transform, opacity;
+}
+
+.empty-spark-2 {
+    animation-delay: 1.4s;
+    animation-duration: 5.5s;
+}
+
+.empty-spark-3 {
+    animation-delay: 2.9s;
+    animation-duration: 5s;
+}
+
+@keyframes empty-left {
+    from {
+        transform: translate3d(0, 6px, 0) rotate(-11deg);
+    }
+    to {
+        transform: translate3d(-8px, -8px, 0) rotate(-6deg);
+    }
+}
+
+@keyframes empty-right {
+    from {
+        transform: translate3d(6px, -8px, 0) rotate(7deg);
+    }
+    to {
+        transform: translate3d(-2px, 8px, 0) rotate(12deg);
+    }
+}
+
+@keyframes empty-front {
+    from {
+        transform: translate3d(0, 5px, 0) rotate(-1deg);
+    }
+    to {
+        transform: translate3d(0, -9px, 0) rotate(1.5deg);
+    }
+}
+
+@keyframes empty-mark {
+    0%,
+    62%,
+    100% {
+        transform: rotate(0) scale(1);
+    }
+    68% {
+        transform: rotate(-10deg) scale(1.06);
+    }
+    75% {
+        transform: rotate(9deg) scale(1.06);
+    }
+    82% {
+        transform: rotate(-4deg) scale(1.02);
+    }
+}
+
+@keyframes empty-shine {
+    0%,
+    35% {
+        transform: translate3d(0, 0, 0) skewX(-14deg);
+    }
+    75%,
+    100% {
+        transform: translate3d(420%, 0, 0) skewX(-14deg);
+    }
+}
+
+@keyframes empty-glow {
+    from {
+        opacity: 0.6;
+        transform: scale(0.94);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1.12);
+    }
+}
+
+@keyframes empty-ring {
+    0% {
+        opacity: 0;
+        transform: scale(0.7);
+    }
+    15% {
+        opacity: 0.7;
+    }
+    100% {
+        opacity: 0;
+        transform: scale(2.1);
+    }
+}
+
+@keyframes empty-spark {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 0, 0);
+    }
+    20% {
+        opacity: 0.9;
+    }
+    100% {
+        opacity: 0;
+        transform: translate3d(14px, -190px, 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .empty-scene *,
+    .empty-scene {
+        animation: none !important;
+    }
+
+    .empty-card-left {
+        transform: rotate(-9deg);
+    }
+
+    .empty-card-right {
+        transform: rotate(9deg);
+    }
+}

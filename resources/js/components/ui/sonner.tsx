@@ -11,16 +11,10 @@ function Toaster({ ...props }: ToasterProps) {
         <Sonner
             theme={appearance}
             className="toaster group"
-            position="top-center"
+            position="top-right"
             duration={5000}
-            offset={76}
-            style={
-                {
-                    '--normal-bg': 'var(--popover)',
-                    '--normal-text': 'var(--popover-foreground)',
-                    '--normal-border': 'var(--border)',
-                } as React.CSSProperties
-            }
+            offset={{ top: 88, right: 20 }}
+            mobileOffset={{ top: 16, left: 16, right: 16 }}
             {...props}
         />
     );

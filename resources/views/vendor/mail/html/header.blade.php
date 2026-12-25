@@ -12,7 +12,7 @@
     }
 @endphp
 @if ($logo)
-<img src="{{ $logo }}" height="56" alt="GGP Elim" class="logo logo-custom">
+<span class="logo-tile {{ rescue(fn () => \App\Modules\Core\Support\Branding::logoIsLight(), false, false) ? 'logo-tile-dark' : '' }}"><img src="{{ $logo }}" height="52" alt="GGP Elim" class="logo-custom"></span>
 @else
 <img src="{{ $base }}/images/email-mark.png" width="48" height="48" alt="" class="logo">
 @endif
