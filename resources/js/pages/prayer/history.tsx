@@ -21,11 +21,10 @@ type Props = {
         last_page: number;
     };
     remaining: number;
-    flash: string | null;
 };
 
 /** A member's own prayer requests and their status (PRD 4.6). */
-export default function PrayerHistory({ requests, remaining, flash }: Props) {
+export default function PrayerHistory({ requests, remaining }: Props) {
     return (
         <>
             <Head title="Riwayat Doa" />
@@ -47,15 +46,6 @@ export default function PrayerHistory({ requests, remaining, flash }: Props) {
                         </>
                     }
                 />
-
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 {requests.data.length === 0 ? (
                     <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">

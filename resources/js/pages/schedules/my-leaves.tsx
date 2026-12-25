@@ -13,11 +13,10 @@ import type { LeaveRow, TeamOption } from '@/modules/schedules/types';
 type Props = {
     leaves: LeaveRow[];
     teams: TeamOption[];
-    flash: string | null;
 };
 
 /** A servant's izin, newest first, each with its progress. */
-export default function MyLeaves({ leaves, teams, flash }: Props) {
+export default function MyLeaves({ leaves, teams }: Props) {
     const [requesting, setRequesting] = useState(false);
     const ask = (
         <Button
@@ -38,14 +37,6 @@ export default function MyLeaves({ leaves, teams, flash }: Props) {
                     title="Izin"
                     actions={leaves.length > 0 && ask}
                 />
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 {leaves.length === 0 ? (
                     <EmptyState

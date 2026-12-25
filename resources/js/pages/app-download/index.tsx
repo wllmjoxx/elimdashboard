@@ -26,11 +26,10 @@ type Props = {
         uploader: string | null;
     } | null;
     maxMb: number;
-    flash: string | null;
 };
 
 /** Admin › Aplikasi HP: the APK offered on the "Aplikasi" page. */
-export default function AppDownloadIndex({ release, maxMb, flash }: Props) {
+export default function AppDownloadIndex({ release, maxMb }: Props) {
     const [uploading, setUploading] = useState(false);
 
     return (
@@ -58,15 +57,6 @@ export default function AppDownloadIndex({ release, maxMb, flash }: Props) {
                         </>
                     }
                 />
-
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 {release ? (
                     <section className="grid gap-4 panel p-5 sm:grid-cols-[1fr_auto]">

@@ -1,10 +1,12 @@
 import { useLiquidLens } from '@/components/liquid-lens';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { HeaderClock } from '@/components/header-clock';
+import { Island } from '@/components/island';
 import { NavUser } from '@/components/nav-user';
 import { NotificationBell } from '@/components/notification-bell';
 import { SidebarToggle } from '@/components/sidebar-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { useIsland } from '@/lib/island';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
 
 /**
@@ -16,6 +18,7 @@ export function AppSidebarHeader({
 }: {
     breadcrumbs?: BreadcrumbItemType[];
 }) {
+    const island = useIsland();
     const lens = useLiquidLens<HTMLDivElement>({
         radius: 32,
         edge: 16,
@@ -28,17 +31,23 @@ export function AppSidebarHeader({
             {lens.filter}
             <div
                 ref={lens.ref}
+                data-island={island ? '' : undefined}
                 style={lens.style}
                 className="relative flex h-16 items-center gap-2 rounded-full glass-nav px-3 sm:gap-3"
             >
+                <Island />
                 <SidebarToggle />
-                <div className="min-w-0 flex-1">
+                <div className="island-yields-sm min-w-0 flex-1">
                     <Breadcrumbs breadcrumbs={breadcrumbs} />
                 </div>
-                <HeaderClock />
-                <NotificationBell />
-                <ThemeToggle />
-                <NavUser />
+                <div className="island-yields">
+                    <HeaderClock />
+                </div>
+                <div className="island-yields-sm flex items-center gap-2 sm:gap-3">
+                    <NotificationBell />
+                    <ThemeToggle />
+                    <NavUser />
+                </div>
             </div>
         </header>
     );

@@ -44,11 +44,10 @@ type Props = {
     duties: Duty[];
     incoming: SwapRow[];
     teams: TeamOption[];
-    flash: string | null;
 };
 
 /** A servant's own duties, switch requests and izin. */
-export default function MySchedule({ duties, incoming, teams, flash }: Props) {
+export default function MySchedule({ duties, incoming, teams }: Props) {
     const [swapping, setSwapping] = useState<Duty | null>(null);
     const [requestingLeave, setRequestingLeave] = useState(false);
     const answer = (swap: SwapRow, decision: 'accept' | 'decline') =>
@@ -77,15 +76,6 @@ export default function MySchedule({ duties, incoming, teams, flash }: Props) {
                         </>
                     }
                 />
-
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 {incoming.length > 0 && (
                     <section className="flex flex-col gap-3">

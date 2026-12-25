@@ -16,11 +16,10 @@ type Props = {
     team: { id: number; name: string };
     pending: LeaveRow[];
     decided: LeaveRow[];
-    flash: string | null;
 };
 
 /** Izin of a team, for those who may approve it. */
-export default function TeamLeaves({ team, pending, decided, flash }: Props) {
+export default function TeamLeaves({ team, pending, decided }: Props) {
     const [tab, setTab] = useState<'pending' | 'decided'>('pending');
     const [rejecting, setRejecting] = useState<LeaveRow | null>(null);
     const url = (leave: LeaveRow) =>
@@ -57,14 +56,6 @@ export default function TeamLeaves({ team, pending, decided, flash }: Props) {
                         onChange={setTab}
                     />
                 </PageHeader>
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 {list.length === 0 ? (
                     <EmptyState

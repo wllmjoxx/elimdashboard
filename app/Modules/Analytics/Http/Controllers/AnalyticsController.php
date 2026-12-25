@@ -25,6 +25,7 @@ class AnalyticsController extends Controller
             'period' => $period,
             'channel' => $channel ?? 'all',
             'online' => fn () => $report->online($channel),
+            'people' => fn () => $report->onlinePeople($channel),
             'report' => fn () => $report->period($period, $channel),
         ]);
     }

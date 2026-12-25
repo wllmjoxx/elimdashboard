@@ -7,7 +7,7 @@ return new class extends Migration
 {
     private const HEADING = 'Statistik kunjungan';
 
-    private const ADDITION = ' Browser atau aplikasi menyimpan kode acak tanpa nama supaya satu perangkat tidak dihitung dua kali. Bila Anda mengizinkan akses lokasi, nama kota diambil dari lokasi perangkat supaya lebih tepat. Titik lokasinya dibulatkan sekitar satu kilometer sebelum dikirim dan tidak disimpan. Anda boleh menolak; hanya absen pelayan yang membutuhkannya.';
+    private const ADDITION = ' Browser atau aplikasi menyimpan kode acak tanpa nama supaya satu orang tidak dihitung dua kali; kode ini tetap ada setelah nama akun dilepas. Bila Anda mengizinkan akses lokasi, nama kota diambil dari lokasi perangkat supaya lebih tepat. Titik lokasinya dibulatkan sekitar satu kilometer sebelum dikirim dan tidak disimpan. Anda boleh menolak; hanya absen pelayan yang membutuhkannya.';
 
     /** The privacy page must say what is used, also on a live site. */
     public function up(): void

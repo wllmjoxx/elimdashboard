@@ -35,7 +35,6 @@ type Props = {
     }[];
     summary: { present: number; late: number; absent: number; excused: number };
     reminders: { reminder_days: number; reminder_time: string };
-    flash: string | null;
 };
 
 /** A team's attendance in a month, with corrections and reminder settings. */
@@ -47,7 +46,6 @@ export default function TeamAttendance({
     events,
     summary,
     reminders,
-    flash,
 }: Props) {
     const [editing, setEditing] = useState<AttendanceRow | null>(null);
     const base = `/pelayanan/tim/${team.id}/absensi`;
@@ -111,14 +109,6 @@ export default function TeamAttendance({
                         </>
                     }
                 />
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
                 <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
                     {cards.map(([key, title]) => (
                         <StatCard

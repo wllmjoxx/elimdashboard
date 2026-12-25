@@ -57,6 +57,16 @@ class Report
             ->all();
     }
 
+    /** Accounts and guests, not devices: one person may be on two. */
+    public function onlinePeople(?string $channel = null): int
+    {
+        return DB::table('analytics_visits')
+            ->when($channel, fn (Builder $query) => $query->where('channel', $channel))
+            ->where('last_seen_at', '>=', now()->subSeconds((int) config('modules.analytics.online_seconds')))
+            ->distinct()
+            ->count('person');
+    }
+
     /**
      * "Andrew Wijaya" as "And*** Wij***", "andrew@mail.com" as
      *
@@ -144,7 +154,7 @@ class Report
     private function summary(CarbonImmutable $from, CarbonImmutable $to): array
     {
         $row = $this->visits($from, $to)
-            ->selectRaw('count(distinct visitor) as visitors, count(*) as visits, coalesce(sum(views), 0) as views, coalesce(avg(seconds), 0) as seconds')
+            ->selectRaw('count(distinct person) as visitors, count(*) as visits, coalesce(sum(views), 0) as views, coalesce(avg(seconds), 0) as seconds')
             ->selectRaw('coalesce(sum(case when seconds > 10 then 1 else 0 end), 0) as engaged')
             ->first();
         $visits = (int) ($row->visits ?? 0);
@@ -172,7 +182,7 @@ class Report
 
         foreach ($buckets as $i => $bucket) {
             $range = [$bucket['from']->utc()->toDateTimeString(), $bucket['to']->utc()->toDateTimeString()];
-            $query->selectRaw("count(distinct case when started_at >= ? and started_at < ? then visitor end) as p{$i}", $range)
+            $query->selectRaw("count(distinct case when started_at >= ? and started_at < ? then person end) as p{$i}", $range)
                 ->selectRaw("coalesce(sum(case when started_at >= ? and started_at < ? then 1 else 0 end), 0) as k{$i}", $range)
                 ->selectRaw("coalesce(sum(case when started_at >= ? and started_at < ? then views else 0 end), 0) as h{$i}", $range);
         }
@@ -189,7 +199,7 @@ class Report
     }
 
     /**
-     * Counted by device: someone who comes back three times counts once.
+     * Devices are counted once each, everything else once per person.
      *
      * @return list<array{label: string, count: int}>
      */
@@ -198,7 +208,7 @@ class Report
         return $this->visits($from, $to)
             ->whereNotNull($column)
             ->select($column.' as label')
-            ->selectRaw('count(distinct visitor) as total')
+            ->selectRaw('count(distinct '.(in_array($column, ['source', 'channel'], true) ? 'person' : 'visitor').') as total')
             ->groupBy($column)
             ->orderByDesc('total')
             ->orderBy('label')
@@ -216,7 +226,7 @@ class Report
         return $this->visits($from, $to)
             ->whereNotNull('country')
             ->select('country', 'region', 'city')
-            ->selectRaw('count(distinct visitor) as total')
+            ->selectRaw('count(distinct person) as total')
             ->groupBy('country', 'region', 'city')
             ->orderByDesc('total')
             ->limit(8)

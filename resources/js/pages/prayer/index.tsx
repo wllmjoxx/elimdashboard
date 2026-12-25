@@ -27,7 +27,6 @@ type Props = {
     statuses: (Option & { count: number })[];
     categories: Option[];
     canExport: boolean;
-    flash: string | null;
 };
 
 /** Tim Doa panel: prayer requests of one week (PRD 4.6). */
@@ -38,7 +37,6 @@ export default function PrayerIndex({
     statuses,
     categories,
     canExport,
-    flash,
 }: Props) {
     const query = (changes: Record<string, string | null>) => {
         const next = { week: week.start, ...filters, ...changes };
@@ -97,15 +95,6 @@ export default function PrayerIndex({
                         </>
                     }
                 />
-
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 <div className="flex flex-wrap items-center gap-3">
                     <div className="flex items-center gap-1 rounded-full border p-1">

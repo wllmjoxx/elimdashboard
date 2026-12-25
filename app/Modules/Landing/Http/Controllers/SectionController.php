@@ -105,7 +105,7 @@ class SectionController extends Controller
             }
         });
 
-        return back()->with('status', 'Urutan section tersimpan.');
+        return back()->with('status', 'Urutan bagian tersimpan.');
     }
 
     public function visibility(Request $request, string $section): RedirectResponse

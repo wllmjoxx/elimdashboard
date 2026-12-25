@@ -26,11 +26,10 @@ type Row = {
 
 type Props = {
     announcements: Row[];
-    flash: string | null;
 };
 
 /** Admin › Pengumuman: announcements of the branch, pinned first. */
-export default function AnnouncementsIndex({ announcements, flash }: Props) {
+export default function AnnouncementsIndex({ announcements }: Props) {
     return (
         <>
             <Head title="Pengumuman" />
@@ -49,15 +48,6 @@ export default function AnnouncementsIndex({ announcements, flash }: Props) {
                         </>
                     }
                 />
-
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 {announcements.length === 0 ? (
                     <EmptyState

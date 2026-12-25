@@ -8,13 +8,13 @@ import { cn } from '@/lib/utils';
 import type { AttendanceRow } from '@/modules/attendance/types';
 import { statusClass } from '@/modules/attendance/types';
 
-type Props = { duties: AttendanceRow[]; flash: string | null };
+type Props = { duties: AttendanceRow[] };
 
 /**
  * "Konfirmasi hadir" and check-in. Check-in uses the browser's location; the
  * church WiFi also counts.
  */
-export default function MyAttendance({ duties, flash }: Props) {
+export default function MyAttendance({ duties }: Props) {
     const [busy, setBusy] = useState<number | null>(null);
     const [error, setError] = useState<string | null>(null);
 
@@ -65,14 +65,6 @@ export default function MyAttendance({ duties, flash }: Props) {
                     title="Absen"
                     description="Absen dibuka 1 jam sebelum jam tiba, di gereja atau lewat WiFi gereja."
                 />
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
                 {error && (
                     <p
                         role="alert"

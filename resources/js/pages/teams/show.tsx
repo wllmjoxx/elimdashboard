@@ -49,7 +49,6 @@ type Props = {
     team: TeamDetail;
     tab: Tab;
     emailCheck: { emails: string; results: EmailCheckResult[] } | null;
-    flash: string | null;
 };
 
 const tabs: { key: Tab; title: string }[] = [
@@ -59,7 +58,7 @@ const tabs: { key: Tab; title: string }[] = [
 ];
 
 /** One team: members by email, custom roles, and what Pengurus may do. */
-export default function TeamShow({ team, tab, emailCheck, flash }: Props) {
+export default function TeamShow({ team, tab, emailCheck }: Props) {
     const [current, setCurrent] = useState<Tab>(tab);
 
     return (
@@ -137,15 +136,6 @@ export default function TeamShow({ team, tab, emailCheck, flash }: Props) {
                     value={current}
                     onChange={setCurrent}
                 />
-
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 {current === 'anggota' && (
                     <MembersTab team={team} emailCheck={emailCheck} />

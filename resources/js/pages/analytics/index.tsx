@@ -67,6 +67,8 @@ type Props = {
     period: Period;
     channel: Channel;
     online: Visitor[];
+    /** Fewer than the list when someone is on two devices. */
+    people: number;
     report: {
         summary: Summary;
         previous: Summary;
@@ -141,10 +143,11 @@ export default function AnalyticsIndex({
     period,
     channel,
     online,
+    people,
     report,
 }: Props) {
     usePoll(10_000, {
-        only: ['online', 'report'],
+        only: ['online', 'people', 'report'],
         headers: { 'X-Background': '1' },
     });
     const { navigation } = usePage().props;
@@ -244,7 +247,7 @@ export default function AnalyticsIndex({
                                         )}
                                     />
                                 </span>
-                                {number(online.length)} orang sedang online
+                                {number(people)} orang sedang online
                             </span>
                         }
                     />
