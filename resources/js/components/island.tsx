@@ -1,6 +1,12 @@
 import { usePage } from '@inertiajs/react';
 import { Check, Info, TriangleAlert, X } from 'lucide-react';
-import { type CSSProperties, useEffect, useState } from 'react';
+import {
+    type CSSProperties,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from 'react';
 import {
     hideIsland,
     type IslandKind,
@@ -21,8 +27,8 @@ const looks: Record<IslandKind, { icon: typeof Check; className: string }> = {
 let lastNotice: string | null = null;
 
 /**
- * Feedback as a drop of glass that swells out of the middle of the top bar,
- * like the Dynamic Island, and flows back after a moment. Only transform
+ * A thin black bar that waits at the top of the header, like the Dynamic
+ * Island. Feedback grows out of it and shrinks back into it. Only transform
  * and opacity move (app.css, "Island"), so it stays smooth on slow phones.
  */
 export function Island() {
@@ -47,8 +53,9 @@ export function Island() {
         <div
             role="status"
             aria-live="polite"
-            className="pointer-events-none absolute inset-x-2 inset-y-2 z-10 flex items-center justify-center"
+            className="pointer-events-none absolute inset-x-2 top-1.5 z-10 flex justify-center"
         >
+            <span aria-hidden className="island-bar" />
             {message && <Drop key={message.id} message={message} />}
         </div>
     );
@@ -58,17 +65,35 @@ function Drop({ message }: { message: IslandMessage }) {
     // Every page draws the bar anew: go on where the last one was.
     const [elapsed] = useState(() => Date.now() - message.since);
     const { icon: Icon, className } = looks[message.kind];
+    const box = useRef<HTMLButtonElement>(null);
+
+    // Starts and ends exactly as wide as the waiting bar.
+    useLayoutEffect(() => {
+        const drop = box.current;
+
+        if (drop) {
+            const bar = drop.parentElement?.querySelector('.island-bar');
+            drop.style.setProperty(
+                '--island-from',
+                String(
+                    (bar?.getBoundingClientRect().width ?? 96) /
+                        drop.offsetWidth,
+                ),
+            );
+        }
+    }, []);
 
     return (
         <button
+            ref={box}
             type="button"
             onClick={hideIsland}
             title="Tutup"
-            className="island pointer-events-auto relative flex h-12 max-w-full min-w-44 items-center outline-none sm:max-w-md lg:max-w-lg"
+            className="island pointer-events-auto relative flex h-13 max-w-full min-w-44 items-center text-white outline-none sm:max-w-md lg:max-w-lg"
             style={
                 {
                     '--island-in': `${-elapsed}ms`,
-                    '--island-out': `${message.lasts - 700 - elapsed}ms`,
+                    '--island-out': `${message.lasts - 800 - elapsed}ms`,
                 } as CSSProperties
             }
         >
