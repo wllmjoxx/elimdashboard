@@ -176,4 +176,28 @@ class LiveAutoTest extends TestCase
             ->put('/admin/landing/live', ['url' => 'https://youtu.be/zyxwvutsrqp', 'title' => 'Ibadah', 'is_live' => true]);
         $this->assertEqualsWithDelta(1.7699, $this->live()['aspect'], 0.001);
     }
+
+    public function test_removing_the_channel_stops_the_detection(): void
+    {
+        $hero = SiteSection::query()->where('key', 'hero')->first();
+        $live = ['url' => 'https://www.youtube.com/watch?v=abcdefghijk', 'title' => 'Ibadah', 'is_live' => true, 'started_at' => now()->toIso8601String(), 'channel' => '@ggpelim'];
+        $hero->content = [...$hero->content, 'live' => [...$live, 'mode' => 'auto']];
+        $hero->save();
+
+        $this->actingAs(User::factory()->create())->delete('/admin/landing/live')->assertForbidden();
+        $this->assertSame('@ggpelim', $this->live()['channel']);
+
+        $this->actingAs($this->admin)->delete('/admin/landing/live')->assertRedirect();
+        $this->assertSame([], $this->live());
+        $this->artisan('landing:check-live')->assertSuccessful();
+        Http::assertNothingSent();
+
+        // A manual link is not from the channel, so it stays on the homepage.
+        $hero->refresh();
+        $hero->content = [...$hero->content, 'live' => [...$live, 'mode' => 'manual']];
+        $hero->save();
+        $this->actingAs($this->admin)->delete('/admin/landing/live')->assertRedirect();
+        $this->assertNull($this->live()['channel']);
+        $this->assertTrue($this->live()['is_live']);
+    }
 }

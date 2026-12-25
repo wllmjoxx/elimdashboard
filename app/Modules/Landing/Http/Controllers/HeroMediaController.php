@@ -141,6 +141,28 @@ class HeroMediaController extends Controller
     }
 
     /**
+     * Forget the YouTube channel and the live found on it, so the checker
+     * stops looking.
+     */
+    public function destroyLive(): RedirectResponse
+    {
+        $hero = $this->hero();
+        $content = $hero->content;
+
+        // A manual link does not come from the channel, so it stays.
+        if (($content['live']['mode'] ?? 'manual') === 'auto') {
+            unset($content['live']);
+        } elseif (isset($content['live'])) {
+            $content['live']['channel'] = null;
+        }
+
+        $hero->content = $content;
+        $hero->save();
+
+        return back()->with('status', 'Channel YouTube dihapus. Deteksi live otomatis berhenti.');
+    }
+
+    /**
      * How the videos show: in a frame under the welcome ("frame") or full
      * width behind it, softly blurred ("background"). A live stream always
      * plays in the frame.

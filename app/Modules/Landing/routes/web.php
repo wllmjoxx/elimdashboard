@@ -73,6 +73,7 @@ Route::middleware(['auth', 'verified', 'can:landing.manage'])
         // Videos and live stream for the first homepage segment.
         Route::get('/video', [HeroMediaController::class, 'index'])->name('media.index');
         Route::put('/live', [HeroMediaController::class, 'updateLive'])->name('live.update');
+        Route::delete('/live', [HeroMediaController::class, 'destroyLive'])->name('live.destroy');
         Route::put('/video-mode', [HeroMediaController::class, 'updateMode'])->name('media.mode');
         Route::post('/videos', [HeroMediaController::class, 'store'])->name('videos.store');
         Route::post('/videos/order', [HeroMediaController::class, 'reorder'])->name('videos.order');

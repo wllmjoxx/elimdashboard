@@ -22,39 +22,41 @@ export function LandingAdminNav() {
     return (
         <nav
             aria-label="Pengaturan landing page"
-            className="flex flex-wrap items-center gap-2 border-b pb-3"
+            className="flex items-center gap-4 border-b pb-3"
         >
-            {items.map((item) => {
-                const active =
-                    item.href === index.url()
-                        ? path === item.href ||
-                          path.startsWith(`${item.href}/sections`)
-                        : path.startsWith(item.href);
+            <div className="-mx-1 flex min-w-0 flex-1 [scrollbar-width:none] gap-1 overflow-x-auto px-1 [&::-webkit-scrollbar]:hidden">
+                {items.map((item) => {
+                    const active =
+                        item.href === index.url()
+                            ? path === item.href ||
+                              path.startsWith(`${item.href}/sections`)
+                            : path.startsWith(item.href);
 
-                return (
-                    <Link
-                        key={item.href}
-                        href={item.href}
-                        aria-current={active ? 'page' : undefined}
-                        className={cn(
-                            'rounded-full px-4 py-1.5 text-sm font-medium transition-colors',
-                            active
-                                ? 'bg-primary text-primary-foreground'
-                                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                        )}
-                    >
-                        {item.label}
-                    </Link>
-                );
-            })}
+                    return (
+                        <Link
+                            key={item.href}
+                            href={item.href}
+                            aria-current={active ? 'page' : undefined}
+                            className={cn(
+                                'shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition-colors',
+                                active
+                                    ? 'bg-primary text-primary-foreground'
+                                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                            )}
+                        >
+                            {item.label}
+                        </Link>
+                    );
+                })}
+            </div>
             <a
                 href={home.url()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="ml-auto inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+                className="inline-flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
             >
-                Lihat situs
-                <ExternalLink className="size-3.5" />
+                <span className="max-sm:sr-only">Lihat situs</span>
+                <ExternalLink className="size-4" />
             </a>
         </nav>
     );
