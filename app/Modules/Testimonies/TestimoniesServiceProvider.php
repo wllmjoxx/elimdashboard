@@ -2,6 +2,8 @@
 
 namespace App\Modules\Testimonies;
 
+use App\Modules\Core\Notifications\StaffAlert;
+use App\Modules\Core\Support\StaffAlerts;
 use App\Modules\Mobile\Support\MobileApi;
 use App\Modules\Testimonies\Database\Seeders\TestimoniesSeeder;
 use App\Modules\Testimonies\Enums\TestimonyStatus;
@@ -76,6 +78,18 @@ class TestimoniesServiceProvider extends ModuleServiceProvider
         }
 
         Gate::policy(Testimony::class, TestimonyPolicy::class);
+
+        // Says nothing about who sent it: testimonies are anonymous.
+        Testimony::created(function (Testimony $testimony): void {
+            if ($testimony->status === TestimonyStatus::Pending) {
+                StaffAlerts::send('testimonies.moderate', $testimony->church_id, new StaffAlert(
+                    'Kesaksian baru',
+                    'Satu kesaksian menunggu ditinjau.',
+                    route('testimonies.index'),
+                    '/kelola/kesaksian',
+                ));
+            }
+        });
 
         // The limiter stores only a hash of the key in the cache, and it
         // expires with the window: a short-lived IP hash (PRD 4.7). The IP is

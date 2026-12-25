@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { Download, Smartphone, TabletSmartphone } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { publicButton } from '@/layouts/public-layout';
 import { PageHero, Panel } from '@/modules/landing/components';
 import { nav } from '@/modules/landing/nav';
@@ -21,7 +22,7 @@ function Steps({ steps }: { steps: string[] }) {
         <ol className="grid gap-3 text-sm">
             {steps.map((step, index) => (
                 <li key={step} className="flex gap-3">
-                    <span className="grid size-6 shrink-0 place-items-center border border-foreground/20 font-condensed text-xs">
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-foreground/10 text-xs font-semibold tabular-nums">
                         {index + 1}
                     </span>
                     <span className="pt-0.5">{step}</span>
@@ -39,22 +40,9 @@ export default function AppDownloadPublic({ release }: Props) {
 
             <PageHero
                 eyebrow="Aplikasi HP"
-                title="GGP Elim di genggaman"
-                description="Renungan, jadwal pelayanan, absen, dan pokok doa langsung dari HP Anda. Masuk dengan akun website GGP Elim."
-            >
-                {release && (
-                    <div className="mt-8 flex flex-wrap items-center gap-4">
-                        <a href={download.url()} className={publicButton.solid}>
-                            <Download className="size-4" />
-                            Unduh untuk Android
-                        </a>
-                        <p className="text-sm text-band-muted">
-                            Versi {release.version} · {release.sizeMb} MB ·
-                            Android 7.0 ke atas
-                        </p>
-                    </div>
-                )}
-            </PageHero>
+                title="GGP Elim di HP Anda"
+                description="Renungan, jadwal pelayanan, absen, dan pokok doa langsung dari satu aplikasi. Masuk dengan akun website GGP Elim."
+            />
 
             <section className="px-4 py-16 sm:px-6 sm:py-24 lg:px-10">
                 <Reveal className="mx-auto grid max-w-7xl gap-6 lg:grid-cols-2">
@@ -70,9 +58,26 @@ export default function AppDownloadPublic({ release }: Props) {
                         </h2>
                         {release ? (
                             <>
+                                <div className="flex flex-col gap-3">
+                                    <a
+                                        href={download.url()}
+                                        className={cn(
+                                            publicButton.solid,
+                                            'w-full py-4',
+                                        )}
+                                    >
+                                        <Download className="size-4" />
+                                        Unduh untuk Android
+                                    </a>
+                                    <p className="text-center text-sm text-muted-foreground">
+                                        Versi {release.version} ·{' '}
+                                        {release.sizeMb} MB · Android 7.0 ke
+                                        atas
+                                    </p>
+                                </div>
                                 <Steps
                                     steps={[
-                                        'Ketuk Unduh untuk Android di atas, dari HP Anda.',
+                                        'Ketuk tombol Unduh untuk Android dari HP Anda.',
                                         'Buka file yang terunduh, lalu pilih Pasang.',
                                         'Bila HP meminta izin "Instal aplikasi tidak dikenal", izinkan untuk browser Anda.',
                                         'Buka GGP Elim, lalu masuk dengan email dan password akun website.',

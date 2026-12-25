@@ -1,5 +1,7 @@
-/* GGP Elim email: warm ivory page, white card with a flame accent line,
-   soft greys for text, the brand orange for buttons and the sign-in code. */
+/* GGP Elim email: a soft warm-to-violet light, and on it a card and a code
+   panel like panes of glass. Mail programs cannot blur what lies behind, so
+   the glass is see-through white with a bright edge. Programs without
+   gradients or transparency show plain ivory and white. */
 
 body,
 body *:not(html):not(style):not(br):not(tr):not(code) {
@@ -86,6 +88,13 @@ img {
     -premailer-cellspacing: 0;
     -premailer-width: 100%;
     background-color: #f6f3ee;
+    background-image: linear-gradient(
+        155deg,
+        #ffd9b8 0%,
+        #fbeee3 32%,
+        #f1ecf8 62%,
+        #d9d3ff 100%
+    );
     margin: 0;
     padding: 0;
     width: 100%;
@@ -119,8 +128,27 @@ img {
     width: 48px;
 }
 
+.logo-tile {
+    background-color: rgba(255, 255, 255, 0.7);
+    border: 1px solid #ffffff;
+    border-radius: 22px;
+    box-shadow: 0 12px 28px -12px rgba(70, 40, 90, 0.4);
+    display: inline-block;
+    line-height: 0;
+    margin: 0 auto 14px;
+    padding: 12px 16px;
+}
+
+/* For a white logo. */
+.logo-tile-dark {
+    background-color: #131218;
+    background-image: linear-gradient(145deg, #2c2a35, #0d0c12);
+    border-color: #45424f;
+}
+
 .logo-custom {
-    height: 56px;
+    display: block;
+    height: 52px;
     max-width: 200px;
     width: auto;
 }
@@ -134,7 +162,7 @@ img {
 }
 
 .tagline {
-    color: #a8a1ab;
+    color: #756e7c;
     display: block;
     font-size: 11px;
     letter-spacing: 2.5px;
@@ -148,9 +176,7 @@ img {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
     -premailer-width: 100%;
-    background-color: #f6f3ee;
-    border-bottom: 1px solid #f6f3ee;
-    border-top: 1px solid #f6f3ee;
+    background-color: transparent;
     margin: 0;
     padding: 0;
     width: 100%;
@@ -160,10 +186,12 @@ img {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
     -premailer-width: 570px;
-    background-color: #ffffff;
-    border: 1px solid #ece6dc;
-    border-radius: 18px;
-    box-shadow: 0 10px 30px rgba(60, 40, 20, 0.06);
+    background-color: rgba(255, 255, 255, 0.72);
+    border: 1px solid #ffffff;
+    border-radius: 28px;
+    box-shadow:
+        inset 0 1px 0 #ffffff,
+        0 24px 60px -18px rgba(70, 40, 90, 0.28);
     margin: 0 auto;
     overflow: hidden;
     padding: 0;
@@ -171,8 +199,7 @@ img {
 }
 
 .accent {
-    background-color: #f97316;
-    background-image: linear-gradient(90deg, #f97316, #f59e0b, #c026d3);
+    background-color: transparent;
     height: 4px;
 }
 
@@ -183,7 +210,7 @@ img {
 /* Subcopy */
 
 .subcopy {
-    border-top: 1px solid #f0ebe3;
+    border-top: 1px solid rgba(60, 40, 80, 0.12);
     margin-top: 24px;
     padding-top: 22px;
 }
@@ -206,14 +233,14 @@ img {
 }
 
 .footer p {
-    color: #a8a1ab;
+    color: #756e7c;
     font-size: 12px;
     line-height: 1.6em;
     text-align: center;
 }
 
 .footer a {
-    color: #a8a1ab;
+    color: #756e7c;
     text-decoration: underline;
 }
 
@@ -305,7 +332,7 @@ img {
 }
 
 .panel-content {
-    background-color: #fff7f0;
+    background-color: rgba(255, 255, 255, 0.65);
     border-radius: 0 10px 10px 0;
     color: #4a4650;
     padding: 16px;
@@ -327,16 +354,26 @@ img {
 /* Sign-in code */
 
 .otp {
-    background-color: #fff7f0;
-    border: 1px solid #fde3cf;
-    border-radius: 14px;
-    color: #c2410c;
+    background-color: rgba(255, 255, 255, 0.62);
+    background-image: linear-gradient(
+        140deg,
+        rgba(255, 255, 255, 0.95),
+        rgba(255, 233, 214, 0.6) 55%,
+        rgba(228, 221, 255, 0.65)
+    );
+    border: 1px solid #ffffff;
+    border-radius: 22px;
+    box-shadow:
+        inset 0 1px 0 #ffffff,
+        0 14px 34px -14px rgba(190, 80, 20, 0.35);
+    color: #b93a08;
     font-family: 'SF Mono', Menlo, Consolas, 'Courier New', monospace;
-    font-size: 34px;
+    font-size: 36px;
     font-weight: 700;
-    letter-spacing: 10px;
-    margin: 6px 0 20px;
-    padding: 18px 10px 18px 20px;
+    letter-spacing: 11px;
+    line-height: 44px;
+    margin: 10px 0 24px;
+    padding: 22px 10px 22px 21px;
     text-align: center;
 }
 

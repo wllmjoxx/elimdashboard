@@ -1,5 +1,6 @@
+import { EmptyScene } from '@/components/empty-scene';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, BookOpen } from 'lucide-react';
 import { DevotionalArticle } from '@/modules/devotionals/devotional-article';
 import type { Paginated, PublicDevotional } from '@/modules/devotionals/types';
 import { PageHero, Pagination } from '@/modules/landing/components';
@@ -39,9 +40,11 @@ export default function DevotionalsPublicIndex({ latest, archive }: Props) {
                 </section>
             ) : (
                 archive.current_page === 1 && (
-                    <p className="mx-auto max-w-3xl px-4 py-16 text-lg text-muted-foreground sm:px-6">
-                        Belum ada renungan yang terbit. Silakan kembali besok.
-                    </p>
+                    <EmptyScene
+                        icon={BookOpen}
+                        title="Belum ada renungan"
+                        description="Renungan berikutnya terbit sebentar lagi. Silakan kembali besok."
+                    />
                 )
             )}
 

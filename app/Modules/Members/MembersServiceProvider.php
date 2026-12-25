@@ -3,10 +3,13 @@
 namespace App\Modules\Members;
 
 use App\Models\User;
+use App\Modules\Core\Notifications\StaffAlert;
+use App\Modules\Core\Support\StaffAlerts;
 use App\Modules\Members\Database\Seeders\MembersSeeder;
 use App\Modules\Members\Enums\MemberStatus;
 use App\Modules\Members\Http\Middleware\EnsureAccountIsActive;
 use App\Modules\Members\Models\Member;
+use App\Modules\Members\Models\MemberProfile;
 use App\Modules\Members\Policies\MemberPolicy;
 use App\Modules\Mobile\Support\MobileApi;
 use App\Support\Modules\ModuleServiceProvider;
@@ -91,6 +94,30 @@ class MembersServiceProvider extends ModuleServiceProvider
         }
 
         Gate::policy(Member::class, MemberPolicy::class);
+
+        Member::created(function (Member $member): void {
+            if ($member->status === MemberStatus::Pending) {
+                StaffAlerts::send('members.approve', $member->church_id, new StaffAlert(
+                    'Pendaftar baru',
+                    "{$member->name} mendaftar dan menunggu persetujuan.",
+                    route('members.index'),
+                    '/kelola/jemaat',
+                ), $member->id);
+            }
+        });
+
+        MemberProfile::updated(function (MemberProfile $profile): void {
+            if ($profile->wasChanged('deletion_requested_at') && $profile->deletion_requested_at !== null) {
+                $member = Member::query()->withoutGlobalScopes()->find($profile->user_id);
+
+                StaffAlerts::send('members.deactivate', $member?->church_id, new StaffAlert(
+                    'Permintaan hapus akun',
+                    "{$member?->name} meminta akunnya dihapus.",
+                    route('members.index'),
+                    '/kelola/jemaat',
+                ), $profile->user_id);
+            }
+        });
 
         $this->signInOnlyActiveAccounts();
 

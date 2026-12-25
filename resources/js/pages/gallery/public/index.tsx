@@ -1,3 +1,5 @@
+import { EmptyScene } from '@/components/empty-scene';
+import { Images } from 'lucide-react';
 import { Head, Link } from '@inertiajs/react';
 import { publicButton } from '@/layouts/public-layout';
 import type { Album } from '@/modules/gallery/types';
@@ -89,9 +91,11 @@ function AlbumList({
             <div className="mx-auto max-w-7xl">
                 {titled && <SectionTitle>Album</SectionTitle>}
                 {albums.data.length === 0 ? (
-                    <p className="text-lg text-muted-foreground">
-                        Belum ada album foto.
-                    </p>
+                    <EmptyScene
+                        icon={Images}
+                        title="Belum ada album foto"
+                        description="Momen ibadah dan kegiatan akan dikumpulkan di sini."
+                    />
                 ) : (
                     <ul className="grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
                         {albums.data.map((album) => (
