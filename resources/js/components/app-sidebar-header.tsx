@@ -1,3 +1,4 @@
+import { useLiquidLens } from '@/components/liquid-lens';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { HeaderClock } from '@/components/header-clock';
 import { NavUser } from '@/components/nav-user';
@@ -15,14 +16,21 @@ export function AppSidebarHeader({
 }: {
     breadcrumbs?: BreadcrumbItemType[];
 }) {
+    const lens = useLiquidLens<HTMLDivElement>({
+        radius: 32,
+        edge: 16,
+        strength: 34,
+        blur: 3.5,
+    });
+
     return (
         <header className="sticky top-0 z-20 shrink-0 px-3 pt-3 md:px-6">
-            {/* What scrolls past the capsule fades out instead of being cut. */}
-            <span
-                aria-hidden
-                className="pointer-events-none absolute inset-x-0 top-0 h-12 bg-linear-to-b from-background to-transparent"
-            />
-            <div className="relative flex h-16 items-center gap-2 rounded-full glass-nav px-3 sm:gap-3">
+            {lens.filter}
+            <div
+                ref={lens.ref}
+                style={lens.style}
+                className="relative flex h-16 items-center gap-2 rounded-full glass-nav px-3 sm:gap-3"
+            >
                 <SidebarToggle />
                 <div className="min-w-0 flex-1">
                     <Breadcrumbs breadcrumbs={breadcrumbs} />
