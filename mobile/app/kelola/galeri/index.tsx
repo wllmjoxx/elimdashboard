@@ -189,7 +189,7 @@ export default function GalleryAdmin() {
                                     style={{
                                         width: '100%',
                                         aspectRatio: 1,
-                                        backgroundColor: c.skySoft,
+                                        backgroundColor: c.fill,
                                         borderTopLeftRadius: radius.card,
                                         borderTopRightRadius: radius.card,
                                     }}

@@ -162,7 +162,7 @@ function SegmentForm({
             >
                 <MenuItem
                     thumb={preview ?? undefined}
-                    icon="image"
+                    icon="image-outline"
                     tone="sky"
                     title={preview ? 'Ganti gambar' : 'Pilih gambar'}
                     onPress={async () =>
@@ -174,7 +174,7 @@ function SegmentForm({
                 />
                 {segment.image_url && !image ? (
                     <MenuItem
-                        icon="trash"
+                        icon="trash-outline"
                         danger
                         title="Hapus gambar"
                         onPress={() => void save(true)}

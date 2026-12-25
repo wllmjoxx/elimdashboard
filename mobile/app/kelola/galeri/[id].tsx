@@ -265,7 +265,7 @@ export default function AlbumAdmin() {
                         >
                             {data.can.upload ? (
                                 <MenuItem
-                                    icon="cloud-upload"
+                                    icon="cloud-upload-outline"
                                     tone="flame"
                                     title="Unggah foto"
                                     value={busy ? 'Mengunggah…' : undefined}
@@ -274,7 +274,7 @@ export default function AlbumAdmin() {
                             ) : null}
                             {data.can.manage ? (
                                 <MenuItem
-                                    icon="create"
+                                    icon="create-outline"
                                     tone="sky"
                                     title="Ubah album"
                                     onPress={() => {
@@ -292,7 +292,7 @@ export default function AlbumAdmin() {
                             ) : null}
                             {data.can.manage ? (
                                 <MenuItem
-                                    icon="trash"
+                                    icon="trash-outline"
                                     danger
                                     title="Hapus album"
                                     onPress={() =>

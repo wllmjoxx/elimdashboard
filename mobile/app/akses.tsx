@@ -97,7 +97,7 @@ export default function ChoosePortalScreen() {
                             >
                                 Shalom, {first}
                             </Text>
-                            <Body muted>Mau buka akses yang mana?</Body>
+                            <Body muted>Pilih akses yang ingin dibuka.</Body>
                         </View>
                     </View>
                     <View style={{ gap: space.md }}>

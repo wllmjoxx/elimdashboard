@@ -151,12 +151,12 @@ export default function DevotionalForm() {
             {form.data?.canPublish ? (
                 <Toggle
                     label="Terbitkan"
-                    hint="Matikan kalau mau simpan dulu."
+                    hint="Matikan untuk menyimpan sebagai draf."
                     value={publish}
                     onChange={setPublish}
                 />
             ) : (
-                <Notice>Nanti Admin yang cek sebelum terbit.</Notice>
+                <Notice>Admin meninjau renungan sebelum terbit.</Notice>
             )}
             {error && !Object.keys(error.errors).length ? (
                 <Notice tone="error">{error.message}</Notice>

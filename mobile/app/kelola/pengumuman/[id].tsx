@@ -147,7 +147,7 @@ export default function AnnouncementForm() {
             />
             <Toggle
                 label="Tampilkan"
-                hint="Matikan kalau mau simpan dulu."
+                hint="Matikan untuk menyimpan sebagai draf."
                 value={published}
                 onChange={setPublished}
             />

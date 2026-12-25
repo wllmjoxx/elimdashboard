@@ -195,13 +195,13 @@ export default function EventForm() {
             ) : null}
             <MenuList title="Poster">
                 <MenuItem
-                    icon="image"
+                    icon="image-outline"
                     title={preview ? 'Ganti gambar' : 'Pilih gambar'}
                     onPress={() => void pick()}
                 />
                 {preview ? (
                     <MenuItem
-                        icon="trash"
+                        icon="trash-outline"
                         danger
                         title="Hapus gambar"
                         onPress={() => {
@@ -302,7 +302,7 @@ export default function EventForm() {
             />
             <Toggle
                 label="Tampilkan"
-                hint="Matikan kalau mau simpan dulu."
+                hint="Matikan untuk menyimpan sebagai draf."
                 value={published}
                 onChange={setPublished}
             />

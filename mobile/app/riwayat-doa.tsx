@@ -44,7 +44,7 @@ export default function PrayerHistoryScreen() {
         status === 'answered'
             ? c.success
             : status === 'prayed'
-              ? c.sky
+              ? c.muted
               : c.gold;
 
     return (

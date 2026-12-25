@@ -382,9 +382,9 @@ export default function TeamsAdmin() {
                                         }
                                     >
                                         <Ionicons
-                                            name="pencil"
+                                            name="create-outline"
                                             size={18}
-                                            color={c.flame}
+                                            color={c.muted}
                                         />
                                     </Pressable>
                                 }
