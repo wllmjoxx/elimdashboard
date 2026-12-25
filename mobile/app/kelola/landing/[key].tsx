@@ -97,7 +97,7 @@ export default function SectionEditorScreen() {
         } catch (e) {
             if (e instanceof ApiError && Object.keys(e.errors).length) {
                 setError(e);
-                setFailure('Ada isian yang perlu dicek.');
+                setFailure('Ada isian yang perlu diperbaiki.');
             } else setFailure(errorText(e));
         } finally {
             setBusy(null);

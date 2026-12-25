@@ -89,7 +89,7 @@ class HeroMediaController extends Controller
             $hero->save();
 
             if (! $switch->run($hero)) {
-                return back()->with('status', 'Mode otomatis aktif. YouTube belum bisa dicek sekarang, dicoba lagi tiap 2 menit.');
+                return back()->with('status', 'Mode otomatis aktif. YouTube belum dapat diperiksa sekarang, dicoba lagi tiap 2 menit.');
             }
 
             return back()->with('status', ($hero->content['live']['is_live'] ?? false)

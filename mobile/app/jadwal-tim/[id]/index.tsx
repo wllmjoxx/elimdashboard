@@ -1,10 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
 
 import {
-    Body,
     Button,
     Empty,
     ErrorState,
@@ -17,10 +15,17 @@ import {
     Panel,
     Screen,
 } from '@/components/ui';
-import { DutyCard } from '@/components/duty-card';
+import { DutyCard, PostList } from '@/components/duty-card';
 import { api } from '@/lib/api';
 import type { RosterView } from '@/lib/types';
-import { sf, space, usePalette } from '@/theme';
+import { space, usePalette } from '@/theme';
+
+/** People still missing at a service. */
+const shortBy = (event: RosterView['roster']['events'][number]) =>
+    event.needs.reduce(
+        (sum, need) => sum + Math.max(0, need.needed - need.people.length),
+        0,
+    );
 
 /**
  * A team's month in the app: read it, and approve or send it back when it
@@ -95,53 +100,33 @@ export default function TeamRosterScreen() {
             {roster.events.map((event) => (
                 <DutyCard
                     key={event.id}
+                    folds
                     dateLabel={event.dateLabel}
                     title={event.name}
-                    detail={`Mulai ${event.startsAt.replace(':', '.')} · harus tiba ${event.arriveBy.replace(':', '.')}`}
+                    detail={`Mulai ${event.startsAt.replace(':', '.')} · tiba ${event.arriveBy.replace(':', '.')}`}
+                    status={
+                        shortBy(event)
+                            ? `Kurang ${shortBy(event)} orang`
+                            : undefined
+                    }
+                    statusTone="danger"
                 >
                     {event.needs.length > 0 ? (
-                        <View style={{ gap: space.md }}>
-                            {event.needs.map((need) => (
-                                <View
-                                    key={need.positionId}
-                                    style={{
-                                        flexDirection: 'row',
-                                        gap: space.md,
-                                    }}
-                                >
-                                    <View style={{ width: 118 }}>
-                                        <Body muted size={15}>
-                                            {need.position}
-                                        </Body>
-                                    </View>
-                                    <View style={{ flex: 1 }}>
-                                        {need.people.map((person) => (
-                                            <Body
-                                                key={person.assignmentId}
-                                                size={15}
-                                            >
-                                                {person.name}
-                                                {person.status !== 'assigned'
-                                                    ? ` (${person.statusLabel})`
-                                                    : ''}
-                                            </Body>
-                                        ))}
-                                        {need.people.length < need.needed ? (
-                                            <Text
-                                                style={{
-                                                    ...sf.ui,
-                                                    fontSize: 15,
-                                                    lineHeight: 22,
-                                                    color: c.cross,
-                                                }}
-                                            >
-                                                {`Kurang ${need.needed - need.people.length} orang`}
-                                            </Text>
-                                        ) : null}
-                                    </View>
-                                </View>
-                            ))}
-                        </View>
+                        <PostList
+                            posts={event.needs.map((need) => ({
+                                key: need.positionId,
+                                position: need.position,
+                                names: need.people.map((person) =>
+                                    person.status === 'assigned'
+                                        ? (person.name ?? '-')
+                                        : `${person.name} (${person.statusLabel})`,
+                                ),
+                                missing: Math.max(
+                                    0,
+                                    need.needed - need.people.length,
+                                ),
+                            }))}
+                        />
                     ) : null}
                 </DutyCard>
             ))}

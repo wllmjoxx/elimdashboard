@@ -16,7 +16,7 @@ import {
     SectionTitle,
 } from '@/components/ui';
 import { api } from '@/lib/api';
-import { type Coords, locate, wifiName } from '@/lib/check-in';
+import { whereAmI } from '@/lib/check-in';
 import type { AttendanceDuty, CheckInCheck } from '@/lib/types';
 import { sf, space, usePalette } from '@/theme';
 
@@ -165,16 +165,12 @@ function CheckInSheet({
     const check = useQuery({
         queryKey: ['check-in', shown?.assignmentId],
         queryFn: async () => {
-            const coords: Coords | null = await locate();
-            const [wifi, result] = await Promise.all([
-                wifiName(),
-                api<CheckInCheck>(
-                    `/pelayanan/absen/${shown!.assignmentId}/cek`,
-                    { method: 'POST', body: coords ?? {} },
-                ),
-            ]);
+            const result = await api<CheckInCheck>(
+                `/pelayanan/absen/${shown!.assignmentId}/cek`,
+                { method: 'POST', body: await whereAmI() },
+            );
 
-            return { wifi, result };
+            return { result };
         },
         enabled: !!duty,
         staleTime: 0,
@@ -186,7 +182,7 @@ function CheckInSheet({
         mutationFn: async () =>
             api<{ message: string }>(
                 `/pelayanan/absen/${shown!.assignmentId}`,
-                { method: 'POST', body: (await locate()) ?? {} },
+                { method: 'POST', body: await whereAmI() },
             ),
         onSuccess: (data) => {
             void queryClient.invalidateQueries({ queryKey: ['my-attendance'] });
@@ -203,7 +199,7 @@ function CheckInSheet({
                 send.reset();
                 onClose();
             }}
-            title="Cek sebelum absen"
+            title="Periksa sebelum absen"
             detail={
                 shown
                     ? `${shown.position}, ${shown.event} ${clock(shown.startsAt)}`
@@ -213,7 +209,7 @@ function CheckInSheet({
                 <View style={{ flexDirection: 'row', gap: space.md }}>
                     <View style={{ flex: 1 }}>
                         <Button
-                            title="Cek ulang"
+                            title="Periksa ulang"
                             variant="outline"
                             disabled={busy}
                             onPress={() => {
@@ -250,11 +246,9 @@ function CheckInSheet({
                     },
                     {
                         icon: 'wifi-outline',
-                        title: check.data?.wifi
-                            ? `WiFi ${check.data.wifi}`
-                            : 'WiFi',
+                        title: 'WiFi',
+                        plain: true,
                         ok: busy ? null : result?.wifi.ok,
-                        text: result?.wifi.message,
                     },
                 ]}
             />
@@ -282,6 +276,8 @@ function CheckRows({
         /** null while it is being read. */
         ok: boolean | null | undefined;
         text?: string;
+        /** Only the mark, no words under the title. */
+        plain?: boolean;
     }[];
 }) {
     const c = usePalette();
@@ -318,18 +314,20 @@ function CheckRows({
                         >
                             {row.title}
                         </Text>
-                        <Text
-                            style={{
-                                ...sf.body,
-                                fontSize: 14,
-                                lineHeight: 19,
-                                color: c.muted,
-                            }}
-                        >
-                            {row.ok === null
-                                ? 'Sedang dicek…'
-                                : (row.text ?? 'Belum bisa dicek')}
-                        </Text>
+                        {row.text || (row.ok === null && !row.plain) ? (
+                            <Text
+                                style={{
+                                    ...sf.body,
+                                    fontSize: 14,
+                                    lineHeight: 19,
+                                    color: c.muted,
+                                }}
+                            >
+                                {row.ok === null
+                                    ? 'Sedang diperiksa…'
+                                    : row.text}
+                            </Text>
+                        ) : null}
                     </View>
                     <Ionicons
                         name={
@@ -337,9 +335,7 @@ function CheckRows({
                                 ? 'ellipsis-horizontal'
                                 : row.ok
                                   ? 'checkmark-circle'
-                                  : enough
-                                    ? 'remove-circle-outline'
-                                    : 'close-circle'
+                                  : 'close-circle'
                         }
                         size={24}
                         color={

@@ -26,6 +26,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $rejected_by
  * @property string|null $rejection_note
  * @property CarbonInterface|null $published_at
+ * @property array<string, list<string>>|null $draft row code => emails or typed names
+ * @property int|null $draft_by
+ * @property CarbonInterface|null $draft_at
  */
 class Roster extends Model
 {
@@ -44,6 +47,8 @@ class Roster extends Model
             'leader_approved_at' => 'datetime',
             'coordinator_approved_at' => 'datetime',
             'published_at' => 'datetime',
+            'draft' => 'array',
+            'draft_at' => 'datetime',
         ];
     }
 
@@ -77,6 +82,14 @@ class Roster extends Model
     public function coordinatorApprover(): BelongsTo
     {
         return $this->belongsTo(User::class, 'coordinator_approved_by');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function drafter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'draft_by');
     }
 
     public function label(): string

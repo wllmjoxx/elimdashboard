@@ -7,6 +7,7 @@ use App\Modules\Attendance\Models\Site;
 use App\Modules\Core\Models\AuditLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\IpUtils;
@@ -82,6 +83,7 @@ class SiteController extends Controller
             'radius_m' => $site->radius_m,
             'max_accuracy_m' => $site->max_accuracy_m,
             'wifi_ips' => implode("\n", $site->wifi_ips ?? []),
+            'wifi_macs' => implode("\n", $site->wifi_macs ?? []),
         ];
     }
 
@@ -97,7 +99,8 @@ class SiteController extends Controller
             'radius_m' => ['required', 'integer', 'between:10,1000'],
             'max_accuracy_m' => ['required', 'integer', 'between:5,500'],
             'wifi_ips' => ['nullable', 'string', 'max:2000'],
-        ], [], ['name' => 'nama lokasi', 'radius_m' => 'radius', 'max_accuracy_m' => 'akurasi minimal', 'wifi_ips' => 'IP WiFi']);
+            'wifi_macs' => ['nullable', 'string', 'max:2000'],
+        ], [], ['name' => 'nama lokasi', 'radius_m' => 'radius', 'max_accuracy_m' => 'akurasi minimal', 'wifi_ips' => 'IP WiFi', 'wifi_macs' => 'MAC router']);
 
         $ips = array_values(array_filter(array_map('trim', preg_split('/[\s,]+/', (string) ($data['wifi_ips'] ?? '')) ?: [])));
 
@@ -109,6 +112,23 @@ class SiteController extends Controller
             }
         }
 
-        return [...$data, 'wifi_ips' => $ips];
+        // An older app does not know this field: leave it as it is.
+        if (! array_key_exists('wifi_macs', $data)) {
+            return [...$data, 'wifi_ips' => $ips];
+        }
+
+        $macs = [];
+
+        foreach (preg_split('/[\s,]+/', trim((string) $data['wifi_macs']), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $value) {
+            $mac = Site::mac($value);
+
+            if ($mac === null) {
+                throw ValidationException::withMessages(['wifi_macs' => "MAC \"{$value}\" tidak valid. Contoh: a4:2b:b0:12:34:56."]);
+            }
+
+            $macs[] = $mac;
+        }
+
+        return [...$data, 'wifi_ips' => $ips, 'wifi_macs' => array_values(array_unique($macs))];
     }
 }

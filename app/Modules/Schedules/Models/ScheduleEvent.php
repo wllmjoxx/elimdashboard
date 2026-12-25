@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $roster_id
  * @property int $team_id
  * @property string $name
+ * @property string|null $kind raya, komisi
  * @property CarbonInterface $starts_at
  * @property CarbonInterface|null $rehearsal_at
  * @property CarbonInterface $arrive_by
@@ -25,9 +26,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class ScheduleEvent extends Model
 {
+    public const RAYA = 'raya';
+
+    public const KOMISI = 'komisi';
+
     protected $table = 'schedule_events';
 
-    protected $fillable = ['name', 'starts_at', 'rehearsal_at', 'arrive_by', 'notes', 'venue', 'rehearsal_notes', 'songs'];
+    protected $fillable = ['name', 'kind', 'starts_at', 'rehearsal_at', 'arrive_by', 'notes', 'venue', 'rehearsal_notes', 'songs'];
 
     protected function casts(): array
     {

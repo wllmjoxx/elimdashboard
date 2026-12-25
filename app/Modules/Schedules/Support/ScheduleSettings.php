@@ -33,6 +33,36 @@ class ScheduleSettings
     }
 
     /**
+     * Every regular service has its posts filled in: the first step, which
+     * the Excel template and the month's services are made from.
+     */
+    public static function postsReady(Team $team): bool
+    {
+        $services = (array) self::get($team, 'services');
+
+        return $services !== [] && collect($services)->every(fn ($service) => array_sum(array_map('intval', (array) ($service['positions'] ?? []))) > 0);
+    }
+
+    /**
+     * Does a regular service fall on this day? "week" limits it to the 1st
+     * to 4th such day of the month, or the last one (5).
+     *
+     * @param  array<string, mixed>  $service
+     */
+    public static function fallsOn(array $service, CarbonInterface $day): bool
+    {
+        if ((int) ($service['weekday'] ?? -1) !== $day->dayOfWeek) {
+            return false;
+        }
+
+        return match ($week = (int) ($service['week'] ?? 0)) {
+            0 => true,
+            5 => $day->day + 7 > $day->daysInMonth,
+            default => (int) ceil($day->day / 7) === $week,
+        };
+    }
+
+    /**
      * @param  array<string, mixed>  $values
      */
     public static function save(Team $team, array $values): void

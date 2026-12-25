@@ -28,6 +28,7 @@ export default function AttendanceSiteForm({
         radius_m: site?.radius_m ?? defaults.radius_m,
         max_accuracy_m: site?.max_accuracy_m ?? defaults.max_accuracy_m,
         wifi_ips: site?.wifi_ips ?? '',
+        wifi_macs: site?.wifi_macs ?? '',
     });
 
     const submit = (event: FormEvent) => {
@@ -138,8 +139,28 @@ export default function AttendanceSiteForm({
                             {field('max_accuracy_m', 'Akurasi GPS min. (m)')}
                         </div>
                         <div className="grid gap-1.5">
+                            <Label htmlFor="wifi_macs">
+                                MAC router WiFi gereja
+                            </Label>
+                            <textarea
+                                id="wifi_macs"
+                                rows={3}
+                                placeholder="a4:2b:b0:12:34:56"
+                                value={form.data.wifi_macs}
+                                onChange={(e) =>
+                                    form.setData('wifi_macs', e.target.value)
+                                }
+                                className="rounded-md border border-input bg-transparent px-3 py-2 text-sm"
+                            />
+                            <InputError message={form.errors.wifi_macs} />
+                            <p className="text-xs text-muted-foreground">
+                                Untuk absen lewat aplikasi. Satu per baris; bisa
+                                diambil otomatis dari aplikasi di Lokasi absen.
+                            </p>
+                        </div>
+                        <div className="grid gap-1.5">
                             <Label htmlFor="wifi_ips">
-                                IP publik WiFi gereja (satu per baris)
+                                IP publik WiFi gereja
                             </Label>
                             <textarea
                                 id="wifi_ips"
@@ -152,7 +173,7 @@ export default function AttendanceSiteForm({
                             />
                             <InputError message={form.errors.wifi_ips} />
                             <p className="text-xs text-muted-foreground">
-                                IP publik Anda sekarang:{' '}
+                                Untuk absen lewat website. IP Anda sekarang:{' '}
                                 <code>{currentIp}</code>
                             </p>
                         </div>

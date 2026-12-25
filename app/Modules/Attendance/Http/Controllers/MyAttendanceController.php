@@ -85,6 +85,8 @@ class MyAttendanceController extends Controller
             'accuracy' => ['nullable', 'numeric', 'min:0'],
             // Android marks positions from "fake GPS" apps.
             'mocked' => ['nullable', 'boolean'],
+            // Router the app is connected to.
+            'wifi_mac' => ['nullable', 'string', 'max:40'],
         ]);
     }
 }

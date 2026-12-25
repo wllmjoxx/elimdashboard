@@ -29,7 +29,7 @@ export type EventRow = {
     /** Monday of the event's week, e.g. "2026-08-03". */
     week: string;
     weekday: string;
-    /** Regular service (Pagi, Sore…); false = komisi or special. */
+    /** Ibadah Raya; false = komisi or special. */
     regular: boolean;
     needs: Need[];
 };
@@ -41,9 +41,9 @@ export type PersonStats = {
     name: string | null;
     /** Services per week, by the week's Monday. */
     weeks: Record<string, number>;
-    /** Per regular service name; others under "Komisi & lainnya". */
-    services: Record<string, number>;
     total: number;
+    raya: { total: number; weeks: Record<string, number> };
+    komisi: { total: number; weeks: Record<string, number> };
     topPositions: { position: string; count: number }[];
 };
 
@@ -126,7 +126,10 @@ export type PositionRow = {
 export type Service = {
     name: string;
     weekday: number;
+    /** 0 every week, 1-4 only that week of the month, 5 the last one. */
+    week?: number;
     time: string;
+    kind?: 'raya' | 'komisi';
     /** Master posts: position id => people (0 = not at this service). */
     positions?: Record<string, number>;
 };
@@ -140,27 +143,40 @@ export type Settings = {
     services: Service[];
 };
 
-export type PreviewRow = {
-    line: number;
+export type DraftRow = {
     code: string;
-    event: string | null;
-    position: string | null;
-    needed?: number | null;
+    eventId: number;
+    position: string;
+    needed: number;
     people: {
-        email: string;
-        name: string | null;
-        status: 'ok' | 'warning' | 'error';
+        /** Email, or what stood in the sheet when nobody matches. */
+        key: string;
+        userId: number | null;
+        name: string;
+        status: 'ok' | 'warning' | 'clash' | 'error';
         message: string | null;
     }[];
-    errors: string[];
-    warnings: string[];
+    error: string | null;
 };
 
-export type Preview = {
-    token: string;
-    rows: PreviewRow[];
+export type Draft = {
+    /** Counters of the draft as it is now. */
+    people: PersonStats[];
+    events: {
+        id: number;
+        name: string;
+        date: string;
+        dateLabel: string;
+        startsAt: string;
+        regular: boolean;
+    }[];
+    rows: DraftRow[];
     errors: number;
-    warnings: number;
+    /** People on two posts the same day. */
+    clashes: number;
+    empty: number;
+    savedAt: string | null;
+    savedBy: string | null;
 };
 
 export const weekdays = [

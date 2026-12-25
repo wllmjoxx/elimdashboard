@@ -324,7 +324,7 @@ export default function TeamsAdmin() {
                         onPress={() =>
                             confirm(
                                 'Hapus bidang?',
-                                `Tim di ${current.name} tetap ada, cuma lepas dari bidang ini.`,
+                                `Tim di ${current.name} tetap ada, hanya dilepas dari bidang ini.`,
                                 'Hapus',
                                 () =>
                                     void run(

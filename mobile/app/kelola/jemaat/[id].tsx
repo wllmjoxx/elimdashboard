@@ -220,7 +220,7 @@ export default function MemberDetail() {
                     />
                 </Panel>
             ) : (
-                <Body muted>Keanggotaan cuma bisa diubah Admin.</Body>
+                <Body muted>Keanggotaan hanya dapat diubah oleh Admin.</Body>
             )}
         </Screen>
     );

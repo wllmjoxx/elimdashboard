@@ -22,6 +22,7 @@ type Site = {
     longitude: number;
     radius_m: number;
     wifi_ips: string;
+    wifi_macs: string;
 };
 
 /** Kelola › Lokasi absen: where servants may check in. */
@@ -86,10 +87,9 @@ export default function SitesAdmin() {
                     {list.data.sites.map((site) => (
                         <MenuItem
                             key={site.id}
-                            icon="location"
-                            tone="success"
+                            icon="location-outline"
                             title={site.name}
-                            detail={`Radius ${site.radius_m} m${site.wifi_ips ? ' · WiFi gereja' : ''} · ${site.latitude.toFixed(5)}, ${site.longitude.toFixed(5)}`}
+                            detail={`Radius ${site.radius_m} m${site.wifi_macs || site.wifi_ips ? ' · WiFi gereja' : ''} · ${site.latitude.toFixed(5)}, ${site.longitude.toFixed(5)}`}
                             onPress={() =>
                                 router.push(`/kelola/lokasi-absen/${site.id}`)
                             }

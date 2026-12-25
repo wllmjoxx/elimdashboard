@@ -1,5 +1,6 @@
 import NetInfo from '@react-native-community/netinfo';
 import * as Location from 'expo-location';
+import { Platform } from 'react-native';
 
 export type Coords = {
     latitude: number;
@@ -33,15 +34,27 @@ export async function locate(): Promise<Coords | null> {
     }
 }
 
-/** Name of the WiFi the phone is on; null on mobile data or when hidden. */
-export async function wifiName(): Promise<string | null> {
+/**
+ * MAC address of the WiFi router the phone is on; null on mobile data or
+ * when the phone does not tell (location not allowed or switched off).
+ */
+export async function routerMac(): Promise<string | null> {
     try {
         NetInfo.configure({ shouldFetchWiFiSSID: true });
         const state = await NetInfo.refresh();
-        const ssid = state.type === 'wifi' ? state.details?.ssid : null;
+        const mac = state.type === 'wifi' ? state.details.bssid : null;
 
-        return ssid && !ssid.includes('unknown') ? ssid : null;
+        return mac && mac !== '02:00:00:00:00:00' ? mac.toLowerCase() : null;
     } catch {
         return null;
     }
+}
+
+/** What the server judges a check-in by. Only Android can name the router. */
+export async function whereAmI() {
+    const coords = await locate();
+
+    return Platform.OS === 'android'
+        ? { ...coords, wifi_mac: await routerMac() }
+        : { ...coords };
 }

@@ -542,3 +542,42 @@ export interface TeamKpiData {
         attention: boolean;
     }[];
 }
+
+/** One post in the draft of a team's month. */
+export interface DraftRow {
+    code: string;
+    eventId: number;
+    position: string;
+    needed: number;
+    people: {
+        /** Email, or what stood in the sheet when nobody matches. */
+        key: string;
+        name: string;
+        status: 'ok' | 'warning' | 'clash' | 'error';
+        message: string | null;
+    }[];
+    error: string | null;
+}
+
+export interface RosterDraft {
+    people: {
+        userId: number;
+        name: string | null;
+        total: number;
+        raya: { total: number; weeks: Record<string, number> };
+        komisi: { total: number; weeks: Record<string, number> };
+        topPositions: { position: string; count: number }[];
+    }[];
+    events: {
+        id: number;
+        name: string;
+        dateLabel: string;
+        startsAt: string;
+    }[];
+    rows: DraftRow[];
+    errors: number;
+    clashes: number;
+    empty: number;
+    savedAt: string | null;
+    savedBy: string | null;
+}

@@ -1,4 +1,3 @@
-import NetInfo from '@react-native-community/netinfo';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -6,7 +5,6 @@ import { useEffect, useState } from 'react';
 import { Alert, Platform } from 'react-native';
 
 import {
-    Actions,
     Button,
     ErrorState,
     Field,
@@ -15,6 +13,7 @@ import {
     Screen,
 } from '@/components/ui';
 import { ApiError } from '@/lib/api';
+import { routerMac } from '@/lib/check-in';
 import { kelola, type Saved } from '@/lib/kelola';
 
 type Data = {
@@ -25,13 +24,10 @@ type Data = {
         radius_m: number;
         max_accuracy_m: number;
         wifi_ips: string;
+        wifi_macs: string;
     } | null;
-    currentIp: string;
     defaults: { radius_m: number; max_accuracy_m: number };
 };
-
-// iOS only reads the Wi-Fi name when asked to (and with location allowed).
-NetInfo.configure({ shouldFetchWiFiSSID: true });
 
 /** One check-in site: GPS point with a radius, and the church WiFi. */
 export default function SiteForm() {
@@ -50,6 +46,7 @@ export default function SiteForm() {
         radius_m: '',
         max_accuracy_m: '',
         wifi_ips: '',
+        wifi_macs: '',
     });
     const [locating, setLocating] = useState(false);
     const [error, setError] = useState<ApiError | null>(null);
@@ -67,6 +64,7 @@ export default function SiteForm() {
                 d.site?.max_accuracy_m ?? d.defaults.max_accuracy_m,
             ),
             wifi_ips: d.site?.wifi_ips ?? '',
+            wifi_macs: d.site?.wifi_macs ?? '',
         });
     }, [form.data]);
 
@@ -75,52 +73,32 @@ export default function SiteForm() {
 
     const [reading, setReading] = useState(false);
 
-    const addIp = (ip: string) =>
-        setValues((v) =>
-            v.wifi_ips.split(/[\s,]+/).includes(ip)
-                ? v
-                : {
-                      ...v,
-                      wifi_ips: [v.wifi_ips.trim(), ip]
-                          .filter(Boolean)
-                          .join('\n'),
-                  },
-        );
-
-    // The server sees the network's public IP, so that is what gets saved;
-    // the Wi-Fi name is only shown so the admin can check the network.
+    // Reads the router this phone is on, so nobody has to type a MAC.
     const fromWifi = async () => {
         setReading(true);
         try {
-            if (Platform.OS !== 'web')
-                await Location.requestForegroundPermissionsAsync();
-            // Asked separately so the form keeps what was typed.
-            const [net, fresh] = await Promise.all([
-                NetInfo.fetch('wifi'),
-                kelola<Data>('/lokasi-absen/baru').catch(() => null),
-            ]);
-            const ip = fresh?.currentIp ?? form.data?.currentIp;
-            if (!ip) return;
-            if (net.type !== 'wifi' && Platform.OS !== 'web') {
+            await Location.requestForegroundPermissionsAsync();
+            const mac = await routerMac();
+            if (!mac) {
                 Alert.alert(
-                    'Belum konek Wi-Fi',
-                    'Sambungkan HP ke Wi-Fi gereja dulu, lalu coba lagi.',
+                    'Router tidak terbaca',
+                    'Sambungkan HP ke WiFi gereja dan nyalakan lokasi, lalu coba lagi.',
                 );
                 return;
             }
-            const ssid =
-                net.type === 'wifi' && net.details.ssid
-                    ? net.details.ssid
-                    : 'tidak terbaca';
-            const text = `Wi-Fi: ${ssid}\nIP: ${ip}\n\nBener ini Wi-Fi gereja?`;
-            if (Platform.OS === 'web') {
-                if (window.confirm(text)) addIp(ip);
-                return;
-            }
-            Alert.alert('Cek Wi-Fi', text, [
-                { text: 'Bukan', style: 'cancel' },
-                { text: 'Ya, pakai', onPress: () => addIp(ip) },
-            ]);
+            setValues((v) =>
+                v.wifi_macs
+                    .toLowerCase()
+                    .split(/[\s,]+/)
+                    .includes(mac)
+                    ? v
+                    : {
+                          ...v,
+                          wifi_macs: [v.wifi_macs.trim(), mac]
+                              .filter(Boolean)
+                              .join('\n'),
+                      },
+            );
         } finally {
             setReading(false);
         }
@@ -195,7 +173,7 @@ export default function SiteForm() {
                 error={error?.field('name')}
             />
             <Notice>
-                Paling gampang: berdiri di gereja, lalu tekan "Pakai lokasi
+                Cara termudah: berdiri di gereja, lalu tekan "Pakai lokasi
                 saya".
             </Notice>
             <Button
@@ -234,26 +212,23 @@ export default function SiteForm() {
                 error={error?.field('max_accuracy_m')}
             />
             <Field
-                label="IP WiFi gereja"
-                placeholder="Opsional"
+                label="MAC router WiFi gereja"
+                placeholder="a4:2b:b0:12:34:56"
                 multiline
-                value={values.wifi_ips}
-                onChangeText={set('wifi_ips')}
+                value={values.wifi_macs}
+                onChangeText={set('wifi_macs')}
                 autoCapitalize="none"
-                error={error?.field('wifi_ips')}
-                hint="Satu IP per baris. Absen lewat WiFi ini juga sah."
+                error={error?.field('wifi_macs')}
+                hint="Satu MAC per baris. Router dua pita punya dua MAC, ambil di 2,4 GHz dan 5 GHz."
             />
-            {form.data?.currentIp ? (
-                <Actions>
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        icon="wifi-outline"
-                        title="Ambil IP dari Wi-Fi ini"
-                        loading={reading}
-                        onPress={() => void fromWifi()}
-                    />
-                </Actions>
+            {Platform.OS === 'android' ? (
+                <Button
+                    variant="outline"
+                    icon="wifi-outline"
+                    title="Ambil dari WiFi ini"
+                    loading={reading}
+                    onPress={() => void fromWifi()}
+                />
             ) : null}
             <Button title="Simpan" loading={busy} onPress={() => void save()} />
         </Screen>

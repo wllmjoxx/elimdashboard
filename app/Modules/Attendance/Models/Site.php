@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $radius_m
  * @property int $max_accuracy_m
  * @property list<string>|null $wifi_ips
+ * @property list<string>|null $wifi_macs
  */
 class Site extends Model
 {
@@ -21,7 +22,7 @@ class Site extends Model
 
     protected $table = 'attendance_sites';
 
-    protected $fillable = ['name', 'latitude', 'longitude', 'radius_m', 'max_accuracy_m', 'wifi_ips'];
+    protected $fillable = ['name', 'latitude', 'longitude', 'radius_m', 'max_accuracy_m', 'wifi_ips', 'wifi_macs'];
 
     protected function casts(): array
     {
@@ -31,7 +32,20 @@ class Site extends Model
             'radius_m' => 'integer',
             'max_accuracy_m' => 'integer',
             'wifi_ips' => 'array',
+            'wifi_macs' => 'array',
         ];
+    }
+
+    /**
+     * "A4-2B-B0-..." as "a4:2b:b0:...", or null when it is no router's
+     * address (phones report 02:00:00:00:00:00 when they may not say).
+     */
+    public static function mac(?string $value): ?string
+    {
+        $mac = strtolower(str_replace('-', ':', trim((string) $value)));
+
+        return preg_match('/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/', $mac) === 1
+            && ! in_array($mac, ['02:00:00:00:00:00', '00:00:00:00:00:00', 'ff:ff:ff:ff:ff:ff'], true) ? $mac : null;
     }
 
     /**

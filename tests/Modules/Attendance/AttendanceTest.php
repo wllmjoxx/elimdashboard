@@ -189,6 +189,9 @@ class AttendanceTest extends TeamsTestCase
         $this->actingAs($admin)->post(route('attendance.sites.store'), [
             'name' => 'Gedung 2', 'latitude' => -6.3, 'longitude' => 106.9, 'radius_m' => 60, 'max_accuracy_m' => 40, 'wifi_ips' => 'bukan-ip',
         ])->assertSessionHasErrors('wifi_ips');
+        $this->actingAs($admin ?? $this->admin)->post(route('attendance.sites.store'), [
+            'name' => 'Gedung 2', 'latitude' => -6.3, 'longitude' => 106.9, 'radius_m' => 60, 'max_accuracy_m' => 40, 'wifi_macs' => 'zz:zz',
+        ])->assertSessionHasErrors('wifi_macs');
 
         $this->actingAs($admin)->post(route('attendance.sites.store'), [
             'name' => 'Gedung 2', 'latitude' => -6.3, 'longitude' => 106.9, 'radius_m' => 60, 'max_accuracy_m' => 40, 'wifi_ips' => "203.0.113.9\n198.51.100.0/28",
@@ -250,5 +253,24 @@ class AttendanceTest extends TeamsTestCase
 
         $other = User::factory()->create();
         $this->postJson($url, $here, ['Authorization' => 'Bearer '.app(MobileTokens::class)->issue($other, 'HP')['token']])->assertForbidden();
+    }
+
+    public function test_the_app_checks_wifi_by_the_routers_mac_address(): void
+    {
+        $duty = $this->duty($this->servant, '2027-01-10');
+        $headers = ['Authorization' => 'Bearer '.app(MobileTokens::class)->issue($this->servant, 'HP')['token']];
+        $url = "/api/v1/pelayanan/absen/{$duty->id}";
+        Site::query()->withoutGlobalScopes()->first()->update(['wifi_macs' => ['a4:2b:b0:12:34:56']]);
+        $this->travelTo(AttendanceRules::opensAt($duty->event)->addMinute());
+        // On the church's public address the whole time: the router decides.
+        $post = fn (string $path, array $body) => $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.5'])->postJson($url.$path, $body, $headers);
+
+        $post('/cek', ['wifi_mac' => 'a4:2b:b0:99:99:99'])->assertJson(['canCheckIn' => false, 'wifi' => ['ok' => false]]);
+        $post('/cek', ['wifi_mac' => null])->assertJson(['wifi' => ['ok' => false]]);
+        $post('/cek', ['wifi_mac' => '02:00:00:00:00:00'])->assertJson(['wifi' => ['ok' => false]]);
+        $post('', ['wifi_mac' => 'a4:2b:b0:99:99:99'])->assertUnprocessable();
+        $post('/cek', ['wifi_mac' => 'A4-2B-B0-12-34-56'])->assertJson(['canCheckIn' => true, 'wifi' => ['ok' => true]]);
+        $post('', ['wifi_mac' => 'A4:2B:B0:12:34:56'])->assertCreated();
+        $this->assertSame('wifi', Checkin::query()->sole()->method);
     }
 }

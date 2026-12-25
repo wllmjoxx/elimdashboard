@@ -1,111 +1,46 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as DocumentPicker from 'expo-document-picker';
-import * as WebBrowser from 'expo-web-browser';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import { DateField, TimeField } from '@/components/date-picker';
+import { CountList } from '@/components/count-list';
+import { DutyCard, PostList } from '@/components/duty-card';
+import { Sheet } from '@/components/sheet';
+import { Stepper, Steps } from '@/components/steps';
 import {
-    Actions,
     Body,
     Button,
     Empty,
     ErrorState,
     Field,
-    Heading,
     Loading,
     MenuItem,
     MenuList,
     MonthBar,
     MultiChips,
     Notice,
-    Panel,
-    Pill,
     Screen,
-    Select,
-    tap,
+    SectionTitle,
+    Segmented,
 } from '@/components/ui';
-import { DateField, TimeField } from '@/components/date-picker';
-import { API_URL, ApiError } from '@/lib/api';
+import { ApiError } from '@/lib/api';
 import { confirm, errorText, kelola, type Saved } from '@/lib/kelola';
-import { shareServerImage } from '@/lib/share-image';
-import { radius, sf, space, usePalette } from '@/theme';
-
-type Need = {
-    positionId: number;
-    position: string;
-    needed: number;
-    people: { userId: number; name: string }[];
-};
-type Event = {
-    id: number;
-    name: string;
-    date: string;
-    dateLabel: string;
-    startsAt: string;
-    rehearsalAt: string | null;
-    arriveBy: string | null;
-    notes: string | null;
-    venue?: string | null;
-    rehearsalNotes?: string | null;
-    songs?: string | null;
-    needs: Need[];
-};
-type Preview = {
-    token: string;
-    errors: number;
-    warnings: number;
-    rows: {
-        line: number;
-        code: string;
-        event: string | null;
-        position: string | null;
-        needed?: number | null;
-        people: {
-            email: string;
-            name: string | null;
-            status: 'ok' | 'warning' | 'error';
-        }[];
-        errors: string[];
-        warnings: string[];
-    }[];
-};
-
-type Data = {
-    team: { id: number; name: string };
-    roster: {
-        month: string;
-        label: string;
-        previous: string;
-        next: string;
-        status: string;
-        statusLabel: string;
-        rejectionNote: string | null;
-        can: {
-            manage: boolean;
-            submit: boolean;
-            submitPublishes?: boolean;
-            approve: boolean;
-            reject: boolean;
-        };
-        events: Event[];
-        weeks?: { key: string; label: string; sunday: string }[];
-        people?: {
-            userId: number;
-            name: string | null;
-            weeks: Record<string, number>;
-            total: number;
-            topPositions: { position: string; count: number }[];
-        }[];
-    };
-    members: { userId: number; name: string; level: string; email?: string }[];
-    warnings: string[];
-};
+import {
+    clock,
+    postTotal,
+    withCount,
+    type RosterData,
+    type RosterEvent,
+} from '@/lib/roster';
+import { shareServerFile } from '@/lib/share-file';
+import { space } from '@/theme';
 
 type EventForm = {
     id: number | null;
     name: string;
+    kind: 'raya' | 'komisi';
     date: string;
     starts_at: string;
     rehearsal_at: string;
@@ -116,946 +51,669 @@ type EventForm = {
     songs: string;
 };
 
-/** Kelola › Jadwal tim: build, send and approve one team's month. */
+const EXCEL =
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+const formOf = (event: RosterEvent | null, month: string): EventForm => ({
+    id: event?.id ?? null,
+    name: event?.name ?? '',
+    kind: event?.regular ? 'raya' : 'komisi',
+    date: event?.date ?? `${month}-01`,
+    starts_at: event?.startsAt ?? '',
+    rehearsal_at: event?.rehearsalAt ?? '',
+    arrive_by: event?.arriveBy ?? '',
+    notes: event?.notes ?? '',
+    venue: event?.venue ?? '',
+    rehearsal_notes: event?.rehearsalNotes ?? '',
+    songs: event?.songs ?? '',
+});
+
+/**
+ * Kelola › Jadwal tim. A month is made in five steps: people, posts per
+ * service, the Excel template, reviewing the names, then approval.
+ */
 export default function RosterBuilder() {
-    const c = usePalette();
-    const { team } = useLocalSearchParams<{ team: string }>();
+    const params = useLocalSearchParams<{ team: string; bulan?: string }>();
+    const team = params.team;
     const queryClient = useQueryClient();
-    const [month, setMonth] = useState<string | null>(null);
-    const [editing, setEditing] = useState<{
-        event: number;
-        position: number;
+    const [month, setMonth] = useState<string | null>(params.bulan ?? null);
+    const [assigning, setAssigning] = useState<{
+        event: RosterEvent;
+        need: RosterEvent['needs'][number];
     } | null>(null);
     const [picked, setPicked] = useState<string[]>([]);
     const [needed, setNeeded] = useState(1);
-    const [eventForm, setEventForm] = useState<EventForm | null>(null);
+    const [form, setForm] = useState<EventForm | null>(null);
     const [rejecting, setRejecting] = useState(false);
+    const [counting, setCounting] = useState(false);
     const [note, setNote] = useState('');
-    const [preview, setPreview] = useState<Preview | null>(null);
     const [message, setMessage] = useState<string | null>(null);
     const [warnings, setWarnings] = useState<string[]>([]);
     const [failure, setFailure] = useState<string | null>(null);
     const [formError, setFormError] = useState<ApiError | null>(null);
-    const [busy, setBusy] = useState(false);
-    const [sharing, setSharing] = useState(false);
+    /** Which job is running, so only its own button shows it. */
+    const [busy, setBusy] = useState<string | null>(null);
 
-    const q = month ? `?bulan=${month}` : '';
-    const roster = useQuery({
+    const query = useQuery({
         queryKey: ['kelola', 'jadwal', team, month],
-        queryFn: () => kelola<Data>(`/tim/${team}/jadwal${q}`),
+        queryFn: () =>
+            kelola<RosterData>(
+                `/tim/${team}/jadwal${month ? `?bulan=${month}` : ''}`,
+            ),
+        staleTime: 0,
     });
-    const data = roster.data;
+    const data = query.data;
     const m = data?.roster.month ?? month ?? '';
-    const base = `/tim/${team}/jadwal`;
-    const withMonth = (path: string) => `${base}${path}?bulan=${m}`;
+    const path = (rest: string) => `/tim/${team}/jadwal${rest}?bulan=${m}`;
 
-    const run = async (
-        path: string,
-        method: 'POST' | 'PUT' | 'DELETE',
-        body?: unknown,
-    ) => {
-        setBusy(true);
+    const job = async (name: string, work: () => Promise<void>) => {
+        setBusy(name);
         setFailure(null);
         setFormError(null);
+        setMessage(null);
+
         try {
-            const saved = await kelola<
-                Saved & { warnings?: string[]; preview?: Preview }
-            >(path, { method, body });
-            setMessage(saved.message);
-            setWarnings(saved.warnings ?? []);
-            if (saved.preview) setPreview(saved.preview);
-            await queryClient.invalidateQueries({
-                queryKey: ['kelola', 'jadwal', team],
-            });
+            await work();
+
             return true;
         } catch (e) {
             if (e instanceof ApiError && Object.keys(e.errors).length)
                 setFormError(e);
-            else setFailure(errorText(e));
+            setFailure(errorText(e));
+
             return false;
         } finally {
-            setBusy(false);
+            setBusy(null);
         }
     };
-
-    const importExcel = async () => {
-        const result = await DocumentPicker.getDocumentAsync({
-            type: [
-                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            ],
-            copyToCacheDirectory: true,
+    const run = (
+        name: string,
+        rest: string,
+        method: 'POST' | 'PUT' | 'DELETE',
+        body?: unknown,
+    ) =>
+        job(name, async () => {
+            const saved = await kelola<Saved & { warnings?: string[] }>(
+                path(rest),
+                { method, body },
+            );
+            setMessage(saved.message);
+            setWarnings(saved.warnings ?? []);
+            await queryClient.invalidateQueries({
+                queryKey: ['kelola', 'jadwal', team],
+            });
         });
-        if (result.canceled || !result.assets[0]) return;
-        const file = result.assets[0];
-        const body = new FormData();
-        body.append('file', {
-            uri: file.uri,
-            name: file.name,
-            type:
-                file.mimeType ??
-                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        } as unknown as Blob);
-        setPreview(null);
-        await run(withMonth('/unggah'), 'POST', body);
-    };
 
-    // Names changed in the preview are checked again on the server, with
-    // the same rules as the Excel file.
-    const editRow = (line: number, emails: string[]) => {
-        if (!preview) return;
-        void run(withMonth('/unggah/periksa'), 'POST', {
-            rows: preview.rows.map((row) => ({
-                line: row.line,
-                code: row.code,
-                emails:
-                    row.line === line
-                        ? emails
-                        : row.people.map((person) => person.email),
-            })),
-        });
-    };
-
-    if (roster.isPending)
+    if (query.isPending)
         return (
             <Screen>
                 <Loading />
             </Screen>
         );
-    if (roster.isError || !data)
+    if (!data)
         return (
             <Screen>
                 <ErrorState
-                    error={roster.error}
-                    onRetry={() => void roster.refetch()}
+                    error={query.error}
+                    onRetry={() => void query.refetch()}
                 />
             </Screen>
         );
-    const r = data.roster;
-    const memberOptions = data.members.map((p) => ({
-        value: String(p.userId),
-        label: p.name.split(' ')[0] ?? p.name,
-    }));
+
+    const { roster: r, members, draft } = data;
+    const making =
+        r.can.manage && (r.status === 'draft' || r.status === 'rejected');
+    const filled = r.events.some((event) =>
+        event.needs.some((need) => need.people.length > 0),
+    );
+    const ready =
+        members.length > 0 &&
+        (data.postsReady || r.events.some((event) => event.needs.length > 0));
+    const openDraft = () =>
+        router.push(`/kelola/jadwal/draf/${team}?bulan=${m}`);
+
+    const upload = async () => {
+        const result = await DocumentPicker.getDocumentAsync({
+            type: [EXCEL],
+            copyToCacheDirectory: true,
+        });
+        const file = result.assets?.[0];
+        if (result.canceled || !file) return;
+        const body = new FormData();
+        body.append('file', {
+            uri: file.uri,
+            name: file.name,
+            type: file.mimeType ?? EXCEL,
+        } as unknown as Blob);
+        if (await run('upload', '/unggah', 'POST', body)) openDraft();
+    };
+    // An empty draft shows the month as it is, ready to be changed.
+    const byHand = async () => {
+        if (draft || (await run('hand', '/draf', 'PUT', { rows: [] })))
+            openDraft();
+    };
+    const set = (key: keyof EventForm) => (text: string) =>
+        setForm((now) => now && { ...now, [key]: text });
 
     return (
         <Screen
-            refreshing={roster.isRefetching}
-            onRefresh={() => void roster.refetch()}
+            refreshing={query.isRefetching}
+            onRefresh={() => void query.refetch()}
         >
             <Stack.Screen options={{ title: `Jadwal ${data.team.name}` }} />
-
             <MonthBar
                 label={r.label}
                 onPrevious={() => setMonth(r.previous)}
                 onNext={() => setMonth(r.next)}
             />
-
-            <MenuList
-                title="Status"
-                footer={
-                    r.rejectionNote ? `Catatan: ${r.rejectionNote}` : undefined
-                }
-            >
-                <MenuItem
-                    icon={
-                        r.status === 'published'
-                            ? 'checkmark-circle'
-                            : r.status === 'rejected'
-                              ? 'alert-circle'
-                              : 'document-text'
-                    }
-                    tone={
-                        r.status === 'published'
-                            ? 'success'
-                            : r.status === 'rejected'
-                              ? 'flame'
-                              : 'gold'
-                    }
-                    title="Jadwal bulan ini"
-                    value={r.statusLabel}
-                />
-                {r.events.length > 0 ? (
-                    <MenuItem
-                        icon="share-outline"
-                        tone="iris"
-                        title="Bagikan jadwal"
-                        detail="Gambar JPG untuk grup, desainnya ganti tiap bulan"
-                        value={sharing ? 'Membuat…' : undefined}
-                        onPress={async () => {
-                            setSharing(true);
-                            try {
-                                await shareServerImage(
-                                    `/kelola${withMonth('/gambar')}`,
-                                    `jadwal-${team}-${m}.jpg`,
-                                    `Jadwal ${data.team.name} ${r.label}`,
-                                );
-                            } catch (e) {
-                                setFailure(errorText(e));
-                            } finally {
-                                setSharing(false);
-                            }
-                        }}
-                    />
-                ) : null}
-                {!rejecting && r.can.submit ? (
-                    <MenuItem
-                        icon={
-                            r.can.submitPublishes
-                                ? 'checkmark-circle'
-                                : 'paper-plane'
-                        }
-                        tone={r.can.submitPublishes ? 'success' : 'sky'}
-                        title={
-                            r.can.submitPublishes
-                                ? 'Setujui & terbitkan'
-                                : 'Kirim untuk disetujui'
-                        }
-                        value={busy ? 'Mengirim…' : undefined}
-                        onPress={() => void run(withMonth('/kirim'), 'POST')}
-                    />
-                ) : null}
-                {!rejecting && r.can.approve ? (
-                    <MenuItem
-                        icon="checkmark"
-                        tone="success"
-                        title="Setujui"
-                        onPress={() => void run(withMonth('/setujui'), 'POST')}
-                    />
-                ) : null}
-                {!rejecting && r.can.reject ? (
-                    <MenuItem
-                        icon="arrow-undo"
-                        tone="flame"
-                        title="Kembalikan"
-                        onPress={() => setRejecting(true)}
-                    />
-                ) : null}
-            </MenuList>
-            {rejecting ? (
-                <Panel>
-                    <Field
-                        label="Apa yang perlu dibenahi?"
-                        multiline
-                        value={note}
-                        onChangeText={setNote}
-                    />
-                    <Actions>
-                        <Button
-                            size="sm"
-                            title="Kembalikan"
-                            loading={busy}
-                            onPress={async () => {
-                                if (
-                                    await run(
-                                        withMonth('/kembalikan'),
-                                        'POST',
-                                        { note },
-                                    )
-                                ) {
-                                    setRejecting(false);
-                                    setNote('');
-                                }
-                            }}
-                        />
-                        <Button
-                            size="sm"
-                            variant="outline"
-                            title="Batal"
-                            onPress={() => setRejecting(false)}
-                        />
-                    </Actions>
-                </Panel>
-            ) : null}
-
             {message ? <Notice tone="success">{message}</Notice> : null}
-            {failure ? <Notice tone="error">{failure}</Notice> : null}
-            {[...warnings, ...data.warnings].map((w) => (
+            {failure && !form ? <Notice tone="error">{failure}</Notice> : null}
+            {warnings.map((w) => (
                 <Notice key={w}>{w}</Notice>
             ))}
+            {r.rejectionNote ? (
+                <Notice>{`Perlu diperbaiki: ${r.rejectionNote}`}</Notice>
+            ) : null}
 
-            {r.can.manage ? (
-                <MenuList title="Susun jadwal">
+            {making ? (
+                <Steps
+                    steps={[
+                        {
+                            title: 'Daftarkan anggota',
+                            detail: members.length
+                                ? `${members.length} anggota aktif`
+                                : 'Nama mereka menjadi pilihan di template',
+                            done: members.length > 0,
+                            onPress: () => router.push(`/tim/${team}`),
+                        },
+                        {
+                            title: 'Isi posisi petugas',
+                            detail: data.postsReady
+                                ? data.settings.services
+                                      .map(
+                                          (s) =>
+                                              `${s.name} ${postTotal(s)} orang`,
+                                      )
+                                      .join(', ')
+                                : 'Wajib diisi untuk tiap ibadah',
+                            done: data.postsReady,
+                            onPress: () =>
+                                router.push(
+                                    `/kelola/jadwal/posisi/${team}?bulan=${m}`,
+                                ),
+                        },
+                        {
+                            title: 'Unduh template Excel',
+                            detail: 'Tanggal dan posisi sudah terisi, nama tinggal dipilih',
+                            done: filled || !!draft,
+                            locked: !ready,
+                            busy: busy === 'template',
+                            onPress: () =>
+                                void job('template', () =>
+                                    shareServerFile(
+                                        `/kelola${path('/template')}`,
+                                        `jadwal-${team}-${m}.xlsx`,
+                                        `Template ${data.team.name} ${r.label}`,
+                                        'excel',
+                                    ),
+                                ),
+                        },
+                        {
+                            title: draft
+                                ? 'Lanjutkan tinjauan'
+                                : 'Unggah, lalu tinjau',
+                            detail: draft
+                                ? 'Draf tersimpan, belum masuk jadwal'
+                                : 'Jadwal yang bentrok langsung ditandai',
+                            done: filled && !draft,
+                            locked: !ready,
+                            busy: busy === 'upload',
+                            onPress: () =>
+                                draft ? openDraft() : void upload(),
+                        },
+                        {
+                            title: r.can.submitPublishes
+                                ? 'Setujui & terbitkan'
+                                : 'Kirim untuk disetujui',
+                            detail: r.can.submitPublishes
+                                ? 'Jadwal langsung sampai ke anggota'
+                                : 'Setelah Ketua dan Koordinator setuju, jadwal sampai ke anggota',
+                            done: false,
+                            locked: !filled || !!draft || !r.can.submit,
+                            busy: busy === 'send',
+                            onPress: () => void run('send', '/kirim', 'POST'),
+                        },
+                    ]}
+                />
+            ) : (
+                <MenuList>
                     <MenuItem
-                        icon="flash"
-                        tone="flame"
-                        title="Isi dari ibadah rutin"
-                        detail="Buat ibadah bulan ini dari pengaturan"
-                        onPress={() => void run(withMonth('/buat'), 'POST')}
-                    />
-                    <MenuItem
-                        icon="add"
-                        tone="sky"
-                        title="Tambah ibadah"
-                        onPress={() =>
-                            setEventForm({
-                                id: null,
-                                name: '',
-                                date: `${m}-01`,
-                                starts_at: '',
-                                rehearsal_at: '',
-                                arrive_by: '',
-                                notes: '',
-                                venue: '',
-                                rehearsal_notes: '',
-                                songs: '',
-                            })
+                        icon={
+                            r.status === 'published'
+                                ? 'checkmark-circle-outline'
+                                : 'time-outline'
+                        }
+                        title={r.statusLabel}
+                        detail={
+                            r.status === 'submitted'
+                                ? `Ketua ${r.approvals.leader ? 'sudah' : 'belum'} setuju, Koordinator ${r.approvals.coordinator ? 'sudah' : 'belum'} setuju`
+                                : undefined
                         }
                     />
+                </MenuList>
+            )}
+
+            {r.can.approve || r.can.reject ? (
+                <View style={{ flexDirection: 'row', gap: space.md }}>
+                    {r.can.reject ? (
+                        <View style={{ flex: 1 }}>
+                            <Button
+                                title="Kembalikan"
+                                variant="outline"
+                                onPress={() => setRejecting(true)}
+                            />
+                        </View>
+                    ) : null}
+                    {r.can.approve ? (
+                        <View style={{ flex: 1 }}>
+                            <Button
+                                title="Setujui"
+                                loading={busy === 'approve'}
+                                onPress={() =>
+                                    void run('approve', '/setujui', 'POST')
+                                }
+                            />
+                        </View>
+                    ) : null}
+                </View>
+            ) : null}
+
+            <MenuList title="Lainnya">
+                {r.can.manage && r.events.length > 0 && !(making && draft) ? (
                     <MenuItem
-                        icon="document"
-                        tone="success"
-                        title="Impor Excel"
-                        onPress={() => void importExcel()}
+                        icon="create-outline"
+                        title={draft ? 'Lanjutkan draf' : 'Isi tanpa Excel'}
+                        value={busy === 'hand' ? 'Membuka…' : undefined}
+                        onPress={() => void byHand()}
                     />
+                ) : null}
+                {making && draft ? (
                     <MenuItem
-                        icon="download"
-                        tone="iris"
-                        title="Unduh template Excel"
+                        icon="cloud-upload-outline"
+                        title="Unggah ulang Excel"
                         onPress={() =>
-                            void WebBrowser.openBrowserAsync(
-                                `${API_URL}/pelayanan/tim/${team}/jadwal/template?bulan=${m}`,
+                            confirm(
+                                'Ganti draf?',
+                                'Draf yang sekarang diganti dengan isi berkas baru.',
+                                'Pilih berkas',
+                                () => void upload(),
                             )
                         }
                     />
+                ) : null}
+                {r.can.manage ? (
                     <MenuItem
-                        icon="settings"
-                        tone="gold"
-                        title="Pengaturan"
-                        detail="Posisi dan ibadah rutin"
+                        icon="add"
+                        title="Tambah ibadah khusus"
+                        onPress={() => setForm(formOf(null, m))}
+                    />
+                ) : null}
+                {r.events.length > 0 ? (
+                    <MenuItem
+                        icon="share-outline"
+                        title="Bagikan sebagai gambar"
+                        value={busy === 'share' ? 'Membuat…' : undefined}
+                        onPress={() =>
+                            void job('share', () =>
+                                shareServerFile(
+                                    `/kelola${path('/gambar')}`,
+                                    `jadwal-${team}-${m}.jpg`,
+                                    `Jadwal ${data.team.name} ${r.label}`,
+                                ),
+                            )
+                        }
+                    />
+                ) : null}
+                {r.people.length > 0 ? (
+                    <MenuItem
+                        icon="stats-chart-outline"
+                        title="Jumlah tugas per orang"
+                        onPress={() => setCounting(true)}
+                    />
+                ) : null}
+                {r.can.manage ? (
+                    <MenuItem
+                        icon="options-outline"
+                        title="Aturan jadwal"
                         onPress={() =>
                             router.push(`/kelola/jadwal/pengaturan/${team}`)
                         }
                     />
-                </MenuList>
-            ) : null}
+                ) : null}
+            </MenuList>
 
-            {preview ? (
-                <Panel tone={preview.errors ? 'flame' : 'success'}>
-                    <Heading size={16}>Cek dulu sebelum disimpan</Heading>
-                    <Body size={14}>
-                        {preview.rows.length} baris · {preview.errors} salah ·{' '}
-                        {preview.warnings} peringatan
-                    </Body>
-                    <Body muted size={13}>
-                        Ketuk nama untuk menghapus, atau tambah petugas di tiap
-                        baris.
-                    </Body>
-                    {preview.rows.map((row) => {
-                        const emails = row.people.map((p) => p.email);
-                        const room =
-                            row.needed == null || emails.length < row.needed;
-                        const options = (data?.members ?? [])
-                            .filter(
-                                (member) =>
-                                    member.email &&
-                                    !emails.includes(
-                                        member.email.toLowerCase(),
-                                    ),
-                            )
-                            .map((member) => ({
-                                value: member.email!.toLowerCase(),
-                                label: member.name,
-                            }));
+            {r.events.length > 0 ? (
+                <SectionTitle>{`Ibadah ${r.label}`}</SectionTitle>
+            ) : making ? null : (
+                <Empty icon="calendar-clear-outline">
+                    Belum ada ibadah di bulan ini.
+                </Empty>
+            )}
+            {r.events.map((event) => {
+                const missing = event.needs.reduce(
+                    (sum, need) =>
+                        sum + Math.max(0, need.needed - need.people.length),
+                    0,
+                );
 
-                        return (
-                            <View
-                                key={row.line}
-                                style={{
-                                    gap: 6,
-                                    paddingVertical: space.sm,
-                                    borderTopWidth: 0.5,
-                                    borderTopColor: c.border,
-                                }}
-                            >
-                                <Text
-                                    style={[
-                                        sf.uiBold,
-                                        { fontSize: 15, color: c.text },
-                                    ]}
-                                >
-                                    {row.event ?? row.code}
-                                    {row.position ? ` · ${row.position}` : ''}
-                                </Text>
+                return (
+                    <DutyCard
+                        key={event.id}
+                        folds
+                        dateLabel={event.dateLabel}
+                        title={event.name}
+                        detail={`Mulai ${clock(event.startsAt)} · tiba ${clock(event.arriveBy)}`}
+                        status={missing ? `Kurang ${missing} orang` : 'Lengkap'}
+                        statusTone={missing ? 'muted' : 'success'}
+                    >
+                        <View style={{ gap: space.md }}>
+                            {event.needs.length > 0 ? (
+                                <PostList
+                                    posts={event.needs.map((need) => ({
+                                        key: need.positionId,
+                                        position: need.position,
+                                        names: need.people.map((p) => p.name),
+                                        missing: Math.max(
+                                            0,
+                                            need.needed - need.people.length,
+                                        ),
+                                    }))}
+                                    onPress={
+                                        r.can.manage && !draft
+                                            ? (key) => {
+                                                  const need = event.needs.find(
+                                                      (n) =>
+                                                          n.positionId === key,
+                                                  );
+                                                  if (!need) return;
+                                                  setPicked(
+                                                      need.people.map((p) =>
+                                                          String(p.userId),
+                                                      ),
+                                                  );
+                                                  setNeeded(need.needed);
+                                                  setAssigning({ event, need });
+                                              }
+                                            : undefined
+                                    }
+                                />
+                            ) : null}
+                            {r.can.manage ? (
                                 <View
                                     style={{
                                         flexDirection: 'row',
-                                        flexWrap: 'wrap',
-                                        gap: 6,
+                                        gap: space.md,
                                     }}
                                 >
-                                    {row.people.map((person) => (
-                                        <Pressable
-                                            key={person.email}
-                                            accessibilityRole="button"
-                                            accessibilityLabel={`Hapus ${person.name ?? person.email}`}
-                                            disabled={busy}
-                                            onPress={() => {
-                                                tap();
-                                                editRow(
-                                                    row.line,
-                                                    emails.filter(
-                                                        (e) =>
-                                                            e !== person.email,
-                                                    ),
-                                                );
-                                            }}
-                                            style={{
-                                                flexDirection: 'row',
-                                                alignItems: 'center',
-                                                gap: 4,
-                                                paddingVertical: 5,
-                                                paddingHorizontal: 10,
-                                                borderRadius: radius.pill,
-                                                backgroundColor:
-                                                    person.status === 'error'
-                                                        ? c.crossSoft
-                                                        : person.status ===
-                                                            'warning'
-                                                          ? c.goldSoft
-                                                          : c.fill,
-                                            }}
-                                        >
-                                            <Text
-                                                style={[
-                                                    sf.ui,
-                                                    { fontSize: 13 },
-                                                    { color: c.text },
-                                                ]}
-                                            >
-                                                {person.name ?? person.email}
-                                            </Text>
-                                            <Ionicons
-                                                name="close"
-                                                size={13}
-                                                color={c.muted}
-                                            />
-                                        </Pressable>
-                                    ))}
+                                    <View style={{ flex: 1 }}>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            title="Ubah"
+                                            onPress={() =>
+                                                setForm(formOf(event, m))
+                                            }
+                                        />
+                                    </View>
+                                    <View style={{ flex: 1 }}>
+                                        <Button
+                                            size="sm"
+                                            variant="danger"
+                                            title="Hapus"
+                                            onPress={() =>
+                                                confirm(
+                                                    'Hapus ibadah?',
+                                                    `${event.name}, ${event.dateLabel}`,
+                                                    'Hapus',
+                                                    () =>
+                                                        void run(
+                                                            'delete',
+                                                            `/ibadah/${event.id}`,
+                                                            'DELETE',
+                                                        ),
+                                                )
+                                            }
+                                        />
+                                    </View>
                                 </View>
-                                {room && options.length > 0 && row.event ? (
-                                    <Select
-                                        label="Tambah petugas"
-                                        value={null}
-                                        placeholder="Pilih anggota"
-                                        options={options}
-                                        onChange={(email) =>
-                                            editRow(row.line, [
-                                                ...emails,
-                                                email,
-                                            ])
-                                        }
-                                    />
-                                ) : null}
-                                {[...row.errors, ...row.warnings].map(
-                                    (text) => (
-                                        <Body
-                                            key={text}
-                                            size={13}
-                                            muted={!row.errors.includes(text)}
-                                        >
-                                            {text}
-                                        </Body>
-                                    ),
-                                )}
-                            </View>
-                        );
-                    })}
-                    <Actions>
-                        {preview.token ? (
-                            <Button
-                                size="sm"
-                                title="Simpan jadwal"
-                                loading={busy}
-                                onPress={async () => {
-                                    if (
-                                        await run(
-                                            withMonth('/unggah/simpan'),
-                                            'POST',
-                                            { token: preview.token },
-                                        )
-                                    )
-                                        setPreview(null);
-                                }}
-                            />
-                        ) : (
-                            <Body size={13}>
-                                Perbaiki baris yang salah di atas dulu.
-                            </Body>
-                        )}
-                        <Button
-                            size="sm"
-                            variant="outline"
-                            title="Tutup"
-                            onPress={() => setPreview(null)}
-                        />
-                    </Actions>
-                </Panel>
-            ) : null}
-
-            {r.people && r.people.length > 0 && !eventForm ? (
-                <Panel>
-                    <Heading size={17}>Hitungan per orang</Heading>
-                    <Body muted size={12}>
-                        Per minggu; oranye = 2× atau lebih di minggu itu. Posisi
-                        tersering dari 6 bulan terakhir.
-                    </Body>
-                    {r.people.map((person) => (
-                        <View
-                            key={person.userId}
-                            style={{
-                                gap: 4,
-                                paddingVertical: space.sm,
-                                borderTopWidth: 0.5,
-                                borderTopColor: c.border,
-                            }}
-                        >
-                            <View
-                                style={{
-                                    flexDirection: 'row',
-                                    justifyContent: 'space-between',
-                                }}
-                            >
-                                <Text
-                                    style={{
-                                        ...sf.uiBold,
-                                        fontSize: 15,
-                                        color: c.text,
-                                    }}
-                                >
-                                    {person.name}
-                                </Text>
-                                <Text
-                                    style={{
-                                        ...sf.uiBold,
-                                        fontSize: 15,
-                                        color: c.text,
-                                    }}
-                                >
-                                    {person.total}× sebulan
-                                </Text>
-                            </View>
-                            <View
-                                style={{
-                                    flexDirection: 'row',
-                                    flexWrap: 'wrap',
-                                    gap: 6,
-                                }}
-                            >
-                                {(r.weeks ?? []).map((week) => {
-                                    const times = person.weeks[week.key] ?? 0;
-
-                                    return (
-                                        <Text
-                                            key={week.key}
-                                            style={{
-                                                ...sf.ui,
-                                                fontSize: 12,
-                                                color:
-                                                    times >= 2
-                                                        ? c.flame
-                                                        : times === 0
-                                                          ? c.muted
-                                                          : c.text,
-                                            }}
-                                        >
-                                            {new Date(
-                                                `${week.sunday}T00:00:00`,
-                                            ).toLocaleDateString('id-ID', {
-                                                day: 'numeric',
-                                                month: 'short',
-                                            })}
-                                            : {times}
-                                        </Text>
-                                    );
-                                })}
-                            </View>
-                            {person.topPositions.length > 0 ? (
-                                <Text
-                                    style={{
-                                        ...sf.ui,
-                                        fontSize: 12,
-                                        color: c.muted,
-                                    }}
-                                >
-                                    Sering:{' '}
-                                    {person.topPositions
-                                        .map(
-                                            (t) => `${t.position} (${t.count})`,
-                                        )
-                                        .join(', ')}
-                                </Text>
                             ) : null}
                         </View>
-                    ))}
-                </Panel>
-            ) : null}
+                    </DutyCard>
+                );
+            })}
 
-            {eventForm ? (
-                <Panel tone="sky">
-                    <Heading size={16}>
-                        {eventForm.id ? 'Ubah ibadah' : 'Ibadah baru'}
-                    </Heading>
-                    <Field
-                        label="Nama"
-                        value={eventForm.name}
-                        onChangeText={(t) =>
-                            setEventForm({ ...eventForm, name: t })
-                        }
-                        error={formError?.field('name')}
-                    />
-                    <DateField
-                        label="Tanggal"
-                        value={eventForm.date}
-                        onChangeText={(t) =>
-                            setEventForm({ ...eventForm, date: t })
-                        }
-                        error={formError?.field('date')}
-                    />
-                    <TimeField
-                        label="Jam mulai"
-                        value={eventForm.starts_at}
-                        onChangeText={(t) =>
-                            setEventForm({ ...eventForm, starts_at: t })
-                        }
-                        error={formError?.field('starts_at')}
-                    />
-                    <TimeField
-                        label="Jam latihan"
-                        optional
-                        value={eventForm.rehearsal_at}
-                        onChangeText={(t) =>
-                            setEventForm({ ...eventForm, rehearsal_at: t })
-                        }
-                        error={formError?.field('rehearsal_at')}
-                    />
-                    <TimeField
-                        label="Harus tiba"
-                        optional
-                        value={eventForm.arrive_by}
-                        onChangeText={(t) =>
-                            setEventForm({ ...eventForm, arrive_by: t })
-                        }
-                        error={formError?.field('arrive_by')}
-                    />
-                    <Field
-                        label="Catatan"
-                        placeholder="Opsional"
-                        value={eventForm.notes}
-                        onChangeText={(t) =>
-                            setEventForm({ ...eventForm, notes: t })
-                        }
-                    />
-                    <Field
-                        label="Tempat ibadah"
-                        placeholder="Opsional"
-                        value={eventForm.venue}
-                        onChangeText={(t) =>
-                            setEventForm({ ...eventForm, venue: t })
-                        }
-                    />
-                    <Field
-                        label="Jadwal latihan"
-                        placeholder="Opsional"
-                        value={eventForm.rehearsal_notes}
-                        multiline
-                        onChangeText={(t) =>
-                            setEventForm({ ...eventForm, rehearsal_notes: t })
-                        }
-                    />
-                    <Field
-                        label="Daftar lagu"
-                        placeholder="Opsional"
-                        value={eventForm.songs}
-                        multiline
-                        onChangeText={(t) =>
-                            setEventForm({ ...eventForm, songs: t })
-                        }
-                    />
+            <Sheet
+                open={!!assigning}
+                onClose={() => setAssigning(null)}
+                title={assigning?.need.position ?? ''}
+                detail={
+                    assigning
+                        ? `${assigning.event.name}, ${assigning.event.dateLabel}`
+                        : undefined
+                }
+                footer={
                     <Button
                         title="Simpan"
-                        loading={busy}
+                        loading={busy === 'assign'}
+                        disabled={picked.length > needed}
                         onPress={async () => {
-                            const { id, ...body } = eventForm;
-                            const payload = {
-                                ...body,
-                                rehearsal_at: body.rehearsal_at || null,
-                                arrive_by: body.arrive_by || null,
-                                notes: body.notes || null,
-                                venue: body.venue || null,
-                                rehearsal_notes: body.rehearsal_notes || null,
-                                songs: body.songs || null,
-                            };
+                            if (!assigning) return;
+                            const { event, need } = assigning;
+                            const at = `/ibadah/${event.id}`;
+                            const position_id = need.positionId;
                             if (
-                                await run(
-                                    id
-                                        ? withMonth(`/ibadah/${id}`)
-                                        : withMonth('/ibadah'),
-                                    id ? 'PUT' : 'POST',
-                                    payload,
-                                )
+                                (needed === need.needed ||
+                                    (await run(
+                                        'assign',
+                                        `${at}/kebutuhan`,
+                                        'PUT',
+                                        { position_id, needed },
+                                    ))) &&
+                                (await run('assign', `${at}/petugas`, 'PUT', {
+                                    position_id,
+                                    user_ids: picked.map(Number),
+                                }))
                             )
-                                setEventForm(null);
+                                setAssigning(null);
                         }}
                     />
-                    <Button
-                        title="Batal"
-                        variant="outline"
-                        onPress={() => setEventForm(null)}
+                }
+            >
+                <View
+                    style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                    }}
+                >
+                    <Body>Jumlah petugas</Body>
+                    <Stepper
+                        label="petugas"
+                        value={needed}
+                        onChange={setNeeded}
                     />
-                </Panel>
-            ) : null}
+                </View>
+                {picked.length > needed ? (
+                    <Notice tone="error">
+                        Pilih paling banyak {needed} orang.
+                    </Notice>
+                ) : null}
+                <MultiChips
+                    options={members.map((p) => ({
+                        value: String(p.userId),
+                        label: withCount(p, r.people),
+                    }))}
+                    value={picked}
+                    onChange={setPicked}
+                />
+            </Sheet>
 
-            {r.events.length === 0 ? (
-                <Empty>Belum ada ibadah bulan ini.</Empty>
-            ) : null}
-
-            {r.events.map((event) => (
-                <Panel key={event.id}>
-                    <Body muted size={13}>
-                        {event.dateLabel}
-                    </Body>
-                    <Heading size={17}>{event.name}</Heading>
-                    <Body muted size={13}>
-                        Mulai {event.startsAt}
-                        {event.rehearsalAt
-                            ? ` · latihan ${event.rehearsalAt}`
-                            : ''}
-                        {event.arriveBy ? ` · tiba ${event.arriveBy}` : ''}
-                    </Body>
-
-                    {event.needs.map((need) => {
-                        const open =
-                            editing?.event === event.id &&
-                            editing.position === need.positionId;
-                        const full =
-                            need.people.length >= need.needed &&
-                            need.needed > 0;
-
-                        return (
-                            <View
-                                key={need.positionId}
-                                style={{
-                                    backgroundColor: c.fill,
-                                    borderRadius: radius.field,
-                                    padding: space.md,
-                                    gap: space.sm,
-                                }}
-                            >
-                                <Pressable
-                                    disabled={!r.can.manage}
-                                    onPress={() => {
-                                        tap();
-                                        setEditing(
-                                            open
-                                                ? null
-                                                : {
-                                                      event: event.id,
-                                                      position: need.positionId,
-                                                  },
-                                        );
-                                        setPicked(
-                                            need.people.map((p) =>
-                                                String(p.userId),
-                                            ),
-                                        );
-                                        setNeeded(need.needed);
-                                    }}
-                                    style={{
-                                        flexDirection: 'row',
-                                        alignItems: 'center',
-                                        gap: space.sm,
-                                    }}
-                                >
-                                    <Text
-                                        style={{
-                                            flex: 1,
-                                            ...sf.uiBold,
-                                            fontSize: 14,
-                                            color: c.text,
-                                        }}
-                                    >
-                                        {need.position}
-                                    </Text>
-                                    <Pill
-                                        tone={
-                                            full
-                                                ? 'success'
-                                                : need.people.length
-                                                  ? 'flame'
-                                                  : 'muted'
-                                        }
-                                    >
-                                        {need.people.length}/{need.needed}
-                                    </Pill>
-                                </Pressable>
-                                <Text
-                                    style={{
-                                        ...sf.body,
-                                        fontSize: 14,
-                                        color: need.people.length
-                                            ? c.text
-                                            : c.muted,
-                                    }}
-                                >
-                                    {need.people
-                                        .map((p) => p.name)
-                                        .join(', ') || 'Belum ada petugas'}
-                                </Text>
-
-                                {open ? (
-                                    <>
-                                        <View
-                                            style={{
-                                                flexDirection: 'row',
-                                                alignItems: 'center',
-                                                gap: space.sm,
-                                            }}
-                                        >
-                                            <Text
-                                                style={{
-                                                    ...sf.ui,
-                                                    fontSize: 13,
-                                                    color: c.muted,
-                                                    flex: 1,
-                                                }}
-                                            >
-                                                Butuh berapa orang?
-                                            </Text>
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
-                                                title="−"
-                                                onPress={() =>
-                                                    setNeeded((n) =>
-                                                        Math.max(0, n - 1),
-                                                    )
-                                                }
-                                            />
-                                            <Text
-                                                style={{
-                                                    ...sf.display,
-                                                    fontSize: 16,
-                                                    color: c.text,
-                                                    minWidth: 24,
-                                                    textAlign: 'center',
-                                                }}
-                                            >
-                                                {needed}
-                                            </Text>
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
-                                                title="+"
-                                                onPress={() =>
-                                                    setNeeded((n) =>
-                                                        Math.min(50, n + 1),
-                                                    )
-                                                }
-                                            />
-                                        </View>
-                                        <MultiChips
-                                            options={memberOptions}
-                                            value={picked}
-                                            onChange={setPicked}
-                                        />
-                                        <Actions>
-                                            <Button
-                                                size="sm"
-                                                title="Simpan"
-                                                loading={busy}
-                                                onPress={async () => {
-                                                    const okNeed =
-                                                        needed ===
-                                                            need.needed ||
-                                                        (await run(
-                                                            withMonth(
-                                                                `/ibadah/${event.id}/kebutuhan`,
-                                                            ),
-                                                            'PUT',
-                                                            {
-                                                                position_id:
-                                                                    need.positionId,
-                                                                needed,
-                                                            },
-                                                        ));
-                                                    if (
-                                                        okNeed &&
-                                                        (await run(
-                                                            withMonth(
-                                                                `/ibadah/${event.id}/petugas`,
-                                                            ),
-                                                            'PUT',
-                                                            {
-                                                                position_id:
-                                                                    need.positionId,
-                                                                user_ids:
-                                                                    picked.map(
-                                                                        Number,
-                                                                    ),
-                                                            },
-                                                        ))
-                                                    )
-                                                        setEditing(null);
-                                                }}
-                                            />
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
-                                                title="Batal"
-                                                onPress={() => setEditing(null)}
-                                            />
-                                        </Actions>
-                                    </>
-                                ) : null}
-                            </View>
-                        );
-                    })}
-
-                    {r.can.manage ? (
-                        <Actions>
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                title="Ubah"
-                                onPress={() =>
-                                    setEventForm({
-                                        id: event.id,
-                                        name: event.name,
-                                        date: event.date,
-                                        starts_at: event.startsAt,
-                                        rehearsal_at: event.rehearsalAt ?? '',
-                                        arrive_by: event.arriveBy ?? '',
-                                        notes: event.notes ?? '',
-                                        venue: event.venue ?? '',
-                                        rehearsal_notes:
-                                            event.rehearsalNotes ?? '',
-                                        songs: event.songs ?? '',
-                                    })
+            <Sheet
+                open={!!form}
+                onClose={() => setForm(null)}
+                title={form?.id ? 'Ubah ibadah' : 'Ibadah khusus'}
+                footer={
+                    <Button
+                        title="Simpan"
+                        loading={busy === 'event'}
+                        onPress={async () => {
+                            if (!form) return;
+                            const { id, ...values } = form;
+                            const body = Object.fromEntries(
+                                Object.entries(values).map(([key, value]) => [
+                                    key,
+                                    value || null,
+                                ]),
+                            );
+                            if (
+                                await run(
+                                    'event',
+                                    id ? `/ibadah/${id}` : '/ibadah',
+                                    id ? 'PUT' : 'POST',
+                                    body,
+                                )
+                            )
+                                setForm(null);
+                        }}
+                    />
+                }
+            >
+                {form ? (
+                    <>
+                        {failure && !formError ? (
+                            <Notice tone="error">{failure}</Notice>
+                        ) : null}
+                        <Field
+                            label="Nama"
+                            placeholder="mis. Ibadah Natal"
+                            value={form.name}
+                            onChangeText={set('name')}
+                            error={formError?.field('name')}
+                        />
+                        <View style={{ gap: space.sm }}>
+                            <Body size={14}>Jenis ibadah</Body>
+                            <Segmented
+                                options={[
+                                    {
+                                        value: 'raya' as const,
+                                        label: 'Ibadah Raya',
+                                    },
+                                    {
+                                        value: 'komisi' as const,
+                                        label: 'Komisi',
+                                    },
+                                ]}
+                                value={form.kind}
+                                onChange={(kind) =>
+                                    setForm((now) => now && { ...now, kind })
                                 }
                             />
-                            <Button
-                                size="sm"
-                                variant="danger"
-                                icon="trash-outline"
-                                title="Hapus"
-                                onPress={() =>
-                                    confirm(
-                                        'Hapus ibadah?',
-                                        `${event.name}, ${event.dateLabel}`,
-                                        'Hapus',
-                                        () =>
-                                            void run(
-                                                withMonth(
-                                                    `/ibadah/${event.id}`,
-                                                ),
-                                                'DELETE',
-                                            ),
-                                    )
-                                }
-                            />
-                        </Actions>
-                    ) : null}
-                </Panel>
-            ))}
+                        </View>
+                        <DateField
+                            label="Tanggal"
+                            value={form.date}
+                            onChangeText={set('date')}
+                            error={formError?.field('date')}
+                        />
+                        <TimeField
+                            label="Jam mulai"
+                            value={form.starts_at}
+                            onChangeText={set('starts_at')}
+                            error={formError?.field('starts_at')}
+                        />
+                        <TimeField
+                            label="Jam latihan"
+                            optional
+                            value={form.rehearsal_at}
+                            onChangeText={set('rehearsal_at')}
+                            error={formError?.field('rehearsal_at')}
+                        />
+                        <TimeField
+                            label="Harus tiba"
+                            optional
+                            value={form.arrive_by}
+                            onChangeText={set('arrive_by')}
+                            error={formError?.field('arrive_by')}
+                        />
+                        <Field
+                            label="Tempat"
+                            placeholder="Opsional"
+                            value={form.venue}
+                            onChangeText={set('venue')}
+                        />
+                        <Field
+                            label="Jadwal latihan"
+                            placeholder="Opsional"
+                            multiline
+                            value={form.rehearsal_notes}
+                            onChangeText={set('rehearsal_notes')}
+                        />
+                        <Field
+                            label="Daftar lagu"
+                            placeholder="Opsional"
+                            multiline
+                            value={form.songs}
+                            onChangeText={set('songs')}
+                        />
+                        <Field
+                            label="Catatan"
+                            placeholder="Opsional"
+                            multiline
+                            value={form.notes}
+                            onChangeText={set('notes')}
+                        />
+                    </>
+                ) : null}
+            </Sheet>
+
+            <Sheet
+                open={rejecting}
+                onClose={() => setRejecting(false)}
+                title="Kembalikan jadwal"
+                footer={
+                    <Button
+                        title="Kembalikan"
+                        disabled={!note.trim()}
+                        loading={busy === 'reject'}
+                        onPress={async () => {
+                            if (
+                                await run('reject', '/kembalikan', 'POST', {
+                                    note,
+                                })
+                            ) {
+                                setRejecting(false);
+                                setNote('');
+                            }
+                        }}
+                    />
+                }
+            >
+                <Field
+                    label="Yang perlu diperbaiki"
+                    multiline
+                    value={note}
+                    onChangeText={setNote}
+                />
+            </Sheet>
+
+            <Sheet
+                open={counting}
+                onClose={() => setCounting(false)}
+                title="Jumlah tugas per orang"
+                detail={r.label}
+            >
+                <CountList people={draft?.people ?? r.people} weeks={r.weeks} />
+            </Sheet>
         </Screen>
     );
 }
