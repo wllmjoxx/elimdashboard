@@ -23,6 +23,8 @@ export type HeroLive = {
     title: string | null;
     url: string | null;
     embed_url: string | null;
+    /** Width / height of the video; null when unknown (16:9). */
+    aspect?: number | null;
     /** A scheduled (pre-live) broadcast, shown as "Segera live". */
     upcoming?: HeroUpcoming | null;
 };

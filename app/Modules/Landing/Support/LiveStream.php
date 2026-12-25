@@ -101,7 +101,7 @@ class LiveStream
      * Props for the public hero frame.
      *
      * @param  array<string, mixed>  $live
-     * @return array{is_live: bool, title: string|null, url: string|null, embed_url: string|null, upcoming: array{title: string|null, url: string, starts_at: string, thumbnail: string|null}|null}
+     * @return array{is_live: bool, title: string|null, url: string|null, embed_url: string|null, aspect: float|null, upcoming: array{title: string|null, url: string, starts_at: string, thumbnail: string|null}|null}
      */
     public static function present(array $live): array
     {
@@ -115,6 +115,8 @@ class LiveStream
             'title' => $on ? ($live['title'] ?? null) : null,
             'url' => $on ? $url : null,
             'embed_url' => $on ? self::embedUrl($url) : null,
+            // Width / height of the video, so the frame fits it (16:9 when unknown).
+            'aspect' => is_numeric($live['aspect'] ?? null) ? (float) $live['aspect'] : null,
             'upcoming' => $upcoming !== null ? [
                 'title' => $live['title'] ?? null,
                 'url' => (string) $url,

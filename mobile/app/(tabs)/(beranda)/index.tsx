@@ -28,6 +28,7 @@ import {
 } from '@/components/ui';
 import { LivePlayer } from '@/components/live-player';
 import { UpcomingLive } from '@/components/upcoming-live';
+import { splitTitle } from '@/lib/youtube';
 import { api } from '@/lib/api';
 import type { Home } from '@/lib/types';
 import { useSession } from '@/lib/session';
@@ -123,7 +124,14 @@ export default function HomeScreen() {
                             {data.live.embed_url ? (
                                 <View
                                     style={{
-                                        aspectRatio: 16 / 9,
+                                        // The video's own shape; upright
+                                        // streams sit narrower in the middle.
+                                        aspectRatio: data.live.aspect ?? 16 / 9,
+                                        width:
+                                            (data.live.aspect ?? 2) < 1
+                                                ? '62%'
+                                                : '100%',
+                                        alignSelf: 'center',
                                         backgroundColor: '#000',
                                         borderRadius: radius.field,
                                         overflow: 'hidden',
@@ -135,9 +143,36 @@ export default function HomeScreen() {
                                     />
                                 </View>
                             ) : null}
-                            <Heading color={c.bandText} size={28}>
-                                {data.live.title ?? 'Ibadah sedang berlangsung'}
-                            </Heading>
+                            {(() => {
+                                const { main, detail } = splitTitle(
+                                    data.live.title ??
+                                        'Ibadah sedang berlangsung',
+                                );
+
+                                return (
+                                    <View style={{ gap: 4 }}>
+                                        <Heading
+                                            color={c.bandText}
+                                            size={main.length > 38 ? 22 : 28}
+                                        >
+                                            {main}
+                                        </Heading>
+                                        {detail ? (
+                                            <Text
+                                                numberOfLines={1}
+                                                style={{
+                                                    ...sf.uiBold,
+                                                    fontSize: 15,
+                                                    color: c.bandText,
+                                                    opacity: 0.7,
+                                                }}
+                                            >
+                                                {detail}
+                                            </Text>
+                                        ) : null}
+                                    </View>
+                                );
+                            })()}
                             <View
                                 style={{
                                     flexDirection: 'row',

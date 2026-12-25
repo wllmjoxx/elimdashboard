@@ -244,6 +244,18 @@ function MediaFrame({
 
     return (
         <div
+            style={
+                live?.aspect
+                    ? {
+                          aspectRatio: live.aspect,
+                          // Upright streams: as tall as the screen allows.
+                          maxWidth:
+                              live.aspect < 1
+                                  ? `calc(78svh * ${live.aspect})`
+                                  : undefined,
+                      }
+                    : undefined
+            }
             className={cn(
                 'relative mx-auto mt-10 max-w-6xl overflow-hidden rounded-2xl text-left text-band-fg sm:mt-14',
                 // A live stream keeps the video's own shape, nothing cut off.

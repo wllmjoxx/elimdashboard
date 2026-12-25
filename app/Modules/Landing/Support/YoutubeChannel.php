@@ -110,4 +110,31 @@ class YoutubeChannel
             return false;
         }
     }
+
+    /**
+     * Width / height of a YouTube video (16:9 for most, 9:16 for upright
+     * streams), from YouTube's public oEmbed. Null when unknown.
+     */
+    public function aspect(?string $url): ?float
+    {
+        $id = LiveStream::videoId($url);
+
+        if ($id === null) {
+            return null;
+        }
+
+        try {
+            $data = Http::timeout(8)
+                ->get('https://www.youtube.com/oembed', ['url' => $url, 'format' => 'json'])
+                ->throw()
+                ->json();
+        } catch (Throwable) {
+            return null;
+        }
+
+        $width = (float) ($data['width'] ?? 0);
+        $height = (float) ($data['height'] ?? 0);
+
+        return $width > 0 && $height > 0 ? round(max(0.4, min(2.5, $width / $height)), 4) : null;
+    }
 }

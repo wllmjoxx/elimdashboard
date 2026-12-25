@@ -6,6 +6,8 @@ import {
     Play,
     RotateCcw,
     RotateCw,
+    Settings,
+    Check,
     Volume2,
     VolumeX,
 } from 'lucide-react';
@@ -71,6 +73,7 @@ export function LivePlayer({
         isLive: null,
     });
     const [replay, setReplay] = useState(false);
+    const [quality, setQuality] = useState(false);
     const [controls, setControls] = useState(true);
     const [fullscreen, setFullscreen] = useState(false);
 
@@ -183,7 +186,7 @@ export function LivePlayer({
     };
     useEffect(() => () => clearTimeout(hideTimer.current), []);
 
-    const shown = controls || !state.playing;
+    const shown = controls || !state.playing || quality;
     // The live edge keeps moving even when YouTube stops sending a fresh
     // duration, so it is counted on from the last report.
     const edge =
@@ -242,12 +245,12 @@ export function LivePlayer({
             onPointerMove={wake}
             onPointerDown={wake}
         >
-            {/* Slightly enlarged so YouTube's corner marks stay out of view. */}
+            {/* The whole picture, nothing cut off at the edges. */}
             <iframe
                 ref={frame}
                 src={src}
                 title={title}
-                className="pointer-events-none absolute top-1/2 left-1/2 h-[116%] w-[116%] -translate-x-1/2 -translate-y-1/2"
+                className="pointer-events-none absolute inset-0 size-full"
                 allow="autoplay; encrypted-media; picture-in-picture"
                 referrerPolicy="strict-origin-when-cross-origin"
             />
@@ -403,6 +406,48 @@ export function LivePlayer({
                         </>
                     )}
                     <span className="flex-1" />
+                    <div className="relative">
+                        <button
+                            type="button"
+                            className={button}
+                            aria-label="Kualitas video"
+                            aria-expanded={quality}
+                            onClick={() => setQuality((open) => !open)}
+                        >
+                            <Settings className="size-5" />
+                        </button>
+                        {quality && (
+                            <div className="absolute right-0 bottom-12 z-20 w-64 animate-in rounded-2xl border border-white/15 bg-black/55 p-2 text-left text-white shadow-2xl backdrop-blur-xl duration-200 zoom-in-95 fade-in">
+                                <p className="px-3 pt-1.5 pb-1 font-condensed text-[11px] tracking-[0.2em] text-white/60 uppercase">
+                                    Kualitas video
+                                </p>
+                                <div className="flex items-center justify-between rounded-xl bg-white/10 px-3 py-2 text-sm font-semibold">
+                                    Otomatis
+                                    <Check className="size-4" />
+                                </div>
+                                <p className="px-3 py-2 text-xs leading-relaxed text-white/65">
+                                    YouTube memilih resolusi terbaik sesuai
+                                    kecepatan internet. Untuk memilih sendiri
+                                    (mis. 1080p), buka di YouTube.
+                                </p>
+                                {url && (
+                                    <a
+                                        href={`${url}${url.includes('?') ? '&' : '?'}t=${Math.floor(state.current)}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onClick={() => {
+                                            command('pauseVideo');
+                                            setQuality(false);
+                                        }}
+                                        className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition hover:bg-white/10"
+                                    >
+                                        <ExternalLink className="size-4" />
+                                        Pilih resolusi di YouTube
+                                    </a>
+                                )}
+                            </div>
+                        )}
+                    </div>
                     <button
                         type="button"
                         className={button}
@@ -432,6 +477,21 @@ export function LivePlayer({
  * from with a link to the original. YouTube does not hand out the
  * channel's picture without an API key, so the church logo stands in.
  */
+/**
+ * "Theme : sub - Speaker (Church)": the part after the last " - " or " | "
+ * (usually the speaker) goes on a smaller line under the title.
+ */
+export function splitTitle(title: string): {
+    main: string;
+    detail: string | null;
+} {
+    const match = title.match(/^(.{8,}?)\s+[-–—|]\s+([^-–—|]{3,})$/);
+
+    return match
+        ? { main: match[1].trim(), detail: match[2].trim() }
+        : { main: title, detail: null };
+}
+
 export function LiveCaption({
     title,
     author,
@@ -443,11 +503,29 @@ export function LiveCaption({
     url: string | null;
     linkLabel?: string;
 }) {
+    const { main, detail } = splitTitle(title);
+    const long = main.length > 38;
+
     return (
         <div className="mx-auto mt-5 flex max-w-6xl flex-col items-start gap-3 text-left">
-            <h2 className="font-display text-3xl leading-[0.95] font-black tracking-[-0.035em] text-balance sm:text-5xl lg:text-6xl">
-                {title}
-            </h2>
+            <div className="grid gap-1.5">
+                <h2
+                    title={title}
+                    className={cn(
+                        'line-clamp-3 font-display leading-[0.95] font-black tracking-[-0.035em] text-balance sm:line-clamp-2',
+                        long
+                            ? 'text-2xl sm:text-4xl lg:text-5xl'
+                            : 'text-3xl sm:text-5xl lg:text-6xl',
+                    )}
+                >
+                    {main}
+                </h2>
+                {detail && (
+                    <p className="line-clamp-1 text-base font-semibold text-band-muted sm:text-lg">
+                        {detail}
+                    </p>
+                )}
+            </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <span className="inline-flex items-center gap-2.5">
                     <span className="flex size-9 items-center justify-center overflow-hidden rounded-full border border-band-line bg-band/40">

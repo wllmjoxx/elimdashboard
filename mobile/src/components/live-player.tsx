@@ -56,7 +56,7 @@ function page(src: string): string {
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#000;overflow:hidden;font-family:-apple-system,Roboto,sans-serif}
 #box{position:fixed;inset:0;overflow:hidden}
-iframe{position:absolute;top:50%;left:50%;width:116%;height:116%;transform:translate(-50%,-50%);border:0;pointer-events:none}
+iframe{position:absolute;top:50%;left:50%;width:100%;height:100%;transform:translate(-50%,-50%);border:0;pointer-events:none}
 #tap{position:absolute;inset:0}
 #big{position:absolute;top:50%;left:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;pointer-events:none}
 #big svg{width:26px;height:26px;margin-left:3px}

@@ -9,6 +9,7 @@ use App\Modules\Landing\Models\HeroVideo;
 use App\Modules\Landing\Models\SiteSection;
 use App\Modules\Landing\Support\LiveAutoSwitch;
 use App\Modules\Landing\Support\LiveStream;
+use App\Modules\Landing\Support\YoutubeChannel;
 use App\Support\Images\CleanImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -67,7 +68,7 @@ class HeroMediaController extends Controller
         ]);
     }
 
-    public function updateLive(UpdateLiveRequest $request, LiveAutoSwitch $switch): RedirectResponse
+    public function updateLive(UpdateLiveRequest $request, LiveAutoSwitch $switch, YoutubeChannel $youtube): RedirectResponse
     {
         $hero = $this->hero();
         $content = $hero->content;
@@ -117,6 +118,9 @@ class HeroMediaController extends Controller
             'mode' => $mode,
             'channel' => $previous['channel'] ?? null,
             'upcoming_at' => null,
+            'aspect' => $request->validated('url') === ($previous['url'] ?? null) && array_key_exists('aspect', $previous)
+                ? $previous['aspect']
+                : $youtube->aspect($request->validated('url')),
         ];
         $hero->content = $content;
         $hero->save();

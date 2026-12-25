@@ -35,3 +35,19 @@ export function youtubePreview(url: string): string | null {
         ? `https://www.youtube-nocookie.com/embed/${id}?${player}`
         : null;
 }
+
+/**
+ * "Theme : sub - Speaker (Church)": the part after the last " - " or " | "
+ * (usually the speaker) goes on a smaller line under the title. Same rule
+ * as the website.
+ */
+export function splitTitle(title: string): {
+    main: string;
+    detail: string | null;
+} {
+    const match = title.match(/^(.{8,}?)\s+[-–—|]\s+([^-–—|]{3,})$/);
+
+    return match?.[1] && match[2]
+        ? { main: match[1].trim(), detail: match[2].trim() }
+        : { main: title, detail: null };
+}

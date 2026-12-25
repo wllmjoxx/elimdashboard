@@ -135,6 +135,8 @@ export interface Home {
         title: string | null;
         url: string | null;
         embed_url: string | null;
+        /** Width / height of the video; null when unknown (16:9). */
+        aspect?: number | null;
         /** A scheduled (pre-live) broadcast, shown with a countdown. */
         upcoming?: {
             title: string | null;

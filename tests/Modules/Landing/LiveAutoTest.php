@@ -19,6 +19,9 @@ class LiveAutoTest extends TestCase
 
     private User $admin;
 
+    /** @var list<array{width: int, height: int}> Shapes oEmbed answers next. */
+    private array $shapes = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -26,6 +29,8 @@ class LiveAutoTest extends TestCase
         $this->seed(LandingSeeder::class);
         $this->admin = User::factory()->create();
         $this->admin->assignRole(Role::Admin->value);
+        // The frame's shape comes from oEmbed; 16:9 unless a test says otherwise.
+        Http::fake(['www.youtube.com/oembed*' => fn () => Http::response(array_shift($this->shapes) ?? ['width' => 200, 'height' => 113])]);
     }
 
     private function page(string $state, string $id = 'abcdefghijk', int $startsAt = 0): string
@@ -150,5 +155,25 @@ class LiveAutoTest extends TestCase
         $this->actingAs($this->admin)
             ->get('/admin/landing/video')
             ->assertInertia(fn ($page) => $page->where('live.mode', 'manual')->where('live.channel', ''));
+    }
+
+    public function test_the_frame_follows_the_shape_of_the_video(): void
+    {
+        $this->shapes = [['width' => 113, 'height' => 200], ['width' => 200, 'height' => 113]];
+        Http::fake(['www.youtube.com/watch*' => Http::response('', 404)]);
+
+        $this->actingAs($this->admin)
+            ->put('/admin/landing/live', ['url' => 'https://www.youtube.com/shorts/abcdefghijk', 'title' => 'Doa malam', 'is_live' => true])
+            ->assertSessionHasNoErrors();
+        $this->assertEqualsWithDelta(0.565, LiveStream::present($this->live())['aspect'], 0.001);
+
+        // Same link again: YouTube is not asked twice.
+        $this->actingAs($this->admin)
+            ->put('/admin/landing/live', ['url' => 'https://www.youtube.com/shorts/abcdefghijk', 'title' => 'Doa malam', 'is_live' => true]);
+        $this->assertEqualsWithDelta(0.565, $this->live()['aspect'], 0.001);
+
+        $this->actingAs($this->admin)
+            ->put('/admin/landing/live', ['url' => 'https://youtu.be/zyxwvutsrqp', 'title' => 'Ibadah', 'is_live' => true]);
+        $this->assertEqualsWithDelta(1.7699, $this->live()['aspect'], 0.001);
     }
 }

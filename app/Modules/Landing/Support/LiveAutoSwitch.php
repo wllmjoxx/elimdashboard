@@ -66,6 +66,11 @@ class LiveAutoSwitch
             $live = [...$live, 'is_live' => false, 'started_at' => null, 'upcoming_at' => null];
         }
 
+        // A new link: learn its shape, so the frame fits it.
+        if (($live['url'] ?? null) !== ($content['live']['url'] ?? null) || ! array_key_exists('aspect', $live)) {
+            $live['aspect'] = $this->youtube->aspect($live['url'] ?? null);
+        }
+
         $content['live'] = $live;
         $hero->content = $content;
         $hero->save();
