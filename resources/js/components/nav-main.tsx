@@ -1,17 +1,10 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import {
     Collapsible,
     CollapsibleContent,
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import {
     SidebarGroup,
     SidebarGroupLabel,
@@ -21,13 +14,18 @@ import {
     SidebarMenuSub,
     SidebarMenuSubButton,
     SidebarMenuSubItem,
-    useSidebar,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { toUrl } from '@/lib/utils';
 import type { NavItem } from '@/types';
 
 const itemClass =
-    'h-11 gap-3.5 rounded-md px-3 text-[0.9375rem] font-normal text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground [&>svg]:size-[19px] [&>svg]:text-sidebar-foreground/60 hover:[&>svg]:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[active=true]:[&>svg]:text-sidebar-accent-foreground group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:[&>span]:hidden';
+    'h-11 gap-3.5 rounded-full px-3.5 text-[0.9375rem] font-normal text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground [&>svg]:size-[19px] [&>svg]:text-sidebar-foreground/60 hover:[&>svg]:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[active=true]:[&>svg]:text-sidebar-accent-foreground';
+
+/** Menu addresses come both as paths and as full URLs. */
+function pathOf(url: string): string {
+    return url.startsWith('http') ? new URL(url).pathname : url.split('?')[0];
+}
 
 export function NavMain({
     items,
@@ -36,55 +34,30 @@ export function NavMain({
     items: NavItem[];
     label?: string;
 }) {
-    const { isCurrentUrl } = useCurrentUrl();
-    const { state, isMobile } = useSidebar();
-    // With the sidebar folded to icons, a parent opens its pages in a menu.
-    const folded = state === 'collapsed' && !isMobile;
+    const { currentUrl } = useCurrentUrl();
+    const { navigation } = usePage().props;
+    // The menu item of this page, or else of the section it belongs to: the
+    // longest address that the current one continues.
+    const current = [
+        ...(navigation ?? []).map((item) => item.href),
+        ...items.map((item) => toUrl(item.href)),
+    ]
+        .map(pathOf)
+        .filter(
+            (path) => currentUrl === path || currentUrl.startsWith(`${path}/`),
+        )
+        .reduce((best, path) => (path.length > best.length ? path : best), '');
+    const isCurrentUrl = (href: NavItem['href']) =>
+        pathOf(toUrl(href)) === current;
 
     return (
-        <SidebarGroup className="px-3 py-1 group-data-[collapsible=icon]:px-2">
+        <SidebarGroup className="px-3 py-1">
             <SidebarGroupLabel className="px-3 text-xs font-medium tracking-wide text-sidebar-foreground/50 uppercase">
                 {label}
             </SidebarGroupLabel>
             <SidebarMenu className="gap-0.5">
                 {items.map((item) =>
-                    item.items && folded ? (
-                        <SidebarMenuItem key={item.title}>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <SidebarMenuButton
-                                        isActive={item.items.some((sub) =>
-                                            isCurrentUrl(sub.href),
-                                        )}
-                                        className={itemClass}
-                                        aria-label={item.title}
-                                    >
-                                        {item.icon && <item.icon />}
-                                        <span>{item.title}</span>
-                                    </SidebarMenuButton>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent
-                                    side="right"
-                                    align="start"
-                                    sideOffset={8}
-                                >
-                                    <DropdownMenuLabel>
-                                        {item.title}
-                                    </DropdownMenuLabel>
-                                    {item.items.map((sub) => (
-                                        <DropdownMenuItem
-                                            key={sub.title}
-                                            asChild
-                                        >
-                                            <Link href={sub.href} prefetch>
-                                                {sub.title}
-                                            </Link>
-                                        </DropdownMenuItem>
-                                    ))}
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </SidebarMenuItem>
-                    ) : item.items ? (
+                    item.items ? (
                         <Collapsible
                             key={item.title}
                             asChild
@@ -95,13 +68,10 @@ export function NavMain({
                         >
                             <SidebarMenuItem>
                                 <CollapsibleTrigger asChild>
-                                    <SidebarMenuButton
-                                        tooltip={{ children: item.title }}
-                                        className={itemClass}
-                                    >
+                                    <SidebarMenuButton className={itemClass}>
                                         {item.icon && <item.icon />}
                                         <span>{item.title}</span>
-                                        <ChevronRight className="ml-auto size-4! transition-transform group-data-[collapsible=icon]:hidden group-data-[state=open]/collapsible:rotate-90" />
+                                        <ChevronRight className="ml-auto size-4! transition-transform group-data-[state=open]/collapsible:rotate-90" />
                                     </SidebarMenuButton>
                                 </CollapsibleTrigger>
                                 <CollapsibleContent>
@@ -113,7 +83,7 @@ export function NavMain({
                                                     isActive={isCurrentUrl(
                                                         sub.href,
                                                     )}
-                                                    className="h-9 rounded-md px-3 text-sidebar-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground"
+                                                    className="h-9 rounded-full px-3.5 text-sidebar-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground"
                                                 >
                                                     <Link
                                                         href={sub.href}
@@ -133,7 +103,6 @@ export function NavMain({
                             <SidebarMenuButton
                                 asChild
                                 isActive={isCurrentUrl(item.href)}
-                                tooltip={{ children: item.title }}
                                 className={itemClass}
                             >
                                 <Link href={item.href} prefetch>

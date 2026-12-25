@@ -20,7 +20,7 @@ export default function AppLogo() {
                     }
                 />
             </div>
-            <div className="ml-1 grid flex-1 text-left leading-none group-data-[collapsible=icon]:hidden">
+            <div className="ml-1 grid flex-1 text-left leading-none">
                 <span className="truncate text-[1.0625rem] font-bold tracking-tight">
                     GGP Elim
                 </span>

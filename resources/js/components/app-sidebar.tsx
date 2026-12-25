@@ -64,14 +64,18 @@ export function AppSidebar() {
     const { navigation } = usePage().props;
 
     return (
-        <Sidebar collapsible="icon" variant="sidebar">
-            <SidebarHeader className="h-16 justify-center border-b border-sidebar-border px-3 group-data-[collapsible=icon]:px-2">
+        <Sidebar
+            collapsible="offcanvas"
+            variant="floating"
+            className="p-3 pr-0"
+        >
+            <SidebarHeader className="h-16 shrink-0 justify-center px-3 pt-3">
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton
                             size="lg"
                             asChild
-                            className="group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center hover:bg-transparent"
+                            className="hover:bg-transparent active:bg-transparent"
                         >
                             <Link href={dashboard()} prefetch>
                                 <AppLogo />
@@ -81,7 +85,7 @@ export function AppSidebar() {
                 </SidebarMenu>
             </SidebarHeader>
 
-            <SidebarContent className="gap-1 py-3">
+            <SidebarContent className="[scrollbar-width:none] gap-1 py-3 [&::-webkit-scrollbar]:hidden">
                 <NavMain items={mainNavItems} label="Umum" />
                 {groupModuleItems(navigation ?? []).map(([label, items]) => (
                     <NavMain key={label} items={items} label={label} />
