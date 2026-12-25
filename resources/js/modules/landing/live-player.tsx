@@ -507,6 +507,15 @@ export function UpcomingFrame({ upcoming }: { upcoming: HeroUpcoming }) {
     const [now, setNow] = useState<number | null>(null);
     const [cover, setCover] = useState(upcoming.thumbnail);
     const started = now !== null && now >= start;
+    // Shown big in the middle first, then it glides to the top-right
+    // corner so the cover can be seen; a tap brings it back.
+    const [docked, setDocked] = useState(false);
+
+    useEffect(() => {
+        const timer = window.setTimeout(() => setDocked(true), 2800);
+
+        return () => window.clearTimeout(timer);
+    }, []);
 
     useEffect(() => {
         setNow(Date.now());
@@ -542,47 +551,61 @@ export function UpcomingFrame({ upcoming }: { upcoming: HeroUpcoming }) {
                 />
             )}
             {/* Light shade only: the cover stays clearly visible. */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-black/25" />
-            <div className="absolute inset-0 flex items-center justify-center p-5 text-white sm:p-8">
-                <div className="flex animate-in flex-col items-center gap-2 text-center duration-1000 zoom-in-95 fade-in sm:gap-4 sm:rounded-[32px] sm:border sm:border-white/20 sm:bg-black/15 sm:px-7 sm:py-6 sm:shadow-[0_20px_60px_-20px_rgba(0,0,0,0.6)] sm:backdrop-blur-md">
-                    <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 font-condensed text-[10px] tracking-[0.24em] uppercase sm:text-xs">
-                        <span className="size-1.5 rounded-full bg-[#ff453a] motion-safe:animate-pulse sm:size-2" />
-                        Segera live
-                    </span>
-                    {started ? (
-                        <p className="px-2 font-display text-2xl leading-none font-black tracking-[-0.035em] sm:text-5xl">
-                            Sebentar lagi dimulai
-                        </p>
-                    ) : (
-                        <div className="flex gap-1.5 sm:gap-3">
-                            {countdown(now === null ? 0 : start - now).map(
-                                (part) => (
-                                    <span
-                                        key={part.label}
-                                        className="flex w-[3.25rem] flex-col items-center rounded-2xl border border-white/25 bg-white/10 py-1.5 shadow-inner shadow-white/5 backdrop-blur-xl sm:w-28 sm:rounded-3xl sm:py-4"
-                                    >
-                                        <span className="font-display text-xl leading-none font-black tracking-[-0.04em] tabular-nums sm:text-6xl">
-                                            {now === null
-                                                ? '--'
-                                                : String(part.value).padStart(
-                                                      2,
-                                                      '0',
-                                                  )}
-                                        </span>
-                                        <span className="mt-1 font-condensed text-[9px] tracking-[0.2em] text-white/70 uppercase sm:mt-2 sm:text-[11px]">
-                                            {part.label}
-                                        </span>
-                                    </span>
-                                ),
-                            )}
-                        </div>
-                    )}
-                    <p className="rounded-full bg-black/35 px-3 py-1 text-[11px] text-white/90 backdrop-blur-md sm:bg-transparent sm:p-0 sm:text-sm sm:backdrop-blur-none">
-                        {dayFormat.format(start)} · {timeFormat.format(start)}{' '}
-                        WIB
+            <div
+                className={cn(
+                    'absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-black/25 transition-opacity duration-1000',
+                    docked && 'opacity-40',
+                )}
+            />
+            <button
+                type="button"
+                aria-label={
+                    docked ? 'Perbesar hitung mundur' : 'Kecilkan hitung mundur'
+                }
+                onClick={() => setDocked((value) => !value)}
+                className={cn(
+                    'absolute flex w-max animate-in cursor-pointer flex-col items-center gap-2 rounded-[22px] border border-white/25 bg-white/10 px-3.5 py-3 text-center text-white shadow-[0_20px_60px_-20px_rgba(0,0,0,0.6)] backdrop-blur-xl transition-all duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] zoom-in-95 fade-in motion-reduce:transition-none sm:gap-4 sm:rounded-[32px] sm:px-7 sm:py-6',
+                    docked
+                        ? 'top-3 left-[calc(100%-0.75rem)] origin-top-right -translate-x-full translate-y-0 scale-[0.52] sm:top-5 sm:left-[calc(100%-1.25rem)] sm:scale-[0.55]'
+                        : 'top-1/2 left-1/2 origin-center -translate-x-1/2 -translate-y-1/2 scale-100',
+                )}
+            >
+                <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 font-condensed text-[10px] tracking-[0.24em] uppercase sm:text-xs">
+                    <span className="size-1.5 rounded-full bg-[#ff453a] motion-safe:animate-pulse sm:size-2" />
+                    Segera live
+                </span>
+                {started ? (
+                    <p className="px-2 font-display text-2xl leading-none font-black tracking-[-0.035em] sm:text-5xl">
+                        Sebentar lagi dimulai
                     </p>
-                </div>
-            </div>
+                ) : (
+                    <div className="flex gap-1.5 sm:gap-3">
+                        {countdown(now === null ? 0 : start - now).map(
+                            (part) => (
+                                <span
+                                    key={part.label}
+                                    className="flex w-[3.25rem] flex-col items-center rounded-2xl border border-white/25 bg-white/10 py-1.5 shadow-inner shadow-white/5 backdrop-blur-xl sm:w-28 sm:rounded-3xl sm:py-4"
+                                >
+                                    <span className="font-display text-xl leading-none font-black tracking-[-0.04em] tabular-nums sm:text-6xl">
+                                        {now === null
+                                            ? '--'
+                                            : String(part.value).padStart(
+                                                  2,
+                                                  '0',
+                                              )}
+                                    </span>
+                                    <span className="mt-1 font-condensed text-[9px] tracking-[0.2em] text-white/70 uppercase sm:mt-2 sm:text-[11px]">
+                                        {part.label}
+                                    </span>
+                                </span>
+                            ),
+                        )}
+                    </div>
+                )}
+                <p className="text-[11px] text-white/90 sm:text-sm">
+                    {dayFormat.format(start)} · {timeFormat.format(start)} WIB
+                </p>
+            </button>
         </div>
     );
 }
