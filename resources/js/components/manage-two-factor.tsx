@@ -55,7 +55,7 @@ export default function ManageTwoFactor(props: Props) {
                 <div className="flex flex-col items-start justify-start space-y-4">
                     <p className="text-sm text-muted-foreground">
                         Saat masuk, Anda akan diminta kode acak dari aplikasi
-                        autentikator (TOTP) di ponsel Anda.
+                        autentikator (TOTP) di HP Anda.
                     </p>
 
                     <div className="relative inline">
@@ -66,7 +66,7 @@ export default function ManageTwoFactor(props: Props) {
                                     type="submit"
                                     disabled={processing}
                                 >
-                                    Nonaktifkan 2FA
+                                    Matikan autentikasi dua langkah
                                 </Button>
                             )}
                         </Form>
@@ -83,7 +83,7 @@ export default function ManageTwoFactor(props: Props) {
                     <p className="text-sm text-muted-foreground">
                         Setelah autentikasi dua langkah aktif, Anda akan diminta
                         kode saat masuk. Kode ini muncul di aplikasi
-                        autentikator (TOTP) di ponsel Anda.
+                        autentikator (TOTP) di HP Anda.
                     </p>
 
                     <div>
@@ -99,7 +99,7 @@ export default function ManageTwoFactor(props: Props) {
                             >
                                 {({ processing }) => (
                                     <Button type="submit" disabled={processing}>
-                                        Aktifkan 2FA
+                                        Aktifkan autentikasi dua langkah
                                     </Button>
                                 )}
                             </Form>

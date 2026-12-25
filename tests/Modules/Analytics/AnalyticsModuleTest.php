@@ -132,6 +132,94 @@ class AnalyticsModuleTest extends TestCase
             ->assertDontSee('andrew.w@mail.test');
     }
 
+    public function test_a_shared_position_names_the_town_and_is_not_kept(): void
+    {
+        $this->beat(['event' => 'view', 'path' => '/']);
+        $this->assertNull(DB::table('analytics_visits')->sole()->city);
+        // Allowed a moment later.
+        $this->beat(['event' => 'ping', 'path' => '/', 'latitude' => -6.24, 'longitude' => 106.99]);
+        $visit = DB::table('analytics_visits')->sole();
+        $this->assertSame(['ID', 'West Java', 'Bekasi'], [$visit->country, $visit->region, $visit->city]);
+        $this->assertStringNotContainsString('106.99', json_encode($visit));
+
+        // Far away from every known town: the guess stays.
+        $this->beat(['event' => 'ping', 'path' => '/', 'latitude' => 48.85, 'longitude' => 2.35]);
+        $this->assertSame('Bekasi', DB::table('analytics_visits')->sole()->city);
+
+        foreach ([['latitude' => 91, 'longitude' => 0], ['latitude' => 1], ['latitude' => 'x', 'longitude' => 1]] as $wrong) {
+            $this->beat(['event' => 'ping', 'path' => '/'] + $wrong)->assertUnprocessable();
+        }
+    }
+
+    public function test_lists_count_a_returning_device_once(): void
+    {
+        $this->travelTo('2026-12-26 03:00:00');
+        $this->beat(['event' => 'view', 'path' => '/']);
+        $this->travel(2)->hours();
+        $this->beat(['event' => 'view', 'path' => '/']);
+
+        $this->actingAs($this->viewer())->get(route('analytics.index', ['periode' => 'today']))->assertInertia(fn (Assert $page) => $page
+            ->where('report.summary.visits', 2)
+            ->where('report.devices', [['label' => 'mobile', 'count' => 1]]));
+    }
+
+    public function test_one_device_stays_one_device(): void
+    {
+        $this->travelTo('2026-12-31 16:00:00');
+        $id = ['device_id' => str_repeat('a1', 16)];
+        $view = ['event' => 'view', 'path' => '/'] + $id;
+        $from = fn (string $ip) => $this->withServerVariables(['REMOTE_ADDR' => $ip]);
+
+        // WiFi, then mobile data, then signed in: one visit.
+        $from('10.0.0.1');
+        $this->beat($view);
+        $from('10.0.0.2');
+        $this->beat($view);
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $this->beat($view);
+        $this->assertSame($user->id, (int) DB::table('analytics_visits')->sole()->user_id);
+
+        // Someone else on the same computer: another visit, the same device.
+        $this->actingAs(User::factory()->create());
+        $this->beat($view);
+        // Back next month as a guest.
+        auth()->logout();
+        $this->travel(2)->days();
+        $this->beat($view);
+        $this->assertSame(3, DB::table('analytics_visits')->count());
+        $this->assertSame(1, DB::table('analytics_visits')->distinct()->count('visitor'));
+        $this->assertStringNotContainsString($id['device_id'], json_encode(DB::table('analytics_visits')->get()));
+
+        // Another device behind the same address counts by itself.
+        $this->beat(['event' => 'view', 'path' => '/', 'device_id' => str_repeat('b2', 16)]);
+        $this->assertSame(2, DB::table('analytics_visits')->distinct()->count('visitor'));
+        $this->beat(['event' => 'view', 'path' => '/', 'device_id' => 'x'])->assertUnprocessable();
+    }
+
+    public function test_a_battery_makes_it_a_laptop_and_not_a_second_device(): void
+    {
+        $chrome = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+        $beat = fn (array $data = []) => $this->withHeader('User-Agent', $chrome)->postJson(route('analytics.beat'), $data + ['event' => 'view', 'path' => '/', 'device_id' => str_repeat('c3', 16)])->assertNoContent();
+
+        $beat();
+        $this->assertSame('desktop', DB::table('analytics_visits')->sole()->device);
+        $beat(['battery' => true]);
+        $this->assertSame('laptop', DB::table('analytics_visits')->sole()->device);
+        // Full on the charger the next day.
+        $this->travel(1)->days();
+        $beat(['battery' => false]);
+        $this->assertSame(['laptop', 'laptop'], DB::table('analytics_visits')->pluck('device')->all());
+    }
+
+    public function test_googles_servers_are_not_visitors(): void
+    {
+        foreach (['66.249.70.1' => 0, '35.202.10.10' => 0, '103.10.66.5' => 1] as $ip => $visits) {
+            $this->withServerVariables(['REMOTE_ADDR' => $ip])->beat(['event' => 'view', 'path' => '/'])->assertNoContent();
+            $this->assertSame($visits, DB::table('analytics_visits')->count());
+        }
+    }
+
     public function test_the_app_counts_with_or_without_an_account(): void
     {
         $body = ['event' => 'view', 'path' => '/kegiatan/[slug]', 'model' => 'Redmi 13C', 'os' => 'Android 14', 'version' => '1.3.0'];

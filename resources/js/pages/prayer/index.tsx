@@ -79,7 +79,7 @@ export default function PrayerIndex({
                 <PageHeader
                     icon={HandHeart}
                     title="Doa Mingguan"
-                    description="Pokok doa jemaat dan tamu, dikelompokkan per minggu (Senin–Minggu WIB). Bersifat rahasia."
+                    description="Bersifat rahasia."
                     actions={
                         <>
                             {canExport && (
@@ -287,7 +287,7 @@ export default function PrayerIndex({
 
                 <p className="text-xs text-muted-foreground">
                     Setiap kali halaman ini dibuka, dicetak, atau diubah,
-                    aksinya dicatat di audit log.{' '}
+                    aksinya dicatat di Riwayat Aktivitas.{' '}
                     <Link
                         href={index.url()}
                         className="underline underline-offset-4"

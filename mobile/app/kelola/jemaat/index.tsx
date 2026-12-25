@@ -102,7 +102,7 @@ export default function MembersAdmin() {
                 />
             ) : null}
             {list.data?.members.data.length === 0 ? (
-                <Empty>Kosong di sini.</Empty>
+                <Empty>Belum ada akun dengan status ini.</Empty>
             ) : null}
 
             {list.data?.members.data.map((m) => (

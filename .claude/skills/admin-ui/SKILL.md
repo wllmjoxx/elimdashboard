@@ -35,8 +35,10 @@ marketing hero banners). Public/visitor pages are out of scope.
 
 ## Page structure
 
-- Every page starts with a page header: icon badge, title, at most one
-  short description, actions on the right. One solid main action; other
+- Every page starts with a page header: icon badge, title, actions on the
+  right. Page and section titles are plain nouns for what is there
+  ("Detail pengguna"), with no sentence under them that explains the page
+  or how a number is counted. One solid main action; other
   actions outlined or inside a `…` menu.
 - **One job per page.** Never stack unrelated blocks (settings + list,
   list + history, two tables). Split into tabs, separate pages, or a

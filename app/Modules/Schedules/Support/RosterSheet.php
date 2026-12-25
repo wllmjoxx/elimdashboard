@@ -80,7 +80,7 @@ class RosterSheet
         $writer->openToFile($path);
         $sheet = $writer->getCurrentSheet();
         $sheet->setName('Jadwal');
-        $sheet->setSheetView(new SheetView(freezeRow: 2));
+        $sheet->setSheetView((new SheetView)->setFreezeRow(2));
 
         foreach ([1 => 10, 2 => 17, 3 => 22, 4 => 14, 5 => 8, 6 => 11, 7 => 20, 8 => 7, 9 => 18] as $column => $size) {
             $sheet->setColumnWidth($size, $column);
@@ -90,8 +90,8 @@ class RosterSheet
 
         // Explicit colours: Excel's dark mode paints cells without a fill
         // black, which hid the (black) text of the downloaded template.
-        $style = fn (string $fill) => (new Style)->withFontColor(Color::BLACK)->withBackgroundColor($fill);
-        $head = $style('FFE7CC')->withFontBold(true);
+        $style = fn (string $fill) => (new Style)->setFontColor(Color::BLACK)->setBackgroundColor($fill);
+        $head = $style('FFE7CC')->setFontBold();
         $plain = $style(Color::WHITE);
         $fill = $style('FFF7EE');
         $shut = $style('E5E5EA');
@@ -122,7 +122,6 @@ class RosterSheet
                 new FormulaCell(
                     "=IF(SUMPRODUCT((\$B\$2:\$B\${$last}=\$B{$row})*(\${$start}\$2:\${$end}\${$last}<>\"\")*(COUNTIF(\${$start}{$row}:\${$end}{$row},\${$start}\$2:\${$end}\${$last})>0))>COUNTA(\${$start}{$row}:\${$end}{$row}),\"Jadwal bentrok\","
                     ."IF(COUNTA(\${$start}{$row}:\${$end}{$row})<\$H{$row},\"Kurang \"&(\$H{$row}-COUNTA(\${$start}{$row}:\${$end}{$row}))&\" orang\",\"Lengkap\"))",
-                    null,
                     $plain,
                 ),
             ];
@@ -144,7 +143,6 @@ class RosterSheet
         foreach (array_values($labels) as $index => $label) {
             $count = fn (string $kind) => new FormulaCell(
                 '=SUMPRODUCT((Jadwal!$'.$start.'$2:$'.$end.'$'.$last.'=$A'.($index + 2).')*(Jadwal!$D$2:$D$'.$last.'="'.$kind.'"))',
-                null,
                 $plain,
             );
             $writer->addRow(new Row([new StringCell($label, $plain), $count('Ibadah Raya'), $count('Komisi')]));

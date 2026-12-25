@@ -40,7 +40,6 @@ export default function AppDownloadIndex({ release, maxMb, flash }: Props) {
                 <PageHeader
                     icon={Smartphone}
                     title="Aplikasi HP"
-                    description="APK yang diunggah di sini bisa diunduh siapa pun dari halaman Aplikasi. Aplikasi yang sudah terpasang menawarkan pembaruan saat versinya lebih lama."
                     actions={
                         <>
                             <Button variant="outline" asChild>

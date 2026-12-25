@@ -24,7 +24,7 @@
 </head>
 <body>
     <div class="actions">
-        <button type="button" onclick="window.print()">Cetak / Simpan sebagai PDF</button>
+        <button type="button" id="print">Cetak / Simpan sebagai PDF</button>
     </div>
     <header>
         <div>
@@ -71,6 +71,9 @@
             </tbody>
         </table>
     @endif
-    <script>window.addEventListener('load', () => window.print());</script>
+    <script nonce="{{ Vite::cspNonce() }}">
+        window.addEventListener('load', () => window.print());
+        document.getElementById('print').addEventListener('click', () => window.print());
+    </script>
 </body>
 </html>

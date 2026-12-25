@@ -61,6 +61,5 @@ export default function ConfirmPassword() {
 
 ConfirmPassword.layout = {
     title: 'Konfirmasi password',
-    description:
-        'Ini area yang dilindungi. Konfirmasi password Anda sebelum melanjutkan.',
+    description: 'Masukkan password Anda untuk melanjutkan.',
 };

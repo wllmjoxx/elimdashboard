@@ -27,7 +27,6 @@ export default function MySwaps({ outgoing, answered, flash }: Props) {
                 <PageHeader
                     icon={ArrowLeftRight}
                     title="Request Switch Schedule"
-                    description="Minta tukar dari tugas Anda di Jadwal Saya."
                 />
                 {flash && (
                     <p

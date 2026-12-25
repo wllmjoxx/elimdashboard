@@ -45,3 +45,4 @@ yarn-error.log
 
 # Upload packages pulled from GitHub with `composer ambil-zip`
 /deploy_file
+/integrity.json

@@ -60,7 +60,7 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
   // The page behind can move without this view being told (a screen sliding
   // in, a sheet being dragged).
   private val beforeDraw = ViewTreeObserver.OnPreDrawListener {
-    if (isShown && locate()) invalidate()
+    if (GlassLevel.current != GlassLevel.SOLID && isShown && locate()) invalidate()
     true
   }
 
@@ -143,7 +143,19 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
   }
 
   override fun dispatchDraw(canvas: Canvas) {
-    if (width > 0 && height > 0) drawGlass(canvas)
+    if (width > 0 && height > 0) {
+      val saved = canvas.save()
+      try {
+        drawGlass(canvas)
+      } catch (error: Exception) {
+        GlassLevel.giveUp(error)
+        canvas.restoreToCount(saved)
+        canvas.save()
+        fill.color = solidTint
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
+      }
+      canvas.restoreToCount(saved)
+    }
     super.dispatchDraw(canvas)
   }
 
@@ -231,6 +243,7 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
 
   @RequiresApi(Build.VERSION_CODES.TIRAMISU)
   private fun useLens(node: RenderNode, corner: Float, pad: Int): Boolean {
+    if (lensRefused) return false
     val key = "lens-$width-$height-$corner-$blur-$tint-$dark"
     if (key != effectKey) {
       try {
@@ -251,6 +264,7 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
       } catch (error: RuntimeException) {
         // A graphics driver that refuses the shader still gets the blur.
         Log.w("LiquidGlass", "Lens not available", error)
+        lensRefused = true
         return false
       }
     }
@@ -276,6 +290,10 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
   }
 
   private companion object {
+    /** Do not try the shader again on every frame. */
+    @Volatile
+    var lensRefused = false
+
     const val DEPTH = 24 // how deep a page may sit in a navigator
     const val BEVEL = 32f // width of the curved rim, dp
     const val BEND = 22f // how far the rim looks inwards, dp

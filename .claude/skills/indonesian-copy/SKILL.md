@@ -11,8 +11,14 @@ tetap bahasa Inggris.
 
 ## Aturan
 
-- **Pendek.** Judul 1–3 kata. Deskripsi paling banyak satu kalimat; hapus
-  kalau judulnya sudah cukup.
+- **Judul 1–3 kata benda yang menyebut isinya:** "Detail pengguna",
+  "Halaman yang diakses". Jangan judul berupa pertanyaan atau cerita ("Siapa
+  yang datang", "Yang dibuka").
+- **Bukan istilah Inggris yang diterjemahkan** ("Lalu lintas" dari
+  traffic). Pakai kata yang diucapkan pengurus gereja sehari-hari.
+- **Tanpa kalimat penjelas di bawah judul.** Jangan menulis cara
+  menghitung, cara kerja, atau isi halaman di sana. Hanya boleh kalau tanpa
+  itu orang salah mengisi atau salah memutuskan.
 - **Kata kerja di tombol:** Tambah, Simpan, Ubah, Hapus, Kirim, Batalkan,
   Setujui, Tolak, Ajukan, Unduh, Unggah, Pilih.
 - **Status pakai kata sehari-hari:** Menunggu persetujuan, Disetujui,
@@ -34,6 +40,10 @@ tetap bahasa Inggris.
 
 | Aneh / kaku                              | Lebih wajar                |
 | ---------------------------------------- | -------------------------- |
+| Siapa yang datang                        | Detail pengguna            |
+| Lalu lintas (traffic)                    | Grafik kunjungan           |
+| Keterlibatan (engagement)                | Kunjungan > 10 detik       |
+| Dihitung per perangkat: satu perangkat … | (hapus)                    |
 | Bebas tugas                              | Disetujui                  |
 | Siap melayani, Budi!                     | Halo, Budi                 |
 | Data berhasil disimpan dengan sukses!    | Tersimpan.                 |

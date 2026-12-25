@@ -49,7 +49,7 @@ const config: ExpoConfig = {
             'expo-location',
             {
                 locationWhenInUsePermission:
-                    'GGP Elim memakai lokasi Anda hanya saat absen, untuk memastikan Anda sudah di gereja.',
+                    'GGP Elim memakai lokasi Anda saat absen, untuk memastikan Anda sudah di gereja, dan untuk mengetahui kota pengunjung aplikasi.',
             },
         ],
         [

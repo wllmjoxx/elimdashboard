@@ -88,7 +88,7 @@ class PresenterServiceProvider extends ModuleServiceProvider
 
         // Every accepted request sends an email.
         RateLimiter::for('presenter-trial', fn (Request $request) => [
-            Limit::perMinutes(10, 3)->by('presenter-trial-email:'.Str::lower((string) $request->input('email'))),
+            Limit::perMinutes(10, 3)->by('presenter-trial-email:'.Str::lower(is_string($request->input('email')) ? $request->input('email') : '')),
             Limit::perHour(10)->by('presenter-trial-ip:'.$request->ip()),
         ]);
 

@@ -57,11 +57,10 @@ export default function TwoFactorRecoveryCodes({
             <CardHeader>
                 <CardTitle className="flex gap-3">
                     <LockKeyhole className="size-4" aria-hidden="true" />
-                    Kode pemulihan 2FA
+                    Kode pemulihan
                 </CardTitle>
                 <CardDescription>
-                    Kode pemulihan memulihkan akses bila perangkat 2FA Anda
-                    hilang. Simpan di pengelola password yang aman.
+                    Untuk masuk bila HP Anda hilang. Simpan di tempat yang aman.
                 </CardDescription>
             </CardHeader>
             <CardContent>

@@ -169,11 +169,7 @@ export default function MembersIndex({
         <>
             <Head title="Jemaat" />
             <div className="flex flex-1 flex-col gap-6 p-6">
-                <PageHeader
-                    icon={Users}
-                    title="Jemaat"
-                    description="Tinjau pendaftaran dan kelola akun jemaat cabang Anda."
-                />
+                <PageHeader icon={Users} title="Jemaat" />
 
                 {flash && (
                     <p

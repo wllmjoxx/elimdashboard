@@ -70,7 +70,6 @@ export function BackgroundCard({
         <section className="flex flex-col gap-4 panel p-5">
             <SectionHeader
                 title="Gambar latar"
-                description="Tampil di belakang bagian ini di beranda."
                 actions={
                     <>
                         {background.url && (

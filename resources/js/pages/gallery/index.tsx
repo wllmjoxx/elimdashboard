@@ -125,7 +125,6 @@ export default function GalleryIndex({
                 <PageHeader
                     icon={Images}
                     title="Galeri"
-                    description="Album foto kegiatan. Pelayan dapat mengunggah foto ke album."
                     actions={
                         <>
                             {canManage && (

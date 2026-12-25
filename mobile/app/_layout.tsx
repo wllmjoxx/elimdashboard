@@ -6,7 +6,13 @@ import {
 import * as Application from 'expo-application';
 import * as Linking from 'expo-linking';
 import * as Notifications from 'expo-notifications';
-import { type Href, router, Stack, ThemeProvider } from 'expo-router';
+import {
+    type ErrorBoundaryProps,
+    type Href,
+    router,
+    Stack,
+    ThemeProvider,
+} from 'expo-router';
 import { DarkTheme, DefaultTheme } from 'expo-router/react-navigation';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -23,6 +29,7 @@ import { isOlder } from '@/lib/api';
 import { useAppConfig } from '@/lib/config';
 import { PortalProvider } from '@/lib/portal';
 import { SessionProvider, useSession } from '@/lib/session';
+import { keepRunning } from '@/lib/keep-running';
 import { askPermissions } from '@/lib/permissions';
 import { useVisits } from '@/lib/visits';
 import { space, usePalette } from '@/theme';
@@ -84,6 +91,37 @@ function useNotificationLinks() {
 
         return () => subscription.remove();
     }, []);
+}
+
+/**
+ * A page that breaks shows this instead of closing the app.
+ */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+    const c = usePalette();
+
+    useEffect(() => {
+        void SplashScreen.hideAsync();
+    }, []);
+
+    return (
+        <View
+            style={{
+                flex: 1,
+                justifyContent: 'center',
+                padding: space.xl,
+                backgroundColor: c.background,
+            }}
+        >
+            <Band>
+                <Heading color={c.bandText}>Halaman ini bermasalah</Heading>
+                <Body muted>
+                    Coba buka lagi. Bila tetap terjadi, tutup aplikasi lalu buka
+                    kembali.
+                </Body>
+                <Button title="Coba lagi" onPress={() => void retry()} />
+            </Band>
+        </View>
+    );
 }
 
 function UpdateGate({ children }: { children: React.ReactNode }) {
@@ -163,6 +201,7 @@ function Navigation() {
     useVisits();
 
     useEffect(() => {
+        keepRunning();
         void SplashScreen.hideAsync();
         void askPermissions();
     }, []);

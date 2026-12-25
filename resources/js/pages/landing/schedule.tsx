@@ -245,7 +245,6 @@ export default function LandingSchedule({
                     back={{ href: '/admin/landing', label: 'Landing Page' }}
                     icon={CalendarClock}
                     title="Jadwal ibadah"
-                    description="Tampil di Beranda dan halaman Jadwal. Jadwal yang disembunyikan tidak tampil di situs."
                     actions={
                         <>
                             {!adding && (

@@ -3,7 +3,6 @@
 namespace App\Modules\Analytics\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Modules\Analytics\Support\Geo;
 use App\Modules\Analytics\Support\Report;
 use App\Modules\Analytics\Support\Tracker;
 use Illuminate\Http\Request;
@@ -13,7 +12,7 @@ use Inertia\Response;
 
 class AnalyticsController extends Controller
 {
-    public function index(Request $request, Report $report, Geo $geo): Response
+    public function index(Request $request, Report $report): Response
     {
         $period = $request->string('periode')->toString();
         $period = in_array($period, Report::PERIODS, true) ? $period : 'daily';
@@ -27,8 +26,6 @@ class AnalyticsController extends Controller
             'channel' => $channel ?? 'all',
             'online' => fn () => $report->online($channel),
             'report' => fn () => $report->period($period, $channel),
-            'geoReady' => $geo->ready(),
-            'nameDays' => (int) config('modules.analytics.name_days'),
         ]);
     }
 
@@ -64,6 +61,10 @@ class AnalyticsController extends Controller
             'network' => ['nullable', 'string', 'max:20'],
             'model' => ['nullable', 'string', 'max:80'],
             'os' => ['nullable', 'string', 'max:40'],
+            'battery' => ['nullable', 'boolean'],
+            'device_id' => ['nullable', 'string', 'regex:/^[0-9a-f]{32}$/'],
+            'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
             'version' => ['nullable', 'string', 'regex:/^[0-9A-Za-z.\-]{1,20}$/'],
         ]);
     }

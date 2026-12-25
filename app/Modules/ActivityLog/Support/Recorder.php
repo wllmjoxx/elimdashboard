@@ -14,6 +14,8 @@ use Illuminate\Support\Str;
  */
 class Recorder
 {
+    public function __construct(private readonly Alarm $alarm) {}
+
     /**
      * @param  array<string, mixed>  $metadata
      */
@@ -29,6 +31,9 @@ class Recorder
      */
     public function security(string $action, ?User $user = null, array $metadata = []): void
     {
+        // Counted before the limit: the list stays short, the warning complete.
+        $this->alarm->hear($action, $metadata);
+
         rescue(function () use ($action, $user, $metadata): void {
             $own = 'activity-log:'.$action.':'.request()->ip();
 

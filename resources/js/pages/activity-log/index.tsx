@@ -1,14 +1,29 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { History, LogIn, PencilLine, Search, ShieldAlert } from 'lucide-react';
+import {
+    ChevronDown,
+    ChevronRight,
+    History,
+    LogIn,
+    PencilLine,
+    Search,
+    ShieldAlert,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { FormEvent } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { PageHeader } from '@/components/page-header';
 import { SegmentedTabs } from '@/components/segmented-tabs';
 import { StatCard } from '@/components/stat-card';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import { index } from '@/routes/activity-log';
 
@@ -26,16 +41,25 @@ type Log = {
     device: string | null;
 };
 
+type Day = {
+    date: string;
+    logins: number;
+    changes: number;
+    security: number;
+};
+
 type Props = {
     kind: Kind | 'all';
     search: string;
-    logs: {
-        data: Log[];
+    days: {
+        data: Day[];
         prev_page_url: string | null;
         next_page_url: string | null;
         current_page: number;
         last_page: number;
     };
+    date: string | null;
+    entries: Log[] | null;
     today: {
         logins: number;
         changes: number;
@@ -43,7 +67,6 @@ type Props = {
         security: number;
     };
     suspects: { ip: string; total: number }[];
-    retentionDays: number;
 };
 
 const icons: Record<Kind, LucideIcon> = {
@@ -65,67 +88,126 @@ const timeFormat = new Intl.DateTimeFormat('id-ID', {
     timeZone: 'Asia/Jakarta',
 });
 
-/** Entries of one page, grouped by day. */
-function byDay(logs: Log[]): { day: string; items: Log[] }[] {
-    const days: { day: string; items: Log[] }[] = [];
+const longDay = (date: string) =>
+    dayFormat.format(new Date(`${date}T12:00:00Z`));
+
+type Group = { log: Log; logs: Log[] };
+
+/** The same thing done again by the same person becomes one line. */
+function together(logs: Log[]): Group[] {
+    const groups: Group[] = [];
 
     for (const log of logs) {
-        const day = dayFormat.format(new Date(log.at));
-        const last = days[days.length - 1];
+        const last = groups[groups.length - 1];
 
-        if (last?.day === day) {
-            last.items.push(log);
+        if (
+            last &&
+            last.log.action === log.action &&
+            last.log.user?.email === log.user?.email &&
+            last.log.email === log.email &&
+            last.log.ip === log.ip
+        ) {
+            last.logs.push(log);
         } else {
-            days.push({ day, items: [log] });
+            groups.push({ log, logs: [log] });
         }
     }
 
-    return days;
+    return groups;
 }
 
-function LogRow({ log }: { log: Log }) {
+const time = (log: Log) => timeFormat.format(new Date(log.at));
+
+function GroupRow({ group: { log, logs } }: { group: Group }) {
+    const [open, setOpen] = useState(false);
     const Icon = icons[log.kind];
+    const oldest = logs[logs.length - 1];
 
     return (
-        <li className="flex items-start gap-3 px-4 py-3 sm:px-5">
-            <span
-                className={cn(
-                    'mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground',
-                    log.kind === 'security' &&
-                        'text-destructive dark:text-red-400',
-                )}
+        <li>
+            <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+                className="flex w-full items-center gap-3 px-5 py-2.5 text-left transition-colors hover:bg-foreground/5 focus-visible:bg-foreground/5 focus-visible:outline-none"
             >
-                <Icon className="size-4" />
-            </span>
-            <div className="min-w-0 flex-1">
-                <p className="text-sm">
-                    <span className="font-medium">
+                <Icon
+                    className={cn(
+                        'size-4 shrink-0 text-muted-foreground',
+                        log.kind === 'security' &&
+                            'text-destructive dark:text-red-400',
+                    )}
+                />
+                <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm">
+                        {log.action}
+                        {logs.length > 1 && (
+                            <span className="text-muted-foreground">
+                                {' '}
+                                {logs.length} kali
+                            </span>
+                        )}
+                    </span>
+                    <span className="block truncate text-xs text-muted-foreground">
                         {log.user?.name ??
                             log.email ??
                             (log.kind === 'security'
                                 ? 'Pengunjung tak dikenal'
                                 : 'Akun terhapus')}
                     </span>
-                    <span className="text-muted-foreground"> · </span>
-                    {log.action}
-                </p>
-                {log.detail && (
-                    <p className="mt-0.5 text-sm break-words text-muted-foreground">
-                        {log.detail}
-                    </p>
-                )}
-                <p className="mt-0.5 text-xs break-words text-muted-foreground">
-                    {[log.device, log.ip && `IP ${log.ip}`]
-                        .filter(Boolean)
-                        .join(' · ')}
-                </p>
-            </div>
-            <time
-                dateTime={log.at}
-                className="shrink-0 text-sm text-muted-foreground tabular-nums"
-            >
-                {timeFormat.format(new Date(log.at))}
-            </time>
+                </span>
+                <time
+                    dateTime={log.at}
+                    className="shrink-0 text-sm text-muted-foreground tabular-nums"
+                >
+                    {time(log)}
+                </time>
+                <ChevronDown
+                    aria-hidden
+                    className={cn(
+                        'size-4 shrink-0 text-muted-foreground transition-transform',
+                        open && 'rotate-180',
+                    )}
+                />
+            </button>
+            {open && (
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 px-5 pt-1 pb-4 pl-12 text-sm">
+                    {(
+                        [
+                            ['Akun', log.user?.email ?? log.email],
+                            [
+                                'Rincian',
+                                [
+                                    ...new Set(
+                                        logs
+                                            .map((item) => item.detail)
+                                            .filter(Boolean),
+                                    ),
+                                ].join('\n'),
+                            ],
+                            [
+                                'Jam',
+                                logs.length > 1
+                                    ? `${time(oldest)} sampai ${time(log)}`
+                                    : time(log),
+                            ],
+                            ['Perangkat', log.device],
+                            ['IP', log.ip],
+                        ] as const
+                    )
+                        .filter(([, value]) => value)
+                        .map(([name, value]) => (
+                            <Fragment key={name}>
+                                <dt className="text-muted-foreground">
+                                    {name}
+                                </dt>
+                                <dd className="min-w-0 break-words whitespace-pre-line">
+                                    {value}
+                                </dd>
+                            </Fragment>
+                        ))}
+                </dl>
+            )}
         </li>
     );
 }
@@ -133,12 +215,30 @@ function LogRow({ log }: { log: Log }) {
 export default function ActivityLogIndex({
     kind,
     search,
-    logs,
+    days,
+    date,
+    entries,
     today,
     suspects,
-    retentionDays,
 }: Props) {
     const [query, setQuery] = useState(search);
+    // The day picked shows at once; its entries follow from the server.
+    const [day, setDay] = useState(date);
+
+    const show = (next: string) => {
+        setDay(next);
+        router.reload({
+            data: { tanggal: next },
+            only: ['entries', 'date'],
+        });
+    };
+    const hide = () => {
+        setDay(null);
+        router.reload({
+            data: { tanggal: undefined },
+            only: ['entries', 'date'],
+        });
+    };
 
     const open = (next: { kind?: string; q?: string }) => {
         const merged = { kind, q: query.trim(), ...next };
@@ -162,11 +262,7 @@ export default function ActivityLogIndex({
         <>
             <Head title="Riwayat Aktivitas" />
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <PageHeader
-                    icon={History}
-                    title="Riwayat Aktivitas"
-                    description={`Siapa masuk, siapa mengubah apa, dan percobaan serangan. Disimpan ${retentionDays} hari.`}
-                />
+                <PageHeader icon={History} title="Riwayat Aktivitas" />
 
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                     <StatCard
@@ -185,7 +281,7 @@ export default function ActivityLogIndex({
                         note="24 jam terakhir"
                     />
                     <StatCard
-                        label="Kejadian keamanan"
+                        label="Percobaan serangan"
                         value={today.security}
                         note="24 jam terakhir"
                     />
@@ -251,7 +347,7 @@ export default function ActivityLogIndex({
                     </div>
                 )}
 
-                {logs.data.length === 0 ? (
+                {days.data.length === 0 ? (
                     <EmptyState
                         icon={History}
                         title={
@@ -259,39 +355,91 @@ export default function ActivityLogIndex({
                                 ? 'Tidak ada yang cocok'
                                 : 'Belum ada aktivitas'
                         }
-                        description={
-                            search
-                                ? 'Coba nama, email, atau IP lain.'
-                                : 'Aktivitas baru muncul di sini.'
-                        }
                     />
                 ) : (
-                    byDay(logs.data).map(({ day, items }) => (
-                        <section key={day} className="grid gap-2">
-                            <h2 className="text-sm font-medium text-muted-foreground">
-                                {day}
-                            </h2>
-                            <ul className="divide-y overflow-hidden panel">
-                                {items.map((log) => (
-                                    <LogRow key={log.id} log={log} />
-                                ))}
-                            </ul>
-                        </section>
-                    ))
+                    <ul className="divide-y overflow-hidden panel p-0">
+                        {days.data.map((item) => (
+                            <li key={item.date}>
+                                <button
+                                    type="button"
+                                    onClick={() => show(item.date)}
+                                    className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-foreground/5 focus-visible:bg-foreground/5 focus-visible:outline-none sm:px-5"
+                                >
+                                    <span className="min-w-0 flex-1 sm:flex sm:items-center sm:justify-between sm:gap-4">
+                                        <span className="block font-medium">
+                                            {longDay(item.date)}
+                                        </span>
+                                        <span className="block text-sm text-muted-foreground tabular-nums">
+                                            {[
+                                                item.logins > 0 &&
+                                                    `${item.logins} masuk`,
+                                                item.changes > 0 &&
+                                                    `${item.changes} perubahan`,
+                                            ]
+                                                .filter(Boolean)
+                                                .join(' · ')}
+                                            {item.security > 0 && (
+                                                <span className="text-destructive dark:text-red-400">
+                                                    {item.logins +
+                                                        item.changes >
+                                                        0 && ' · '}
+                                                    {item.security} keamanan
+                                                </span>
+                                            )}
+                                        </span>
+                                    </span>
+                                    <ChevronRight
+                                        aria-hidden
+                                        className="size-4 shrink-0 text-muted-foreground"
+                                    />
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
                 )}
 
-                {logs.last_page > 1 && (
+                <Dialog
+                    open={day !== null}
+                    onOpenChange={(next) => !next && hide()}
+                >
+                    <DialogContent
+                        aria-describedby={undefined}
+                        className="flex max-h-[calc(100svh-4rem)] flex-col gap-0 p-0 sm:max-w-xl"
+                    >
+                        <DialogHeader className="border-b border-foreground/10 px-5 py-4 pr-12 text-left">
+                            <DialogTitle>{day && longDay(day)}</DialogTitle>
+                        </DialogHeader>
+                        <div className="min-h-32 flex-1 overflow-y-auto">
+                            {day !== date || !entries ? (
+                                <div className="grid h-32 place-items-center">
+                                    <Spinner />
+                                </div>
+                            ) : (
+                                <ul className="divide-y divide-foreground/10">
+                                    {together(entries).map((group) => (
+                                        <GroupRow
+                                            key={group.log.id}
+                                            group={group}
+                                        />
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+                    </DialogContent>
+                </Dialog>
+
+                {days.last_page > 1 && (
                     <nav
                         aria-label="Halaman"
                         className="flex items-center justify-between gap-3"
                     >
                         <Button
                             variant="outline"
-                            disabled={!logs.prev_page_url}
-                            asChild={!!logs.prev_page_url}
+                            disabled={!days.prev_page_url}
+                            asChild={!!days.prev_page_url}
                         >
-                            {logs.prev_page_url ? (
-                                <Link href={logs.prev_page_url}>
+                            {days.prev_page_url ? (
+                                <Link href={days.prev_page_url}>
                                     Lebih baru
                                 </Link>
                             ) : (
@@ -299,15 +447,15 @@ export default function ActivityLogIndex({
                             )}
                         </Button>
                         <span className="text-sm text-muted-foreground tabular-nums">
-                            {logs.current_page} dari {logs.last_page}
+                            {days.current_page} dari {days.last_page}
                         </span>
                         <Button
                             variant="outline"
-                            disabled={!logs.next_page_url}
-                            asChild={!!logs.next_page_url}
+                            disabled={!days.next_page_url}
+                            asChild={!!days.next_page_url}
                         >
-                            {logs.next_page_url ? (
-                                <Link href={logs.next_page_url}>
+                            {days.next_page_url ? (
+                                <Link href={days.next_page_url}>
                                     Lebih lama
                                 </Link>
                             ) : (

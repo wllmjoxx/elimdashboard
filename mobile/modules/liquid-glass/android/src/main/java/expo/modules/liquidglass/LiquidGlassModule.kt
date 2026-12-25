@@ -10,12 +10,13 @@ class LiquidGlassModule : Module() {
     Events("onLevelChange")
 
     OnCreate {
-      appContext.reactContext?.let(GlassLevel::prepare)
-      GlassLevel.onChange = { level -> sendEvent("onLevelChange", mapOf("level" to level)) }
+      // Glass is decoration: whatever goes wrong here must not close the app.
+      runCatching { appContext.reactContext?.let(GlassLevel::prepare) }.onFailure(GlassLevel::giveUp)
+      GlassLevel.onChange = { level -> runCatching { sendEvent("onLevelChange", mapOf("level" to level)) } }
     }
 
     OnActivityEntersForeground {
-      appContext.currentActivity?.let(GlassLevel::watch)
+      runCatching { appContext.currentActivity?.let(GlassLevel::watch) }
     }
 
     OnActivityEntersBackground {

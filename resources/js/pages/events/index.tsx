@@ -35,7 +35,6 @@ export default function EventsIndex({ events, flash }: Props) {
                 <PageHeader
                     icon={CalendarDays}
                     title="Kegiatan"
-                    description="Tampil di Beranda dan halaman Kegiatan."
                     actions={
                         <>
                             <Button asChild>
