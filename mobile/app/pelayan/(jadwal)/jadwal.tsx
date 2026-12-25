@@ -22,7 +22,7 @@ import {
     SectionTitle,
 } from '@/components/ui';
 import { api } from '@/lib/api';
-import type { AttendanceDuty, Duty, MySchedule } from '@/lib/types';
+import type { Duty, MySchedule } from '@/lib/types';
 import { space } from '@/theme';
 
 const clock = (time: string) => time.replace(':', '.');
@@ -60,12 +60,6 @@ export default function MyScheduleScreen() {
         queryFn: () => api<MySchedule>('/pelayanan/jadwal'),
         staleTime: 0,
     });
-    // Whether the person already said they will come.
-    const attendance = useQuery({
-        queryKey: ['my-attendance'],
-        queryFn: () => api<{ duties: AttendanceDuty[] }>('/pelayanan/absen'),
-        staleTime: 0,
-    });
     const done = (text: string) => {
         setMessage(text);
         setSwitching(null);
@@ -87,25 +81,15 @@ export default function MyScheduleScreen() {
             }),
         onSuccess: (data) => done(data.message),
     });
-    const confirm = useMutation({
-        mutationFn: (id: number) =>
-            api<{ message: string }>(`/pelayanan/absen/${id}/siap`, {
-                method: 'POST',
-            }),
-        onSuccess: (data) => done(data.message),
-    });
     const data = query.data;
     const past = (data?.leaves.length ?? 0) + (data?.outgoing.length ?? 0);
-    const failed = answer.error ?? confirm.error;
+    const failed = answer.error;
 
     return (
         <Screen
             top
             refreshing={query.isRefetching}
-            onRefresh={() => {
-                void query.refetch();
-                void attendance.refetch();
-            }}
+            onRefresh={() => void query.refetch()}
         >
             <PageTop title="Jadwal" />
             {message ? <Notice tone="success">{message}</Notice> : null}
@@ -173,9 +157,6 @@ export default function MyScheduleScreen() {
                 </Empty>
             ) : null}
             {data?.duties.map((duty, index) => {
-                const ready = attendance.data?.duties.find(
-                    (row) => row.assignmentId === duty.assignmentId,
-                );
                 const details = [
                     ['Tempat', duty.venue],
                     ['Jadwal latihan', duty.rehearsalNotes],
@@ -238,40 +219,13 @@ export default function MyScheduleScreen() {
                                     <Body size={15}>{value}</Body>
                                 </View>
                             ))}
-                            {ready?.confirmed ||
-                            ready?.canConfirm ||
-                            duty.canSwap ? (
-                                <View style={{ gap: space.sm }}>
-                                    {ready?.canConfirm ? (
-                                        <Button
-                                            title="Konfirmasi hadir"
-                                            icon="checkmark"
-                                            loading={
-                                                confirm.isPending &&
-                                                confirm.variables ===
-                                                    duty.assignmentId
-                                            }
-                                            onPress={() =>
-                                                confirm.mutate(
-                                                    duty.assignmentId,
-                                                )
-                                            }
-                                        />
-                                    ) : null}
-                                    {ready?.confirmed ? (
-                                        <Body muted size={14}>
-                                            Anda sudah konfirmasi akan hadir.
-                                        </Body>
-                                    ) : null}
-                                    {duty.canSwap ? (
-                                        <Button
-                                            title="Request Switch Schedule"
-                                            variant="outline"
-                                            icon="swap-horizontal"
-                                            onPress={() => setSwitching(duty)}
-                                        />
-                                    ) : null}
-                                </View>
+                            {duty.canSwap ? (
+                                <Button
+                                    title="Request Switch Schedule"
+                                    variant="outline"
+                                    icon="swap-horizontal"
+                                    onPress={() => setSwitching(duty)}
+                                />
                             ) : null}
                         </DutyCard>
                     </View>

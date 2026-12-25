@@ -72,17 +72,17 @@ export function GlassBackdrop({
     return <View style={[{ flex: 1 }, style]}>{children}</View>;
 }
 
-/** Fills of the pane: clear for bars, denser under text (sheets). */
+/** Fills of the pane: nearly clear for bars, as in the web admin, denser under text (sheets). */
 function fills(c: Palette, dense: boolean) {
     if (c.dark) {
         return dense
             ? { glass: 'rgba(28,28,31,0.80)', solid: 'rgba(30,30,33,0.98)' }
-            : { glass: 'rgba(34,34,38,0.46)', solid: 'rgba(40,40,44,0.96)' };
+            : { glass: 'rgba(255,255,255,0.05)', solid: 'rgba(40,40,44,0.96)' };
     }
 
     return dense
         ? { glass: 'rgba(250,250,252,0.82)', solid: 'rgba(250,250,252,0.99)' }
-        : { glass: 'rgba(255,255,255,0.48)', solid: 'rgba(252,252,253,0.96)' };
+        : { glass: 'rgba(255,255,255,0.2)', solid: 'rgba(252,252,253,0.96)' };
 }
 
 /** Fills its parent with glass; the parent gives size and position. */
@@ -105,7 +105,7 @@ export function GlassPane({
                 pointerEvents="none"
                 style={StyleSheet.absoluteFill}
                 glassRadius={radius}
-                blurAmount={dense ? 16 : 5}
+                blurAmount={dense ? 16 : 3.5}
                 glassTint={processColor(fill.glass) as number}
                 solidTint={processColor(fill.solid) as number}
                 dark={c.dark}
