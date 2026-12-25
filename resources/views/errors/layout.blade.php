@@ -1,5 +1,5 @@
 {{--
-    Error pages (404, 403, 419, 500 ...; 503 has its own) in the look of the public
+    Error pages (404, 403, 419, 500, 503 ...) in the look of the public
     site: dark ember band with film grain, a heavy flame-coloured code and
     square buttons. Works without the database; the site's CSS is loaded
     when the build exists, and the inline style below keeps it readable
@@ -11,6 +11,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
+    @if (($code ?? null) === 503)
+        <meta http-equiv="refresh" content="30">
+    @endif
     <title>{{ $title }} · GGP Elim</title>
     @php
         // Tab icon from Admin › Cabang & Akses when there is one.
@@ -56,15 +59,18 @@
         </a>
 
         <div class="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center py-16" style="flex:1;display:flex;flex-direction:column;justify-content:center;max-width:64rem;width:100%;margin:0 auto;">
+            @unless ($bare ?? false)
             <p class="font-condensed text-sm tracking-[0.32em] text-band-accent uppercase" style="letter-spacing:.32em;text-transform:uppercase;font-size:.875rem;">
                 {{ $eyebrow ?? 'Mohon maaf' }}
             </p>
+            @endunless
             <p aria-hidden="true" class="err-code mt-2 font-display text-[7rem] leading-[0.85] font-black tracking-[-0.06em] sm:text-[11rem]" style="font-size:clamp(6rem,20vw,11rem);line-height:.85;font-weight:900;margin:.5rem 0 0;">
                 {{ $code ?? '!' }}
             </p>
             <h1 class="mt-8 max-w-3xl font-display text-4xl leading-[0.95] font-black tracking-[-0.03em] text-balance sm:text-6xl" style="font-size:clamp(2.25rem,6vw,3.75rem);line-height:.95;font-weight:900;margin:2rem 0 0;">
                 {{ $title }}
             </h1>
+            @unless ($bare ?? false)
             <p class="mt-5 max-w-xl text-lg text-pretty text-band-muted" style="margin:1.25rem 0 0;max-width:36rem;font-size:1.125rem;opacity:.8;">
                 {{ $message }}
             </p>
@@ -80,11 +86,14 @@
                     </a>
                 @endforeach
             </div>
+            @endunless
         </div>
 
+        @unless ($bare ?? false)
         <p class="text-xs text-band-muted" style="font-size:.75rem;opacity:.6;">
             Gereja Gerakan Pentakosta Jemaat Elim Ciputat
         </p>
+        @endunless
     </main>
     <script nonce="{{ Vite::cspNonce() }}">
         // "Kembali": the previous page of this site, else Beranda. When the
