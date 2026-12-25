@@ -379,7 +379,7 @@ export default function PublicLayout({
                             </SheetTrigger>
                             <SheetContent
                                 side="right"
-                                className="w-80 bg-background text-foreground"
+                                className="inset-y-3 right-3 h-auto w-[min(20rem,calc(100%-1.5rem))] gap-2 overflow-y-auto rounded-[28px] border-0 glass-nav bg-[rgb(236_236_240/0.82)] pb-4 text-foreground dark:bg-[rgb(58_58_66/0.72)] [&>button:last-child]:flex [&>button:last-child]:size-9 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-full [&>button:last-child]:bg-black/[0.06] [&>button:last-child]:ring-0 [&>button:last-child]:ring-offset-0 dark:[&>button:last-child]:bg-white/10"
                             >
                                 <SheetHeader>
                                     <SheetTitle className="font-condensed tracking-[0.24em] text-muted-foreground">
@@ -391,22 +391,22 @@ export default function PublicLayout({
                                 </SheetHeader>
                                 <nav
                                     aria-label="Menu utama"
-                                    className="flex flex-col px-4"
+                                    className="flex flex-col gap-1 px-3"
                                 >
                                     {nav.map((item) => (
                                         <NavLink
                                             key={item.href}
                                             item={item}
-                                            className="border-b border-foreground/10 py-4 font-display text-2xl font-extrabold tracking-tight"
-                                            activeClassName="text-flame"
+                                            className="rounded-full px-4 py-2.5 font-display text-lg font-extrabold tracking-tight transition-colors hover:bg-black/[0.05] dark:hover:bg-white/10"
+                                            activeClassName="bg-black/[0.08] text-flame dark:bg-white/[0.16]"
                                             onNavigate={() =>
                                                 setMenuOpen(false)
                                             }
                                         />
                                     ))}
                                 </nav>
-                                <div className="mt-6 grid gap-3 px-4 md:hidden">
-                                    <AuthButtons className="w-full" />
+                                <div className="mt-4 grid gap-3 px-4 md:hidden">
+                                    <AuthButtons className="w-full rounded-full" />
                                 </div>
                             </SheetContent>
                         </Sheet>
