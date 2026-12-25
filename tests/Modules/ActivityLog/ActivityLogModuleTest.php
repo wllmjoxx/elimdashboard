@@ -9,6 +9,7 @@ use App\Modules\Core\Models\AuditLog;
 use App\Modules\Core\Models\Church;
 use App\Modules\Core\Support\UserAgent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -99,6 +100,13 @@ class ActivityLogModuleTest extends TestCase
         $this->assertNotNull($this->last('security.forbidden')?->user_id);
         $this->actingAs($this->superadmin)->get(route('activity-log.index', ['kind' => 'security']))
             ->assertInertia(fn (Assert $page) => $page->has('suspects', 1));
+    }
+
+    public function test_secrets_in_an_address_are_not_recorded(): void
+    {
+        Route::get('/rahasia/{token}', fn () => abort(403))->middleware('web');
+        $this->get('/rahasia/kode-rahasia')->assertForbidden();
+        $this->assertSame('/rahasia/{token}', $this->last('security.forbidden')?->metadata['path']);
     }
 
     public function test_branch_admins_only_see_their_own_branch(): void

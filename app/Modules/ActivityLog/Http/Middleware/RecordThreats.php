@@ -34,7 +34,7 @@ class RecordThreats
             $user = rescue(fn () => auth()->user(), report: false);
             $this->recorder->security($action, $user instanceof User ? $user : null, [
                 'method' => $request->method(),
-                'path' => $this->clean($action === 'security.probe' ? $this->target($request) : '/'.ltrim($request->path(), '/')),
+                'path' => $this->clean($action === 'security.probe' ? $this->target($request) : $this->page($request)),
             ]);
         }
 
@@ -57,6 +57,15 @@ class RecordThreats
     private function target(Request $request): string
     {
         return urldecode($request->getRequestUri());
+    }
+
+    /**
+     * The address without its values, e.g. "/reset-password/{token}": some of
+     * them are secrets.
+     */
+    private function page(Request $request): string
+    {
+        return '/'.ltrim($request->route()?->uri() ?? $request->path(), '/');
     }
 
     /** Valid text of limited length: the address is written by the attacker. */
