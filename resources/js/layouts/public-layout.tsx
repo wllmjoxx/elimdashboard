@@ -95,9 +95,11 @@ function NavLink({
     );
 }
 
+// Each link is a capsule; the current page sits in a grey one, like the
+// tab bars of iOS 26.
 const navLinkClass =
-    'border-b-2 border-transparent py-2 font-nav text-xs font-medium tracking-[0.06em] whitespace-nowrap text-band-muted uppercase transition-colors duration-200 hover:text-band-fg';
-const NAV_GAP = 20;
+    'rounded-full px-3 py-2 font-nav text-xs font-medium tracking-[0.06em] whitespace-nowrap text-band-muted uppercase transition-colors duration-200 hover:bg-black/[0.05] hover:text-band-fg dark:hover:bg-white/10';
+const NAV_GAP = 2;
 
 /**
  * Desktop menu that never runs into the buttons: it measures its items and
@@ -188,7 +190,7 @@ function FittingNav({ nav }: { nav: PublicNavItem[] }) {
                         key={item.href}
                         item={item}
                         className={navLinkClass}
-                        activeClassName="border-flame text-band-fg"
+                        activeClassName="bg-black/[0.08] text-band-fg dark:bg-white/[0.16]"
                     />
                 ))}
                 {rest.length > 0 && (
@@ -197,7 +199,8 @@ function FittingNav({ nav }: { nav: PublicNavItem[] }) {
                             className={cn(
                                 navLinkClass,
                                 'flex items-center gap-1 outline-none focus-visible:text-band-fg',
-                                restActive && 'border-flame text-band-fg',
+                                restActive &&
+                                    'bg-black/[0.08] text-band-fg dark:bg-white/[0.16]',
                             )}
                         >
                             Lainnya
@@ -315,7 +318,11 @@ export default function PublicLayout({
     // The layout stays mounted between pages, so close the mobile menu
     // after a link is chosen.
     const [menuOpen, setMenuOpen] = useState(false);
-    const lens = useLiquidLens<HTMLElement>({ radius: 24 });
+    const lens = useLiquidLens<HTMLElement>({
+        radius: 40,
+        edge: 18,
+        strength: 30,
+    });
 
     return (
         <div
@@ -343,7 +350,7 @@ export default function PublicLayout({
                 <header
                     ref={lens.ref}
                     style={lens.style}
-                    className="pointer-events-auto mx-auto flex h-16 items-center gap-4 rounded-3xl glass-nav px-4 text-band-fg sm:h-[72px] sm:px-6 lg:max-w-[calc(80rem+2.5rem)]"
+                    className="pointer-events-auto mx-auto flex h-16 items-center gap-4 rounded-full glass-nav px-3 pr-3 text-band-fg sm:h-[72px] sm:px-6 sm:pr-4 lg:max-w-[calc(80rem+2.5rem)]"
                 >
                     <Wordmark />
 
@@ -364,7 +371,7 @@ export default function PublicLayout({
                             <SheetTrigger asChild>
                                 <button
                                     type="button"
-                                    className="flex size-11 items-center justify-center rounded-xl border border-band-line text-band-fg transition-colors hover:bg-band-fg/10 xl:hidden"
+                                    className="flex size-11 items-center justify-center rounded-full border border-band-line text-band-fg transition-colors hover:bg-band-fg/10 xl:hidden"
                                     aria-label="Buka menu"
                                 >
                                     <Menu className="size-5" />

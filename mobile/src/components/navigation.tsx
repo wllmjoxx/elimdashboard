@@ -155,9 +155,10 @@ function GlassTabBar({
                     style={[
                         StyleSheet.absoluteFill,
                         {
+                            // Neutral light grey glass, as on iOS 26 tab bars.
                             backgroundColor: c.dark
-                                ? 'rgba(40,38,48,0.12)'
-                                : 'rgba(255,255,255,0.06)',
+                                ? 'rgba(150,150,160,0.30)'
+                                : 'rgba(236,236,240,0.58)',
                         },
                     ]}
                 />
@@ -200,10 +201,11 @@ function GlassTabBar({
                                 justifyContent: 'center',
                                 gap: 2,
                                 overflow: 'hidden',
+                                // The open tab sits in a grey capsule.
                                 backgroundColor: focused
                                     ? c.dark
-                                        ? 'rgba(255,255,255,0.12)'
-                                        : 'rgba(255,255,255,0.42)'
+                                        ? 'rgba(255,255,255,0.16)'
+                                        : 'rgba(0,0,0,0.08)'
                                     : 'transparent',
                                 transform: [{ scale: pressed ? 0.92 : 1 }],
                             })}
