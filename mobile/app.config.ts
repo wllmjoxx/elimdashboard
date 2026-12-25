@@ -64,9 +64,10 @@ const config: ExpoConfig = {
             {
                 image: './assets/splash-icon.png',
                 imageWidth: 120,
-                backgroundColor: '#f6f4fa',
+                // The logo is made for this ground, in either theme.
+                backgroundColor: ground.color,
                 resizeMode: 'contain',
-                dark: { backgroundColor: '#0e0d12' },
+                dark: { backgroundColor: ground.color },
             },
         ],
         // Smaller release build: R8 shrinks and minifies the code, unused

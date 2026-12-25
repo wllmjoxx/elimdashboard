@@ -40,7 +40,7 @@ export function BrandRow() {
                     justifyContent: 'center',
                 }}
             >
-                <FlameMark size={24} />
+                <FlameMark size={30} onDark />
             </View>
             <View>
                 <Text style={{ ...sf.black, fontSize: 18, color: ember.text }}>
