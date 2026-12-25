@@ -550,7 +550,7 @@ function TrafficChart({ bars }: { bars: Bar[] }) {
     const [at, setAt] = useState<number | null>(null);
     const [table, setTable] = useState(false);
     const top = ceiling(Math.max(...bars.map((bar) => bar[measure])));
-    const every = Math.ceil(bars.length / 8);
+    const every = Math.ceil(bars.length / 6);
     const picked = at === null ? null : bars[at];
 
     return (

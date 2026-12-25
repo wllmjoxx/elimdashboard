@@ -97,5 +97,5 @@ export default function OtpVerify({ email, minutes, status }: Props) {
 
 OtpVerify.layout = {
     title: 'Masukkan kode',
-    description: 'Cek email Anda, lalu ketik 6 angka kode masuk.',
+    description: 'Periksa email Anda, lalu ketik 6 angka kode masuk.',
 };

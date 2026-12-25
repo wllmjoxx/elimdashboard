@@ -636,6 +636,7 @@ export function Field({
                 {label}
             </Text>
             <TextInput
+                accessibilityLabel={label}
                 placeholderTextColor={c.muted}
                 selectionColor={c.flame}
                 cursorColor={c.flame}
