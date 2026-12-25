@@ -7,14 +7,16 @@ import {
     Eye,
     EyeOff,
     Film,
-    Info,
+    LayoutTemplate,
     Radio,
     Trash2,
     Upload,
     Video,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import type { ChangeEvent, FormEvent } from 'react';
+import { useEffect, useState } from 'react';
+import type { ChangeEvent, FormEvent, ReactNode } from 'react';
+import { EmptyState } from '@/components/empty-state';
+import { FormDialog } from '@/components/form-dialog';
 import { PageHeader } from '@/components/page-header';
 import { SegmentedTabs } from '@/components/segmented-tabs';
 import InputError from '@/components/input-error';
@@ -85,13 +87,12 @@ export default function LandingMedia({
     return (
         <>
             <Head title="Video & Live" />
-            <div className="flex flex-1 flex-col gap-6 p-6">
+            <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
                 <LandingAdminNav />
                 <PageHeader
-                    back={{ href: '/admin/landing', label: 'Landing Page' }}
                     icon={Video}
                     title="Video & Live"
-                    description="Isi segmen pertama beranda. Saat live, siaran langsung menggantikan video."
+                    description="Bagian paling atas beranda. Saat live, siaran menggantikan video."
                 />
 
                 {flash && (
@@ -103,9 +104,9 @@ export default function LandingMedia({
                     </p>
                 )}
 
-                <ModeCard mode={videoMode} />
                 <LiveCard live={live} />
                 <VideosCard videos={videos} rules={rules} />
+                <ModeCard mode={videoMode} />
             </div>
         </>
     );
@@ -148,6 +149,24 @@ function youtubePreview(url: string): string | null {
     return id && /^[A-Za-z0-9_-]{11}$/.test(id)
         ? `https://www.youtube-nocookie.com/embed/${id}?${player}`
         : null;
+}
+
+/** Bottom row of a card: what is happening now left, buttons right. */
+function CardActions({
+    note,
+    children,
+}: {
+    note?: string | false;
+    children: ReactNode;
+}) {
+    return (
+        <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center">
+            {note && <p className="text-sm text-muted-foreground">{note}</p>}
+            <div className="flex flex-wrap justify-end gap-2 sm:ml-auto">
+                {children}
+            </div>
+        </div>
+    );
 }
 
 function LiveCard({ live }: { live: Live }) {
@@ -210,40 +229,50 @@ function LiveCard({ live }: { live: Live }) {
             },
         );
 
+    const note = [
+        live.isOn && `Tampil sejak ${live.startedAt ?? '-'}.`,
+        !live.isOn && live.upcomingAt && `Segera live: ${live.upcomingAt}.`,
+        live.mode === 'auto' &&
+            live.checkedAt &&
+            `Terakhir dicek ${live.checkedAt}.`,
+    ]
+        .filter(Boolean)
+        .join(' ');
+
     return (
         <Card>
             <CardHeader>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                     <CardTitle className="flex items-center gap-2">
                         <Radio className="size-5" />
                         Live streaming
+                        {live.isOn ? (
+                            <Badge variant="destructive">Sedang tampil</Badge>
+                        ) : live.upcomingAt ? (
+                            <Badge variant="secondary">Segera live</Badge>
+                        ) : (
+                            <Badge variant="outline">Tidak live</Badge>
+                        )}
                     </CardTitle>
-                    {live.isOn ? (
-                        <Badge variant="destructive">Sedang tampil</Badge>
-                    ) : live.upcomingAt ? (
-                        <Badge variant="secondary">Segera live</Badge>
-                    ) : (
-                        <Badge variant="outline">Tidak live</Badge>
-                    )}
+                    <SegmentedTabs
+                        className="bg-muted shadow-none"
+                        tabs={[
+                            { key: 'auto', title: 'Otomatis' },
+                            { key: 'manual', title: 'Manual' },
+                        ]}
+                        value={mode}
+                        onChange={setMode}
+                    />
                 </div>
-                <SegmentedTabs
-                    className="mt-2 w-fit"
-                    tabs={[
-                        { key: 'auto', title: 'Otomatis' },
-                        { key: 'manual', title: 'Manual' },
-                    ]}
-                    value={mode}
-                    onChange={setMode}
-                />
-                <CardDescription>
+                <CardDescription className="max-w-3xl">
                     {mode === 'auto'
-                        ? 'Cukup isi channel YouTube. Situs mengecek tiap 2 menit: siaran terjadwal tampil sebagai "Segera live", lalu langsung diputar saat channel live dan turun sendiri setelah selesai.'
-                        : `Tempel tautan YouTube, boleh tautan pre-live (siaran terjadwal) dari jauh hari: beranda menampilkan "Segera live" lalu otomatis tayang saat mulai. Tautan lain tampil sebagai tombol "Tonton live". Live mati sendiri setelah ${live.autoOffHours} jam bila lupa dimatikan.`}
+                        ? 'Isi channel YouTube sekali saja. Siaran terjadwal tampil sebagai "Segera live", lalu tayang dan berhenti sendiri. Dicek tiap 2 menit.'
+                        : `Tempel tautan YouTube, boleh dari jauh hari: beranda menampilkan "Segera live" sampai siaran mulai. Live mati sendiri setelah ${live.autoOffHours} jam.`}
                 </CardDescription>
             </CardHeader>
             <CardContent>
                 {mode === 'auto' ? (
-                    <form onSubmit={saveAuto} className="grid gap-4">
+                    <form onSubmit={saveAuto} className="grid gap-5">
                         <div className="grid gap-2">
                             <Label htmlFor="live-channel">
                                 Channel YouTube
@@ -259,27 +288,7 @@ function LiveCard({ live }: { live: Live }) {
                             />
                             <InputError message={auto.errors.channel} />
                         </div>
-                        {live.mode === 'auto' &&
-                            (live.isOn || live.upcomingAt) && (
-                                <p className="text-sm text-muted-foreground">
-                                    {live.isOn
-                                        ? `Tampil sejak ${live.startedAt ?? '-'}.`
-                                        : `Segera live: ${live.upcomingAt}.`}
-                                </p>
-                            )}
-                        {live.mode === 'auto' && live.checkedAt && (
-                            <p className="text-xs text-muted-foreground">
-                                Terakhir dicek {live.checkedAt}.
-                            </p>
-                        )}
-                        <div className="flex flex-wrap gap-2">
-                            <Button type="submit" disabled={auto.processing}>
-                                {auto.processing
-                                    ? 'Mengecek…'
-                                    : live.mode === 'auto'
-                                      ? 'Simpan & cek sekarang'
-                                      : 'Pakai mode otomatis'}
-                            </Button>
+                        <CardActions note={live.mode === 'auto' && note}>
                             {live.channel !== '' && (
                                 <Button
                                     type="button"
@@ -291,69 +300,81 @@ function LiveCard({ live }: { live: Live }) {
                                     Hapus channel
                                 </Button>
                             )}
-                        </div>
+                            <Button type="submit" disabled={auto.processing}>
+                                {auto.processing
+                                    ? 'Mengecek…'
+                                    : live.mode === 'auto'
+                                      ? 'Simpan & cek sekarang'
+                                      : 'Pakai mode otomatis'}
+                            </Button>
+                        </CardActions>
                     </form>
                 ) : (
-                    <form onSubmit={submit} className="grid gap-4">
-                        <div className="grid gap-2">
-                            <Label htmlFor="live-url">
-                                Tautan live streaming
-                            </Label>
-                            <Input
-                                id="live-url"
-                                type="url"
-                                inputMode="url"
-                                placeholder="https://www.youtube.com/watch?v=…"
-                                value={form.data.url}
-                                onChange={(e) =>
-                                    form.setData('url', e.target.value)
-                                }
-                            />
-                            <InputError message={form.errors.url} />
-                            {previewUrl.trim() !== '' &&
-                                (preview ? (
-                                    <div className="mt-1 grid gap-1.5">
-                                        <span className="text-xs font-medium text-muted-foreground">
-                                            Pratinjau, belum tampil di beranda
-                                            sebelum disimpan
-                                        </span>
-                                        <div className="aspect-video w-full max-w-xl overflow-hidden rounded-xl bg-black">
-                                            <iframe
-                                                key={preview}
-                                                src={preview}
-                                                title="Pratinjau live streaming"
-                                                className="size-full"
-                                                allow="encrypted-media; picture-in-picture"
-                                                referrerPolicy="strict-origin-when-cross-origin"
-                                            />
-                                        </div>
+                    <form onSubmit={submit} className="grid gap-5">
+                        <div className="grid items-start gap-4 md:grid-cols-2">
+                            <div className="grid gap-2">
+                                <Label htmlFor="live-url">
+                                    Tautan live streaming
+                                </Label>
+                                <Input
+                                    id="live-url"
+                                    type="url"
+                                    inputMode="url"
+                                    placeholder="https://www.youtube.com/watch?v=…"
+                                    value={form.data.url}
+                                    onChange={(e) =>
+                                        form.setData('url', e.target.value)
+                                    }
+                                />
+                                <InputError message={form.errors.url} />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="live-title">
+                                    Judul{' '}
+                                    <span className="font-normal text-muted-foreground">
+                                        (opsional)
+                                    </span>
+                                </Label>
+                                <Input
+                                    id="live-title"
+                                    placeholder="Ibadah Raya I"
+                                    value={form.data.title}
+                                    onChange={(e) =>
+                                        form.setData('title', e.target.value)
+                                    }
+                                />
+                                <InputError message={form.errors.title} />
+                            </div>
+                        </div>
+                        {previewUrl.trim() !== '' &&
+                            (preview ? (
+                                <div className="mt-1 grid gap-1.5">
+                                    <span className="text-xs font-medium text-muted-foreground">
+                                        Pratinjau, belum tampil di beranda
+                                        sebelum disimpan
+                                    </span>
+                                    <div className="aspect-video w-full max-w-xl overflow-hidden rounded-xl bg-black">
+                                        <iframe
+                                            key={preview}
+                                            src={preview}
+                                            title="Pratinjau live streaming"
+                                            className="size-full"
+                                            allow="encrypted-media; picture-in-picture"
+                                            referrerPolicy="strict-origin-when-cross-origin"
+                                        />
                                     </div>
-                                ) : (
-                                    <p className="text-sm text-muted-foreground">
-                                        Tautan ini tidak bisa disematkan, jadi
-                                        tampil sebagai tombol &ldquo;Tonton
-                                        live&rdquo; yang membuka tab baru.
-                                    </p>
-                                ))}
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="live-title">
-                                Judul{' '}
-                                <span className="font-normal text-muted-foreground">
-                                    (opsional)
-                                </span>
+                                </div>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">
+                                    Tautan ini tidak bisa disematkan, jadi
+                                    tampil sebagai tombol &ldquo;Tonton
+                                    live&rdquo; yang membuka tab baru.
+                                </p>
+                            ))}
+                        <div className="flex items-center justify-between gap-4 rounded-xl bg-muted px-4 py-3">
+                            <Label htmlFor="live-on" className="leading-snug">
+                                Sedang live, tampilkan di beranda
                             </Label>
-                            <Input
-                                id="live-title"
-                                placeholder="Ibadah Raya I"
-                                value={form.data.title}
-                                onChange={(e) =>
-                                    form.setData('title', e.target.value)
-                                }
-                            />
-                            <InputError message={form.errors.title} />
-                        </div>
-                        <div className="flex items-center gap-3">
                             <Switch
                                 id="live-on"
                                 checked={form.data.is_live}
@@ -361,22 +382,8 @@ function LiveCard({ live }: { live: Live }) {
                                     form.setData('is_live', checked === true)
                                 }
                             />
-                            <Label htmlFor="live-on">
-                                Sedang live, tampilkan di beranda
-                            </Label>
                         </div>
-                        {live.mode === 'manual' &&
-                            (live.isOn || live.upcomingAt) && (
-                                <p className="text-sm text-muted-foreground">
-                                    {live.isOn
-                                        ? `Tampil sejak ${live.startedAt ?? '-'}.`
-                                        : `Segera live: ${live.upcomingAt}.`}
-                                </p>
-                            )}
-                        <div className="flex flex-wrap gap-2">
-                            <Button type="submit" disabled={form.processing}>
-                                {form.processing ? 'Menyimpan…' : 'Simpan'}
-                            </Button>
+                        <CardActions note={live.mode === 'manual' && note}>
                             {(live.isOn || live.url !== '') && (
                                 <Button
                                     type="button"
@@ -388,7 +395,10 @@ function LiveCard({ live }: { live: Live }) {
                                     {live.isOn ? 'Hapus dari beranda' : 'Hapus'}
                                 </Button>
                             )}
-                        </div>
+                            <Button type="submit" disabled={form.processing}>
+                                {form.processing ? 'Menyimpan…' : 'Simpan'}
+                            </Button>
+                        </CardActions>
                     </form>
                 )}
             </CardContent>
@@ -396,21 +406,19 @@ function LiveCard({ live }: { live: Live }) {
     );
 }
 
-function VideosCard({
-    videos,
+function VideoDialog({
     rules,
+    onClose,
 }: {
-    videos: Video[];
     rules: Props['rules'];
+    onClose: () => void;
 }) {
-    const fileInput = useRef<HTMLInputElement>(null);
     const [sizeError, setSizeError] = useState<string>();
     const form = useForm<{
         video: File | null;
         poster: File | null;
         title: string;
     }>({ video: null, poster: null, title: '' });
-    const full = videos.length >= rules.maxCount;
 
     const pickVideo = (event: ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0] ?? null;
@@ -428,9 +436,7 @@ function VideosCard({
         form.setData('video', file);
     };
 
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
-
+    const submit = () => {
         if (!form.data.video) {
             return;
         }
@@ -451,12 +457,77 @@ function VideosCard({
             label: 'Video beranda',
             fileName: form.data.video.name,
         });
-        form.reset();
-
-        if (fileInput.current) {
-            fileInput.current.value = '';
-        }
+        onClose();
     };
+
+    return (
+        <FormDialog
+            onClose={onClose}
+            title="Unggah video"
+            description={`Saran: ${rules.recommended}. Maksimal ${rules.maxMb} MB.`}
+            onSubmit={submit}
+            canSubmit={form.data.video !== null}
+            submitLabel="Unggah"
+        >
+            <div className="grid gap-2">
+                <Label htmlFor="video-file">File video</Label>
+                <FileInput
+                    id="video-file"
+                    accept="video/mp4,video/webm"
+                    onChange={pickVideo}
+                />
+                <InputError message={sizeError ?? form.errors.video} />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-2">
+                    <Label htmlFor="video-title">
+                        Judul{' '}
+                        <span className="font-normal text-muted-foreground">
+                            (opsional)
+                        </span>
+                    </Label>
+                    <Input
+                        id="video-title"
+                        placeholder="Suasana Ibadah Raya"
+                        value={form.data.title}
+                        onChange={(e) => form.setData('title', e.target.value)}
+                    />
+                    <InputError message={form.errors.title} />
+                </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="video-poster">
+                        Gambar sampul{' '}
+                        <span className="font-normal text-muted-foreground">
+                            (opsional)
+                        </span>
+                    </Label>
+                    <FileInput
+                        id="video-poster"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={(e) =>
+                            form.setData('poster', e.target.files?.[0] ?? null)
+                        }
+                    />
+                    <InputError message={form.errors.poster} />
+                </div>
+            </div>
+            <p className="text-sm text-muted-foreground">
+                Progres tampil di pojok kanan bawah. Anda boleh pindah halaman
+                selama mengunggah.
+            </p>
+        </FormDialog>
+    );
+}
+
+function VideosCard({
+    videos,
+    rules,
+}: {
+    videos: Video[];
+    rules: Props['rules'];
+}) {
+    const [adding, setAdding] = useState(false);
+    const full = videos.length >= rules.maxCount;
 
     const move = (index: number, step: number) => {
         const ids = videos.map((video) => video.id);
@@ -465,111 +536,47 @@ function VideosCard({
         router.post(order.url(), { ids }, { preserveScroll: true });
     };
 
+    const add = (
+        <Button type="button" disabled={full} onClick={() => setAdding(true)}>
+            <Upload />
+            Unggah video
+        </Button>
+    );
+
     return (
         <Card>
             <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <Film className="size-5" />
-                    Video beranda
-                </CardTitle>
-                <CardDescription>
-                    Diputar tanpa suara, bergantian sesuai urutan. Bila belum
-                    ada video, segmen menampilkan tema dari slide hero.
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <CardTitle className="flex items-center gap-2">
+                        <Film className="size-5" />
+                        Video beranda
+                        <Badge variant="outline">
+                            {videos.length} dari {rules.maxCount}
+                        </Badge>
+                    </CardTitle>
+                    {videos.length > 0 && add}
+                </div>
+                <CardDescription className="max-w-3xl">
+                    {full
+                        ? 'Sudah penuh. Hapus salah satu untuk menambah video.'
+                        : 'Diputar tanpa suara, bergantian sesuai urutan.'}
                 </CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-6">
-                <p className="flex items-start gap-2 rounded-xl bg-muted px-4 py-3 text-sm">
-                    <Info className="mt-0.5 size-4 shrink-0" />
-                    <span>
-                        Saran: {rules.recommended}. Maksimal {rules.maxMb} MB
-                        per video, {rules.maxCount} video.
-                    </span>
-                </p>
-
-                <form
-                    onSubmit={submit}
-                    className="grid gap-4 rounded-xl border p-4"
-                >
-                    <div className="grid gap-2">
-                        <Label htmlFor="video-file">File video</Label>
-                        <FileInput
-                            ref={fileInput}
-                            id="video-file"
-                            accept="video/mp4,video/webm"
-                            disabled={full}
-                            onChange={pickVideo}
-                        />
-                        <InputError message={sizeError ?? form.errors.video} />
-                    </div>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="grid gap-2">
-                            <Label htmlFor="video-title">
-                                Judul{' '}
-                                <span className="font-normal text-muted-foreground">
-                                    (opsional)
-                                </span>
-                            </Label>
-                            <Input
-                                id="video-title"
-                                placeholder="Suasana Ibadah Raya"
-                                value={form.data.title}
-                                onChange={(e) =>
-                                    form.setData('title', e.target.value)
-                                }
-                            />
-                            <InputError message={form.errors.title} />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="video-poster">
-                                Gambar sampul{' '}
-                                <span className="font-normal text-muted-foreground">
-                                    (opsional)
-                                </span>
-                            </Label>
-                            <FileInput
-                                id="video-poster"
-                                accept="image/jpeg,image/png,image/webp"
-                                onChange={(e) =>
-                                    form.setData(
-                                        'poster',
-                                        e.target.files?.[0] ?? null,
-                                    )
-                                }
-                            />
-                            <InputError message={form.errors.poster} />
-                        </div>
-                    </div>
-                    <div>
-                        <Button
-                            type="submit"
-                            disabled={full || !form.data.video}
-                        >
-                            <Upload />
-                            Unggah video
-                        </Button>
-                        <p className="mt-2 text-xs text-muted-foreground">
-                            Progres tampil di pojok kanan bawah. Anda boleh
-                            pindah halaman selama mengunggah.
-                        </p>
-                        {full && (
-                            <p className="mt-2 text-sm text-muted-foreground">
-                                Sudah {rules.maxCount} video. Hapus salah satu
-                                untuk menambah.
-                            </p>
-                        )}
-                    </div>
-                </form>
-
+            <CardContent>
                 {videos.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                        Belum ada video.
-                    </p>
+                    <EmptyState
+                        className="border-0 bg-muted py-8"
+                        icon={Film}
+                        title="Belum ada video"
+                        description="Selama kosong, beranda menampilkan tema dari slide hero."
+                        action={add}
+                    />
                 ) : (
                     <ul className="grid gap-3">
                         {videos.map((video, index) => (
                             <li
                                 key={video.id}
-                                className="flex flex-col gap-4 rounded-xl border p-3 sm:flex-row sm:items-center"
+                                className="flex flex-col gap-4 rounded-xl bg-muted p-3 sm:flex-row sm:items-center"
                             >
                                 <video
                                     src={video.url}
@@ -591,7 +598,7 @@ function VideosCard({
                                             : 'Disembunyikan'}
                                     </p>
                                 </div>
-                                <div className="flex items-center gap-1">
+                                <div className="flex items-center justify-end gap-1">
                                     <Button
                                         type="button"
                                         size="icon"
@@ -660,6 +667,9 @@ function VideosCard({
                     </ul>
                 )}
             </CardContent>
+            {adding && (
+                <VideoDialog rules={rules} onClose={() => setAdding(false)} />
+            )}
         </Card>
     );
 }
@@ -683,62 +693,59 @@ const modes = [
 function ModeCard({ mode }: { mode: Props['videoMode'] }) {
     const form = useForm({ video_mode: mode });
 
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
-        form.put(modeUpdate.url(), { preserveScroll: true });
+    // One choice, so it is saved as soon as it is made.
+    const choose = (value: Props['videoMode']) => {
+        form.setData('video_mode', value);
+        form.transform(() => ({ video_mode: value }));
+        form.put(modeUpdate.url(), {
+            preserveScroll: true,
+            onError: () => form.setData('video_mode', mode),
+        });
     };
 
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Tampilan video</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                    <LayoutTemplate className="size-5" />
+                    Tampilan video
+                </CardTitle>
                 <CardDescription>
-                    Saat live, siaran selalu tampil di bingkai agar tidak
-                    terhalang tulisan.
+                    Langsung tersimpan saat dipilih. Live selalu tampil di
+                    bingkai.
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <form onSubmit={submit} className="grid gap-4">
-                    <fieldset className="grid gap-3 sm:grid-cols-2">
-                        <legend className="sr-only">Tampilan video</legend>
-                        {modes.map((option) => (
-                            <label
-                                key={option.value}
-                                className="flex cursor-pointer gap-3 rounded-xl border p-4 has-[:checked]:border-primary has-[:checked]:bg-primary/5"
-                            >
-                                <input
-                                    type="radio"
-                                    name="video_mode"
-                                    value={option.value}
-                                    checked={
-                                        form.data.video_mode === option.value
-                                    }
-                                    onChange={() =>
-                                        form.setData('video_mode', option.value)
-                                    }
-                                    className="mt-1 accent-[var(--primary)]"
-                                />
-                                <span>
-                                    <span className="block font-medium">
-                                        {option.label}
-                                    </span>
-                                    <span className="block text-sm text-muted-foreground">
-                                        {option.description}
-                                    </span>
-                                </span>
-                            </label>
-                        ))}
-                    </fieldset>
-                    <InputError message={form.errors.video_mode} />
-                    <div>
-                        <Button
-                            type="submit"
-                            disabled={form.processing || !form.isDirty}
+                <fieldset
+                    disabled={form.processing}
+                    className="grid gap-3 sm:grid-cols-2"
+                >
+                    <legend className="sr-only">Tampilan video</legend>
+                    {modes.map((option) => (
+                        <label
+                            key={option.value}
+                            className="flex cursor-pointer items-start gap-3 rounded-xl bg-muted p-4 ring-2 ring-transparent ring-inset has-[:checked]:ring-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
                         >
-                            {form.processing ? 'Menyimpan…' : 'Simpan'}
-                        </Button>
-                    </div>
-                </form>
+                            <input
+                                type="radio"
+                                name="video_mode"
+                                value={option.value}
+                                checked={form.data.video_mode === option.value}
+                                onChange={() => choose(option.value)}
+                                className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]"
+                            />
+                            <span className="grid gap-1">
+                                <span className="text-sm leading-5 font-medium">
+                                    {option.label}
+                                </span>
+                                <span className="text-sm text-muted-foreground">
+                                    {option.description}
+                                </span>
+                            </span>
+                        </label>
+                    ))}
+                </fieldset>
+                <InputError message={form.errors.video_mode} />
             </CardContent>
         </Card>
     );
