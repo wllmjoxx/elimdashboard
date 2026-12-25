@@ -1,3 +1,4 @@
+import * as Application from 'expo-application';
 import * as Device from 'expo-device';
 import { useSegments } from 'expo-router';
 import { useEffect } from 'react';
@@ -23,6 +24,7 @@ export function useVisits() {
 
             void api('/kunjungan', {
                 method: 'POST',
+                background: event === 'ping',
                 body: {
                     event,
                     path,
@@ -33,6 +35,7 @@ export function useVisits() {
                     os: `${Device.osName ?? ''} ${Device.osVersion ?? ''}`
                         .trim()
                         .slice(0, 40),
+                    version: Application.nativeApplicationVersion ?? undefined,
                     screen: `${Math.round(width)}x${Math.round(height)}`,
                     language: locale.locale,
                     timezone: locale.timeZone,

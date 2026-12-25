@@ -59,7 +59,8 @@ async function load() {
 
     try {
         const response = await fetch('/notifikasi', {
-            headers: { Accept: 'application/json' },
+            // The page asks by itself: an idle staff session still ends.
+            headers: { Accept: 'application/json', 'X-Background': '1' },
             credentials: 'same-origin',
         });
 

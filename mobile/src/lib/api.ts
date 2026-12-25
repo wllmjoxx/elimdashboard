@@ -43,6 +43,8 @@ export class ApiError extends Error {
 interface Options {
     method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
     body?: unknown;
+    /** Sent by the app itself: does not keep an idle staff session open. */
+    background?: boolean;
 }
 
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
@@ -55,6 +57,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
             method: options.method ?? 'GET',
             headers: {
                 Accept: 'application/json',
+                ...(options.background ? { 'X-Background': '1' } : {}),
                 ...(options.body && !isForm
                     ? { 'Content-Type': 'application/json' }
                     : {}),

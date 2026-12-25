@@ -39,6 +39,8 @@ export function countVisits() {
             headers: {
                 'Content-Type': 'application/json',
                 Accept: 'application/json',
+                // Does not keep an idle staff session open.
+                'X-Background': '1',
                 'X-XSRF-TOKEN': token ? decodeURIComponent(token) : '',
             },
             body: JSON.stringify({

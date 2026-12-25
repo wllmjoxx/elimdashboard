@@ -32,6 +32,11 @@ const config: ExpoConfig = {
         },
         // The router's address for WiFi check-in needs the WiFi state.
         permissions: ['POST_NOTIFICATIONS', 'ACCESS_WIFI_STATE'],
+        // Added by libraries, used by nothing in the app.
+        blockedPermissions: [
+            'android.permission.RECORD_AUDIO',
+            'android.permission.SYSTEM_ALERT_WINDOW',
+        ],
     },
     plugins: [
         'expo-router',

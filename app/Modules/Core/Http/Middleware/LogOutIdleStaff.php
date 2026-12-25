@@ -44,7 +44,11 @@ class LogOutIdleStaff
                 ->with('status', "Sesi berakhir karena tidak ada aktivitas selama {$minutes} menit. Silakan masuk kembali.");
         }
 
-        $session->put(self::SESSION_KEY, now()->getTimestamp());
+        // Requests the page sends by itself (visit counting, live numbers) say
+        // so: an open tab is not someone at work.
+        if (! $request->hasHeader('X-Background') || $lastSeen === 0) {
+            $session->put(self::SESSION_KEY, now()->getTimestamp());
+        }
 
         return $next($request);
     }

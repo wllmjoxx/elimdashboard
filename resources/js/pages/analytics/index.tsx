@@ -17,9 +17,15 @@ import { index } from '@/routes/analytics';
 
 type Period = 'today' | 'daily' | 'weekly' | 'monthly';
 
+type Channel = 'all' | 'web' | 'app';
+
 type Visitor = {
     id: number;
+    channel: 'web' | 'app';
+    version: string | null;
+    /** Half starred out by the server, like the email. */
     name: string | null;
+    email: string | null;
     page: string;
     title: string | null;
     views: number;
@@ -58,6 +64,7 @@ type Top = { label: string; count: number };
 
 type Props = {
     period: Period;
+    channel: Channel;
     online: Visitor[];
     report: {
         summary: Summary;
@@ -80,6 +87,8 @@ type Props = {
         models: Top[];
         systems: Top[];
         browsers: Top[];
+        versions: Top[];
+        channels: Top[];
     };
     geoReady: boolean;
     nameDays: number;
@@ -91,6 +100,41 @@ const periods: { key: Period; title: string }[] = [
     { key: 'weekly', title: 'Mingguan' },
     { key: 'monthly', title: 'Bulanan' },
 ];
+const channels: { key: Channel; title: string }[] = [
+    { key: 'all', title: 'Semua' },
+    { key: 'web', title: 'Website' },
+    { key: 'app', title: 'Aplikasi' },
+];
+/** App screens in words, by their place in the app. */
+const screens: Record<string, string> = {
+    '/': 'Beranda',
+    '/renungan': 'Renungan',
+    '/renungan/[slug]': 'Baca renungan',
+    '/kegiatan': 'Kegiatan',
+    '/kegiatan/[slug]': 'Detail kegiatan',
+    '/pengumuman': 'Pengumuman',
+    '/pengumuman/[slug]': 'Detail pengumuman',
+    '/doa': 'Pokok doa',
+    '/riwayat-doa': 'Riwayat doa',
+    '/galeri': 'Galeri',
+    '/galeri/[slug]': 'Album galeri',
+    '/kesaksian': 'Kesaksian',
+    '/halaman/[page]': 'Tentang dan kontak',
+    '/masuk': 'Masuk',
+    '/daftar': 'Daftar akun',
+    '/akses': 'Pilih akses',
+    '/pengaturan': 'Akun',
+    '/profil': 'Profil saya',
+    '/notifikasi': 'Atur notifikasi',
+    '/pelayan': 'Beranda pelayanan',
+    '/pelayan/jadwal': 'Jadwal saya',
+    '/pelayan/absen': 'Absen',
+    '/profil-pelayan': 'Profil pelayan',
+    '/riwayat-pelayanan': 'Riwayat pelayanan',
+    '/tim/[id]': 'Halaman tim',
+    '/jadwal-tim/[id]': 'Jadwal tim',
+    '/staf': 'Dasbor staf',
+};
 const spans: Record<Period, string> = {
     today: 'Hari ini, per jam',
     daily: '30 hari terakhir',
@@ -133,19 +177,44 @@ function pageName(page: string, title: string | null): string {
         return title;
     }
 
-    return page.startsWith('app:') ? `Aplikasi ${page.slice(4)}` : page;
+    if (!page.startsWith('app:')) {
+        return page;
+    }
+
+    const path = page.slice(4).replace(/(.)\/(index)?$/, '$1') || '/';
+
+    return (
+        screens[path] ??
+        // "/kelola/jadwal/[team]" as "Kelola jadwal".
+        path
+            .split('/')
+            .filter((part) => part && !part.startsWith('['))
+            .join(' ')
+            .replaceAll('-', ' ')
+            .replace(/^./, (first) => first.toUpperCase())
+    );
 }
 
 /** Who is on the website and app right now, and how visits develop. */
 export default function AnalyticsIndex({
     period,
+    channel,
     online,
     report,
     geoReady,
     nameDays,
 }: Props) {
-    usePoll(10_000, { only: ['online'] });
+    usePoll(10_000, {
+        only: ['online'],
+        headers: { 'X-Background': '1' },
+    });
     const { summary, previous } = report;
+    const open = (periode: Period, kanal: Channel) =>
+        router.get(
+            index.url(),
+            { periode, ...(kanal === 'all' ? {} : { kanal }) },
+            { preserveScroll: true, preserveState: true, replace: true },
+        );
 
     return (
         <>
@@ -155,6 +224,13 @@ export default function AnalyticsIndex({
                     icon={ChartColumn}
                     title="Statistik Pengunjung"
                     description="Website dan aplikasi, tanpa cookie pelacak."
+                    actions={
+                        <SegmentedTabs
+                            tabs={channels}
+                            value={channel}
+                            onChange={(next) => open(period, next)}
+                        />
+                    }
                 />
 
                 <section className="flex flex-col gap-3">
@@ -208,17 +284,7 @@ export default function AnalyticsIndex({
                             <SegmentedTabs
                                 tabs={periods}
                                 value={period}
-                                onChange={(next) =>
-                                    router.get(
-                                        index.url(),
-                                        { periode: next },
-                                        {
-                                            preserveScroll: true,
-                                            preserveState: true,
-                                            replace: true,
-                                        },
-                                    )
-                                }
+                                onChange={(next) => open(next, channel)}
                             />
                         }
                     />
@@ -262,7 +328,11 @@ export default function AnalyticsIndex({
 
                 <div className="grid items-start gap-4 lg:grid-cols-2">
                     <TopList
-                        title="Halaman terpopuler"
+                        title={
+                            channel === 'app'
+                                ? 'Layar terpopuler'
+                                : 'Halaman terpopuler'
+                        }
                         items={report.pages.map((p) => ({
                             label: pageName(p.page, p.title),
                             detail: duration(p.seconds),
@@ -281,7 +351,12 @@ export default function AnalyticsIndex({
                                 count: p.count,
                             }))}
                         />
-                        <TopList title="Datang dari" items={report.sources} />
+                        {channel !== 'app' && (
+                            <TopList
+                                title="Datang dari"
+                                items={report.sources}
+                            />
+                        )}
                     </div>
                     <TopList
                         title="Jenis perangkat"
@@ -294,7 +369,32 @@ export default function AnalyticsIndex({
                     />
                     <TopList title="Tipe HP" items={report.models} />
                     <TopList title="Sistem" items={report.systems} />
-                    <TopList title="Browser" items={report.browsers} />
+                    {channel === 'app' ? (
+                        <TopList
+                            title="Versi aplikasi"
+                            items={report.versions}
+                        />
+                    ) : (
+                        <TopList title="Browser" items={report.browsers} />
+                    )}
+                    {channel === 'all' && (
+                        <>
+                            <TopList
+                                title="Website dan aplikasi"
+                                items={report.channels.map((c) => ({
+                                    ...c,
+                                    label:
+                                        c.label === 'app'
+                                            ? 'Aplikasi'
+                                            : 'Website',
+                                }))}
+                            />
+                            <TopList
+                                title="Versi aplikasi"
+                                items={report.versions}
+                            />
+                        </>
+                    )}
                 </div>
 
                 <p className="text-sm text-muted-foreground">
@@ -327,7 +427,9 @@ function VisitorRow({ of: visitor }: { of: Visitor }) {
         Math.round((Date.now() - Date.parse(visitor.startedAt)) / 1000),
     );
     const facts = [
-        `${visitor.browser}, ${visitor.os}`,
+        visitor.channel === 'app'
+            ? `Aplikasi${visitor.version ? ` ${visitor.version}` : ''}, ${visitor.os}`
+            : `${visitor.browser}, ${visitor.os}`,
         visitor.screen && `Layar ${visitor.screen.replace('x', ' × ')}`,
         visitor.network &&
             (visitor.network === 'wifi'
@@ -337,7 +439,7 @@ function VisitorRow({ of: visitor }: { of: Visitor }) {
                   : visitor.network.toUpperCase()),
         visitor.language,
         visitor.timezone,
-        `dari ${visitor.source}`,
+        visitor.channel === 'web' && `dari ${visitor.source}`,
     ].filter(Boolean);
 
     return (
@@ -346,7 +448,14 @@ function VisitorRow({ of: visitor }: { of: Visitor }) {
                 <Icon className="size-5" />
             </span>
             <div className="min-w-0 flex-1">
-                <p className="font-medium">{visitor.name ?? 'Tamu'}</p>
+                <p className="font-medium">
+                    {visitor.name ?? 'Tamu'}
+                    {visitor.email && (
+                        <span className="ml-2 text-sm font-normal text-muted-foreground">
+                            {visitor.email}
+                        </span>
+                    )}
+                </p>
                 <p className="truncate text-sm">
                     {pageName(visitor.page, visitor.title)}
                 </p>

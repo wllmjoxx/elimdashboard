@@ -23,6 +23,7 @@ import { isOlder } from '@/lib/api';
 import { useAppConfig } from '@/lib/config';
 import { PortalProvider } from '@/lib/portal';
 import { SessionProvider, useSession } from '@/lib/session';
+import { askPermissions } from '@/lib/permissions';
 import { useVisits } from '@/lib/visits';
 import { space, usePalette } from '@/theme';
 
@@ -163,6 +164,7 @@ function Navigation() {
 
     useEffect(() => {
         void SplashScreen.hideAsync();
+        void askPermissions();
     }, []);
 
     return (
@@ -211,11 +213,8 @@ function Navigation() {
                 options={{ title: 'Bagikan kesaksian' }}
             />
             <Stack.Screen name="halaman/[page]" options={{ title: '' }} />
-            <Stack.Screen
-                name="masuk"
-                options={{ title: 'Masuk', presentation: 'modal' }}
-            />
-            <Stack.Screen name="daftar" options={{ title: 'Daftar akun' }} />
+            <Stack.Screen name="masuk" options={{ headerShown: false }} />
+            <Stack.Screen name="daftar" options={{ headerShown: false }} />
             <Stack.Screen name="profil" options={{ title: 'Profil saya' }} />
             <Stack.Screen
                 name="profil-pelayan"

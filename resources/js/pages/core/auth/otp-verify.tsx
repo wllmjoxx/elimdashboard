@@ -1,5 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
-import { REGEXP_ONLY_DIGITS } from 'input-otp';
+import { ONLY_DIGITS } from '@/components/ui/input-otp';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -48,7 +48,7 @@ export default function OtpVerify({ email, minutes, status }: Props) {
                                 id="code"
                                 name="code"
                                 maxLength={6}
-                                pattern={REGEXP_ONLY_DIGITS}
+                                pattern={ONLY_DIGITS}
                                 autoFocus
                                 autoComplete="one-time-code"
                                 inputMode="numeric"

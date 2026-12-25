@@ -134,6 +134,11 @@ class MobileTokens
      */
     private function touch(MobileToken $token, User $user): void
     {
+        // Sent by the app itself, not by someone using it.
+        if (request()->hasHeader('X-Background')) {
+            return;
+        }
+
         if ($token->last_used_at !== null && $token->last_used_at->gt(now()->subMinute())) {
             return;
         }

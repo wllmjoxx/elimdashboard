@@ -7,6 +7,7 @@ use App\Modules\Core\Support\UserAgent;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -22,6 +23,9 @@ class Tracker
 {
     /** Longest time one sign of life can add, in seconds. */
     private const STEP = 45;
+
+    /** New visits one address can start in an hour. */
+    private const NEW_PER_HOUR = 600;
 
     /** Pages one visit can open, so nobody fills the table by script. */
     private const MAX_VIEWS = 300;
@@ -55,6 +59,11 @@ class Tracker
             ?? ($user !== null ? $recent($this->visitor($request, $data, null))->whereNull('user_id')->first() : null);
 
         if ($visit === null) {
+            // Enough for a full church on one WiFi, too few to flood the table.
+            if (! RateLimiter::attempt('analytics:new:'.sha1((string) $request->ip()), self::NEW_PER_HOUR, fn () => true, 3600)) {
+                return;
+            }
+
             $visitId = DB::table('analytics_visits')->insertGetId([
                 'visitor' => $visitor,
                 'user_id' => $user?->id,
@@ -194,6 +203,8 @@ class Tracker
         $text = fn (string $key, int $max): ?string => filled($data[$key] ?? null) ? mb_substr((string) $data[$key], 0, $max) : null;
 
         return [
+            'channel' => $app ? 'app' : 'web',
+            'app_version' => $app ? $text('version', 20) : null,
             'device' => $app ? 'mobile' : $agent['device'],
             'model' => $text('model', 80) ?? match ($agent['os']) {
                 'iOS' => 'iPhone',

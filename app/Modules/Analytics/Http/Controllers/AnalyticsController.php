@@ -18,10 +18,15 @@ class AnalyticsController extends Controller
         $period = $request->string('periode')->toString();
         $period = in_array($period, Report::PERIODS, true) ? $period : 'daily';
 
+        // The website, the app, or both together.
+        $channel = $request->string('kanal')->toString();
+        $channel = in_array($channel, Report::CHANNELS, true) ? $channel : null;
+
         return Inertia::render('analytics/index', [
             'period' => $period,
-            'online' => fn () => $report->online(),
-            'report' => fn () => $report->period($period),
+            'channel' => $channel ?? 'all',
+            'online' => fn () => $report->online($channel),
+            'report' => fn () => $report->period($period, $channel),
             'geoReady' => $geo->ready(),
             'nameDays' => (int) config('modules.analytics.name_days'),
         ]);
@@ -59,6 +64,7 @@ class AnalyticsController extends Controller
             'network' => ['nullable', 'string', 'max:20'],
             'model' => ['nullable', 'string', 'max:80'],
             'os' => ['nullable', 'string', 'max:40'],
+            'version' => ['nullable', 'string', 'regex:/^[0-9A-Za-z.\-]{1,20}$/'],
         ]);
     }
 }

@@ -14,20 +14,29 @@ class Report
 {
     public const PERIODS = ['today', 'daily', 'weekly', 'monthly'];
 
+    public const CHANNELS = ['web', 'app'];
+
+    private ?string $channel = null;
+
     /**
      * @return list<array<string, mixed>>
      */
-    public function online(): array
+    public function online(?string $channel = null): array
     {
         return DB::table('analytics_visits as v')
             ->leftJoin('users as u', 'u.id', '=', 'v.user_id')
+            ->when($channel, fn (Builder $query) => $query->where('v.channel', $channel))
             ->where('v.last_seen_at', '>=', now()->subSeconds((int) config('modules.analytics.online_seconds')))
             ->orderByDesc('v.started_at')
             ->limit(200)
-            ->get(['v.*', 'u.name'])
+            ->get(['v.*', 'u.name', 'u.email'])
             ->map(fn (object $row) => [
                 'id' => (int) $row->id,
-                'name' => $row->name,
+                // Half of each is starred out before it leaves the server.
+                'name' => self::mask($row->name),
+                'email' => self::mask($row->email),
+                'channel' => $row->channel,
+                'version' => $row->app_version,
                 'page' => $row->page,
                 'title' => $row->page_title,
                 'views' => (int) $row->views,
@@ -49,10 +58,33 @@ class Report
     }
 
     /**
+     * "Andrew Wijaya" as "And*** Wij***", "andrew@mail.com" as
+     *
+     * "and***@mail.com": enough to recognise, not enough to copy.
+     */
+    public static function mask(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        [$text, $domain] = array_pad(explode('@', $value, 2), 2, null);
+        $masked = implode(' ', array_map(function (string $word): string {
+            $length = mb_strlen($word);
+            $shown = intdiv($length, 2);
+
+            return mb_substr($word, 0, $shown).str_repeat('*', $length - $shown);
+        }, explode(' ', $text)));
+
+        return $domain === null ? $masked : "{$masked}@{$domain}";
+    }
+
+    /**
      * @return array<string, mixed>
      */
-    public function period(string $period): array
+    public function period(string $period, ?string $channel = null): array
     {
+        $this->channel = $channel;
         $buckets = $this->buckets($period);
         [$from, $to] = [$buckets[0]['from'], end($buckets)['to']];
         // The time before, as long as what has passed of this one.
@@ -70,6 +102,8 @@ class Report
             'models' => $this->top('model', $from, $to),
             'systems' => $this->top('os', $from, $to),
             'browsers' => $this->top('browser', $from, $to),
+            'versions' => $this->top('app_version', $from, $to),
+            'channels' => $this->top('channel', $from, $to),
         ];
     }
 
@@ -98,7 +132,10 @@ class Report
 
     private function visits(CarbonImmutable $from, CarbonImmutable $to): Builder
     {
-        return DB::table('analytics_visits')->where('started_at', '>=', $from->utc())->where('started_at', '<', $to->utc());
+        return DB::table('analytics_visits')
+            ->when($this->channel, fn (Builder $query) => $query->where('channel', $this->channel))
+            ->where('started_at', '>=', $from->utc())
+            ->where('started_at', '<', $to->utc());
     }
 
     /**
@@ -193,6 +230,8 @@ class Report
     private function pages(CarbonImmutable $from, CarbonImmutable $to): array
     {
         return DB::table('analytics_views')
+            // App screens are kept as "app:/...".
+            ->when($this->channel, fn (Builder $query) => $query->where('page', $this->channel === 'app' ? 'like' : 'not like', 'app:%'))
             ->where('viewed_at', '>=', $from->utc())
             ->where('viewed_at', '<', $to->utc())
             ->select('page')

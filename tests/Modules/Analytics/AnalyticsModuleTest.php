@@ -3,10 +3,13 @@
 namespace Tests\Modules\Analytics;
 
 use App\Models\User;
+use App\Modules\Core\Database\Seeders\CoreSeeder;
+use App\Modules\Core\Enums\Role;
 use App\Modules\Mobile\Support\MobileTokens;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
@@ -96,15 +99,55 @@ class AnalyticsModuleTest extends TestCase
         $this->assertSame([$user->id, 2], [(int) $visit->user_id, (int) $visit->views]);
     }
 
+    public function test_an_open_tab_does_not_keep_an_idle_staff_session(): void
+    {
+        config(['modules.core.staff_idle_minutes' => 30]);
+        $this->seed(CoreSeeder::class);
+        $user = User::factory()->create();
+        $user->syncRoles([Role::Admin->value]);
+        $this->actingAs($user)->get(route('profile.edit'))->assertOk();
+
+        foreach (range(1, 4) as $_) {
+            $this->travel(10)->minutes();
+            $this->withHeader('X-Background', '1')->postJson(route('analytics.beat'), ['event' => 'ping', 'path' => '/dashboard']);
+        }
+
+        $this->withoutHeader('X-Background')->get(route('profile.edit'))->assertRedirect(route('login'));
+    }
+
+    public function test_one_address_cannot_flood_the_table(): void
+    {
+        RateLimiter::increment('analytics:new:'.sha1('127.0.0.1'), 3600, 600);
+        $this->beat(['event' => 'view', 'path' => '/'])->assertNoContent();
+        $this->assertSame(0, DB::table('analytics_visits')->count());
+    }
+
+    public function test_names_and_emails_are_half_starred_out(): void
+    {
+        $user = User::factory()->create(['name' => 'Andrew Wijaya', 'email' => 'andrew.w@mail.test']);
+        $this->actingAs($user)->beat(['event' => 'view', 'path' => '/kegiatan']);
+
+        $this->actingAs($this->viewer())->get(route('analytics.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('online.0.name', 'And*** Wij***')->where('online.0.email', 'andr****@mail.test'))
+            ->assertDontSee('andrew.w@mail.test');
+    }
+
     public function test_the_app_counts_with_or_without_an_account(): void
     {
-        $body = ['event' => 'view', 'path' => '/kegiatan/[slug]', 'model' => 'Redmi 13C', 'os' => 'Android 14'];
+        $body = ['event' => 'view', 'path' => '/kegiatan/[slug]', 'model' => 'Redmi 13C', 'os' => 'Android 14', 'version' => '1.3.0'];
         $this->postJson('/api/v1/kunjungan', $body)->assertNoContent();
         $user = User::factory()->create();
         $this->postJson('/api/v1/kunjungan', $body, ['Authorization' => 'Bearer '.app(MobileTokens::class)->issue($user, 'HP')['token']])->assertNoContent();
 
         $this->assertSame($user->id, (int) DB::table('analytics_visits')->sole()->user_id);
         $this->assertSame(['Aplikasi HP'], DB::table('analytics_visits')->distinct()->pluck('source')->all());
+        $this->beat(['event' => 'view', 'path' => '/kegiatan']);
+        foreach (['app' => ['1.3.0', 1], 'web' => [null, 1], 'semua' => [null, 2]] as $channel => [$version, $visits]) {
+            $this->actingAs($this->viewer())->get(route('analytics.index', ['periode' => 'today', 'kanal' => $channel]))->assertInertia(fn (Assert $page) => $page
+                ->has('online', $visits)->where('report.summary.visits', $visits)
+                ->where('report.pages', fn ($pages) => count($pages) === $visits)
+                ->when($version !== null, fn (Assert $page) => $page->where('report.versions.0.label', $version)));
+        }
         $this->assertSame('app:/kegiatan/[slug]', DB::table('analytics_views')->first()->page);
     }
 

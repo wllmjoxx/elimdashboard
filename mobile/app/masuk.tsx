@@ -3,14 +3,9 @@ import * as Device from 'expo-device';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 
-import {
-    Button,
-    Field,
-    Notice,
-    Screen,
-    Segmented,
-    SignInTop,
-} from '@/components/ui';
+import { Button, Field, Notice, Segmented } from '@/components/ui';
+import { CodeField } from '@/components/code-field';
+import { SideBySide, SignInCard } from '@/components/ember';
 import { api, API_URL, ApiError } from '@/lib/api';
 import { afterSignIn } from '@/lib/portal';
 import { useSession } from '@/lib/session';
@@ -75,81 +70,100 @@ export default function SignInScreen() {
                 body: { email },
             });
             setNotice(response.message);
+            setCode('');
             setStep('code');
         });
 
+    // Sent as soon as the last box is filled; the button does the same.
+    const verify = (entered: string) =>
+        void run(async () =>
+            finish(
+                await api<LoginResult>('/auth/otp/verify', {
+                    method: 'POST',
+                    body: { email, code: entered, device_name: deviceName },
+                }),
+            ),
+        );
+    const confirm = (entered: string) =>
+        void run(async () =>
+            finish(
+                await api<LoginResult>('/auth/two-factor', {
+                    method: 'POST',
+                    body: useRecovery
+                        ? { challenge, recovery_code: entered }
+                        : { challenge, code: entered },
+                }),
+            ),
+        );
+
     if (step === 'two-factor') {
         return (
-            <Screen>
-                <SignInTop
-                    title="Kode autentikasi"
-                    detail={
-                        useRecovery
-                            ? 'Masukkan salah satu kode pemulihan Anda.'
-                            : 'Masukkan kode dari aplikasi autentikator.'
-                    }
-                />
-                <Field
-                    label={useRecovery ? 'Kode pemulihan' : 'Kode 6 angka'}
-                    value={code}
-                    onChangeText={setCode}
-                    keyboardType={useRecovery ? 'default' : 'number-pad'}
-                    autoCapitalize="none"
-                    error={
-                        error?.field('code') ??
-                        (error ? error.message : undefined)
-                    }
-                />
+            <SignInCard
+                title="Kode autentikasi"
+                detail={
+                    useRecovery
+                        ? 'Masukkan salah satu kode pemulihan Anda.'
+                        : 'Masukkan kode dari aplikasi autentikator.'
+                }
+            >
+                {useRecovery ? (
+                    <Field
+                        label="Kode pemulihan"
+                        value={code}
+                        onChangeText={setCode}
+                        autoCapitalize="none"
+                        error={
+                            error?.field('recovery_code') ??
+                            error?.field('code') ??
+                            error?.message
+                        }
+                    />
+                ) : (
+                    <CodeField
+                        label="Kode 6 angka"
+                        value={code}
+                        onChange={setCode}
+                        onFull={confirm}
+                        error={error?.field('code') ?? error?.message}
+                    />
+                )}
                 <Button
                     title="Lanjut"
                     loading={busy}
-                    onPress={() =>
-                        void run(async () =>
-                            finish(
-                                await api<LoginResult>('/auth/two-factor', {
-                                    method: 'POST',
-                                    body: useRecovery
-                                        ? { challenge, recovery_code: code }
-                                        : { challenge, code },
-                                }),
-                            ),
-                        )
-                    }
+                    disabled={!code}
+                    onPress={() => confirm(code)}
                 />
-                <Button
-                    title={
-                        useRecovery
-                            ? 'Pakai kode autentikator'
-                            : 'Pakai kode pemulihan'
-                    }
-                    variant="outline"
-                    onPress={() => setUseRecovery(!useRecovery)}
+                <SideBySide
+                    items={[
+                        {
+                            title: useRecovery
+                                ? 'Kode autentikator'
+                                : 'Kode pemulihan',
+                            onPress: () => {
+                                setCode('');
+                                setError(null);
+                                setUseRecovery(!useRecovery);
+                            },
+                        },
+                        { title: 'Batal', onPress: () => setStep('start') },
+                    ]}
                 />
-                <Button
-                    title="Batal"
-                    variant="outline"
-                    onPress={() => setStep('start')}
-                />
-            </Screen>
+            </SignInCard>
         );
     }
 
     if (step === 'code') {
         return (
-            <Screen>
-                <SignInTop
-                    title="Cek email Anda"
-                    detail={`Kode dikirim ke ${email}.`}
-                />
+            <SignInCard
+                title="Periksa email Anda"
+                detail={`Kode dikirim ke ${email}.`}
+            >
                 {notice ? <Notice tone="success">{notice}</Notice> : null}
-                <Field
+                <CodeField
                     label="Kode 6 angka"
                     value={code}
-                    onChangeText={setCode}
-                    keyboardType="number-pad"
-                    autoComplete="one-time-code"
-                    textContentType="oneTimeCode"
-                    maxLength={7}
+                    onChange={setCode}
+                    onFull={verify}
                     error={
                         error?.field('code') ??
                         error?.field('email') ??
@@ -161,42 +175,28 @@ export default function SignInScreen() {
                 <Button
                     title="Masuk"
                     loading={busy}
-                    onPress={() =>
-                        void run(async () =>
-                            finish(
-                                await api<LoginResult>('/auth/otp/verify', {
-                                    method: 'POST',
-                                    body: {
-                                        email,
-                                        code,
-                                        device_name: deviceName,
-                                    },
-                                }),
-                            ),
-                        )
-                    }
+                    disabled={code.length < 6}
+                    onPress={() => verify(code)}
                 />
-                <Button
-                    title="Kirim ulang kode"
-                    variant="outline"
-                    onPress={() => void sendCode()}
-                    disabled={busy}
+                <SideBySide
+                    items={[
+                        {
+                            title: 'Kirim ulang',
+                            onPress: () => void sendCode(),
+                            disabled: busy,
+                        },
+                        {
+                            title: 'Ganti email',
+                            onPress: () => setStep('start'),
+                        },
+                    ]}
                 />
-                <Button
-                    title="Ganti email"
-                    variant="outline"
-                    onPress={() => setStep('start')}
-                />
-            </Screen>
+            </SignInCard>
         );
     }
 
     return (
-        <Screen>
-            <SignInTop
-                title="Masuk"
-                detail="Pakai kode yang dikirim ke email, atau password."
-            />
+        <SignInCard title="Masuk" detail="Pilih kode dari email atau password.">
             <Segmented
                 options={[
                     { value: 'code' as const, label: 'Kode email' },
@@ -254,22 +254,23 @@ export default function SignInScreen() {
                             )
                         }
                     />
-                    <Button
-                        title="Lupa password"
-                        variant="outline"
-                        onPress={() =>
-                            void WebBrowser.openBrowserAsync(
-                                `${API_URL}/forgot-password`,
-                            )
-                        }
-                    />
                 </>
             )}
-            <Button
-                title="Daftar akun baru"
-                variant="outline"
-                onPress={() => router.replace('/daftar')}
+            <SideBySide
+                items={[
+                    {
+                        title: 'Lupa password',
+                        onPress: () =>
+                            void WebBrowser.openBrowserAsync(
+                                `${API_URL}/forgot-password`,
+                            ),
+                    },
+                    {
+                        title: 'Buat akun baru',
+                        onPress: () => router.replace('/daftar'),
+                    },
+                ]}
             />
-        </Screen>
+        </SignInCard>
     );
 }

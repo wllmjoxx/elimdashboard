@@ -13,6 +13,9 @@ return new class extends Migration
             // One-way code of address and device that changes every month.
             $table->char('visitor', 32);
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            // web or app
+            $table->string('channel', 5)->default('web');
+            $table->string('app_version', 20)->nullable();
             $table->timestamp('started_at')->index();
             $table->timestamp('last_seen_at')->index();
             $table->unsignedInteger('views')->default(0);
