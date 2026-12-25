@@ -185,7 +185,8 @@
     --float-shadow: 0 24px 48px -24px rgb(60 40 30 / 0.28);
     --float-solid: rgb(250 248 244 / 0.95);
     /* Navigation bars: clear glass, heavy blur. */
-    --nav-bg: rgb(250 248 244 / 0.42);
+    /* Neutral light grey glass, as on iOS 26 tab bars. */
+    --nav-bg: rgb(236 236 240 / 0.6);
     /* Thick glass rim: light caught inside the edge, brightest top-left. */
     --nav-rim:
         inset 0 2px 1px rgb(255 255 255 / 1),
@@ -265,7 +266,7 @@
     --float-highlight: rgb(255 255 255 / 0.08);
     --float-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.7);
     --float-solid: rgb(18 18 22 / 0.95);
-    --nav-bg: rgb(20 20 24 / 0.45);
+    --nav-bg: rgb(120 120 130 / 0.34);
     --nav-rim:
         inset 0 2px 1px rgb(255 255 255 / 0.42),
         inset 0 0 0 1px rgb(255 255 255 / 0.13),
@@ -429,8 +430,8 @@
     border: 0;
     box-shadow: var(--nav-rim), var(--float-shadow);
     /* A light blur; Chromium swaps it for a lens (liquid-lens.tsx). */
-    -webkit-backdrop-filter: blur(16px) saturate(180%);
-    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
 
     @media (prefers-reduced-transparency: reduce) {
         background-color: var(--float-solid);
@@ -914,4 +915,9 @@
     border: 0;
     border-radius: 999px;
     background: #fff;
+}
+
+/* Phone menu: a light veil behind it, so the page shows through the glass. */
+body:has([data-public-menu]) [data-slot='sheet-overlay'] {
+    background-color: rgb(0 0 0 / 0.18);
 }
