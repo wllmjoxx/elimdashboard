@@ -388,6 +388,7 @@ function LiveFrame({
         return (
             <LivePlayer
                 src={live.embed_url}
+                url={live.url}
                 title={
                     live.title
                         ? `Siaran langsung: ${live.title}`

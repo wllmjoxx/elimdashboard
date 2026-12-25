@@ -8,7 +8,7 @@ const config: ExpoConfig = {
     name: 'GGP Elim',
     slug: 'ggp-elim',
     scheme: 'ggpelim',
-    version: '1.2.1',
+    version: '1.2.2',
     orientation: 'portrait',
     userInterfaceStyle: 'automatic',
     backgroundColor: '#08080b',

@@ -135,6 +135,13 @@ export interface Home {
         title: string | null;
         url: string | null;
         embed_url: string | null;
+        /** A scheduled (pre-live) broadcast, shown with a countdown. */
+        upcoming?: {
+            title: string | null;
+            url: string;
+            starts_at: string;
+            thumbnail: string | null;
+        } | null;
     };
     hero: {
         headline: string | null;

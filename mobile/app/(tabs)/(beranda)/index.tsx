@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
@@ -27,6 +27,7 @@ import {
     TopBar,
 } from '@/components/ui';
 import { LivePlayer } from '@/components/live-player';
+import { UpcomingLive } from '@/components/upcoming-live';
 import { api } from '@/lib/api';
 import type { Home } from '@/lib/types';
 import { useSession } from '@/lib/session';
@@ -40,6 +41,8 @@ export default function HomeScreen() {
         queryFn: () => api<Home>('/home'),
         staleTime: 30_000,
     });
+    const { refetch } = home;
+    const refreshLive = useCallback(() => void refetch(), [refetch]);
     const { user } = useSession();
     const data = home.data;
     const slide = data?.hero.slides[0];
@@ -74,6 +77,47 @@ export default function HomeScreen() {
 
             {data ? (
                 <>
+                    {!data.live.is_live && data.live.upcoming ? (
+                        <Band>
+                            <UpcomingLive
+                                startsAt={data.live.upcoming.starts_at}
+                                thumbnail={data.live.upcoming.thumbnail}
+                                onStart={refreshLive}
+                            />
+                            <Heading color={c.bandText} size={28}>
+                                {data.live.upcoming.title ?? 'Ibadah live'}
+                            </Heading>
+                            <Pressable
+                                accessibilityRole="link"
+                                onPress={() =>
+                                    void Linking.openURL(
+                                        data.live.upcoming!.url,
+                                    )
+                                }
+                                style={{
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    gap: 6,
+                                }}
+                            >
+                                <Ionicons
+                                    name="notifications-outline"
+                                    size={14}
+                                    color={c.bandText}
+                                />
+                                <Text
+                                    style={{
+                                        ...sf.ui,
+                                        fontSize: 13,
+                                        color: c.bandText,
+                                        opacity: 0.8,
+                                    }}
+                                >
+                                    Ingatkan saya di YouTube
+                                </Text>
+                            </Pressable>
+                        </Band>
+                    ) : null}
                     {data.live.is_live ? (
                         <Band>
                             {data.live.embed_url ? (

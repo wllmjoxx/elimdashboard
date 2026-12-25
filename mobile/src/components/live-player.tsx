@@ -72,9 +72,18 @@ button svg{width:20px;height:20px}
 #live.on{background:#e5241b}
 #left{color:rgba(255,255,255,.75);font-size:12px;margin-left:6px;font-variant-numeric:tabular-nums}
 .grow{flex:1}
+#end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;color:#fff;background:linear-gradient(to top,rgba(0,0,0,.92),rgba(0,0,0,.62),rgba(0,0,0,.45));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:fade .7s ease}
+#end.on{display:flex}
+#end .pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.15);font-size:10px;letter-spacing:.24em;text-transform:uppercase}
+#end .pill i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.7)}
+#end b{font-size:21px;line-height:1.05;font-weight:900;letter-spacing:-.03em;max-width:300px}
+#again{width:auto;height:auto;padding:9px 18px;border-radius:99px;background:#fff;color:#000;font-size:14px;font-weight:700;gap:8px}
+#again svg{width:14px;height:14px}
+@keyframes fade{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 </style></head><body><div id="box">
 <iframe id="yt" src="${safe}" allow="autoplay; encrypted-media"></iframe>
 <div id="tap"></div><div id="big">${icon.play}</div>
+<div id="end"><span class="pill"><i></i>Siaran selesai</span><b>Terima kasih sudah beribadah bersama</b><button id="again">${icon.play.replace('#fff', '#000')}Tonton ulang</button></div>
 <div id="bar"><input id="seek" type="range" min="0" max="0" step="1" value="0" style="display:none">
 <div class="row">
 <button id="pp" aria-label="Jeda">${icon.pause}</button>
@@ -86,32 +95,35 @@ button svg{width:20px;height:20px}
 <button id="fs" aria-label="Layar penuh">${icon.full}</button>
 </div></div></div>
 <script>
-var yt=document.getElementById('yt'),st={playing:true,muted:true,cur:0,dur:0},told='',timer;
+var yt=document.getElementById('yt'),st={playing:true,muted:true,cur:0,dur:0,at:0,live:null,replay:false},told='',timer;
 function cmd(f,a){yt.contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:a||[]}),'*')}
 function $(i){return document.getElementById(i)}
 function clock(s){s=Math.max(0,Math.floor(s));var h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=('0'+s%60).slice(-2);return h?h+':'+('0'+m).slice(-2)+':'+r:m+':'+r}
-function draw(){
+function edge(){return st.live!==false&&st.dur>0&&st.at>0?st.dur+(Date.now()-st.at)/1000:st.dur}
+function draw(){var e=edge();
 $('pp').innerHTML=st.playing?'${icon.pause}':'${icon.play}';
 $('big').style.display=st.playing?'none':'flex';
 $('snd').innerHTML=st.muted?'${icon.muted}':'${icon.sound}';
-var atLive=st.dur-st.cur<30;$('live').className=atLive?'on':'';
-$('left').textContent=(!atLive&&st.dur)?'−'+clock(st.dur-st.cur):'';
-var s=$('seek');if(st.dur>0){s.style.display='block';s.max=st.dur;s.value=st.cur;s.style.setProperty('--p',Math.min(100,st.cur/st.dur*100)+'%')}
+var done=st.live===false;var atLive=e-st.cur<30;$('live').className=atLive?'on':'';$('live').style.display=done?'none':'flex';$('end').className=done&&!st.replay?'on':'';$('bar').style.display=done&&!st.replay?'none':'';
+$('left').textContent=done?clock(st.cur)+' / '+clock(st.dur):(!atLive&&st.dur)?'−'+clock(e-st.cur):'';
+var s=$('seek');if(st.dur>0){s.style.display='block';s.max=Math.max(e,st.cur);s.value=st.cur;s.style.setProperty('--p',Math.min(100,st.cur/e*100)+'%')}
 if(!st.playing)$('bar').classList.remove('hide');}
 function wake(){$('bar').classList.remove('hide');clearTimeout(timer);timer=setTimeout(function(){if(st.playing)$('bar').classList.add('hide')},3000)}
-function seek(t){t=Math.max(0,Math.min(t,st.dur||t));cmd('seekTo',[t,true]);st.cur=t;draw()}
+function seek(t){t=Math.max(0,Math.min(t,edge()||t));cmd('seekTo',[t,true]);st.cur=t;draw()}
 var ask=setInterval(function(){yt.contentWindow.postMessage(JSON.stringify({event:'listening',id:'live',channel:'widget'}),'*')},1500);
 window.addEventListener('message',function(e){if(e.source!==yt.contentWindow)return;var d;try{d=JSON.parse(e.data)}catch(x){return}
 if(d.event!=='infoDelivery'||!d.info)return;clearInterval(ask);var i=d.info;
 if(i.playerState!==undefined)st.playing=i.playerState===1||i.playerState===3;
-if(i.muted!==undefined)st.muted=i.muted;if(i.currentTime!==undefined)st.cur=i.currentTime;if(i.duration!==undefined)st.dur=i.duration;
+if(i.muted!==undefined)st.muted=i.muted;if(i.currentTime!==undefined)st.cur=i.currentTime;if(i.duration!==undefined&&i.duration!==st.dur){st.dur=i.duration;st.at=Date.now()}
+if(i.videoData&&typeof i.videoData.isLive==='boolean')st.live=i.videoData.isLive;else if(i.playerState===0)st.live=false;
+if(st.live===false&&!st.replay&&st.playing){cmd('pauseVideo');st.playing=false}
 if(i.videoData&&i.videoData.author&&i.videoData.author!==told&&window.ReactNativeWebView){told=i.videoData.author;window.ReactNativeWebView.postMessage(told)}
 draw()});
 function toggle(){cmd(st.playing?'pauseVideo':'playVideo');st.playing=!st.playing;draw();wake()}
-$('tap').onclick=toggle;$('pp').onclick=toggle;
+$('tap').onclick=toggle;$('again').onclick=function(){st.replay=true;cmd('seekTo',[0,true]);cmd('playVideo');st.cur=0;st.playing=true;draw();wake()};$('pp').onclick=toggle;
 $('bk').onclick=function(){seek(st.cur-10);wake()};$('fw').onclick=function(){seek(st.cur+10);wake()};
 $('snd').onclick=function(){if(st.muted){cmd('unMute');cmd('setVolume',[100])}else cmd('mute');st.muted=!st.muted;draw();wake()};
-$('live').onclick=function(){seek(st.dur);wake()};
+$('live').onclick=function(){var e=edge();cmd('seekTo',[e+600,true]);cmd('playVideo');st.cur=e;st.playing=true;draw();wake()};
 $('seek').oninput=function(){seek(Number(this.value));wake()};
 $('fs').onclick=function(){var b=$('box');(b.requestFullscreen||b.webkitRequestFullscreen||function(){}).call(b)};
 document.addEventListener('touchstart',wake);wake();draw();

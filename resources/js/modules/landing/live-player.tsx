@@ -23,6 +23,10 @@ type PlayerState = {
     muted: boolean;
     current: number;
     duration: number;
+    /** When YouTube last reported the duration (it can stop updating on a live stream). */
+    durationAt: number;
+    /** YouTube's own word: false once the broadcast is over (a replay). */
+    isLive: boolean | null;
 };
 
 const SKIP_SECONDS = 10;
@@ -47,10 +51,12 @@ function clock(seconds: number): string {
 export function LivePlayer({
     src,
     title,
+    url = null,
     onInfo,
 }: {
     src: string;
     title: string;
+    url?: string | null;
     onInfo?: (info: LiveInfo) => void;
 }) {
     const box = useRef<HTMLDivElement>(null);
@@ -61,7 +67,10 @@ export function LivePlayer({
         muted: true,
         current: 0,
         duration: 0,
+        durationAt: 0,
+        isLive: null,
     });
+    const [replay, setReplay] = useState(false);
     const [controls, setControls] = useState(true);
     const [fullscreen, setFullscreen] = useState(false);
 
@@ -100,7 +109,11 @@ export function LivePlayer({
                     muted?: boolean;
                     currentTime?: number;
                     duration?: number;
-                    videoData?: { title?: string; author?: string };
+                    videoData?: {
+                        title?: string;
+                        author?: string;
+                        isLive?: boolean;
+                    };
                 };
             };
 
@@ -125,6 +138,17 @@ export function LivePlayer({
                 muted: info.muted ?? previous.muted,
                 current: info.currentTime ?? previous.current,
                 duration: info.duration ?? previous.duration,
+                durationAt:
+                    info.duration !== undefined &&
+                    info.duration !== previous.duration
+                        ? Date.now()
+                        : previous.durationAt,
+                isLive:
+                    typeof info.videoData?.isLive === 'boolean'
+                        ? info.videoData.isLive
+                        : info.playerState === 0
+                          ? false
+                          : previous.isLive,
             }));
 
             if (info.videoData && onInfo) {
@@ -160,8 +184,24 @@ export function LivePlayer({
     useEffect(() => () => clearTimeout(hideTimer.current), []);
 
     const shown = controls || !state.playing;
-    // Within half a minute of the end counts as "on air".
-    const atLive = state.duration - state.current < 30;
+    // The live edge keeps moving even when YouTube stops sending a fresh
+    // duration, so it is counted on from the last report.
+    const edge =
+        state.isLive !== false && state.duration > 0 && state.durationAt > 0
+            ? state.duration + (Date.now() - state.durationAt) / 1000
+            : state.duration;
+    // Within half a minute of the edge counts as "on air".
+    const atLive = edge - state.current < 30;
+    // The broadcast is over: YouTube now serves its recording.
+    const finished = state.isLive === false;
+
+    // Over: stop the recording that would otherwise start from the top
+    // behind the "finished" panel.
+    useEffect(() => {
+        if (finished && !replay) {
+            command('pauseVideo');
+        }
+    }, [finished, replay, command]);
 
     const togglePlay = () => {
         command(state.playing ? 'pauseVideo' : 'playVideo');
@@ -178,17 +218,22 @@ export function LivePlayer({
         setState((s) => ({ ...s, muted: !s.muted }));
     };
     const seek = (to: number) => {
-        const target = Math.max(0, Math.min(to, state.duration || to));
+        const target = Math.max(0, Math.min(to, edge || to));
         command('seekTo', [target, true]);
         setState((s) => ({ ...s, current: target }));
+    };
+
+    // Past the edge on purpose: YouTube stops at the newest moment it has.
+    const goLive = () => {
+        command('seekTo', [edge + 600, true]);
+        command('playVideo');
+        setState((s) => ({ ...s, current: edge, playing: true }));
     };
 
     const button =
         'inline-flex size-10 shrink-0 items-center justify-center rounded-full text-white transition hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none';
     const percent =
-        state.duration > 0
-            ? Math.min(100, (state.current / state.duration) * 100)
-            : 100;
+        edge > 0 ? Math.min(100, (state.current / edge) * 100) : 100;
 
     return (
         <div
@@ -219,6 +264,53 @@ export function LivePlayer({
                 </span>
             )}
 
+            {finished && !replay && (
+                <div className="absolute inset-0 z-10 flex animate-in items-center justify-center bg-gradient-to-t from-black/90 via-black/60 to-black/40 p-4 backdrop-blur-md duration-700 fade-in">
+                    <div className="flex max-w-lg animate-in flex-col items-center gap-3 rounded-3xl text-center text-white duration-700 zoom-in-95 fade-in sm:gap-4 sm:border sm:border-white/15 sm:bg-white/10 sm:px-10 sm:py-9 sm:shadow-2xl sm:backdrop-blur-xl">
+                        <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 font-condensed text-[11px] tracking-[0.24em] uppercase">
+                            <span className="size-1.5 rounded-full bg-white/70" />
+                            Siaran selesai
+                        </span>
+                        <p className="font-display text-xl leading-[0.95] font-black tracking-[-0.035em] text-balance sm:text-4xl">
+                            Terima kasih sudah beribadah bersama
+                        </p>
+                        <p className="hidden text-sm text-white/70 sm:block">
+                            Rekamannya bisa ditonton ulang kapan saja.
+                        </p>
+                        <div className="mt-1 flex flex-wrap justify-center gap-2">
+                            <button
+                                type="button"
+                                className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-black transition hover:bg-white/85 sm:px-5 sm:py-2.5"
+                                onClick={() => {
+                                    setReplay(true);
+                                    command('seekTo', [0, true]);
+                                    command('playVideo');
+                                    setState((s) => ({
+                                        ...s,
+                                        current: 0,
+                                        playing: true,
+                                    }));
+                                }}
+                            >
+                                <Play className="size-4 fill-black" />
+                                Tonton ulang
+                            </button>
+                            {url && (
+                                <a
+                                    href={url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="hidden items-center gap-2 rounded-full border border-white/30 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10 sm:inline-flex"
+                                >
+                                    <ExternalLink className="size-4" />
+                                    Buka di YouTube
+                                </a>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
             <div
                 className={cn(
                     'absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-3 pt-12 pb-2 transition-opacity duration-300 sm:px-4 sm:pb-3',
@@ -230,7 +322,7 @@ export function LivePlayer({
                         type="range"
                         aria-label="Posisi siaran"
                         min={0}
-                        max={state.duration}
+                        max={Math.max(edge, state.current)}
                         step={1}
                         value={state.current}
                         onChange={(event) => seek(Number(event.target.value))}
@@ -281,24 +373,34 @@ export function LivePlayer({
                             <Volume2 className="size-5" />
                         )}
                     </button>
-                    <button
-                        type="button"
-                        onClick={() => seek(state.duration)}
-                        className={cn(
-                            'ml-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-condensed text-[11px] tracking-[0.18em] text-white transition',
-                            atLive
-                                ? 'bg-[#e5241b]'
-                                : 'bg-white/15 hover:bg-white/25',
-                        )}
-                        aria-label={atLive ? 'Sedang live' : 'Kembali ke live'}
-                    >
-                        <span className="size-1.5 rounded-full bg-white" />
-                        LIVE
-                    </button>
-                    {!atLive && state.duration > 0 && (
+                    {finished ? (
                         <span className="ml-2 text-xs text-white/75 tabular-nums">
-                            −{clock(state.duration - state.current)}
+                            {clock(state.current)} / {clock(state.duration)}
                         </span>
+                    ) : (
+                        <>
+                            <button
+                                type="button"
+                                onClick={goLive}
+                                className={cn(
+                                    'ml-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-condensed text-[11px] tracking-[0.18em] text-white transition',
+                                    atLive
+                                        ? 'bg-[#e5241b]'
+                                        : 'bg-white/15 hover:bg-white/25',
+                                )}
+                                aria-label={
+                                    atLive ? 'Sedang live' : 'Kembali ke live'
+                                }
+                            >
+                                <span className="size-1.5 rounded-full bg-white" />
+                                LIVE
+                            </button>
+                            {!atLive && state.duration > 0 && (
+                                <span className="ml-2 text-xs text-white/75 tabular-nums">
+                                    −{clock(edge - state.current)}
+                                </span>
+                            )}
+                        </>
                     )}
                     <span className="flex-1" />
                     <button
@@ -383,27 +485,22 @@ const timeFormat = new Intl.DateTimeFormat('id-ID', {
     timeZone: 'Asia/Jakarta',
 });
 
-/** "2 hari 3 jam", "45 menit": time left before a scheduled broadcast. */
-function timeLeft(ms: number): string {
-    const minutes = Math.ceil(ms / 60_000);
-    const days = Math.floor(minutes / 1440);
-    const hours = Math.floor((minutes % 1440) / 60);
+/** Days, hours, minutes and seconds left, for the big countdown. */
+function countdown(ms: number): { value: number; label: string }[] {
+    const total = Math.max(0, Math.floor(ms / 1000));
 
-    if (days > 0) {
-        return hours > 0 ? `${days} hari ${hours} jam` : `${days} hari`;
-    }
-
-    if (hours > 0) {
-        return `${hours} jam ${minutes % 60} menit`;
-    }
-
-    return `${minutes} menit`;
+    return [
+        { value: Math.floor(total / 86400), label: 'Hari' },
+        { value: Math.floor((total % 86400) / 3600), label: 'Jam' },
+        { value: Math.floor((total % 3600) / 60), label: 'Menit' },
+        { value: total % 60, label: 'Detik' },
+    ];
 }
 
 /**
- * A scheduled broadcast in the hero frame: its cover, "Segera live" with
- * the start time and a countdown. Once the time comes, the page checks
- * every minute so the player appears as soon as the stream is on air.
+ * A scheduled broadcast in the hero frame: its cover, softly blurred, and
+ * a big countdown on a fading glass panel. Once the time comes, the page
+ * checks every minute so the player appears as soon as the stream is on air.
  */
 export function UpcomingFrame({ upcoming }: { upcoming: HeroUpcoming }) {
     const start = new Date(upcoming.starts_at).getTime();
@@ -413,7 +510,7 @@ export function UpcomingFrame({ upcoming }: { upcoming: HeroUpcoming }) {
 
     useEffect(() => {
         setNow(Date.now());
-        const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+        const timer = window.setInterval(() => setNow(Date.now()), 1000);
 
         return () => window.clearInterval(timer);
     }, []);
@@ -429,12 +526,12 @@ export function UpcomingFrame({ upcoming }: { upcoming: HeroUpcoming }) {
     }, [started]);
 
     return (
-        <div className="absolute inset-0">
+        <div className="absolute inset-0 overflow-hidden">
             {cover && (
                 <img
                     src={cover}
                     alt=""
-                    className="absolute inset-0 size-full object-cover"
+                    className="absolute inset-0 size-full scale-105 object-cover blur-[2px]"
                     onError={() =>
                         setCover((current) =>
                             current?.includes('_live')
@@ -444,25 +541,52 @@ export function UpcomingFrame({ upcoming }: { upcoming: HeroUpcoming }) {
                     }
                 />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/20" />
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-white">
-                <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 font-condensed text-xs tracking-[0.24em] uppercase backdrop-blur">
-                    <span className="size-2 rounded-full bg-[#ff453a]" />
-                    Segera live
-                </span>
-                <p className="font-display text-2xl leading-tight font-black tracking-[-0.03em] sm:text-4xl">
-                    {dayFormat.format(start)}
-                    <span className="hidden sm:inline"> · </span>
-                    <br className="sm:hidden" />
-                    {timeFormat.format(start)} WIB
-                </p>
-                {now !== null && (
-                    <p className="text-sm text-white/75 sm:text-base">
-                        {started
-                            ? 'Sebentar lagi dimulai'
-                            : `Mulai dalam ${timeLeft(start - now)}`}
+            <div className="absolute inset-0 bg-[radial-gradient(80%_70%_at_50%_45%,rgba(0,0,0,0.25),rgba(0,0,0,0.8))]" />
+            <div className="absolute inset-0 flex items-center justify-center p-3 text-white sm:p-8">
+                <div className="flex w-full max-w-3xl animate-in flex-col items-center gap-3 rounded-[28px] border border-white/20 bg-white/10 px-4 py-5 text-center shadow-2xl backdrop-blur-xl duration-1000 zoom-in-95 fade-in sm:gap-6 sm:px-10 sm:py-10">
+                    <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 font-condensed text-[11px] tracking-[0.24em] uppercase sm:text-xs">
+                        <span className="size-2 rounded-full bg-[#ff453a] motion-safe:animate-pulse" />
+                        Segera live
+                    </span>
+                    {started ? (
+                        <p className="font-display text-3xl leading-none font-black tracking-[-0.035em] sm:text-6xl">
+                            Sebentar lagi dimulai
+                        </p>
+                    ) : (
+                        <div className="flex items-start justify-center gap-1.5 sm:gap-4">
+                            {countdown(now === null ? 0 : start - now).map(
+                                (part, index) => (
+                                    <div
+                                        key={part.label}
+                                        className="flex items-start gap-1.5 sm:gap-4"
+                                    >
+                                        {index > 0 && (
+                                            <span className="font-display text-3xl leading-none font-black text-white/40 sm:text-7xl">
+                                                :
+                                            </span>
+                                        )}
+                                        <span className="flex w-12 flex-col items-center sm:w-24">
+                                            <span className="font-display text-4xl leading-none font-black tracking-[-0.04em] tabular-nums sm:text-8xl">
+                                                {now === null
+                                                    ? '--'
+                                                    : String(
+                                                          part.value,
+                                                      ).padStart(2, '0')}
+                                            </span>
+                                            <span className="mt-1 font-condensed text-[10px] tracking-[0.24em] text-white/65 uppercase sm:mt-2 sm:text-xs">
+                                                {part.label}
+                                            </span>
+                                        </span>
+                                    </div>
+                                ),
+                            )}
+                        </div>
+                    )}
+                    <p className="text-xs text-white/80 sm:text-base">
+                        {dayFormat.format(start)} · {timeFormat.format(start)}{' '}
+                        WIB
                     </p>
-                )}
+                </div>
             </div>
         </div>
     );
