@@ -10,6 +10,6 @@ web-build/
 *.mobileprovision
 .env
 .env.local
-android/
-ios/
+/android/
+/ios/
 apk/
