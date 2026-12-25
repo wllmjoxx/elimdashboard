@@ -31,7 +31,10 @@ import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { LandingAdminNav } from '@/modules/landing/admin-nav';
-import { update as liveUpdate } from '@/routes/landing/live';
+import {
+    destroy as liveDestroy,
+    update as liveUpdate,
+} from '@/routes/landing/live';
 import { mode as modeUpdate } from '@/routes/landing/media';
 import {
     destroy,
@@ -175,13 +178,31 @@ function LiveCard({ live }: { live: Live }) {
     }, [form.data.url]);
     const preview = youtubePreview(previewUrl);
 
+    const removeChannel = () =>
+        window.confirm(
+            live.mode === 'auto'
+                ? 'Hapus channel YouTube? Deteksi otomatis berhenti dan live dari channel ini hilang dari beranda.'
+                : 'Hapus channel YouTube yang tersimpan?',
+        ) &&
+        router.delete(liveDestroy.url(), {
+            preserveScroll: true,
+            onSuccess: () => {
+                auto.setData('channel', '');
+
+                if (live.mode === 'auto') {
+                    form.setData({ url: '', title: '', is_live: false });
+                }
+            },
+        });
+
     const remove = () =>
         window.confirm(
             'Hapus live dari beranda? Tautan dan judulnya ikut dihapus.',
         ) &&
         router.put(
             liveUpdate.url(),
-            { url: '', title: '', is_live: false },
+            // Manual, or the channel check would bring the live back.
+            { mode: 'manual', url: '', title: '', is_live: false },
             {
                 preserveScroll: true,
                 onSuccess: () =>
@@ -251,7 +272,7 @@ function LiveCard({ live }: { live: Live }) {
                                 Terakhir dicek {live.checkedAt}.
                             </p>
                         )}
-                        <div>
+                        <div className="flex flex-wrap gap-2">
                             <Button type="submit" disabled={auto.processing}>
                                 {auto.processing
                                     ? 'Mengecek…'
@@ -259,6 +280,17 @@ function LiveCard({ live }: { live: Live }) {
                                       ? 'Simpan & cek sekarang'
                                       : 'Pakai mode otomatis'}
                             </Button>
+                            {live.channel !== '' && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="text-destructive"
+                                    onClick={removeChannel}
+                                >
+                                    <Trash2 />
+                                    Hapus channel
+                                </Button>
+                            )}
                         </div>
                     </form>
                 ) : (
