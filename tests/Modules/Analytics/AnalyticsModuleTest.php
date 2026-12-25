@@ -220,6 +220,32 @@ class AnalyticsModuleTest extends TestCase
         }
     }
 
+    public function test_one_account_on_two_devices_is_one_visitor(): void
+    {
+        $this->travelTo('2026-12-26 03:00:00');
+        $view = fn (string $device) => $this->beat(['event' => 'view', 'path' => '/', 'device_id' => str_repeat($device, 16)])->assertNoContent();
+
+        // A guest on the phone, who signs in; the laptop signed in too.
+        $view('a1');
+        $this->travel(2)->hours();
+        $this->actingAs(User::factory()->create());
+        $view('a1');
+        $view('b2');
+        auth()->logout();
+        // The phone later as a guest again, and a real stranger.
+        $this->travel(2)->hours();
+        $view('a1');
+        $view('b2');
+        $view('c3');
+
+        $this->actingAs($this->viewer())->get(route('analytics.index', ['periode' => 'today']))->assertInertia(fn (Assert $page) => $page
+            ->where('report.summary.visitors', 2)
+            ->where('report.summary.visits', 6)
+            ->where('report.devices', [['label' => 'mobile', 'count' => 3]])
+            ->has('online', 3)
+            ->where('people', 2));
+    }
+
     public function test_the_app_counts_with_or_without_an_account(): void
     {
         $body = ['event' => 'view', 'path' => '/kegiatan/[slug]', 'model' => 'Redmi 13C', 'os' => 'Android 14', 'version' => '1.3.0'];

@@ -45,15 +45,10 @@ type TeamRow = {
 type Props = {
     divisions: Division[];
     teams: TeamRow[];
-    flash: string | null;
 };
 
 /** Superadmin/Admin: bidang, teams and who leads them. */
-export default function TeamsIndex({
-    divisions: divisionList,
-    teams,
-    flash,
-}: Props) {
+export default function TeamsIndex({ divisions: divisionList, teams }: Props) {
     const [division, setDivision] = useState<Division | 'new' | null>(null);
     const [team, setTeam] = useState<TeamRow | 'new' | null>(null);
     // The bidang whose teams are listed below ('none' = no bidang).
@@ -104,15 +99,6 @@ export default function TeamsIndex({
                         </>
                     }
                 />
-
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 <section className="flex flex-col gap-4">
                     <SectionHeader title="Bidang" />

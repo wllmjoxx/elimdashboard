@@ -53,7 +53,6 @@ type Props = {
         photoUrl?: string | null;
         background?: SectionBackgroundData | null;
     };
-    flash: string | null;
 };
 
 type FieldSpec = {
@@ -293,7 +292,7 @@ function moveItem<T>(list: T[], index: number, step: number): T[] {
 }
 
 /** Text editor for one landing section (PRD 4.3, 4.8). */
-export default function LandingSectionEditor({ section, flash }: Props) {
+export default function LandingSectionEditor({ section }: Props) {
     const content = section.content;
     const form = useForm<Content>({
         ...content,
@@ -417,15 +416,6 @@ export default function LandingSectionEditor({ section, flash }: Props) {
                         }
                     />
                 </div>
-
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 {section.background && (
                     <BackgroundCard

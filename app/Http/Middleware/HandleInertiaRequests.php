@@ -4,6 +4,8 @@ namespace App\Http\Middleware;
 
 use App\Support\Modules\ModuleRegistry;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -42,6 +44,16 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            // Feedback for the top bar of the admin pages (island.tsx). Sent
+            // with every answer, so a partial reload clears it.
+            'notice' => Inertia::always(function () use ($request): ?array {
+                $text = $request->hasSession() ? $request->session()->get('status') : null;
+
+                // "verification-link-sent" and the like are codes, not text.
+                return is_string($text) && str_contains(trim($text), ' ') || $text === 'Tersimpan.'
+                    ? ['id' => Str::random(12), 'text' => $text]
+                    : null;
+            }),
             // Sidebar items contributed by app/Modules/* (see ModuleServiceProvider::navigation()).
             'navigation' => fn () => $request->user()
                 ? app(ModuleRegistry::class)->navigation($request->user(), $this->portal($request))

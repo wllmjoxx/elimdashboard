@@ -16,16 +16,10 @@ type Props = {
     teams: TeamSummary[];
     pendingRoles: number;
     invited: number;
-    flash: string | null;
 };
 
 /** Home of the Pelayanan portal: the person's teams and what waits for them. */
-export default function ServiceHome({
-    teams,
-    pendingRoles,
-    invited,
-    flash,
-}: Props) {
+export default function ServiceHome({ teams, pendingRoles, invited }: Props) {
     const { auth } = usePage().props;
     const firstName = auth.user.name.split(' ')[0];
 
@@ -41,15 +35,6 @@ export default function ServiceHome({
                             : undefined
                     }
                 />
-
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 <section className="flex flex-col gap-4">
                     <h2 className="font-condensed text-xs tracking-[0.2em] text-muted-foreground uppercase">

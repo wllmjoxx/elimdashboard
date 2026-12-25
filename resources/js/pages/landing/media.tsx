@@ -72,7 +72,6 @@ type Props = {
     videos: Video[];
     live: Live;
     rules: { maxMb: number; maxCount: number; recommended: string };
-    flash: string | null;
     videoMode: 'frame' | 'background';
 };
 
@@ -81,7 +80,6 @@ export default function LandingMedia({
     videos,
     live,
     rules,
-    flash,
     videoMode,
 }: Props) {
     return (
@@ -90,15 +88,6 @@ export default function LandingMedia({
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
                 <LandingAdminNav />
                 <PageHeader icon={Video} title="Video & Live" />
-
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 <LiveCard live={live} />
                 <VideosCard videos={videos} rules={rules} />

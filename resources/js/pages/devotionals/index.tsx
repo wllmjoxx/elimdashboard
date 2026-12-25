@@ -25,7 +25,6 @@ type Props = {
     tabs: { value: string; label: string; count: number }[];
     devotionals: Paginated<Row>;
     canCreate: boolean;
-    flash: string | null;
 };
 
 const emptyText: Record<Props['tab'], string> = {
@@ -40,7 +39,6 @@ export default function DevotionalsIndex({
     tabs,
     devotionals,
     canCreate,
-    flash,
 }: Props) {
     const post = (url: string) =>
         router.post(url, {}, { preserveScroll: true });
@@ -71,15 +69,6 @@ export default function DevotionalsIndex({
                         </>
                     }
                 />
-
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 <nav
                     aria-label="Status renungan"

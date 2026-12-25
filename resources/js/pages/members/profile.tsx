@@ -28,7 +28,6 @@ type Props = {
     profile: MemberProfile;
     options: ProfileOptions;
     photoRules: { maxMb: number; minSize: number; maxSize: number };
-    flash: string | null;
 };
 
 function ReadOnlyItem({ label, value }: { label: string; value: string }) {
@@ -41,12 +40,7 @@ function ReadOnlyItem({ label, value }: { label: string; value: string }) {
 }
 
 /** The signed-in member's own profile (PRD 4.5). */
-export default function Profile({
-    profile,
-    options,
-    photoRules,
-    flash,
-}: Props) {
+export default function Profile({ profile, options, photoRules }: Props) {
     const form = useForm<{
         name: string;
         nickname: string;
@@ -119,15 +113,6 @@ export default function Profile({
                     title="Profil Saya"
                     description="Data Anda hanya terlihat oleh Anda dan Admin cabang."
                 />
-
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 <Card>
                     <CardHeader>

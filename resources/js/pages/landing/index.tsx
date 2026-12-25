@@ -28,14 +28,13 @@ type Section = {
 
 type Props = {
     sections: Section[];
-    flash: string | null;
 };
 
 /**
  * Landing layout (PRD 4.8): drag sections to reorder (or use the arrows),
  * show or hide them, and open each one's text editor.
  */
-export default function LandingLayout({ sections, flash }: Props) {
+export default function LandingLayout({ sections }: Props) {
     const [items, setItems] = useState(sections);
     const [dragging, setDragging] = useState<string | null>(null);
 
@@ -95,15 +94,6 @@ export default function LandingLayout({ sections, flash }: Props) {
                     title="Tata letak & konten"
                     description="Perubahan langsung tampil di situs."
                 />
-
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 <ol className="grid gap-2" aria-label="Urutan bagian">
                     {items.map((item, index) => (

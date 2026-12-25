@@ -46,7 +46,6 @@ type Props = MonthNav & {
     members: Option[];
     noteTypes: Option[];
     can: { notes: boolean; weights: boolean };
-    flash: string | null;
 };
 
 /** A team's Laporan KPI: a score per servant with its breakdown. */
@@ -59,7 +58,6 @@ export default function TeamKpi({
     members,
     noteTypes,
     can,
-    flash,
     ...nav
 }: Props) {
     const [open, setOpen] = useState<number | null>(null);
@@ -81,14 +79,6 @@ export default function TeamKpi({
                     description={`Nilai awal ${weights.base}, berkurang sesuai bobot.`}
                     actions={<MonthSwitcher base={base} nav={nav} />}
                 />
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
                 <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
                     <StatCard
                         label="Rata-rata"

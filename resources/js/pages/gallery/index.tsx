@@ -27,7 +27,6 @@ type Row = Album & { isActive: boolean; activePhotoCount: number };
 type Props = {
     albums: Row[];
     canManage: boolean;
-    flash: string | null;
     source: GallerySource;
 };
 
@@ -109,12 +108,7 @@ function CreateAlbumDialog({
 }
 
 /** Gallery admin: list of albums (PRD 4.8). */
-export default function GalleryIndex({
-    albums,
-    canManage,
-    flash,
-    source,
-}: Props) {
+export default function GalleryIndex({ albums, canManage, source }: Props) {
     const [creating, setCreating] = useState(false);
     const [sourceOpen, setSourceOpen] = useState(false);
 
@@ -145,15 +139,6 @@ export default function GalleryIndex({
                         </>
                     }
                 />
-
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 {albums.length === 0 ? (
                     <EmptyState

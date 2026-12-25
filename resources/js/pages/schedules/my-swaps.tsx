@@ -10,11 +10,10 @@ import type { SwapRow } from '@/modules/schedules/types';
 type Props = {
     outgoing: SwapRow[];
     answered: SwapRow[];
-    flash: string | null;
 };
 
 /** Tukar jadwal the servant asked for or answered, each with its progress. */
-export default function MySwaps({ outgoing, answered, flash }: Props) {
+export default function MySwaps({ outgoing, answered }: Props) {
     const swaps = [
         ...outgoing.map((swap) => ({ ...swap, mine: true })),
         ...answered.map((swap) => ({ ...swap, mine: false })),
@@ -28,14 +27,6 @@ export default function MySwaps({ outgoing, answered, flash }: Props) {
                     icon={ArrowLeftRight}
                     title="Request Switch Schedule"
                 />
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 {swaps.length === 0 ? (
                     <EmptyState

@@ -25,7 +25,6 @@ type Props = {
     profile: MemberProfile;
     options: ProfileOptions;
     can: { updateMembership: boolean };
-    flash: string | null;
 };
 
 function Item({ label, value }: { label: string; value: string }) {
@@ -38,7 +37,7 @@ function Item({ label, value }: { label: string; value: string }) {
 }
 
 /** Admin view of one member (PRD 4.5, 4.8). */
-export default function MemberShow({ profile, options, can, flash }: Props) {
+export default function MemberShow({ profile, options, can }: Props) {
     const form = useForm({
         membership_status: profile.membershipStatus,
         joined_at: profile.joinedAt ?? '',
@@ -84,15 +83,6 @@ export default function MemberShow({ profile, options, can, flash }: Props) {
                         )}
                     </div>
                 </div>
-
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 <Card>
                     <CardHeader>

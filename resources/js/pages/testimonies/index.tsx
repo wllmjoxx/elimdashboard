@@ -61,7 +61,6 @@ type Props = {
         last_page: number;
     };
     moderationHours: number;
-    flash: string | null;
 };
 
 const fieldClass =
@@ -249,7 +248,6 @@ export default function TestimoniesIndex({
     categories,
     testimonies,
     moderationHours,
-    flash,
 }: Props) {
     const [editing, setEditing] = useState<Row | null>(null);
     const [noting, setNoting] = useState<{
@@ -265,15 +263,6 @@ export default function TestimoniesIndex({
             <Head title="Kesaksian" />
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <PageHeader icon={MessageSquareQuote} title="Kesaksian" />
-
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 <nav
                     aria-label="Status kesaksian"

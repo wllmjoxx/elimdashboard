@@ -34,7 +34,6 @@ type Props = {
     canBrand: boolean;
     canManage: boolean;
     timezones: string[];
-    flash: string | null;
 };
 
 export default function CoreIndex({
@@ -43,7 +42,6 @@ export default function CoreIndex({
     canBrand,
     canManage,
     timezones,
-    flash,
 }: Props) {
     const [tab, setTab] = useState<'cabang' | 'akses'>('cabang');
     const [branding, setBranding] = useState<Church | null>(null);
@@ -75,14 +73,6 @@ export default function CoreIndex({
                         onChange={setTab}
                     />
                 </PageHeader>
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
                 {tab === 'cabang' && (
                     <section className="flex flex-col gap-4">
                         {churches.length === 0 ? (

@@ -49,7 +49,6 @@ type Props = {
         total: number;
     };
     showChurch: boolean;
-    flash: string | null;
 };
 
 type NoteAction = { kind: 'reject' | 'request-info'; member: Member };
@@ -158,7 +157,6 @@ export default function MembersIndex({
     statuses,
     members,
     showChurch,
-    flash,
 }: Props) {
     const [noteAction, setNoteAction] = useState<NoteAction | null>(null);
 
@@ -170,15 +168,6 @@ export default function MembersIndex({
             <Head title="Jemaat" />
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <PageHeader icon={Users} title="Jemaat" />
-
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 <nav aria-label="Status akun" className="flex flex-wrap gap-2">
                     {statuses.map((item) => (

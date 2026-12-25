@@ -29,7 +29,6 @@ type Props = {
     schedules: Schedule[];
     categories: Option[];
     days: Option[];
-    flash: string | null;
 };
 
 type FormData = {
@@ -217,7 +216,6 @@ export default function LandingSchedule({
     schedules,
     categories,
     days,
-    flash,
 }: Props) {
     const [adding, setAdding] = useState(false);
     const form = useForm<FormData>({
@@ -256,15 +254,6 @@ export default function LandingSchedule({
                         </>
                     }
                 />
-
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 {adding && (
                     <Card>

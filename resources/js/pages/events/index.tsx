@@ -15,7 +15,6 @@ type Row = PublicEvent & { isPublished: boolean };
 
 type Props = {
     events: Row[];
-    flash: string | null;
 };
 
 const stateVariant = {
@@ -25,7 +24,7 @@ const stateVariant = {
 } as const;
 
 /** Admin › Kegiatan: every event of the branch, newest first. */
-export default function EventsIndex({ events, flash }: Props) {
+export default function EventsIndex({ events }: Props) {
     const [view, setView] = useState<CalendarView | 'list'>('month');
 
     return (
@@ -46,15 +45,6 @@ export default function EventsIndex({ events, flash }: Props) {
                         </>
                     }
                 />
-
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 <SegmentedTabs
                     tabs={[

@@ -14,7 +14,7 @@ import {
     UserPlus,
 } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
+import { showInIsland } from '@/lib/island';
 import { EmptyState } from '@/components/empty-state';
 import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
@@ -70,7 +70,6 @@ type Props = {
     warnings: string[];
     draft: Draft | null;
     postsReady: boolean;
-    flash: string | null;
 };
 
 type Dialog =
@@ -126,7 +125,6 @@ export default function RosterPage(props: Props) {
         warnings,
         draft,
         postsReady,
-        flash,
     } = props;
     const [dialog, setDialog] = useState<Dialog>(null);
     const [view, setView] = useState<'minggu' | 'acara' | 'daftar'>('minggu');
@@ -281,14 +279,6 @@ export default function RosterPage(props: Props) {
                     }
                 />
 
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
                 {errors.roster && (
                     <p
                         role="alert"
@@ -988,7 +978,7 @@ function ShareButton({
             link.click();
             window.setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
         } catch {
-            toast.error('Gambar jadwal gagal dibuat. Coba lagi.');
+            showInIsland('Gambar jadwal gagal dibuat. Coba lagi.', 'error');
         } finally {
             setBusy(false);
         }

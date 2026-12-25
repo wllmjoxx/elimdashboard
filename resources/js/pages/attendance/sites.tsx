@@ -8,11 +8,10 @@ import type { Site } from '@/modules/attendance/types';
 type Props = {
     sites: Site[];
     currentIp: string;
-    flash: string | null;
 };
 
 /** Admin: where check-in counts (church location and WiFi). */
-export default function AttendanceSites({ sites, currentIp, flash }: Props) {
+export default function AttendanceSites({ sites, currentIp }: Props) {
     const add = (
         <Button asChild>
             <Link href="/admin/absensi/baru">
@@ -35,14 +34,6 @@ export default function AttendanceSites({ sites, currentIp, flash }: Props) {
                     title="Lokasi Absen"
                     actions={sites.length > 0 && add}
                 />
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 {sites.length === 0 ? (
                     <EmptyState

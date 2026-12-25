@@ -39,7 +39,6 @@ type Props = {
         compressed: boolean;
         maxSide: number;
     };
-    flash: string | null;
 };
 
 function AlbumForm({ album }: { album: Props['album'] }) {
@@ -379,7 +378,6 @@ export default function GalleryShow({
     photos,
     can,
     uploadRules,
-    flash,
 }: Props) {
     return (
         <>
@@ -391,15 +389,6 @@ export default function GalleryShow({
                     title={album.title}
                     description={`${photos.length} foto${album.eventDateLabel ? ` · ${album.eventDateLabel}` : ''}`}
                 />
-
-                {flash && (
-                    <p
-                        role="status"
-                        className="rounded-lg border border-border bg-card px-4 py-3 text-sm"
-                    >
-                        {flash}
-                    </p>
-                )}
 
                 {can.manage && <AlbumForm album={album} />}
                 {can.upload && <UploadForm album={album} rules={uploadRules} />}

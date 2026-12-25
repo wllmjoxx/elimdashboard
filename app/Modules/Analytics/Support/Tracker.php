@@ -100,6 +100,15 @@ class Tracker
         $visit = $recent($visitor)->first()
             ?? ($user !== null ? $recent($this->visitor($request, $data, null))->whereNull('user_id')->first() : null);
 
+        // An account counts once on all its devices. What a device did as a
+        // guest belongs to the account that signs in on it.
+        if ($user !== null) {
+            $person = $this->code("account:{$user->id}");
+            DB::table('analytics_visits')->where('visitor', $visitor)->where('person', $visitor)->update(['person' => $person]);
+        } else {
+            $person = DB::table('analytics_visits')->where('visitor', $visitor)->orderByDesc('id')->value('person') ?? $visitor;
+        }
+
         // A battery seen once: this device is a laptop, then and from now on.
         $laptop = ! $app && ! empty($data['battery']);
 
@@ -121,6 +130,7 @@ class Tracker
 
             $visitId = DB::table('analytics_visits')->insertGetId([
                 'visitor' => $visitor,
+                'person' => $person,
                 'user_id' => $user?->id,
                 'started_at' => $now,
                 'last_seen_at' => $now,
@@ -151,6 +161,7 @@ class Tracker
             'last_seen_at' => $now,
             'seconds' => $visit->seconds + $seconds,
             'visitor' => $visitor,
+            'person' => $person,
             'user_id' => $user->id ?? $visit->user_id,
             'page' => $path,
             'page_title' => $title ?? ($path === $visit->page ? $visit->page_title : null),
