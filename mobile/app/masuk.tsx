@@ -5,8 +5,11 @@ import { useState } from 'react';
 
 import { Button, Field, Notice, Segmented } from '@/components/ui';
 import { CodeField } from '@/components/code-field';
+import { GoogleButton } from '@/components/google-button';
 import { SideBySide, SignInCard } from '@/components/ember';
 import { api, API_URL, ApiError } from '@/lib/api';
+import { useAppConfig } from '@/lib/config';
+import { askGoogle } from '@/lib/google';
 import { afterSignIn } from '@/lib/portal';
 import { useSession } from '@/lib/session';
 import type { LoginResult } from '@/lib/types';
@@ -20,6 +23,7 @@ type Step = 'start' | 'code' | 'two-factor';
  */
 export default function SignInScreen() {
     const { signIn } = useSession();
+    const config = useAppConfig();
     const [method, setMethod] = useState<Method>('code');
     const [step, setStep] = useState<Step>('start');
     const [email, setEmail] = useState('');
@@ -27,6 +31,7 @@ export default function SignInScreen() {
     const [code, setCode] = useState('');
     const [challenge, setChallenge] = useState('');
     const [useRecovery, setUseRecovery] = useState(false);
+    const [google, setGoogle] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<ApiError | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
@@ -42,7 +47,12 @@ export default function SignInScreen() {
             setError(
                 caught instanceof ApiError
                     ? caught
-                    : new ApiError('Terjadi kesalahan.', 0),
+                    : new ApiError(
+                          caught instanceof Error
+                              ? caught.message
+                              : 'Terjadi kesalahan.',
+                          0,
+                      ),
             );
         } finally {
             setBusy(false);
@@ -74,6 +84,20 @@ export default function SignInScreen() {
             setStep('code');
         });
 
+    const withGoogle = async () => {
+        setGoogle(true);
+        await run(async () => {
+            const answer = await askGoogle();
+            if (!answer) return;
+            await finish(
+                await api<LoginResult>('/auth/google', {
+                    method: 'POST',
+                    body: { ...answer, device_name: deviceName },
+                }),
+            );
+        });
+        setGoogle(false);
+    };
     // Sent as soon as the last box is filled; the button does the same.
     const verify = (entered: string) =>
         void run(async () =>
@@ -197,6 +221,12 @@ export default function SignInScreen() {
 
     return (
         <SignInCard title="Masuk" detail="Pilih kode dari email atau password.">
+            {config.data?.googleSignIn ? (
+                <GoogleButton
+                    loading={google}
+                    onPress={() => void withGoogle()}
+                />
+            ) : null}
             <Segmented
                 options={[
                     { value: 'code' as const, label: 'Kode email' },

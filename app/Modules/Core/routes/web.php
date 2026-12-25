@@ -3,6 +3,7 @@
 use App\Modules\Core\Http\Controllers\BrandingController;
 use App\Modules\Core\Http\Controllers\ChurchController;
 use App\Modules\Core\Http\Controllers\CoreController;
+use App\Modules\Core\Http\Controllers\GoogleLoginController;
 use App\Modules\Core\Http\Controllers\NotificationInboxController;
 use App\Modules\Core\Http\Controllers\OtpLoginController;
 use Illuminate\Support\Facades\Route;
@@ -20,6 +21,16 @@ Route::middleware('guest')
         Route::post('/', 'store')->middleware('throttle:otp-send')->name('store');
         Route::get('/verifikasi', 'edit')->name('verify');
         Route::post('/verifikasi', 'update')->middleware('throttle:otp-verify')->name('update');
+    });
+
+// "Masuk dengan Google"; the callback address is entered at Google.
+Route::prefix('login/google')
+    ->name('core.google.')
+    ->middleware('throttle:20,1')
+    ->controller(GoogleLoginController::class)
+    ->group(function () {
+        Route::get('/', 'redirect')->name('redirect');
+        Route::get('/selesai', 'callback')->name('callback');
     });
 
 // The bell in the admin header: one's own notifications.

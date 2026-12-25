@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Announcements\Models\Announcement;
 use App\Modules\Core\Enums\Role;
+use App\Modules\Core\Support\GoogleSignIn;
 use App\Modules\Core\Support\LoginCodes;
 use App\Modules\Devotionals\Models\Devotional;
 use App\Modules\Events\Models\Event;
@@ -107,6 +108,25 @@ class AuthController extends Controller
 
         if ($user->email_verified_at === null) {
             $user->forceFill(['email_verified_at' => now()])->save();
+        }
+
+        return $this->signIn($user, $data['device_name'] ?? null);
+    }
+
+    /**
+     * Trades the one-time code from "Masuk dengan Google" for a token.
+     */
+    public function google(Request $request, GoogleSignIn $google): JsonResponse
+    {
+        $data = $request->validate([
+            'code' => ['required', 'string', 'size:64'],
+            'verifier' => ['required', 'string', 'min:43', 'max:128'],
+            'device_name' => ['nullable', 'string', 'max:100'],
+        ]);
+        $user = $google->redeem($data['code'], $data['verifier']);
+
+        if (! $user) {
+            throw ValidationException::withMessages(['google' => 'Masuk dengan Google sudah kedaluwarsa. Silakan coba lagi.']);
         }
 
         return $this->signIn($user, $data['device_name'] ?? null);

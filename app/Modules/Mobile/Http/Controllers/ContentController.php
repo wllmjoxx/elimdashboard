@@ -9,6 +9,7 @@ use App\Modules\Core\Models\Church;
 use App\Modules\Core\Support\Branding;
 use App\Modules\Core\Support\Captcha;
 use App\Modules\Core\Support\CurrentChurch;
+use App\Modules\Core\Support\GoogleSignIn;
 use App\Modules\Devotionals\Models\Devotional;
 use App\Modules\Devotionals\Support\DevotionalFeed;
 use App\Modules\Events\Models\Event;
@@ -50,6 +51,7 @@ class ContentController extends Controller
             'captchaSiteKey' => $captcha->siteKey(),
             // The church's own logo, shown everywhere in the app.
             'logoUrl' => Branding::for(request()->user())['logoUrl'] ?? null,
+            'googleSignIn' => GoogleSignIn::enabled(),
             'churches' => Church::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'defaultChurchId' => Church::default()?->id,
             'prayer' => [

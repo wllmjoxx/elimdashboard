@@ -27,6 +27,9 @@ class RegisterController extends Controller
                 ->orderBy('name')
                 ->get(['id', 'name']),
             'defaultChurchId' => Church::default()?->id,
+            // Name and email from "Masuk dengan Google".
+            'prefill' => session('google'),
+            'status' => session('status'),
         ]);
     }
 

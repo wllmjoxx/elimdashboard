@@ -53,6 +53,7 @@ Route::prefix('auth')->name('auth.')->controller(AuthController::class)->group(f
     Route::post('/login', 'login')->middleware('throttle:mobile-login')->name('login');
     Route::post('/otp', 'sendCode')->middleware('throttle:otp-send')->name('otp.send');
     Route::post('/otp/verify', 'verifyCode')->middleware('throttle:otp-verify')->name('otp.verify');
+    Route::post('/google', 'google')->middleware('throttle:mobile-login')->name('google');
     Route::post('/two-factor', 'twoFactor')->middleware('throttle:mobile-login')->name('two-factor');
 
     if ($enabled('members')) {

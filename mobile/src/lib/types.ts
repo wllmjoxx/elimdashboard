@@ -29,6 +29,8 @@ export interface AppConfig {
     >;
     captchaSiteKey: string | null;
     logoUrl: string | null;
+    /** The church set up "Masuk dengan Google". */
+    googleSignIn?: boolean;
     churches: { id: number; name: string }[];
     defaultChurchId: number | null;
     prayer: { categories: Option[]; weeklyLimit: number };
