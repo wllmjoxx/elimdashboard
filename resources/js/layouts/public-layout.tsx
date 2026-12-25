@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronDown, Menu } from 'lucide-react';
+import { ChevronDown, Menu, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import {
     Sheet,
+    SheetClose,
     SheetContent,
     SheetDescription,
     SheetHeader,
@@ -379,12 +380,20 @@ export default function PublicLayout({
                             </SheetTrigger>
                             <SheetContent
                                 side="right"
-                                className="inset-y-3 right-3 h-auto w-[min(20rem,calc(100%-1.5rem))] gap-2 overflow-y-auto rounded-[28px] border-0 glass-nav bg-[rgb(236_236_240/0.82)] pb-4 text-foreground dark:bg-[rgb(58_58_66/0.72)] [&>button:last-child]:flex [&>button:last-child]:size-9 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-full [&>button:last-child]:bg-black/[0.06] [&>button:last-child]:ring-0 [&>button:last-child]:ring-offset-0 dark:[&>button:last-child]:bg-white/10"
+                                data-public-menu
+                                className="inset-y-3 right-3 h-auto w-[min(20rem,calc(100%-1.5rem))] gap-2 overflow-y-auto rounded-[28px] border-0 glass-nav bg-[rgb(236_236_240/0.5)] pb-4 text-foreground dark:bg-[rgb(58_58_66/0.5)] [&>button:last-child]:hidden"
                             >
-                                <SheetHeader>
-                                    <SheetTitle className="font-condensed tracking-[0.24em] text-muted-foreground">
+                                {/* Title and a round close button on one line. */}
+                                <SheetHeader className="flex-row items-center justify-between px-5 pt-4 pb-1">
+                                    <SheetTitle className="font-condensed text-sm tracking-[0.24em] text-muted-foreground">
                                         MENU
                                     </SheetTitle>
+                                    <SheetClose
+                                        className="flex size-10 items-center justify-center rounded-full bg-black/[0.06] text-foreground transition-colors hover:bg-black/10 focus-visible:ring-2 focus-visible:ring-flame/50 focus-visible:outline-none dark:bg-white/10 dark:hover:bg-white/15"
+                                        aria-label="Tutup menu"
+                                    >
+                                        <X className="size-5" />
+                                    </SheetClose>
                                     <SheetDescription className="sr-only">
                                         Navigasi situs
                                     </SheetDescription>

@@ -916,3 +916,8 @@
     border-radius: 999px;
     background: #fff;
 }
+
+/* Phone menu: a light veil behind it, so the page shows through the glass. */
+body:has([data-public-menu]) [data-slot='sheet-overlay'] {
+    background-color: rgb(0 0 0 / 0.18);
+}
