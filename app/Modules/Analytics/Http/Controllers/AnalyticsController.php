@@ -3,7 +3,6 @@
 namespace App\Modules\Analytics\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Modules\Analytics\Support\Geo;
 use App\Modules\Analytics\Support\Report;
 use App\Modules\Analytics\Support\Tracker;
 use Illuminate\Http\Request;
@@ -13,7 +12,7 @@ use Inertia\Response;
 
 class AnalyticsController extends Controller
 {
-    public function index(Request $request, Report $report, Geo $geo): Response
+    public function index(Request $request, Report $report): Response
     {
         $period = $request->string('periode')->toString();
         $period = in_array($period, Report::PERIODS, true) ? $period : 'daily';
@@ -27,7 +26,6 @@ class AnalyticsController extends Controller
             'channel' => $channel ?? 'all',
             'online' => fn () => $report->online($channel),
             'report' => fn () => $report->period($period, $channel),
-            'geoReady' => $geo->ready(),
         ]);
     }
 

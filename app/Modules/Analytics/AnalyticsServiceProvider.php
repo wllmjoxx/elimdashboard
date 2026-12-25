@@ -5,6 +5,7 @@ namespace App\Modules\Analytics;
 use App\Modules\Analytics\Console\PruneVisits;
 use App\Modules\Analytics\Console\UpdateGeo;
 use App\Modules\Analytics\Http\Controllers\AnalyticsController;
+use App\Modules\Analytics\Support\Geo;
 use App\Modules\Mobile\Http\Middleware\UseMobileGuard;
 use App\Support\Modules\ModuleServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
@@ -56,6 +57,8 @@ class AnalyticsServiceProvider extends ModuleServiceProvider
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('analytics:prune')->dailyAt('19:20');
             $schedule->command('analytics:update-geo')->monthlyOn(3, '18:10');
+            // A new server gets its first copy by itself.
+            $schedule->command('analytics:update-geo')->hourlyAt(40)->when(fn (): bool => ! app(Geo::class)->ready())->withoutOverlapping(30);
         });
     }
 }

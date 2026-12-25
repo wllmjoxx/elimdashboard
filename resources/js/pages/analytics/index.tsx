@@ -91,7 +91,6 @@ type Props = {
         versions: Top[];
         channels: Top[];
     };
-    geoReady: boolean;
 };
 
 const periods: { key: Period; title: string }[] = [
@@ -143,7 +142,6 @@ export default function AnalyticsIndex({
     channel,
     online,
     report,
-    geoReady,
 }: Props) {
     usePoll(10_000, {
         only: ['online', 'report'],
@@ -269,13 +267,6 @@ export default function AnalyticsIndex({
                                 />
                             ))}
                         </ul>
-                    )}
-                    {!geoReady && (
-                        <p className="text-sm text-muted-foreground">
-                            Lokasi belum aktif. Jalankan{' '}
-                            <code>php artisan analytics:update-geo</code> di
-                            server.
-                        </p>
                     )}
                 </section>
 
