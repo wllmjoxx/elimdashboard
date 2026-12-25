@@ -265,13 +265,13 @@ export function LivePlayer({
             )}
 
             {finished && !replay && (
-                <div className="absolute inset-0 z-10 flex animate-in items-center justify-center bg-gradient-to-t from-black/90 via-black/60 to-black/40 p-4 backdrop-blur-md duration-700 fade-in">
-                    <div className="flex max-w-lg animate-in flex-col items-center gap-3 rounded-3xl text-center text-white duration-700 zoom-in-95 fade-in sm:gap-4 sm:border sm:border-white/15 sm:bg-white/10 sm:px-10 sm:py-9 sm:shadow-2xl sm:backdrop-blur-xl">
-                        <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 font-condensed text-[11px] tracking-[0.24em] uppercase">
+                <div className="absolute inset-0 z-10 flex animate-in items-center justify-center bg-gradient-to-t from-black/90 via-black/60 to-black/40 p-6 backdrop-blur-md duration-700 fade-in">
+                    <div className="flex max-w-lg animate-in flex-col items-center gap-2.5 rounded-3xl text-center text-white duration-700 zoom-in-95 fade-in sm:gap-4 sm:border sm:border-white/15 sm:bg-white/10 sm:px-10 sm:py-9 sm:shadow-2xl sm:backdrop-blur-xl">
+                        <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 font-condensed text-[10px] tracking-[0.24em] uppercase sm:px-3.5 sm:py-1.5 sm:text-[11px]">
                             <span className="size-1.5 rounded-full bg-white/70" />
                             Siaran selesai
                         </span>
-                        <p className="font-display text-xl leading-[0.95] font-black tracking-[-0.035em] text-balance sm:text-4xl">
+                        <p className="font-display text-lg leading-[1.05] font-black tracking-[-0.03em] text-balance sm:text-4xl sm:leading-[0.95]">
                             Terima kasih sudah beribadah bersama
                         </p>
                         <p className="hidden text-sm text-white/70 sm:block">
@@ -531,7 +531,7 @@ export function UpcomingFrame({ upcoming }: { upcoming: HeroUpcoming }) {
                 <img
                     src={cover}
                     alt=""
-                    className="absolute inset-0 size-full scale-105 object-cover blur-[2px]"
+                    className="absolute inset-0 size-full object-cover"
                     onError={() =>
                         setCover((current) =>
                             current?.includes('_live')
@@ -541,48 +541,43 @@ export function UpcomingFrame({ upcoming }: { upcoming: HeroUpcoming }) {
                     }
                 />
             )}
-            <div className="absolute inset-0 bg-[radial-gradient(80%_70%_at_50%_45%,rgba(0,0,0,0.25),rgba(0,0,0,0.8))]" />
-            <div className="absolute inset-0 flex items-center justify-center p-3 text-white sm:p-8">
-                <div className="flex w-full max-w-3xl animate-in flex-col items-center gap-3 rounded-[28px] border border-white/20 bg-white/10 px-4 py-5 text-center shadow-2xl backdrop-blur-xl duration-1000 zoom-in-95 fade-in sm:gap-6 sm:px-10 sm:py-10">
-                    <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 font-condensed text-[11px] tracking-[0.24em] uppercase sm:text-xs">
-                        <span className="size-2 rounded-full bg-[#ff453a] motion-safe:animate-pulse" />
+            {/* Light shade only: the cover stays clearly visible. */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-black/25" />
+            <div className="absolute inset-0 flex items-center justify-center p-5 text-white sm:p-8">
+                <div className="flex animate-in flex-col items-center gap-2 text-center duration-1000 zoom-in-95 fade-in sm:gap-4 sm:rounded-[32px] sm:border sm:border-white/20 sm:bg-black/15 sm:px-7 sm:py-6 sm:shadow-[0_20px_60px_-20px_rgba(0,0,0,0.6)] sm:backdrop-blur-md">
+                    <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 font-condensed text-[10px] tracking-[0.24em] uppercase sm:text-xs">
+                        <span className="size-1.5 rounded-full bg-[#ff453a] motion-safe:animate-pulse sm:size-2" />
                         Segera live
                     </span>
                     {started ? (
-                        <p className="font-display text-3xl leading-none font-black tracking-[-0.035em] sm:text-6xl">
+                        <p className="px-2 font-display text-2xl leading-none font-black tracking-[-0.035em] sm:text-5xl">
                             Sebentar lagi dimulai
                         </p>
                     ) : (
-                        <div className="flex items-start justify-center gap-1.5 sm:gap-4">
+                        <div className="flex gap-1.5 sm:gap-3">
                             {countdown(now === null ? 0 : start - now).map(
-                                (part, index) => (
-                                    <div
+                                (part) => (
+                                    <span
                                         key={part.label}
-                                        className="flex items-start gap-1.5 sm:gap-4"
+                                        className="flex w-[3.25rem] flex-col items-center rounded-2xl border border-white/25 bg-white/10 py-1.5 shadow-inner shadow-white/5 backdrop-blur-xl sm:w-28 sm:rounded-3xl sm:py-4"
                                     >
-                                        {index > 0 && (
-                                            <span className="font-display text-3xl leading-none font-black text-white/40 sm:text-7xl">
-                                                :
-                                            </span>
-                                        )}
-                                        <span className="flex w-12 flex-col items-center sm:w-24">
-                                            <span className="font-display text-4xl leading-none font-black tracking-[-0.04em] tabular-nums sm:text-8xl">
-                                                {now === null
-                                                    ? '--'
-                                                    : String(
-                                                          part.value,
-                                                      ).padStart(2, '0')}
-                                            </span>
-                                            <span className="mt-1 font-condensed text-[10px] tracking-[0.24em] text-white/65 uppercase sm:mt-2 sm:text-xs">
-                                                {part.label}
-                                            </span>
+                                        <span className="font-display text-xl leading-none font-black tracking-[-0.04em] tabular-nums sm:text-6xl">
+                                            {now === null
+                                                ? '--'
+                                                : String(part.value).padStart(
+                                                      2,
+                                                      '0',
+                                                  )}
                                         </span>
-                                    </div>
+                                        <span className="mt-1 font-condensed text-[9px] tracking-[0.2em] text-white/70 uppercase sm:mt-2 sm:text-[11px]">
+                                            {part.label}
+                                        </span>
+                                    </span>
                                 ),
                             )}
                         </div>
                     )}
-                    <p className="text-xs text-white/80 sm:text-base">
+                    <p className="rounded-full bg-black/35 px-3 py-1 text-[11px] text-white/90 backdrop-blur-md sm:bg-transparent sm:p-0 sm:text-sm sm:backdrop-blur-none">
                         {dayFormat.format(start)} · {timeFormat.format(start)}{' '}
                         WIB
                     </p>

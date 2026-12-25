@@ -82,7 +82,7 @@ export function UpcomingLive({
                 style={{
                     position: 'absolute',
                     inset: 0,
-                    backgroundColor: 'rgba(0,0,0,0.45)',
+                    backgroundColor: 'rgba(0,0,0,0.25)',
                 }}
             />
             <View
@@ -93,21 +93,7 @@ export function UpcomingLive({
                     padding: 12,
                 }}
             >
-                <BlurView
-                    intensity={40}
-                    tint="dark"
-                    style={{
-                        width: '100%',
-                        alignItems: 'center',
-                        gap: 8,
-                        paddingVertical: 14,
-                        borderRadius: 22,
-                        overflow: 'hidden',
-                        borderWidth: 1,
-                        borderColor: 'rgba(255,255,255,0.2)',
-                        backgroundColor: 'rgba(255,255,255,0.08)',
-                    }}
-                >
+                <View style={{ alignItems: 'center', gap: 8 }}>
                     <View
                         style={{
                             flexDirection: 'row',
@@ -146,34 +132,33 @@ export function UpcomingLive({
                         </Text>
                     ) : (
                         <View style={{ flexDirection: 'row', gap: 6 }}>
-                            {parts(start - now).map((part, index) => (
+                            {parts(start - now).map((part) => (
                                 <View
                                     key={part.label}
                                     style={{ flexDirection: 'row', gap: 6 }}
                                 >
-                                    {index > 0 ? (
-                                        <Text
-                                            style={{
-                                                ...sf.black,
-                                                color: 'rgba(255,255,255,0.4)',
-                                                fontSize: 32,
-                                            }}
-                                        >
-                                            :
-                                        </Text>
-                                    ) : null}
-                                    <View
+                                    <BlurView
+                                        intensity={30}
+                                        tint="light"
                                         style={{
-                                            width: 50,
+                                            width: 56,
                                             alignItems: 'center',
+                                            paddingVertical: 7,
+                                            borderRadius: 16,
+                                            overflow: 'hidden',
+                                            borderWidth: 1,
+                                            borderColor:
+                                                'rgba(255,255,255,0.28)',
+                                            backgroundColor:
+                                                'rgba(255,255,255,0.08)',
                                         }}
                                     >
                                         <Text
                                             style={{
                                                 ...sf.black,
                                                 color: '#fff',
-                                                fontSize: 36,
-                                                lineHeight: 40,
+                                                fontSize: 26,
+                                                lineHeight: 30,
                                                 fontVariant: ['tabular-nums'],
                                             }}
                                         >
@@ -192,7 +177,7 @@ export function UpcomingLive({
                                         >
                                             {part.label}
                                         </Text>
-                                    </View>
+                                    </BlurView>
                                 </View>
                             ))}
                         </View>
@@ -200,13 +185,18 @@ export function UpcomingLive({
                     <Text
                         style={{
                             ...sf.ui,
-                            color: 'rgba(255,255,255,0.8)',
+                            color: 'rgba(255,255,255,0.9)',
                             fontSize: 12,
+                            paddingHorizontal: 12,
+                            paddingVertical: 4,
+                            borderRadius: 99,
+                            overflow: 'hidden',
+                            backgroundColor: 'rgba(0,0,0,0.35)',
                         }}
                     >
                         {day.format(start)} · {time.format(start)} WIB
                     </Text>
-                </BlurView>
+                </View>
             </View>
         </View>
     );
