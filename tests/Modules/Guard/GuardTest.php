@@ -5,8 +5,12 @@ namespace Tests\Modules\Guard;
 use App\Models\User;
 use App\Modules\Core\Database\Seeders\CoreSeeder;
 use App\Modules\Core\Enums\Role;
+use App\Modules\Guard\Notifications\DomainWarning;
 use App\Modules\Guard\Notifications\FilesChanged;
+use App\Modules\Guard\Support\Domain;
 use App\Modules\Guard\Support\FileCheck;
+use App\Modules\Guard\Support\Guard;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
@@ -84,6 +88,76 @@ class GuardTest extends TestCase
         $this->write('app/Lain2.php', 'satu lagi');
         $this->artisan('guard:check')->assertFailed();
         Notification::assertSentToTimes($boss, FilesChanged::class, 2);
+    }
+
+    public function test_the_settings_page_tells_what_needs_attention(): void
+    {
+        $this->withoutVite();
+        User::query()->update(['two_factor_confirmed_at' => now()]);
+        $boss = User::factory()->create(['name' => 'Budi']);
+        $boss->assignRole(Role::Superadmin->value);
+        $lines = fn () => collect($this->actingAs($boss)->get('/settings/cek-keamanan')->assertOk()->inertiaProps('lines'))->keyBy('key');
+
+        $this->assertSame(['warn', 'bad', 'bad', ['Budi']], [$lines()['files']['state'], $lines()['backup']['state'], $lines()['cron']['state'], $lines()['two-factor']['items']]);
+
+        $this->post('/settings/cek-keamanan')->assertSessionHas('status', 'Pemeriksaan selesai, file situs aman.');
+        $guard = $this->app->make(Guard::class);
+        $guard->beat();
+        $this->travel(6)->minutes();
+        $guard->beat();
+        $boss->forceFill(['two_factor_confirmed_at' => now()])->save();
+        $this->assertSame(['good', 'Berjalan tiap 6 menit', 'good'], [$lines()['files']['state'], $lines()['cron']['value'], $lines()['two-factor']['state']]);
+        $this->travel(1)->minutes();
+        $guard->beat();
+        $this->assertSame('good', $lines()['cron']['state']);
+
+        $this->write('public/slot.html', 'judi');
+        $this->post('/settings/cek-keamanan')->assertRedirect();
+        $this->assertSame(['bad', ['File asing: public/slot.html']], [$lines()['files']['state'], $lines()['files']['items']]);
+    }
+
+    public function test_a_domain_that_moves_or_a_certificate_that_ends_is_told_once(): void
+    {
+        config(['app.url' => 'https://ggpelim.test']);
+        $boss = User::factory()->create();
+        $boss->assignRole(Role::Superadmin->value);
+        $domain = new class extends Domain
+        {
+            public array $ns = ['ns1.hosting.test'];
+
+            public array $ip = ['1.1.1.1'];
+
+            public int $days = 60;
+
+            protected function nameservers(string $host): array
+            {
+                return $this->ns;
+            }
+
+            protected function addresses(string $host): array
+            {
+                return $this->ip;
+            }
+
+            protected function certificateUntil(string $host): ?CarbonImmutable
+            {
+                return CarbonImmutable::parse('2027-01-01')->addDays($this->days);
+            }
+        };
+        $this->travelTo('2027-01-01');
+        $this->assertSame([], $domain->check());
+
+        // The lookup failed for a moment: no alarm, nothing forgotten.
+        $domain->ip = [];
+        $this->assertSame([], $domain->check());
+        $domain->ip = ['6.6.6.6'];
+        $this->assertSame(['Alamat server ggpelim.test berubah dari 1.1.1.1 menjadi 6.6.6.6.'], $domain->check());
+        $this->assertSame([], $domain->check());
+
+        $domain->days = 5;
+        $this->assertSame(['Sertifikat HTTPS ggpelim.test habis pada 6 Januari 2027.'], $domain->check());
+        $this->assertSame([], $domain->check());
+        Notification::assertSentToTimes($boss, DomainWarning::class, 2);
     }
 
     private function write(string $path, string $text): void

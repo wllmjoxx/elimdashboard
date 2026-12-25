@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Modules\Backup\Notifications\DatabaseBackup;
 use App\Modules\Core\Database\Seeders\CoreSeeder;
 use App\Modules\Core\Enums\Role;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\ChannelManager;
@@ -92,16 +91,6 @@ class BackupTest extends TestCase
 
         $this->assertSame([], $this->files());
         Notification::assertNothingSent();
-    }
-
-    public function test_it_runs_every_six_hours(): void
-    {
-        $event = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains((string) $event->command, 'backup:database'));
-
-        $this->assertSame('10 5,11,17,23 * * *', $event->expression);
-        $this->assertTrue($event->filtersPass($this->app));
-        config(['modules.backup.password' => null]);
-        $this->assertFalse($event->filtersPass($this->app));
     }
 
     public function test_superadmins_hear_when_the_email_fails_and_the_copy_stays(): void

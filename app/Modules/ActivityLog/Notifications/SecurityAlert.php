@@ -12,6 +12,8 @@ class SecurityAlert extends Notification
         public readonly string $body,
         public readonly string $advice,
         public readonly bool $mail,
+        /** One attack: its next warning replaces this one. */
+        public readonly ?string $source = null,
     ) {}
 
     /**
@@ -23,11 +25,11 @@ class SecurityAlert extends Notification
     }
 
     /**
-     * @return array{title: string, body: string, screen: null, url: string}
+     * @return array{title: string, body: string, screen: null, url: string, source: string|null}
      */
     public function toArray(object $notifiable): array
     {
-        return ['title' => $this->title, 'body' => $this->body, 'screen' => null, 'url' => route('activity-log.index', ['kind' => 'security'], false)];
+        return ['title' => $this->title, 'body' => $this->body, 'screen' => null, 'url' => route('activity-log.index', ['kind' => 'security'], false), 'source' => $this->source];
     }
 
     public function toMail(object $notifiable): MailMessage

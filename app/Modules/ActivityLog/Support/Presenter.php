@@ -26,6 +26,8 @@ class Presenter
         'attendance.site.created' => 'Menambah lokasi absen',
         'attendance.site.deleted' => 'Menghapus lokasi absen',
         'attendance.site.updated' => 'Mengubah lokasi absen',
+        'backup.plan' => 'Mengubah jeda cadangan',
+        'backup.sent' => 'Mengirim cadangan database',
         'core.branding.updated' => 'Mengubah logo cabang',
         'core.church.created' => 'Menambah cabang',
         'core.church.deleted' => 'Menghapus cabang',

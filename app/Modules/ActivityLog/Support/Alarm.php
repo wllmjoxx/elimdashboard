@@ -5,25 +5,28 @@ namespace App\Modules\ActivityLog\Support;
 use App\Models\User;
 use App\Modules\ActivityLog\Notifications\SecurityAlert;
 use App\Modules\Core\Enums\Role;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 
 use function Illuminate\Support\defer;
 
 /**
- * Tells Superadmins about attacks as they happen. One warning per source
- * and day: robots knock on every website all day, and a flood of warnings
- * would hide the one that matters.
+ * Tells Superadmins about attacks as they happen. Each source has one
+ * warning in the bell that comes back up with the new count at every try,
+ * so nothing is missed and the bell does not fill up; emails come at most
+ * once an hour per source.
  */
 class Alarm
 {
-    private const DAY = 86_400;
-
     /** Failed sign-ins on one account or from one address, in ten minutes. */
     private const GUESSES = 5;
 
     /** Tries from one address in an hour that make it more than a passer-by. */
     private const INSISTS = 10;
+
+    /** Times a minute one source may ring: an attack must not wear out the database. */
+    private const RINGS = 20;
 
     /**
      * @param  array<string, mixed>  $metadata
@@ -34,52 +37,58 @@ class Alarm
             $ip = (string) request()->ip();
 
             if ($action === 'security.login_failed') {
-                $email = $metadata['email'] ?? null;
-                $account = is_string($email) ? "akun {$email}" : 'sebuah akun';
-
-                foreach (array_filter(['ip' => $ip, 'akun' => $email]) as $kind => $who) {
-                    if (RateLimiter::hit("alarm:guess:{$kind}:".sha1((string) $who), 600) === self::GUESSES) {
-                        $this->warn("guess:{$kind}:{$who}", new SecurityAlert(
-                            'Percobaan masuk berulang',
-                            self::GUESSES." kali gagal masuk ke {$account} dalam 10 menit, terakhir dari IP {$ip}.",
-                            'Bila bukan pemilik akun, minta ia mengganti password dan menyalakan autentikasi dua langkah.',
-                            mail: true,
-                        ));
-
-                        return;
-                    }
-                }
+                $this->guess($ip, $metadata['email'] ?? null);
 
                 return;
             }
+
+            $tries = RateLimiter::hit("alarm:{$action}:".sha1($ip), 3600);
 
             if ($action === 'security.probe') {
-                $tries = RateLimiter::hit('alarm:probe:'.sha1($ip), 3600);
                 $path = mb_substr((string) ($metadata['path'] ?? ''), 0, 80);
-
-                if ($tries === 1) {
-                    $this->warn("probe:{$ip}", new SecurityAlert('Percobaan serangan', "IP {$ip} mencari celah lewat {$path}. Permintaannya ditolak.", '', mail: false));
-                } elseif ($tries === self::INSISTS) {
-                    $this->warn("probes:{$ip}", new SecurityAlert(
-                        'Percobaan serangan berulang',
-                        self::INSISTS." percobaan mencari celah dari IP {$ip} dalam satu jam, terakhir lewat {$path}. Semuanya ditolak.",
-                        'Blokir IP ini di cPanel › IP Blocker bila terus berlanjut.',
-                        mail: true,
-                    ));
-                }
+                $this->warn("probe:{$ip}", new SecurityAlert(
+                    $tries < self::INSISTS ? 'Percobaan serangan' : 'Percobaan serangan berulang',
+                    ($tries === 1 ? "IP {$ip} mencari celah" : "{$tries} percobaan mencari celah dari IP {$ip} dalam satu jam").", terakhir lewat {$path}. Semuanya ditolak.",
+                    'Blokir IP ini di cPanel › IP Blocker bila terus berlanjut.',
+                    mail: $tries >= self::INSISTS,
+                ));
 
                 return;
             }
 
-            if (RateLimiter::hit("alarm:{$action}:".sha1($ip), 3600) === self::INSISTS) {
+            // Everyone opens a wrong page now and then.
+            if ($tries >= self::INSISTS) {
                 $this->warn("{$action}:{$ip}", new SecurityAlert(
                     $action === 'security.forbidden' ? 'Percobaan membuka halaman tanpa izin' : 'Permintaan berlebihan',
-                    self::INSISTS." kali dalam satu jam dari IP {$ip}. Semuanya ditolak.",
+                    "{$tries} kali dalam satu jam dari IP {$ip}. Semuanya ditolak.",
                     '',
                     mail: false,
                 ));
             }
         });
+    }
+
+    private function guess(string $ip, mixed $email): void
+    {
+        $account = is_string($email) ? "akun {$email}" : 'sebuah akun';
+
+        // By account first: guesses from many addresses are one attack.
+        foreach (array_filter(['akun' => is_string($email) ? $email : null, 'ip' => $ip]) as $kind => $who) {
+            $tries[$kind] = RateLimiter::hit("alarm:guess:{$kind}:".sha1($who), 600);
+        }
+
+        foreach ($tries ?? [] as $kind => $count) {
+            if ($count >= self::GUESSES) {
+                $this->warn("guess:{$kind}:".($kind === 'ip' ? $ip : $email), new SecurityAlert(
+                    'Percobaan masuk berulang',
+                    "{$count} kali gagal masuk ke {$account} dalam 10 menit, terakhir dari IP {$ip}.",
+                    'Bila bukan pemilik akun, minta ia mengganti password dan menyalakan autentikasi dua langkah.',
+                    mail: true,
+                ));
+
+                return;
+            }
+        }
     }
 
     /**
@@ -106,17 +115,36 @@ class Alarm
 
     private function warn(string $source, SecurityAlert $alert): void
     {
-        // Many addresses at once: enough warnings to know, not hundreds.
-        if (! RateLimiter::attempt('alarm:told:'.sha1($source), 1, fn () => true, self::DAY)
-            || ! RateLimiter::attempt('alarm:hour:'.($alert->mail ? 'mail' : 'bell'), 15, fn () => true, 3600)) {
+        $key = sha1($source);
+
+        if (! RateLimiter::attempt("alarm:ring:{$key}", self::RINGS, fn () => true, 60)) {
             return;
         }
 
+        // Many addresses at once: enough warnings to know, not hundreds.
+        if (RateLimiter::attempts("alarm:known:{$key}") === 0 && ! RateLimiter::attempt('alarm:new', 60, fn () => true, 3600)) {
+            return;
+        }
+
+        RateLimiter::hit("alarm:known:{$key}", 86_400);
+        $mail = $alert->mail
+            && RateLimiter::attempt("alarm:mail:{$key}", 1, fn () => true, 3600)
+            && RateLimiter::attempt('alarm:mails', 15, fn () => true, 3600);
+        $alert = new SecurityAlert($alert->title, $alert->body, $alert->advice, $mail, $key);
+
         // After the answer, so an attacker cannot make the site slow; also
         // when that answer is a refusal.
-        defer(fn () => rescue(fn () => Notification::sendNow(
-            User::query()->whereHas('roles', fn ($role) => $role->where('name', Role::Superadmin->value))->get(),
-            $alert,
-        )))->always();
+        defer(fn () => rescue(function () use ($alert, $key): void {
+            $people = User::query()->whereHas('roles', fn ($role) => $role->where('name', Role::Superadmin->value))->get();
+
+            // The new count takes the place of the last one, on top and unread.
+            DatabaseNotification::query()
+                ->where('type', SecurityAlert::class)
+                ->whereIn('notifiable_id', $people->modelKeys())
+                ->where('data->source', $key)
+                ->where('created_at', '>=', now()->subDay())
+                ->delete();
+            Notification::sendNow($people, $alert);
+        }), always: true);
     }
 }

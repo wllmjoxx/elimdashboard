@@ -118,10 +118,47 @@ function together(logs: Log[]): Group[] {
 
 const time = (log: Log) => timeFormat.format(new Date(log.at));
 
+const nameOf = (log: Log) =>
+    log.user?.name ??
+    log.email ??
+    (log.kind === 'security' ? 'Pengunjung tak dikenal' : 'Akun terhapus');
+
+/** One heading per person, so the name is not repeated on every line. */
+function byPerson(logs: Log[]): { name: string; groups: Group[] }[] {
+    const people: { name: string; groups: Group[] }[] = [];
+
+    for (const group of together(logs)) {
+        const name = nameOf(group.log);
+        const last = people[people.length - 1];
+
+        if (last?.name === name) {
+            last.groups.push(group);
+        } else {
+            people.push({ name, groups: [group] });
+        }
+    }
+
+    return people;
+}
+
 function GroupRow({ group: { log, logs } }: { group: Group }) {
     const [open, setOpen] = useState(false);
     const Icon = icons[log.kind];
-    const oldest = logs[logs.length - 1];
+    const details = [
+        ...new Set(logs.map((item) => item.detail).filter(Boolean)),
+    ].join('\n');
+    const facts = [
+        ['Rincian', details],
+        [
+            'Jam',
+            logs.length > 1
+                ? `${time(logs[logs.length - 1])} sampai ${time(log)}`
+                : null,
+        ],
+        ['Akun', log.user?.email ?? log.email],
+        ['Perangkat', log.device],
+        ['IP', log.ip],
+    ].filter(([, value]) => value);
 
     return (
         <li>
@@ -129,83 +166,46 @@ function GroupRow({ group: { log, logs } }: { group: Group }) {
                 type="button"
                 aria-expanded={open}
                 onClick={() => setOpen(!open)}
-                className="flex w-full items-center gap-3 px-5 py-2.5 text-left transition-colors hover:bg-foreground/5 focus-visible:bg-foreground/5 focus-visible:outline-none"
+                className="flex h-11 w-full items-center gap-3 px-4 text-left text-sm transition-colors hover:bg-foreground/5 focus-visible:bg-foreground/5 focus-visible:outline-none"
             >
+                <time
+                    dateTime={log.at}
+                    className="w-10 shrink-0 text-muted-foreground tabular-nums"
+                >
+                    {time(log)}
+                </time>
                 <Icon
+                    aria-hidden
                     className={cn(
                         'size-4 shrink-0 text-muted-foreground',
                         log.kind === 'security' &&
                             'text-destructive dark:text-red-400',
                     )}
                 />
-                <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm">
-                        {log.action}
-                        {logs.length > 1 && (
-                            <span className="text-muted-foreground">
-                                {' '}
-                                {logs.length} kali
-                            </span>
-                        )}
+                <span className="min-w-0 flex-1 truncate">{log.action}</span>
+                {logs.length > 1 && (
+                    <span className="shrink-0 rounded-full bg-foreground/[0.07] px-2 py-0.5 text-xs font-medium tabular-nums">
+                        {logs.length}×
                     </span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                        {log.user?.name ??
-                            log.email ??
-                            (log.kind === 'security'
-                                ? 'Pengunjung tak dikenal'
-                                : 'Akun terhapus')}
-                    </span>
-                </span>
-                <time
-                    dateTime={log.at}
-                    className="shrink-0 text-sm text-muted-foreground tabular-nums"
-                >
-                    {time(log)}
-                </time>
+                )}
                 <ChevronDown
                     aria-hidden
                     className={cn(
-                        'size-4 shrink-0 text-muted-foreground transition-transform',
+                        'size-4 shrink-0 text-muted-foreground/70 transition-transform',
                         open && 'rotate-180',
                     )}
                 />
             </button>
             {open && (
-                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 px-5 pt-1 pb-4 pl-12 text-sm">
-                    {(
-                        [
-                            ['Akun', log.user?.email ?? log.email],
-                            [
-                                'Rincian',
-                                [
-                                    ...new Set(
-                                        logs
-                                            .map((item) => item.detail)
-                                            .filter(Boolean),
-                                    ),
-                                ].join('\n'),
-                            ],
-                            [
-                                'Jam',
-                                logs.length > 1
-                                    ? `${time(oldest)} sampai ${time(log)}`
-                                    : time(log),
-                            ],
-                            ['Perangkat', log.device],
-                            ['IP', log.ip],
-                        ] as const
-                    )
-                        .filter(([, value]) => value)
-                        .map(([name, value]) => (
-                            <Fragment key={name}>
-                                <dt className="text-muted-foreground">
-                                    {name}
-                                </dt>
-                                <dd className="min-w-0 break-words whitespace-pre-line">
-                                    {value}
-                                </dd>
-                            </Fragment>
-                        ))}
+                <dl className="grid grid-cols-[5rem_1fr] gap-x-3 gap-y-1.5 bg-foreground/[0.03] px-4 py-3 pl-[4.25rem] text-sm">
+                    {facts.map(([name, value]) => (
+                        <Fragment key={name}>
+                            <dt className="text-muted-foreground">{name}</dt>
+                            <dd className="min-w-0 break-words whitespace-pre-line">
+                                {value}
+                            </dd>
+                        </Fragment>
+                    ))}
                 </dl>
             )}
         </li>
@@ -406,23 +406,37 @@ export default function ActivityLogIndex({
                         aria-describedby={undefined}
                         className="flex max-h-[calc(100svh-4rem)] flex-col gap-0 p-0 sm:max-w-xl"
                     >
-                        <DialogHeader className="border-b border-foreground/10 px-5 py-4 pr-12 text-left">
-                            <DialogTitle>{day && longDay(day)}</DialogTitle>
+                        <DialogHeader className="flex h-15 shrink-0 flex-row items-center px-5 pr-14 text-left">
+                            <DialogTitle className="text-base">
+                                {day && longDay(day)}
+                            </DialogTitle>
                         </DialogHeader>
-                        <div className="min-h-32 flex-1 overflow-y-auto">
+                        <div className="min-h-32 flex-1 overflow-y-auto px-3 pb-3 sm:px-4 sm:pb-4">
                             {day !== date || !entries ? (
                                 <div className="grid h-32 place-items-center">
                                     <Spinner />
                                 </div>
                             ) : (
-                                <ul className="divide-y divide-foreground/10">
-                                    {together(entries).map((group) => (
-                                        <GroupRow
-                                            key={group.log.id}
-                                            group={group}
-                                        />
+                                <div className="flex flex-col gap-4">
+                                    {byPerson(entries).map((person) => (
+                                        <section
+                                            key={person.groups[0].log.id}
+                                            aria-label={person.name}
+                                        >
+                                            <h3 className="truncate px-4 pb-1.5 text-xs font-medium text-muted-foreground">
+                                                {person.name}
+                                            </h3>
+                                            <ul className="divide-y divide-foreground/[0.07] overflow-hidden rounded-xl bg-card/70 ring-1 ring-foreground/[0.06]">
+                                                {person.groups.map((group) => (
+                                                    <GroupRow
+                                                        key={group.log.id}
+                                                        group={group}
+                                                    />
+                                                ))}
+                                            </ul>
+                                        </section>
                                     ))}
-                                </ul>
+                                </div>
                             )}
                         </div>
                     </DialogContent>

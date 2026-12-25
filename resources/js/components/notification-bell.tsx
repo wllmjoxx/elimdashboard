@@ -1,13 +1,13 @@
 import { router } from '@inertiajs/react';
 import { Bell, BellOff } from 'lucide-react';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { newsInIsland } from '@/lib/island';
 import { cn } from '@/lib/utils';
 
 type Item = {
@@ -19,14 +19,28 @@ type Item = {
     createdAt: string | null;
 };
 
-type State = { items: Item[]; unread: number; loaded: boolean };
+type State = {
+    items: Item[];
+    unread: number;
+    loaded: boolean;
+    /** On their way through the island; counted once they arrive. */
+    flying: number;
+    /** Grows with every arrival: the bell rings. */
+    rings: number;
+};
 
 /*
  * One shared inbox for the whole tab: the header is drawn again on every
- * page, so the data lives here and is fetched every 30 seconds while the
- * tab is visible.
+ * page, so the data lives here and is fetched every 10 seconds while the
+ * tab is visible: warnings about an attack should not wait.
  */
-let state: State = { items: [], unread: 0, loaded: false };
+let state: State = {
+    items: [],
+    unread: 0,
+    loaded: false,
+    flying: 0,
+    rings: 0,
+};
 const listeners = new Set<() => void>();
 let timer: number | undefined;
 
@@ -84,7 +98,7 @@ function start() {
     }
 
     void load();
-    timer = window.setInterval(() => void load(), 30_000);
+    timer = window.setInterval(() => void load(), 10_000);
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
             void load();
@@ -175,10 +189,40 @@ function open(item: Item) {
     }
 }
 
+/** Up to three one by one; more than that in one line. */
+function announce(fresh: Item[]) {
+    const arrive = (count: number) => () =>
+        setState({
+            flying: Math.max(0, state.flying - count),
+            rings: state.rings + 1,
+        });
+
+    setState({ flying: state.flying + fresh.length });
+
+    if (fresh.length > 3) {
+        newsInIsland({
+            title: `${fresh.length} notifikasi baru`,
+            text: fresh[0].title,
+            onArrive: arrive(fresh.length),
+        });
+
+        return;
+    }
+
+    for (const item of fresh) {
+        newsInIsland({
+            title: item.title,
+            text: item.body,
+            onOpen: () => open(item),
+            onArrive: arrive(1),
+        });
+    }
+}
+
 /**
  * Bell in the admin header with the number of unread notifications. A new
- * notification first shows at the top of the page for 5 seconds, then
- * shrinks and flies into the bell, and only then is it counted. Opening
+ * notification first shows in the island in the middle of the bar, then
+ * swims into the bell, and only then is it counted. Opening
  * the list reads nothing; clicking one notification marks it read and
  * goes to its page.
  */
@@ -188,9 +232,6 @@ export function NotificationBell() {
         () => state,
         () => state,
     );
-    const bell = useRef<HTMLButtonElement>(null);
-    const [flying, setFlying] = useState<Item[]>([]);
-    const [bump, setBump] = useState(false);
 
     // New unread notifications that this browser has not shown yet.
     useEffect(() => {
@@ -215,33 +256,49 @@ export function NotificationBell() {
         if (fresh.length > 0) {
             fresh.forEach((item) => seen.add(item.id));
             writeSeen(seen);
-            setFlying((current) => [...current, ...fresh.slice(0, 3)]);
+            announce(fresh);
         }
     }, [inbox]);
 
-    const shown = Math.max(0, inbox.unread - flying.length);
+    const shown = Math.max(0, inbox.unread - inbox.flying);
 
     return (
         <>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button
-                        ref={bell}
+                        id="notification-bell"
                         variant="ghost"
                         size="icon"
-                        className={cn(
-                            'relative size-9 rounded-full',
-                            bump && 'animate-[bell-bump_0.5s_ease-out]',
-                        )}
+                        className="relative size-9 rounded-full"
                         aria-label={
                             shown > 0
                                 ? `Notifikasi, ${shown} belum dibaca`
                                 : 'Notifikasi'
                         }
                     >
-                        <Bell className="size-[18px]" />
+                        {inbox.rings > 0 && (
+                            <span
+                                key={`ripple-${inbox.rings}`}
+                                aria-hidden
+                                className="bell-ripple"
+                            />
+                        )}
+                        <Bell
+                            key={`bell-${inbox.rings}`}
+                            className={cn(
+                                'size-[18px]',
+                                inbox.rings > 0 && 'bell-rings',
+                            )}
+                        />
                         {shown > 0 && (
-                            <span className="absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#ff3b30] px-1 text-[11px] leading-none font-semibold text-white tabular-nums ring-2 ring-background">
+                            <span
+                                key={`count-${inbox.rings}`}
+                                className={cn(
+                                    inbox.rings > 0 && 'bell-count',
+                                    'absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#ff3b30] px-1 text-[11px] leading-none font-semibold text-white tabular-nums ring-2 ring-background',
+                                )}
+                            >
                                 {shown > 99 ? '99+' : shown}
                             </span>
                         )}
@@ -312,103 +369,6 @@ export function NotificationBell() {
                     )}
                 </DropdownMenuContent>
             </DropdownMenu>
-
-            {flying.length > 0 &&
-                createPortal(
-                    <div className="pointer-events-none fixed inset-x-0 top-20 z-[60] flex flex-col items-center gap-2 px-4">
-                        {flying.map((item, index) => (
-                            <FlyingCard
-                                key={item.id}
-                                item={item}
-                                delay={index * 400}
-                                target={bell}
-                                onArrive={() => {
-                                    setFlying((current) =>
-                                        current.filter(
-                                            (entry) => entry.id !== item.id,
-                                        ),
-                                    );
-                                    setBump(true);
-                                    window.setTimeout(
-                                        () => setBump(false),
-                                        500,
-                                    );
-                                }}
-                            />
-                        ))}
-                    </div>,
-                    document.body,
-                )}
         </>
-    );
-}
-
-/** A new notification: shown for 5 seconds, then flown into the bell. */
-function FlyingCard({
-    item,
-    delay,
-    target,
-    onArrive,
-}: {
-    item: Item;
-    delay: number;
-    target: React.RefObject<HTMLButtonElement | null>;
-    onArrive: () => void;
-}) {
-    const card = useRef<HTMLButtonElement>(null);
-    const [style, setStyle] = useState<React.CSSProperties>({});
-    const arrived = useRef(onArrive);
-    arrived.current = onArrive;
-
-    useEffect(() => {
-        const fly = window.setTimeout(() => {
-            const from = card.current?.getBoundingClientRect();
-            const to = target.current?.getBoundingClientRect();
-
-            if (!from || !to) {
-                arrived.current();
-
-                return;
-            }
-
-            const dx = to.left + to.width / 2 - (from.left + from.width / 2);
-            const dy = to.top + to.height / 2 - (from.top + from.height / 2);
-            setStyle({
-                transform: `translate(${dx}px, ${dy}px) scale(0.06)`,
-                opacity: 0.2,
-                transition:
-                    'transform 650ms cubic-bezier(0.55, 0, 0.3, 1), opacity 650ms ease-in',
-            });
-        }, 5000 + delay);
-        const done = window.setTimeout(() => arrived.current(), 5700 + delay);
-
-        return () => {
-            window.clearTimeout(fly);
-            window.clearTimeout(done);
-        };
-    }, [delay, target]);
-
-    return (
-        <button
-            ref={card}
-            type="button"
-            onClick={() => open(item)}
-            style={style}
-            className="notification-fly pointer-events-auto flex w-full max-w-md origin-center animate-[notification-in_0.45s_cubic-bezier(0.2,0.9,0.3,1.2)] items-start gap-3 rounded-[1.4rem] px-4 py-3 text-left"
-        >
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-flame text-white">
-                <Bell className="size-4" />
-            </span>
-            <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold">
-                    {item.title}
-                </span>
-                {item.body && (
-                    <span className="line-clamp-2 block text-xs text-muted-foreground">
-                        {item.body}
-                    </span>
-                )}
-            </span>
-        </button>
     );
 }

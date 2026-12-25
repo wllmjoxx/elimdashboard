@@ -2,7 +2,7 @@
 
 ## Cadangan database
 
-Tiap 6 jam (00.10, 06.10, 12.10, 18.10 WIB) database disalin ke ZIP
+Tiap 6 jam (bisa diubah di Pengaturan › Cadangan database) database disalin ke ZIP
 berpassword (AES-256), disimpan di `storage/app/private/backups` (12 terakhir)
 dan dikirim ke email. Butuh cron `schedule:run` (CPANEL.md bagian 9).
 
@@ -44,3 +44,6 @@ di File Manager selain `.env`: itu akan dilaporkan sebagai perubahan.
 Penjaga ini memberi tahu, tidak memperbaiki. Bila ada laporan yang tidak
 dikenal: ganti password cPanel dan email, extract ulang zip rilis terakhir,
 lalu kirim daftarnya ke pengelola website.
+
+Tiap jam juga diperiksa alamat DNS domain dan masa berlaku sertifikat HTTPS
+(`php artisan guard:domain`). Ringkasannya ada di Pengaturan › Cek keamanan.

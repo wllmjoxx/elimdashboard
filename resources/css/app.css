@@ -934,41 +934,6 @@
     padding-inline: 1rem;
 }
 
-/* New notification card at the top of the admin pages, before it flies
-   into the bell: liquid glass like the other floating layers. */
-.notification-fly {
-    background-color: color-mix(in oklab, var(--popover) 85%, transparent);
-    color: var(--popover-foreground);
-    box-shadow:
-        var(--nav-rim),
-        0 18px 40px -12px rgb(0 0 0 / 0.4);
-    -webkit-backdrop-filter: blur(30px) saturate(180%);
-    backdrop-filter: blur(30px) saturate(180%);
-}
-
-@keyframes notification-in {
-    from {
-        transform: translateY(-24px) scale(0.96);
-        opacity: 0;
-    }
-}
-
-@keyframes bell-bump {
-    30% {
-        transform: scale(1.25) rotate(-12deg);
-    }
-    60% {
-        transform: scale(0.95) rotate(8deg);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .notification-fly {
-        animation: none !important;
-        transition: opacity 200ms !important;
-    }
-}
-
 /* Upload tray in the corner: the same liquid glass as menus. */
 .upload-tray {
     background-color: color-mix(in oklab, var(--popover) 88%, transparent);
@@ -1417,7 +1382,7 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
     animation:
         island-text-in 620ms calc(var(--island-in) + 260ms)
             cubic-bezier(0.22, 1, 0.36, 1) both,
-        island-text-out 320ms var(--island-out) ease-in-out forwards;
+        island-text-out 320ms var(--island-words) ease-in-out forwards;
 }
 
 .island:focus-visible .island-glass {
@@ -1461,14 +1426,118 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
     }
 }
 
+/* News: the badge breathes while it waits, then swims off as an orb. */
+.island-news {
+    animation: island-news 1900ms 900ms ease-in-out infinite;
+}
+
+.island-orb {
+    position: absolute;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    border-radius: 9999px;
+    color: #fff;
+    background: radial-gradient(circle at 32% 26%, #ffb27a, #f97316 58%);
+    box-shadow:
+        inset 0 1px 1px rgb(255 255 255 / 0.55),
+        0 0 14px rgb(249 115 22 / 0.55);
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+
+.bell-rings {
+    transform-origin: 50% 8%;
+    animation: bell-rings 1100ms cubic-bezier(0.3, 0, 0.3, 1);
+}
+
+.bell-ripple {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: rgb(249 115 22 / 0.4);
+    pointer-events: none;
+    animation: bell-ripple 800ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+.bell-count {
+    animation: bell-count 560ms 120ms cubic-bezier(0.3, 0, 0.3, 1) backwards;
+}
+
+@keyframes island-news {
+    0%,
+    100% {
+        transform: none;
+    }
+    40% {
+        transform: scale(1.1) rotate(-7deg);
+    }
+    60% {
+        transform: scale(1.1) rotate(7deg);
+    }
+}
+
+@keyframes bell-rings {
+    12% {
+        transform: rotate(18deg);
+    }
+    28% {
+        transform: rotate(-15deg);
+    }
+    44% {
+        transform: rotate(11deg);
+    }
+    60% {
+        transform: rotate(-7deg);
+    }
+    76% {
+        transform: rotate(4deg);
+    }
+    100% {
+        transform: none;
+    }
+}
+
+@keyframes bell-ripple {
+    from {
+        transform: scale(0.35);
+        opacity: 1;
+    }
+    to {
+        transform: scale(1.35);
+        opacity: 0;
+    }
+}
+
+@keyframes bell-count {
+    from {
+        transform: scale(0.2);
+        opacity: 0;
+    }
+    55% {
+        transform: scale(1.28);
+        opacity: 1;
+    }
+    78% {
+        transform: scale(0.94);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .island-glass,
     .island-text {
         animation-name: island-fade-in, island-fade-out;
     }
 
-    .island-sheen {
+    .island-sheen,
+    .bell-ripple {
         display: none;
+    }
+
+    .island-news,
+    .bell-rings,
+    .bell-count {
+        animation: none;
     }
 }
 

@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\Response;
 class ServeWebController
 {
     /** Props every page gets from the website layout; not needed in the app. */
-    private const SHARED = ['errors', 'notice', 'site', 'auth', 'navigation', 'name', 'sidebarOpen', 'portals', 'portal', 'ziggy'];
+    private const SHARED = ['errors', 'notice', 'systemSettings', 'googleSignIn', 'site', 'auth', 'navigation', 'name', 'sidebarOpen', 'portals', 'portal', 'ziggy'];
 
     public function handle(Request $request, Closure $next): Response
     {

@@ -21,7 +21,8 @@ void createInertiaApp({
             // Sign-in pages of the app and of modules (<module>/auth/...).
             case name.startsWith('auth/') || name.includes('/auth/'):
                 return AuthLayout;
-            case name.startsWith('settings/'):
+            // Pengaturan, also the parts that modules add (<module>/settings/...).
+            case name.startsWith('settings/') || name.includes('/settings/'):
                 return [AppLayout, SettingsLayout];
             default:
                 return AppLayout;

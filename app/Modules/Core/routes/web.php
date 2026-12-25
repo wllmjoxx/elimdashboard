@@ -30,6 +30,7 @@ Route::prefix('login/google')
     ->controller(GoogleLoginController::class)
     ->group(function () {
         Route::get('/', 'redirect')->name('redirect');
+        Route::get('/konfirmasi', 'confirm')->middleware('auth')->name('confirm');
         Route::get('/selesai', 'callback')->name('callback');
     });
 
