@@ -18,21 +18,19 @@ import {
     RefreshControl,
     ScrollView,
     StyleSheet,
-    Switch,
     Text,
     TextInput,
     type TextInputProps,
     View,
     type ViewStyle,
 } from 'react-native';
-import {
-    useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppConfig } from '@/lib/config';
 
 import { GlassBackdrop, GlassPane, glassShadow } from './glass';
 import { Sheet } from './sheet';
+import { Switch } from './switch';
 import { useTabBarInset } from './tab-inset';
 import { tap } from './tap';
 import { TopActions } from './top-bar';
@@ -60,6 +58,10 @@ const InBand = createContext(false);
 
 // Inside a white card, fields turn grey so they still show.
 const OnCard = createContext(false);
+
+export function useOnCard(): boolean {
+    return useContext(OnCard);
+}
 
 function usePalette(): Palette {
     const page = usePagePalette();
@@ -156,23 +158,34 @@ export function useContentTop(): number {
  */
 function PageLight() {
     const c = usePalette();
-    const k = c.dark ? 1 : 0.75;
+    const k = c.dark ? 0.72 : 0.8;
+    const page = c.dark ? '0,0,0' : '242,242,247';
 
     return (
         <View
             pointerEvents="none"
-            style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 360 }}
+            style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 320,
+            }}
         >
             <LinearGradient
-                colors={[`rgba(249,115,22,${0.17 * k})`, 'rgba(249,115,22,0)']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 0.62, y: 0.8 }}
+                colors={[
+                    `rgba(249,115,22,${0.17 * k})`,
+                    'rgba(249,115,22,0)',
+                    `rgba(124,92,246,${0.13 * k})`,
+                ]}
+                locations={[0, 0.55, 1]}
+                start={{ x: 0, y: 0.5 }}
+                end={{ x: 1, y: 0.5 }}
                 style={StyleSheet.absoluteFill}
             />
+            {/* Fades into the page, without an edge. */}
             <LinearGradient
-                colors={[`rgba(124,92,246,${0.13 * k})`, 'rgba(124,92,246,0)']}
-                start={{ x: 1, y: 0 }}
-                end={{ x: 0.42, y: 0.72 }}
+                colors={[`rgba(${page},0)`, `rgba(${page},1)`]}
                 style={StyleSheet.absoluteFill}
             />
         </View>
@@ -237,23 +250,6 @@ export function IconOrb({
             />
         </View>
     );
-}
-
-function tint(c: Palette, tone: Tone): string {
-    switch (tone) {
-        case 'flame':
-            return c.flameSoft;
-        case 'gold':
-            return c.goldSoft;
-        case 'iris':
-            return c.irisSoft;
-        case 'sky':
-            return c.skySoft;
-        case 'success':
-            return c.successSoft;
-        default:
-            return c.card;
-    }
 }
 
 export function Screen({
@@ -602,7 +598,10 @@ export function Button({
                         style={[
                             type.button,
                             { color: foreground },
-                            size === 'sm' && { fontSize: 14, letterSpacing: -0.1 },
+                            size === 'sm' && {
+                                fontSize: 14,
+                                letterSpacing: -0.1,
+                            },
                         ]}
                     >
                         {title}
@@ -850,9 +849,7 @@ function ChoiceRow({
                     {label}
                 </Text>
                 {detail ? (
-                    <Text
-                        style={{ ...sf.body, fontSize: 14, color: c.muted }}
-                    >
+                    <Text style={{ ...sf.body, fontSize: 14, color: c.muted }}>
                         {detail}
                     </Text>
                 ) : null}
@@ -1356,9 +1353,9 @@ export function MenuItem({
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: space.md,
-                minHeight: detail || eyebrow ? 64 : 52,
+                minHeight: detail || eyebrow ? 66 : 54,
                 paddingHorizontal: space.lg,
-                paddingVertical: space.sm,
+                paddingVertical: space.md - 1,
                 backgroundColor: pressed ? c.pressed : c.card,
                 ...(grouped ? null : { borderRadius: radius.card }),
             })}
@@ -1577,7 +1574,7 @@ export function RowIcon({
                 opacity: disabled ? 0.25 : pressed ? 0.5 : 1,
             })}
         >
-            <Ionicons name={icon} size={20} color={color ?? c.flame} />
+            <Ionicons name={icon} size={20} color={color ?? c.muted} />
         </Pressable>
     );
 }
@@ -1735,15 +1732,7 @@ export function Toggle({
             </View>
             <Switch
                 value={value}
-                onValueChange={(next) => {
-                    tap();
-                    onChange(next);
-                }}
-                trackColor={{ true: '#34c759', false: c.fill }}
-                thumbColor="#ffffff"
-                // react-native-web colours the thumb with this one.
-                {...{ activeThumbColor: '#ffffff' }}
-                ios_backgroundColor={c.fill}
+                onValueChange={onChange}
                 accessibilityLabel={label}
             />
         </View>
@@ -1764,8 +1753,9 @@ export function Pill({
         success: [c.success, c.successSoft],
         muted: [c.muted, c.fill],
         danger: [c.cross, c.crossSoft],
-        sky: [c.sky, c.skySoft],
-        iris: [c.iris, c.irisSoft],
+        // Categories and roles stay quiet; colour is for a state.
+        sky: [c.muted, c.fill],
+        iris: [c.muted, c.fill],
     }[tone];
 
     return (
@@ -1778,7 +1768,7 @@ export function Pill({
                 alignSelf: 'flex-start',
             }}
         >
-            <Text style={{ ...sf.uiBold, fontSize: 11, color }}>
+            <Text style={{ ...sf.uiBold, fontSize: 12, color }}>
                 {children}
             </Text>
         </View>
@@ -1843,7 +1833,6 @@ export function Avatar({
     uri,
     headers,
     size = 44,
-    tone = 'flame',
 }: {
     name: string;
     uri?: string | null;
@@ -1875,7 +1864,7 @@ export function Avatar({
                 width: size,
                 height: size,
                 borderRadius: size / 2,
-                backgroundColor: tint(c, tone),
+                backgroundColor: c.fill,
                 alignItems: 'center',
                 justifyContent: 'center',
             }}
@@ -1937,58 +1926,50 @@ export function useTopInset(): number {
     return useSafeAreaInsets().top;
 }
 
-/**
- * Quiet "Kembali" at the bottom of a form screen (Masuk, Daftar): the
- * previous screen, else the given fallback.
- */
-export function BackButton({
-    onPress,
-    label = 'Kembali',
+/** Logo and title above the forms to sign in and to register. */
+export function SignInTop({
+    title,
+    detail,
 }: {
-    onPress?: () => void;
-    label?: string;
+    title: string;
+    detail?: string;
 }) {
     const c = usePalette();
 
     return (
-        <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            hitSlop={8}
-            onPress={() => {
-                tap();
-
-                if (onPress) {
-                    onPress();
-                } else if (router.canGoBack()) {
-                    router.back();
-                } else {
-                    router.replace('/');
-                }
-            }}
-            style={({ pressed }) => ({
-                flexDirection: 'row',
+        <View
+            style={{
                 alignItems: 'center',
-                justifyContent: 'center',
-                gap: space.xs,
-                alignSelf: 'center',
-                height: 48,
-                paddingHorizontal: space.lg,
-                marginTop: space.sm,
-                borderRadius: radius.pill,
-                backgroundColor: pressed ? c.fill : 'transparent',
-            })}
+                gap: space.md,
+                paddingVertical: space.md,
+            }}
         >
-            <Ionicons name="arrow-back" size={18} color={c.muted} />
-            <Text
+            <View
                 style={{
-                    ...sf.uiBold,
-                    fontSize: 15,
-                    color: c.muted,
+                    width: 68,
+                    height: 68,
+                    borderRadius: 20,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: c.card,
                 }}
             >
-                {label}
-            </Text>
-        </Pressable>
+                <FlameMark size={44} />
+            </View>
+            <Heading size={26}>{title}</Heading>
+            {detail ? (
+                <Text
+                    style={{
+                        ...sf.body,
+                        fontSize: 15,
+                        lineHeight: 21,
+                        textAlign: 'center',
+                        color: c.muted,
+                    }}
+                >
+                    {detail}
+                </Text>
+            ) : null}
+        </View>
     );
 }

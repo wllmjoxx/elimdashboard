@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { Share, View } from 'react-native';
+import { Linking, Share, View } from 'react-native';
 
 import {
     Body,
@@ -29,7 +29,12 @@ export default function EventScreen() {
     });
     const item = query.data?.data;
 
-    if (query.isPending) return <Loading />;
+    if (query.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (!item)
         return (
             <Screen>
@@ -61,14 +66,13 @@ export default function EventScreen() {
                 <Heading size={28}>{item.title}</Heading>
             </View>
             <MenuList>
-                <MenuItem icon="calendar" tone="flame" title={item.dateLabel} />
-                <MenuItem icon="time" tone="sky" title={item.timeLabel} />
+                <MenuItem icon="calendar-outline" title={item.dateLabel} />
+                <MenuItem icon="time-outline" title={item.timeLabel} />
+                {item.platform ? (
+                    <MenuItem icon="videocam-outline" title={item.platform} />
+                ) : null}
                 {item.location ? (
-                    <MenuItem
-                        icon="location"
-                        tone="success"
-                        title={item.location}
-                    />
+                    <MenuItem icon="location-outline" title={item.location} />
                 ) : null}
             </MenuList>
             {item.summary || item.body ? (
@@ -81,9 +85,22 @@ export default function EventScreen() {
                     ) : null}
                 </Panel>
             ) : null}
+            {item.joinUrl ? (
+                <Button
+                    title={
+                        item.platform === 'Online'
+                            ? 'Gabung online'
+                            : `Gabung lewat ${item.platform}`
+                    }
+                    icon="videocam"
+                    // Opens Zoom or Meet itself when it is on the phone.
+                    onPress={() => void Linking.openURL(item.joinUrl!)}
+                />
+            ) : null}
             {item.registrationUrl && item.state !== 'past' ? (
                 <Button
                     title="Daftar kegiatan"
+                    variant={item.joinUrl ? 'outline' : 'primary'}
                     onPress={() =>
                         void WebBrowser.openBrowserAsync(item.registrationUrl!)
                     }

@@ -75,13 +75,7 @@ export function NotificationFlyer() {
     ) : null;
 }
 
-function Banner({
-    item,
-    onDone,
-}: {
-    item: InboxItem;
-    onDone: () => void;
-}) {
+function Banner({ item, onDone }: { item: InboxItem; onDone: () => void }) {
     const c = usePalette();
     const insets = useSafeAreaInsets();
     const { width } = useWindowDimensions();

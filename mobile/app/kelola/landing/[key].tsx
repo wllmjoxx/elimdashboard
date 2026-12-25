@@ -104,7 +104,12 @@ export default function SectionEditorScreen() {
         }
     };
 
-    if (query.isPending) return <Loading />;
+    if (query.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (query.isError)
         return (
             <ErrorState
@@ -547,7 +552,7 @@ function GroupTitle({ children }: { children: string }) {
 
     return (
         <View style={{ marginHorizontal: space.lg, marginTop: space.sm }}>
-            <Label color={c.muted}>{children}</Label>
+            <Label>{children}</Label>
         </View>
     );
 }

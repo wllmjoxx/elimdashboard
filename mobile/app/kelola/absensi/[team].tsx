@@ -21,6 +21,7 @@ import {
     Stat,
     Toggle,
 } from '@/components/ui';
+import { TimeField } from '@/components/date-picker';
 import { ApiError } from '@/lib/api';
 import { errorText, kelola, type Saved } from '@/lib/kelola';
 import { radius, sf, space, usePalette } from '@/theme';
@@ -107,7 +108,12 @@ export default function TeamAttendance() {
         }
     };
 
-    if (query.isPending) return <Loading />;
+    if (query.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (query.isError || !query.data)
         return (
             <Screen>
@@ -273,9 +279,8 @@ export default function TeamAttendance() {
                     onChangeText={setDays}
                     error={error?.field('reminder_days')}
                 />
-                <Field
-                    label="Jam kirim (JJ:MM)"
-                    keyboardType="numbers-and-punctuation"
+                <TimeField
+                    label="Jam kirim"
                     value={time}
                     onChangeText={setTime}
                     error={error?.field('reminder_time')}

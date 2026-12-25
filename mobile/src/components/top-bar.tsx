@@ -12,6 +12,7 @@ import { AccessSheet } from './access-sheet';
 import { GlassPane, glassShadow } from './glass';
 import { InboxSheet, useInbox } from './inbox-sheet';
 import { tap } from './tap';
+import { FlameMark } from './ui';
 
 const SIZE = 44;
 
@@ -206,6 +207,38 @@ export function PageTop({ title }: { title: string }) {
                 }}
             >
                 {title}
+            </Text>
+        </View>
+    );
+}
+
+/** The church's logo and name on Beranda, beside the floating buttons. */
+export function BrandTop() {
+    const c = usePalette();
+
+    return (
+        <View
+            style={{
+                minHeight: SIZE,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.sm + 2,
+                paddingRight: TOP_ACTIONS_WIDTH - space.md,
+            }}
+        >
+            <FlameMark size={34} />
+            <Text
+                accessibilityRole="header"
+                numberOfLines={1}
+                style={{
+                    ...sf.display,
+                    flex: 1,
+                    fontSize: 20,
+                    letterSpacing: -0.5,
+                    color: c.text,
+                }}
+            >
+                GGP Elim
             </Text>
         </View>
     );

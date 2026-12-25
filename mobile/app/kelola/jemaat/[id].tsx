@@ -19,6 +19,7 @@ import {
     Select,
     Toggle,
 } from '@/components/ui';
+import { DateField } from '@/components/date-picker';
 import { API_URL, ApiError, authHeaders } from '@/lib/api';
 import { kelola, type Saved } from '@/lib/kelola';
 import { sf, space, usePalette } from '@/theme';
@@ -133,7 +134,12 @@ export default function MemberDetail() {
         }
     };
 
-    if (detail.isPending) return <Loading />;
+    if (detail.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (detail.isError)
         return (
             <Screen>
@@ -194,12 +200,11 @@ export default function MemberDetail() {
                         onChange={setMembership}
                         error={error?.field('membership_status')}
                     />
-                    <Field
+                    <DateField
                         label="Gabung sejak"
-                        placeholder="TTTT-BB-HH"
+                        optional
                         value={joinedAt}
                         onChangeText={setJoinedAt}
-                        keyboardType="numbers-and-punctuation"
                         error={error?.field('joined_at')}
                     />
                     <Toggle

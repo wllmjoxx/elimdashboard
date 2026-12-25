@@ -1,19 +1,24 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
 
 import { EventCard } from '@/components/Cards';
 import {
-    Segmented,
+    type CalendarView,
+    EventCalendar,
+    rangeOf,
+} from '@/components/event-calendar';
+import { PageTop } from '@/components/top-bar';
+import {
     Empty,
     ErrorState,
     Loading,
     Screen,
+    SectionTitle,
+    Segmented,
 } from '@/components/ui';
-import { PageTop } from '@/components/top-bar';
 import { api } from '@/lib/api';
 import type { ChurchEvent } from '@/lib/types';
-import { space } from '@/theme';
 
 interface Events {
     ongoing: ChurchEvent[];
@@ -21,74 +26,86 @@ interface Events {
     past: ChurchEvent[];
 }
 
+const GROUPS = [
+    { key: 'ongoing', title: 'Sedang berlangsung' },
+    { key: 'upcoming', title: 'Akan datang' },
+    { key: 'past', title: 'Sudah lewat' },
+] as const;
+
+/** Events as a calendar (month, week, day) or as one list. */
 export default function EventsScreen() {
-    const events = useQuery({
+    const [view, setView] = useState<CalendarView | 'list'>('month');
+    const [date, setDate] = useState(() => new Date());
+    const [from, to] = rangeOf(view === 'list' ? 'month' : view, date);
+    const calendar = useQuery({
+        queryKey: ['events', from, to],
+        queryFn: () =>
+            api<{ events: ChurchEvent[] }>(`/events?from=${from}&to=${to}`),
+        enabled: view !== 'list',
+        // The old days stay while the next ones load.
+        placeholderData: keepPreviousData,
+    });
+    const list = useQuery({
         queryKey: ['events'],
         queryFn: () => api<Events>('/events'),
+        enabled: view === 'list',
     });
-    const data = events.data;
-    const [picked, setPicked] = useState<Period | null>(null);
-    // Opens on what is happening now, else what comes next.
-    const period: Period =
-        picked ?? (data && data.ongoing.length === 0 ? 'upcoming' : 'ongoing');
+    const query = view === 'list' ? list : calendar;
+    const none =
+        list.data && GROUPS.every((group) => list.data[group.key].length === 0);
 
     return (
         <Screen
             top
-            refreshing={events.isRefetching}
-            onRefresh={() => void events.refetch()}
+            refreshing={query.isRefetching}
+            onRefresh={() => void query.refetch()}
         >
             <PageTop title="Kegiatan" />
             <Segmented
-                options={PERIODS.map(({ value, label }) => ({ value, label }))}
-                value={period}
-                onChange={setPicked}
+                options={[
+                    { value: 'month', label: 'Bulan' },
+                    { value: 'week', label: 'Minggu' },
+                    { value: 'day', label: 'Hari' },
+                    { value: 'list', label: 'Daftar' },
+                ]}
+                value={view}
+                onChange={setView}
             />
-            {events.isPending ? <Loading /> : null}
-            {events.isError ? (
+            {query.isPending ? <Loading /> : null}
+            {query.isError ? (
                 <ErrorState
-                    error={events.error}
-                    onRetry={() => void events.refetch()}
+                    error={query.error}
+                    onRetry={() => void query.refetch()}
                 />
             ) : null}
-            {data ? (
-                <Group
-                    items={data[period]}
-                    empty={PERIODS.find((p) => p.value === period)?.empty}
+            {view !== 'list' && calendar.data ? (
+                <EventCalendar
+                    view={view}
+                    date={date}
+                    onDate={setDate}
+                    events={calendar.data.events}
+                    onOpen={(event) => router.push(`/kegiatan/${event.slug}`)}
                 />
             ) : null}
+            {view === 'list' && none ? (
+                <Empty icon="calendar-clear-outline">
+                    Belum ada kegiatan yang diumumkan.
+                </Empty>
+            ) : null}
+            {view === 'list' && list.data
+                ? GROUPS.flatMap((group) =>
+                      list.data[group.key].length === 0
+                          ? []
+                          : [
+                                <SectionTitle key={group.key}>
+                                    {group.title}
+                                </SectionTitle>,
+                                ...list.data[group.key].map((item) => (
+                                    <EventCard key={item.id} item={item} />
+                                )),
+                            ],
+                  )
+                : null}
         </Screen>
-    );
-}
-
-type Period = 'ongoing' | 'upcoming' | 'past';
-
-const PERIODS: { value: Period; label: string; empty: string }[] = [
-    {
-        value: 'ongoing',
-        label: 'Berlangsung',
-        empty: 'Tidak ada kegiatan yang sedang berlangsung.',
-    },
-    {
-        value: 'upcoming',
-        label: 'Akan datang',
-        empty: 'Belum ada kegiatan terjadwal.',
-    },
-    {
-        value: 'past',
-        label: 'Sudah lewat',
-        empty: 'Belum ada kegiatan yang lewat.',
-    },
-];
-
-function Group({ items, empty }: { items: ChurchEvent[]; empty?: string }) {
-    return (
-        <View style={{ gap: space.sm }}>
-            {items.length === 0 ? (
-                <Empty>{empty}</Empty>
-            ) : (
-                items.map((item) => <EventCard key={item.id} item={item} />)
-            )}
-        </View>
     );
 }

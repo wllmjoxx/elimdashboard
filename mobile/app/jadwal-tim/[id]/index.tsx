@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import {
+    Body,
     Button,
+    Empty,
     ErrorState,
     Field,
-    InfoRow,
     Loading,
     MenuItem,
     MenuList,
@@ -16,9 +17,10 @@ import {
     Panel,
     Screen,
 } from '@/components/ui';
+import { DutyCard } from '@/components/duty-card';
 import { api } from '@/lib/api';
 import type { RosterView } from '@/lib/types';
-import { space, usePalette } from '@/theme';
+import { sf, space, usePalette } from '@/theme';
 
 /**
  * A team's month in the app: read it, and approve or send it back when it
@@ -54,7 +56,12 @@ export default function TeamRosterScreen() {
         },
     });
 
-    if (query.isPending) return <Loading />;
+    if (query.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (!query.data)
         return (
             <Screen>
@@ -80,6 +87,64 @@ export default function TeamRosterScreen() {
             />
             {message ? <Notice tone="success">{message}</Notice> : null}
             {act.isError ? <ErrorState error={act.error} /> : null}
+            {roster.events.length === 0 ? (
+                <Empty icon="calendar-clear-outline">
+                    Belum ada ibadah di bulan ini.
+                </Empty>
+            ) : null}
+            {roster.events.map((event) => (
+                <DutyCard
+                    key={event.id}
+                    dateLabel={event.dateLabel}
+                    title={event.name}
+                    detail={`Mulai ${event.startsAt.replace(':', '.')} · harus tiba ${event.arriveBy.replace(':', '.')}`}
+                >
+                    {event.needs.length > 0 ? (
+                        <View style={{ gap: space.md }}>
+                            {event.needs.map((need) => (
+                                <View
+                                    key={need.positionId}
+                                    style={{
+                                        flexDirection: 'row',
+                                        gap: space.md,
+                                    }}
+                                >
+                                    <View style={{ width: 118 }}>
+                                        <Body muted size={15}>
+                                            {need.position}
+                                        </Body>
+                                    </View>
+                                    <View style={{ flex: 1 }}>
+                                        {need.people.map((person) => (
+                                            <Body
+                                                key={person.assignmentId}
+                                                size={15}
+                                            >
+                                                {person.name}
+                                                {person.status !== 'assigned'
+                                                    ? ` (${person.statusLabel})`
+                                                    : ''}
+                                            </Body>
+                                        ))}
+                                        {need.people.length < need.needed ? (
+                                            <Text
+                                                style={{
+                                                    ...sf.ui,
+                                                    fontSize: 15,
+                                                    lineHeight: 22,
+                                                    color: c.cross,
+                                                }}
+                                            >
+                                                {`Kurang ${need.needed - need.people.length} orang`}
+                                            </Text>
+                                        ) : null}
+                                    </View>
+                                </View>
+                            ))}
+                        </View>
+                    ) : null}
+                </DutyCard>
+            ))}
             <MenuList
                 title="Status"
                 footer={
@@ -91,29 +156,25 @@ export default function TeamRosterScreen() {
                 <MenuItem
                     icon={
                         roster.status === 'published'
-                            ? 'checkmark-circle'
-                            : 'document-text'
+                            ? 'checkmark-circle-outline'
+                            : 'document-text-outline'
                     }
-                    tone={roster.status === 'published' ? 'success' : 'gold'}
                     title="Jadwal bulan ini"
                     value={roster.statusLabel}
                 />
                 <MenuItem
-                    icon="person"
-                    tone="sky"
+                    icon="person-outline"
                     title="Ketua tim"
                     value={roster.approvals.leader?.name ?? 'Belum'}
                 />
                 <MenuItem
-                    icon="people"
-                    tone="iris"
+                    icon="people-outline"
                     title="Koordinator"
                     value={roster.approvals.coordinator?.name ?? 'Belum'}
                 />
                 {roster.can.approve ? (
                     <MenuItem
                         icon="checkmark"
-                        tone="success"
                         title="Setujui jadwal"
                         value={act.isPending ? 'Menyimpan…' : undefined}
                         onPress={() => act.mutate('setujui')}
@@ -138,46 +199,12 @@ export default function TeamRosterScreen() {
             ) : null}
             <MenuList>
                 <MenuItem
-                    icon="calendar-clear"
-                    tone="flame"
+                    icon="calendar-clear-outline"
                     title="Izin tim"
                     detail="Ajukan dan putuskan izin"
                     onPress={() => router.push(`/jadwal-tim/${params.id}/izin`)}
                 />
             </MenuList>
-            {roster.events.map((event) => (
-                <MenuList
-                    key={event.id}
-                    title={event.dateLabel}
-                    footer={`Harus tiba ${event.arriveBy}`}
-                >
-                    <MenuItem
-                        icon="musical-notes"
-                        tone="flame"
-                        title={`${event.name} ${event.startsAt}`}
-                    />
-                    {event.needs.map((need) => (
-                        <InfoRow
-                            key={need.positionId}
-                            label={need.position}
-                            value={
-                                (need.people
-                                    .map(
-                                        (p) =>
-                                            p.name +
-                                            (p.status !== 'assigned'
-                                                ? ` (${p.statusLabel})`
-                                                : ''),
-                                    )
-                                    .join(', ') || '–') +
-                                (need.people.length < need.needed
-                                    ? ` · kurang ${need.needed - need.people.length}`
-                                    : '')
-                            }
-                        />
-                    ))}
-                </MenuList>
-            ))}
         </Screen>
     );
 }

@@ -12,6 +12,7 @@ import {
     Heading,
     Label,
     Loading,
+    Screen,
     Panel,
 } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -32,7 +33,12 @@ export default function TestimoniesScreen() {
                 : undefined,
     });
 
-    if (list.isPending) return <Loading />;
+    if (list.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
 
     return (
         <Backdrop>
@@ -74,7 +80,7 @@ export default function TestimoniesScreen() {
                 }
                 renderItem={({ item }) => (
                     <Panel>
-                        <Label color={c.iris}>{item.category}</Label>
+                        <Label>{item.category}</Label>
                         <Heading size={18}>{item.title}</Heading>
                         <Body>{item.body}</Body>
                         <Body muted size={13}>

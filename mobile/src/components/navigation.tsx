@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { Tabs } from 'expo-router/tabs';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -16,7 +16,6 @@ const HEADER_HEIGHT = 56;
 
 type HeaderProps = {
     title: string;
-    canGoBack: boolean;
     onBack: () => void;
     right?: React.ReactNode;
 };
@@ -26,7 +25,7 @@ type HeaderProps = {
  * button, the title in the middle and at most one button on the right. The
  * page scrolls under it and fades out, so nothing is cut or doubled.
  */
-function GlassHeader({ title, canGoBack, onBack, right }: HeaderProps) {
+function GlassHeader({ title, onBack, right }: HeaderProps) {
     const c = usePalette();
     const insets = useSafeAreaInsets();
     const page = c.dark ? '0,0,0' : '242,242,247';
@@ -57,33 +56,31 @@ function GlassHeader({ title, canGoBack, onBack, right }: HeaderProps) {
                 }}
             >
                 <View style={{ width: 52 }}>
-                    {canGoBack ? (
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel="Kembali"
-                            onPress={() => {
-                                tap();
-                                onBack();
-                            }}
-                            style={({ pressed }) => ({
-                                width: 44,
-                                height: 44,
-                                borderRadius: 22,
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                opacity: pressed ? 0.6 : 1,
-                                ...glassShadow(c),
-                            })}
-                        >
-                            <GlassPane radius={22} />
-                            <Ionicons
-                                name="chevron-back"
-                                size={23}
-                                color={c.text}
-                                style={{ marginLeft: -2 }}
-                            />
-                        </Pressable>
-                    ) : null}
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Kembali"
+                        onPress={() => {
+                            tap();
+                            onBack();
+                        }}
+                        style={({ pressed }) => ({
+                            width: 44,
+                            height: 44,
+                            borderRadius: 22,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            opacity: pressed ? 0.6 : 1,
+                            ...glassShadow(c),
+                        })}
+                    >
+                        <GlassPane radius={22} />
+                        <Ionicons
+                            name="chevron-back"
+                            size={23}
+                            color={c.text}
+                            style={{ marginLeft: -2 }}
+                        />
+                    </Pressable>
                 </View>
                 <Text
                     accessibilityRole="header"
@@ -114,8 +111,10 @@ export function headerOptions(
         header: ({ options, back, navigation }) => (
             <GlassHeader
                 title={options.title ?? ''}
-                canGoBack={!!back}
-                onBack={() => navigation.goBack()}
+                onBack={() =>
+                    // Opened from a link: there is no page before this one.
+                    back ? navigation.goBack() : router.replace('/')
+                }
                 right={options.headerRight?.({
                     canGoBack: !!back,
                     tintColor: c.text,
@@ -242,9 +241,8 @@ function GlassTabBar({
                                 minimumFontScale={0.8}
                                 style={{
                                     ...(focused ? sf.uiBold : sf.ui),
-                                    fontSize: 10.5,
-                                    letterSpacing: -0.1,
-                                    paddingHorizontal: 2,
+                                    fontSize: 10,
+                                    letterSpacing: -0.15,
                                     color: c.text,
                                 }}
                             >
@@ -264,9 +262,7 @@ export function AppTabs({ tabs }: { tabs: AppTab[] }) {
 
     return (
         <TabBarInset.Provider
-            value={
-                BAR_HEIGHT + BAR_GAP + Math.max(insets.bottom, space.sm) + 4
-            }
+            value={BAR_HEIGHT + BAR_GAP + Math.max(insets.bottom, space.sm) + 4}
         >
             <Tabs
                 tabBar={(props) => <GlassTabBar {...props} tabs={tabs} />}

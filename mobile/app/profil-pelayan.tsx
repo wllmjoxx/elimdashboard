@@ -36,7 +36,12 @@ export default function ServantProfileScreen() {
         queryFn: () => api<{ servant: Servant }>('/pelayanan/profil'),
     });
 
-    if (query.isPending) return <Loading />;
+    if (query.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (!query.data)
         return (
             <Screen>
@@ -83,7 +88,7 @@ export default function ServantProfileScreen() {
                         <MenuItem
                             key={team.id}
                             eyebrow={`${team.level}${team.role ? ` · ${team.role}` : ''}`}
-                                            title={team.name}
+                            title={team.name}
                             detail={`Bergabung ${date(team.joinedAt)}${team.tenure ? ` · ${team.tenure}` : ''}`}
                             onPress={() => router.push(`/tim/${team.id}`)}
                         />
@@ -105,7 +110,6 @@ export default function ServantProfileScreen() {
                     />
                 ))}
             </MenuList>
-
         </Screen>
     );
 }

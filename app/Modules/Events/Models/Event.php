@@ -24,6 +24,7 @@ use Illuminate\Support\Str;
  * @property string|null $summary
  * @property string|null $body
  * @property string|null $location
+ * @property string|null $meeting_url
  * @property CarbonImmutable $starts_at
  * @property CarbonImmutable|null $ends_at
  * @property string|null $image_path
@@ -46,6 +47,7 @@ class Event extends Model
         'summary',
         'body',
         'location',
+        'meeting_url',
         'starts_at',
         'ends_at',
         'registration_url',
@@ -127,6 +129,38 @@ class Event extends Model
     {
         $query->whereRaw(static::endExpression($query).' < ?', [static::now()->toDateTimeString()])
             ->orderByDesc('starts_at');
+    }
+
+    /**
+     * Events that touch these days (a week, a month), earliest first.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function between(Builder $query, string $from, string $to): void
+    {
+        $query->where('starts_at', '<=', "{$to} 23:59:59")
+            ->whereRaw(static::endExpression($query).' >= ?', ["{$from} 00:00:00"])
+            ->orderBy('starts_at');
+    }
+
+    /** "Zoom", "Google Meet"... from the link, or null when not online. */
+    public function platform(): ?string
+    {
+        if ($this->meeting_url === null) {
+            return null;
+        }
+
+        $host = strtolower((string) parse_url($this->meeting_url, PHP_URL_HOST));
+        $is = fn (string $domain): bool => $host === $domain || str_ends_with($host, ".{$domain}");
+
+        return match (true) {
+            $is('zoom.us') => 'Zoom',
+            $is('meet.google.com') => 'Google Meet',
+            $is('youtube.com'), $is('youtu.be') => 'YouTube',
+            $is('teams.microsoft.com'), $is('teams.live.com') => 'Microsoft Teams',
+            default => 'Online',
+        };
     }
 
     public function state(): string

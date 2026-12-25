@@ -22,7 +22,12 @@ export default function AnnouncementScreen() {
     });
     const item = query.data?.data;
 
-    if (query.isPending) return <Loading />;
+    if (query.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (!item)
         return (
             <Screen>

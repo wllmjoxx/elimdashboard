@@ -1,13 +1,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 
 import { AnnouncementCard } from '@/components/Cards';
-import {
-    Button,
-    Empty,
-    ErrorState,
-    Loading,
-    Screen,
-} from '@/components/ui';
+import { Button, Empty, ErrorState, Loading, Screen } from '@/components/ui';
 import { PageTop } from '@/components/top-bar';
 import { api } from '@/lib/api';
 import type { Announcement, Paginated } from '@/lib/types';

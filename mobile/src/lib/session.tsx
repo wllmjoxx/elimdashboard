@@ -32,6 +32,9 @@ const SessionContext = createContext<Session | null>(null);
  */
 export function SessionProvider({ children }: { children: ReactNode }) {
     const queryClient = useQueryClient();
+    // The token is read from the phone first: pages opened from a link would
+    // otherwise ask the server as a stranger.
+    const [loaded, setLoaded] = useState(false);
     const [ready, setReady] = useState(false);
     const [user, setUser] = useState<User | null>(null);
 
@@ -48,9 +51,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         void (async () => {
             const saved = await storage.getItemAsync(TOKEN_KEY);
 
-            if (saved) {
-                setToken(saved);
+            if (saved) setToken(saved);
+            setLoaded(true);
 
+            if (saved) {
                 try {
                     const me = await api<{ user: User }>('/auth/me');
                     setUser(me.user);
@@ -105,7 +109,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
     return (
         <SessionContext.Provider value={value}>
-            {children}
+            {loaded ? children : null}
         </SessionContext.Provider>
     );
 }

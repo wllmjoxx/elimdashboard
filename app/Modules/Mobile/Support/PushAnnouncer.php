@@ -71,7 +71,7 @@ class PushAnnouncer
         $this->once('event', $event->id, fn () => SendPushNotification::dispatch(
             'events',
             'Kegiatan baru: '.$event->title,
-            Str::limit($when.($event->location ? " · {$event->location}" : ''), 170),
+            Str::limit($when.(($place = $event->location ?? $event->platform()) ? " · {$place}" : ''), 170),
             ['type' => 'event', 'slug' => $event->slug],
             $event->church_id,
         ));

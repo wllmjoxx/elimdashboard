@@ -4,15 +4,12 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 
 import {
-    BackButton,
-    Body,
     Button,
     Field,
-    Heading,
-    Label,
     Notice,
     Screen,
     Segmented,
+    SignInTop,
 } from '@/components/ui';
 import { api, API_URL, ApiError } from '@/lib/api';
 import { afterSignIn } from '@/lib/portal';
@@ -71,15 +68,6 @@ export default function SignInScreen() {
         await afterSignIn();
     };
 
-    // Back from Masuk: the previous screen, else Beranda.
-    const leave = () => {
-        if (router.canGoBack()) {
-            router.back();
-        } else {
-            router.replace('/');
-        }
-    };
-
     const sendCode = () =>
         run(async () => {
             const response = await api<{ message: string }>('/auth/otp', {
@@ -93,12 +81,14 @@ export default function SignInScreen() {
     if (step === 'two-factor') {
         return (
             <Screen>
-                <Label>Autentikasi dua langkah</Label>
-                <Heading size={22}>
-                    {useRecovery
-                        ? 'Masukkan kode pemulihan'
-                        : 'Masukkan kode dari aplikasi autentikator'}
-                </Heading>
+                <SignInTop
+                    title="Kode autentikasi"
+                    detail={
+                        useRecovery
+                            ? 'Masukkan salah satu kode pemulihan Anda.'
+                            : 'Masukkan kode dari aplikasi autentikator.'
+                    }
+                />
                 <Field
                     label={useRecovery ? 'Kode pemulihan' : 'Kode 6 angka'}
                     value={code}
@@ -135,7 +125,11 @@ export default function SignInScreen() {
                     variant="outline"
                     onPress={() => setUseRecovery(!useRecovery)}
                 />
-                <BackButton onPress={() => setStep('start')} />
+                <Button
+                    title="Batal"
+                    variant="outline"
+                    onPress={() => setStep('start')}
+                />
             </Screen>
         );
     }
@@ -143,9 +137,11 @@ export default function SignInScreen() {
     if (step === 'code') {
         return (
             <Screen>
+                <SignInTop
+                    title="Cek email Anda"
+                    detail={`Kode dikirim ke ${email}.`}
+                />
                 {notice ? <Notice tone="success">{notice}</Notice> : null}
-                <Heading size={22}>Masukkan kode dari email</Heading>
-                <Body muted>Kode dikirim ke {email}.</Body>
                 <Field
                     label="Kode 6 angka"
                     value={code}
@@ -191,15 +187,16 @@ export default function SignInScreen() {
                     variant="outline"
                     onPress={() => setStep('start')}
                 />
-                <BackButton onPress={() => setStep('start')} />
             </Screen>
         );
     }
 
     return (
         <Screen>
-            <Label>Akun jemaat</Label>
-            <Heading>Masuk</Heading>
+            <SignInTop
+                title="Masuk"
+                detail="Pakai kode yang dikirim ke email, atau password."
+            />
             <Segmented
                 options={[
                     { value: 'code' as const, label: 'Kode email' },
@@ -269,11 +266,10 @@ export default function SignInScreen() {
                 </>
             )}
             <Button
-                title="Belum punya akun? Daftar"
+                title="Daftar akun baru"
                 variant="outline"
                 onPress={() => router.replace('/daftar')}
             />
-            <BackButton onPress={leave} />
         </Screen>
     );
 }

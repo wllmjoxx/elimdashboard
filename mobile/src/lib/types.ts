@@ -83,6 +83,12 @@ export interface ChurchEvent {
     slug: string;
     summary: string | null;
     location: string | null;
+    /** Place and platform in one line. */
+    placeLabel: string | null;
+    /** "Zoom", "Google Meet"…; null when not online. */
+    platform: string | null;
+    /** Sends people on to the meeting; null when over or not online. */
+    joinUrl: string | null;
     startsAt: string;
     endsAt: string | null;
     dateLabel: string;
@@ -361,6 +367,10 @@ export interface Duty {
     statusLabel: string;
     viaSwap: boolean;
     canSwap: boolean;
+    /** Teammates who are free that day. */
+    candidates?: { userId: number; name: string }[];
+    /** "2027-01-01" */
+    date?: string;
 }
 
 export interface SwapRow {
@@ -398,6 +408,8 @@ export interface MySchedule {
         name: string;
         members: { userId: number; name: string }[];
         duties: { assignmentId: number; userId: number; label: string }[];
+        /** Coming services, to ask izin on real dates. */
+        services?: { date: string; label: string }[];
         leaveDeadline: string;
     }[];
 }
@@ -436,6 +448,16 @@ export interface RosterView {
             }[];
         }[];
     };
+}
+
+type Check = { ok: boolean; message: string };
+
+/** What the server thinks of a check-in before it is sent. */
+export interface CheckInCheck {
+    canCheckIn: boolean;
+    schedule: Check;
+    location: Check;
+    wifi: Check;
 }
 
 export interface AttendanceDuty {

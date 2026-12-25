@@ -18,6 +18,7 @@ import {
     Select,
     TrashButton,
 } from '@/components/ui';
+import { TimeField } from '@/components/date-picker';
 import { space } from '@/theme';
 import { ApiError } from '@/lib/api';
 import { confirm, errorText, kelola, type Saved } from '@/lib/kelola';
@@ -111,7 +112,12 @@ export default function RosterSettings() {
         }
     };
 
-    if (query.isPending) return <Loading />;
+    if (query.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (query.isError || !query.data)
         return (
             <Screen>
@@ -246,9 +252,8 @@ export default function RosterSettings() {
                             )
                         }
                     />
-                    <Field
-                        label="Jam (JJ:MM)"
-                        keyboardType="numbers-and-punctuation"
+                    <TimeField
+                        label="Jam"
                         value={s.time}
                         onChangeText={(t) =>
                             setServices((list) =>

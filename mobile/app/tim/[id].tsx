@@ -20,7 +20,9 @@ import {
     Panel,
     Screen,
     Segmented,
+    Select,
 } from '@/components/ui';
+import { Sheet } from '@/components/sheet';
 import { api, ApiError } from '@/lib/api';
 import type {
     EmailCheckResult,
@@ -52,7 +54,12 @@ export default function TeamScreen() {
         void queryClient.invalidateQueries({ queryKey: ['service-home'] });
     };
 
-    if (query.isPending) return <Loading />;
+    if (query.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (!query.data)
         return (
             <Screen>
@@ -64,6 +71,21 @@ export default function TeamScreen() {
         );
 
     const team = query.data.team;
+    // Members see who is in the team; the rest is for who may change it.
+    const tabs: { value: Tab; label: string }[] = [
+        { value: 'anggota', label: `Anggota (${team.members.length})` },
+        ...(team.can.roles || team.pendingRoles > 0
+            ? [
+                  {
+                      value: 'peran' as const,
+                      label: `Akses${team.pendingRoles > 0 ? ` (${team.pendingRoles})` : ''}`,
+                  },
+              ]
+            : []),
+        ...(team.can.officerAccess
+            ? [{ value: 'akses' as const, label: 'Pengurus' }]
+            : []),
+    ];
 
     return (
         <Screen
@@ -87,15 +109,13 @@ export default function TeamScreen() {
             </Panel>
             <MenuList>
                 <MenuItem
-                    icon="calendar"
-                    tone="sky"
+                    icon="calendar-outline"
                     title="Jadwal tim"
                     onPress={() => router.push(`/jadwal-tim/${team.id}`)}
                 />
                 {team.can.members ? (
                     <MenuItem
-                        icon="create"
-                        tone="flame"
+                        icon="create-outline"
                         title="Susun jadwal"
                         onPress={() => router.push(`/kelola/jadwal/${team.id}`)}
                     />
@@ -103,7 +123,6 @@ export default function TeamScreen() {
                 {team.can.members ? (
                     <MenuItem
                         icon="checkmark-done"
-                        tone="success"
                         title="Absensi"
                         onPress={() =>
                             router.push(`/kelola/absensi/${team.id}`)
@@ -112,24 +131,16 @@ export default function TeamScreen() {
                 ) : null}
             </MenuList>
             {message ? <Notice tone="success">{message}</Notice> : null}
-            <Segmented
-                options={[
-                    {
-                        value: 'anggota',
-                        label: `Anggota (${team.members.length})`,
-                    },
-                    {
-                        value: 'peran',
-                        label: `Peran${team.pendingRoles > 0 ? ` (${team.pendingRoles})` : ''}`,
-                    },
-                    { value: 'akses', label: 'Pengurus' },
-                ]}
-                value={tab}
-                onChange={(value) => {
-                    setTab(value as Tab);
-                    setMessage(null);
-                }}
-            />
+            {tabs.length > 1 ? (
+                <Segmented
+                    options={tabs}
+                    value={tab}
+                    onChange={(value) => {
+                        setTab(value);
+                        setMessage(null);
+                    }}
+                />
+            ) : null}
             {tab === 'anggota' ? <Members team={team} onDone={done} /> : null}
             {tab === 'peran' ? <Roles team={team} onDone={done} /> : null}
             {tab === 'akses' ? <Access team={team} onDone={done} /> : null}
@@ -154,6 +165,13 @@ function Members({
     onDone: (text: string) => void;
 }) {
     const c = usePalette();
+    const [adding, setAdding] = useState(false);
+    const [managing, setManaging] = useState<TeamMemberRow | null>(null);
+    // Closes the sheet first, so the result is seen on the page.
+    const act = (run: () => void) => {
+        setManaging(null);
+        run();
+    };
     const [emails, setEmails] = useState('');
     const [level, setLevel] = useState(team.levels.at(-1)?.value ?? 'member');
     const [results, setResults] = useState<{
@@ -177,6 +195,7 @@ function Members({
         onSuccess: (data) => {
             setEmails('');
             setResults(null);
+            setAdding(false);
             onDone(data.message);
         },
     });
@@ -232,108 +251,139 @@ function Members({
               ? add.error
               : null;
 
-    const manage = (member: TeamMemberRow) =>
-        Alert.alert(
-            member.name ?? member.email,
-            `${member.levelLabel}${member.tenure ? ` · ${member.tenure}` : ''}`,
-            [
-                ...(member.canResend
-                    ? [
-                          {
-                              text:
-                                  member.resendIn > 0
-                                      ? `Kirim ulang undangan (${member.resendIn} mnt lagi)`
-                                      : 'Kirim ulang undangan',
-                              onPress: () => resend.mutate(member),
-                          },
-                      ]
-                    : []),
-                ...(member.canManage
-                    ? [
-                          ...team.levels
-                              .filter((option) => option.value !== member.level)
-                              .map((option) => ({
-                                  text: `Jadikan ${option.label}`,
-                                  onPress: () =>
-                                      update.mutate({
-                                          member,
-                                          next: option.value,
-                                      }),
-                              })),
-                          {
-                              text: 'Keluarkan dari tim',
-                              style: 'destructive' as const,
-                              onPress: () => remove.mutate(member),
-                          },
-                      ]
-                    : []),
-                { text: 'Batal', style: 'cancel' as const },
-            ],
-        );
-
     return (
         <>
             {team.can.members ? (
-                <Panel>
-                    <Heading size={19}>Tambah anggota</Heading>
-                    <Field
-                        label="Email"
-                        hint="Pisahkan dengan koma atau baris baru."
-                        value={emails}
-                        onChangeText={setEmails}
-                        multiline
-                        autoCapitalize="none"
-                        keyboardType="email-address"
-                        error={error?.field('emails') ?? error?.field('level')}
-                    />
-                    <Label color={c.muted}>Sebagai</Label>
-                    <Chips
-                        options={team.levels}
-                        value={level}
-                        onChange={setLevel}
-                    />
-                    {fresh
-                        ? results.items.map((item) => (
-                              <Notice key={item.email} tone={tone[item.status]}>
-                                  {item.email}
-                                  {item.name ? ` (${item.name})` : ''}:{' '}
-                                  {item.message}
-                              </Notice>
-                          ))
-                        : null}
-                    <View style={{ flexDirection: 'row', gap: space.sm }}>
-                        <View style={{ flex: 1 }}>
-                            <Button
-                                title="Cek email"
-                                variant="outline"
-                                disabled={!emails.trim()}
-                                loading={check.isPending}
-                                onPress={() => check.mutate()}
-                            />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                            <Button
-                                title={
-                                    addable > 0
-                                        ? `Tambahkan ${addable}`
-                                        : 'Tambahkan'
-                                }
-                                disabled={addable === 0}
-                                loading={add.isPending}
-                                onPress={() => add.mutate()}
-                            />
-                        </View>
-                    </View>
-                </Panel>
+                <Button
+                    title="Tambah anggota"
+                    icon="person-add-outline"
+                    onPress={() => setAdding(true)}
+                />
             ) : null}
+            <Sheet
+                open={adding}
+                onClose={() => setAdding(false)}
+                title="Tambah anggota"
+                footer={
+                    <Button
+                        title={
+                            addable > 0
+                                ? `Tambahkan ${addable} orang`
+                                : 'Cek email'
+                        }
+                        disabled={!emails.trim()}
+                        loading={check.isPending || add.isPending}
+                        onPress={() =>
+                            addable > 0 ? add.mutate() : check.mutate()
+                        }
+                    />
+                }
+            >
+                <Field
+                    label="Email"
+                    hint="Pisahkan dengan koma atau baris baru."
+                    value={emails}
+                    onChangeText={setEmails}
+                    multiline
+                    autoCapitalize="none"
+                    keyboardType="email-address"
+                    error={error?.field('emails') ?? error?.field('level')}
+                />
+                <Select
+                    label="Sebagai"
+                    options={team.levels}
+                    value={level}
+                    onChange={setLevel}
+                />
+                {fresh
+                    ? results.items.map((item) => (
+                          <Notice key={item.email} tone={tone[item.status]}>
+                              {item.email}
+                              {item.name ? ` (${item.name})` : ''}:{' '}
+                              {item.message}
+                          </Notice>
+                      ))
+                    : null}
+            </Sheet>
+            <Sheet
+                open={!!managing}
+                onClose={() => setManaging(null)}
+                title={managing?.name ?? managing?.email ?? ''}
+                detail={managing?.levelLabel}
+            >
+                {managing ? (
+                    <MenuList>
+                        {managing.canResend ? (
+                            <MenuItem
+                                icon="mail-outline"
+                                title="Kirim ulang undangan"
+                                detail={
+                                    managing.resendIn > 0
+                                        ? `Bisa lagi ${managing.resendIn} menit lagi`
+                                        : undefined
+                                }
+                                onPress={
+                                    managing.resendIn > 0
+                                        ? undefined
+                                        : () =>
+                                              act(() => resend.mutate(managing))
+                                }
+                            />
+                        ) : null}
+                        {managing.canManage
+                            ? team.levels
+                                  .filter(
+                                      (option) =>
+                                          option.value !== managing.level,
+                                  )
+                                  .map((option) => (
+                                      <MenuItem
+                                          key={option.value}
+                                          icon="swap-vertical"
+                                          title={`Jadikan ${option.label}`}
+                                          onPress={() =>
+                                              act(() =>
+                                                  update.mutate({
+                                                      member: managing,
+                                                      next: option.value,
+                                                  }),
+                                              )
+                                          }
+                                      />
+                                  ))
+                            : null}
+                        {managing.canManage ? (
+                            <MenuItem
+                                icon="person-remove-outline"
+                                danger
+                                title="Keluarkan dari tim"
+                                onPress={() =>
+                                    Alert.alert(
+                                        'Keluarkan dari tim?',
+                                        managing.name ?? managing.email,
+                                        [
+                                            { text: 'Batal', style: 'cancel' },
+                                            {
+                                                text: 'Keluarkan',
+                                                style: 'destructive',
+                                                onPress: () =>
+                                                    act(() =>
+                                                        remove.mutate(managing),
+                                                    ),
+                                            },
+                                        ],
+                                    )
+                                }
+                            />
+                        ) : null}
+                    </MenuList>
+                ) : null}
+            </Sheet>
             {update.isError || remove.isError ? (
                 <ErrorState error={update.error ?? remove.error} />
             ) : null}
             {team.members.length > 0 ? (
-                <MenuList
-                    title={`Anggota · ${team.members.length}`}
-                    inset={space.lg}
-                >
+                <MenuList inset={space.lg}>
                     {team.members.map((member) => (
                         <MenuItem
                             key={member.id}
@@ -341,9 +391,6 @@ function Members({
                                 member.status === 'active'
                                     ? member.levelLabel
                                     : `${member.levelLabel} · ${member.statusLabel}`
-                            }
-                            eyebrowColor={
-                                member.status === 'active' ? c.gold : c.muted
                             }
                             title={member.name ?? member.email}
                             detail={[
@@ -359,7 +406,7 @@ function Members({
                                 .join(' · ')}
                             onPress={
                                 member.canManage || member.canResend
-                                    ? () => manage(member)
+                                    ? () => setManaging(member)
                                     : undefined
                             }
                         />
@@ -633,7 +680,6 @@ function Access({
                 options={team.allAbilities}
                 value={abilities}
                 onChange={setAbilities}
-                disabled={!team.can.officerAccess}
             />
             {save.isError ? <ErrorState error={save.error} /> : null}
             {team.can.officerAccess ? (

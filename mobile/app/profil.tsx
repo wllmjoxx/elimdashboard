@@ -3,21 +3,23 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 
 import {
     Body,
     Button,
     ErrorState,
     Field,
-    Heading,
-    Label,
     Loading,
+    InfoRow,
+    MenuList,
     Notice,
     Panel,
     Screen,
     Segmented,
+    Toggle,
 } from '@/components/ui';
+import { DateField, dayKey } from '@/components/date-picker';
 import { api, ApiError, authHeaders } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import type { Option, Profile } from '@/lib/types';
@@ -123,7 +125,12 @@ export default function ProfileScreen() {
         }
     };
 
-    if (query.isPending) return <Loading />;
+    if (query.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (!query.data)
         return (
             <Screen>
@@ -208,17 +215,16 @@ export default function ProfileScreen() {
                 keyboardType="phone-pad"
                 error={error?.field('phone')}
             />
-            <Field
-                label="Tanggal lahir (TTTT-BB-HH)"
+            <DateField
+                label="Tanggal lahir"
+                optional
+                max={dayKey(new Date())}
                 value={values.birth_date}
                 onChangeText={set('birth_date')}
-                placeholder="1990-05-17"
                 error={error?.field('birth_date')}
             />
             <View style={{ gap: space.sm }}>
-                <View style={{ marginLeft: space.lg }}>
-                    <Label color={c.muted}>Jenis kelamin</Label>
-                </View>
+                <Body size={14}>Jenis kelamin</Body>
                 <Segmented
                     options={query.data.options.genders}
                     value={values.gender}
@@ -233,23 +239,24 @@ export default function ProfileScreen() {
                 error={error?.field('address')}
             />
 
-            <Panel>
-                <Label color={c.gold}>Privasi</Label>
+            <MenuList title="Privasi" inset={space.lg}>
                 <Toggle
-                    label="Tampilkan ulang tahun ke jemaat lain"
+                    label="Tampilkan ulang tahun"
+                    hint="Ke jemaat lain"
                     value={privacy.show_birthday}
                     onChange={(value) =>
                         setPrivacy({ ...privacy, show_birthday: value })
                     }
                 />
                 <Toggle
-                    label="Tampilkan nomor HP ke jemaat lain"
+                    label="Tampilkan nomor HP"
+                    hint="Ke jemaat lain"
                     value={privacy.show_phone}
                     onChange={(value) =>
                         setPrivacy({ ...privacy, show_phone: value })
                     }
                 />
-            </Panel>
+            </MenuList>
 
             <Button
                 title="Simpan profil"
@@ -257,18 +264,20 @@ export default function ProfileScreen() {
                 loading={save.isPending}
             />
 
-            <Panel>
-                <Label color={c.gold}>Keanggotaan (diisi Admin)</Label>
-                <Body>
-                    {profile.membershipLabel}
-                    {profile.baptized ? ' · Sudah dibaptis' : ''}
-                </Body>
-                <Body muted>
-                    {profile.email} · {profile.church}
-                </Body>
-            </Panel>
+            <MenuList
+                title="Keanggotaan"
+                footer="Diisi oleh Admin."
+                inset={space.lg}
+            >
+                <InfoRow label="Status" value={profile.membershipLabel} />
+                <InfoRow
+                    label="Baptis"
+                    value={profile.baptized ? 'Sudah' : 'Belum'}
+                />
+                <InfoRow label="Email" value={profile.email} />
+                <InfoRow label="Cabang" value={profile.church} />
+            </MenuList>
 
-            <Heading size={18}>Hapus akun</Heading>
             {profile.deletionRequestedAt ? (
                 <>
                     <Notice>
@@ -303,38 +312,5 @@ export default function ProfileScreen() {
                 />
             )}
         </Screen>
-    );
-}
-
-function Toggle({
-    label,
-    value,
-    onChange,
-}: {
-    label: string;
-    value: boolean;
-    onChange: (value: boolean) => void;
-}) {
-    const c = usePalette();
-
-    return (
-        <View
-            style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.md,
-            }}
-        >
-            <View style={{ flex: 1 }}>
-                <Body size={14}>{label}</Body>
-            </View>
-            <Switch
-                value={value}
-                onValueChange={onChange}
-                trackColor={{ true: '#34c759', false: c.fill }}
-                thumbColor="#ffffff"
-                {...{ activeThumbColor: '#ffffff' }}
-            />
-        </View>
     );
 }

@@ -26,6 +26,7 @@ import {
     Select,
     tap,
 } from '@/components/ui';
+import { DateField, TimeField } from '@/components/date-picker';
 import { API_URL, ApiError } from '@/lib/api';
 import { confirm, errorText, kelola, type Saved } from '@/lib/kelola';
 import { shareServerImage } from '@/lib/share-image';
@@ -214,7 +215,12 @@ export default function RosterBuilder() {
         });
     };
 
-    if (roster.isPending) return <Loading />;
+    if (roster.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (roster.isError || !data)
         return (
             <Screen>
@@ -696,58 +702,59 @@ export default function RosterBuilder() {
                         }
                         error={formError?.field('name')}
                     />
-                    <Field
-                        label="Tanggal (TTTT-BB-HH)"
+                    <DateField
+                        label="Tanggal"
                         value={eventForm.date}
                         onChangeText={(t) =>
                             setEventForm({ ...eventForm, date: t })
                         }
-                        keyboardType="numbers-and-punctuation"
                         error={formError?.field('date')}
                     />
-                    <Field
-                        label="Jam mulai (JJ:MM)"
+                    <TimeField
+                        label="Jam mulai"
                         value={eventForm.starts_at}
                         onChangeText={(t) =>
                             setEventForm({ ...eventForm, starts_at: t })
                         }
-                        keyboardType="numbers-and-punctuation"
                         error={formError?.field('starts_at')}
                     />
-                    <Field
-                        label="Jam latihan (opsional)"
+                    <TimeField
+                        label="Jam latihan"
+                        optional
                         value={eventForm.rehearsal_at}
                         onChangeText={(t) =>
                             setEventForm({ ...eventForm, rehearsal_at: t })
                         }
-                        keyboardType="numbers-and-punctuation"
                         error={formError?.field('rehearsal_at')}
                     />
-                    <Field
-                        label="Harus tiba (opsional)"
+                    <TimeField
+                        label="Harus tiba"
+                        optional
                         value={eventForm.arrive_by}
                         onChangeText={(t) =>
                             setEventForm({ ...eventForm, arrive_by: t })
                         }
-                        keyboardType="numbers-and-punctuation"
                         error={formError?.field('arrive_by')}
                     />
                     <Field
-                        label="Catatan (opsional)"
+                        label="Catatan"
+                        placeholder="Opsional"
                         value={eventForm.notes}
                         onChangeText={(t) =>
                             setEventForm({ ...eventForm, notes: t })
                         }
                     />
                     <Field
-                        label="Tempat ibadah (opsional)"
+                        label="Tempat ibadah"
+                        placeholder="Opsional"
                         value={eventForm.venue}
                         onChangeText={(t) =>
                             setEventForm({ ...eventForm, venue: t })
                         }
                     />
                     <Field
-                        label="Jadwal latihan (opsional)"
+                        label="Jadwal latihan"
+                        placeholder="Opsional"
                         value={eventForm.rehearsal_notes}
                         multiline
                         onChangeText={(t) =>
@@ -755,7 +762,8 @@ export default function RosterBuilder() {
                         }
                     />
                     <Field
-                        label="Daftar lagu (opsional)"
+                        label="Daftar lagu"
+                        placeholder="Opsional"
                         value={eventForm.songs}
                         multiline
                         onChangeText={(t) =>

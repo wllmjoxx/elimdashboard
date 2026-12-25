@@ -8,14 +8,12 @@ import { sf, space, usePalette } from '@/theme';
 import { Sheet } from './sheet';
 import { tap } from './tap';
 
-export const portalIcon: Record<
-    Portal['key'],
-    keyof typeof Ionicons.glyphMap
-> = {
-    jemaat: 'home',
-    pelayanan: 'hand-left',
-    staf: 'grid',
-};
+export const portalIcon: Record<Portal['key'], keyof typeof Ionicons.glyphMap> =
+    {
+        jemaat: 'home',
+        pelayanan: 'hand-left',
+        staf: 'grid',
+    };
 
 /** Card for one access: icon, name, what is in it. */
 export function AccessCard({

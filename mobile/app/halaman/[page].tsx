@@ -255,9 +255,7 @@ function Section({
                         >
                             <Body>“{text(v.verse)}”</Body>
                             {text(v.reference) ? (
-                                <Label color={c.flame}>
-                                    {text(v.reference)!}
-                                </Label>
+                                <Label>{text(v.reference)!}</Label>
                             ) : null}
                         </View>
                     ) : null}

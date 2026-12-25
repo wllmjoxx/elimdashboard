@@ -1,4 +1,3 @@
-import { BlurView } from 'expo-blur';
 import {
     createContext,
     type ReactNode,
@@ -6,13 +5,7 @@ import {
     useEffect,
     useState,
 } from 'react';
-import {
-    Platform,
-    processColor,
-    StyleSheet,
-    View,
-    type ViewStyle,
-} from 'react-native';
+import { processColor, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import {
     glassModule,
@@ -22,6 +15,8 @@ import {
 } from '../../modules/liquid-glass';
 
 import { type Palette, usePalette } from '@/theme';
+
+import { Material } from './material';
 
 // Glass is for what floats over a page: the tab bar, round buttons at the
 // top, sheets and menus. Cards, forms and rows stay plain.
@@ -128,11 +123,7 @@ export function GlassPane({
                 { borderRadius: radius, overflow: 'hidden' },
             ]}
         >
-            <BlurView
-                intensity={dense ? 80 : 32}
-                tint={Platform.OS === 'ios' && c.dark ? 'dark' : 'default'}
-                style={StyleSheet.absoluteFill}
-            />
+            <Material dense={dense} dark={c.dark} />
             <View
                 style={[
                     StyleSheet.absoluteFill,

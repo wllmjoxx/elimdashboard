@@ -4,31 +4,37 @@ import { Alert, View } from 'react-native';
 
 import {
     Avatar,
-    Band,
     Body,
     Button,
     Heading,
-    Label,
     MenuItem,
     MenuList,
     Panel,
     Screen,
 } from '@/components/ui';
 import { API_URL } from '@/lib/api';
-import { usePortal, useServiceHome } from '@/lib/portal';
+import { useServiceHome } from '@/lib/portal';
 import { useSession } from '@/lib/session';
 import { space } from '@/theme';
 
 /**
- * Pengaturan, opened from the gear at the top of the app (not a tab):
- * account, which side of the app is open, notifications and church info.
+ * Akun, opened from the person button at the top of every page: profile,
+ * notification choices and church info.
  */
 export default function SettingsScreen() {
     const { user, signOut } = useSession();
-    const { portal } = usePortal();
     const home = useServiceHome();
-    const portals = home.data?.portals ?? [];
-    const current = portals.find((p) => p.key === (portal ?? 'jemaat'));
+    const serves = home.data?.portals.some((p) => p.key === 'pelayanan');
+
+    const leave = () =>
+        Alert.alert('Keluar', 'Keluar dari akun ini?', [
+            { text: 'Batal', style: 'cancel' },
+            {
+                text: 'Keluar',
+                style: 'destructive',
+                onPress: () => void signOut().then(() => router.replace('/')),
+            },
+        ]);
 
     return (
         <Screen>
@@ -52,9 +58,8 @@ export default function SettingsScreen() {
                     </View>
                 </Panel>
             ) : (
-                <Band>
-                    <Label>Akun jemaat</Label>
-                    <Heading size={24}>Masuk ke GGP Elim</Heading>
+                <Panel style={{ gap: space.md }}>
+                    <Heading size={22}>Masuk ke GGP Elim</Heading>
                     <Body muted>
                         Lihat riwayat doa, ubah profil, dan terima kabar dari
                         gereja.
@@ -68,35 +73,26 @@ export default function SettingsScreen() {
                         variant="outline"
                         onPress={() => router.push('/daftar')}
                     />
-                </Band>
+                </Panel>
             )}
-
-            {user && portals.length > 1 ? (
-                <MenuList title="Akses">
-                    <MenuItem
-                        icon="swap-horizontal-outline"
-                        title="Ganti akses"
-                        detail={`Sekarang: ${current?.title ?? 'Jemaat'}`}
-                        tone="iris"
-                        last
-                        onPress={() => router.push('/akses')}
-                    />
-                </MenuList>
-            ) : null}
 
             {user ? (
                 <MenuList title="Akun">
                     <MenuItem
                         icon="person-outline"
                         title="Profil saya"
-                        tone="sky"
                         onPress={() => router.push('/profil')}
                     />
+                    {serves ? (
+                        <MenuItem
+                            icon="id-card-outline"
+                            title="Profil pelayan"
+                            onPress={() => router.push('/profil-pelayan')}
+                        />
+                    ) : null}
                     <MenuItem
                         icon="heart-outline"
                         title="Riwayat doa"
-                        tone="iris"
-                        last
                         onPress={() => router.push('/riwayat-doa')}
                     />
                 </MenuList>
@@ -105,68 +101,49 @@ export default function SettingsScreen() {
             <MenuList title="Aplikasi">
                 <MenuItem
                     icon="notifications-outline"
-                    title="Notifikasi"
-                    detail="Pilih kabar yang ingin diterima"
+                    title="Atur notifikasi"
+
                     onPress={() => router.push('/notifikasi')}
                 />
-                {user?.isStaff ? (
-                    <MenuItem
-                        icon="desktop-outline"
-                        title="Panel web"
-                        detail="Untuk menu yang belum ada di aplikasi"
-                        tone="sky"
-                        onPress={() =>
-                            void WebBrowser.openBrowserAsync(
-                                `${API_URL}/dashboard`,
-                            )
-                        }
-                    />
-                ) : null}
                 <MenuItem
                     icon="information-circle-outline"
                     title="Tentang GGP Elim"
-                    tone="success"
                     onPress={() => router.push('/halaman/about')}
                 />
                 <MenuItem
                     icon="call-outline"
                     title="Kontak"
-                    tone="gold"
                     onPress={() => router.push('/halaman/contact')}
                 />
                 <MenuItem
                     icon="shield-checkmark-outline"
                     title="Kebijakan privasi"
-                    tone="sky"
-                    last
                     onPress={() => router.push('/halaman/privacy')}
                 />
             </MenuList>
 
-            {user ? (
-                <MenuList>
-                    <MenuItem
-                        icon="log-out-outline"
-                        title="Keluar"
-                        danger
-                        last
+            <View style={{ flexDirection: 'row', gap: space.md }}>
+                <View style={{ flex: 1 }}>
+                    <Button
+                        title="Buka website"
+                        icon="globe-outline"
+                        variant="outline"
                         onPress={() =>
-                            Alert.alert('Keluar', 'Keluar dari akun ini?', [
-                                { text: 'Batal', style: 'cancel' },
-                                {
-                                    text: 'Keluar',
-                                    style: 'destructive',
-                                    onPress: () => {
-                                        void signOut().then(() =>
-                                            router.replace('/'),
-                                        );
-                                    },
-                                },
-                            ])
+                            void WebBrowser.openBrowserAsync(API_URL)
                         }
                     />
-                </MenuList>
-            ) : null}
+                </View>
+                {user ? (
+                    <View style={{ flex: 1 }}>
+                        <Button
+                            title="Keluar"
+                            icon="log-out-outline"
+                            variant="danger"
+                            onPress={leave}
+                        />
+                    </View>
+                ) : null}
+            </View>
         </Screen>
     );
 }

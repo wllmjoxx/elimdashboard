@@ -11,6 +11,7 @@ import {
     Screen,
     Toggle,
 } from '@/components/ui';
+import { DateField } from '@/components/date-picker';
 import { ApiError } from '@/lib/api';
 import { kelola, type Saved } from '@/lib/kelola';
 
@@ -91,7 +92,12 @@ export default function DevotionalForm() {
         }
     };
 
-    if (form.isPending) return <Loading />;
+    if (form.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (form.isError)
         return (
             <Screen>
@@ -121,7 +127,8 @@ export default function DevotionalForm() {
                 error={error?.field('scripture_ref')}
             />
             <Field
-                label="Bunyi ayat (opsional)"
+                label="Bunyi ayat"
+                placeholder="Opsional"
                 multiline
                 value={values.scripture_text}
                 onChangeText={set('scripture_text')}
@@ -135,12 +142,11 @@ export default function DevotionalForm() {
                 error={error?.field('body')}
                 hint="Enter dua kali untuk paragraf baru."
             />
-            <Field
-                label="Tanggal terbit (TTTT-BB-HH)"
+            <DateField
+                label="Tanggal terbit"
                 value={values.publish_date}
                 onChangeText={set('publish_date')}
                 error={error?.field('publish_date')}
-                keyboardType="numbers-and-punctuation"
             />
             {form.data?.canPublish ? (
                 <Toggle

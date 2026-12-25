@@ -3,8 +3,10 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 
 import {
+    Body,
     Button,
     ErrorState,
     Field,
@@ -13,11 +15,13 @@ import {
     MenuList,
     Notice,
     Screen,
+    Segmented,
     Toggle,
 } from '@/components/ui';
+import { DateField, TimeField } from '@/components/date-picker';
 import { ApiError } from '@/lib/api';
 import { kelola, photoPart, type Saved } from '@/lib/kelola';
-import { radius } from '@/theme';
+import { radius, space } from '@/theme';
 
 type Data = {
     event: {
@@ -25,6 +29,7 @@ type Data = {
         summary: string | null;
         body: string | null;
         location: string | null;
+        meetingUrl: string | null;
         startsAt: string;
         endsAt: string | null;
         registrationUrl: string | null;
@@ -51,12 +56,14 @@ export default function EventForm() {
         summary: '',
         body: '',
         location: '',
+        meeting_url: '',
         start_date: '',
         start_time: '',
         end_date: '',
         end_time: '',
         registration_url: '',
     });
+    const [place, setPlace] = useState<'onsite' | 'online' | 'both'>('onsite');
     const [published, setPublished] = useState(true);
     const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset | null>(
         null,
@@ -74,12 +81,14 @@ export default function EventForm() {
             summary: e?.summary ?? '',
             body: e?.body ?? '',
             location: e?.location ?? '',
+            meeting_url: e?.meetingUrl ?? '',
             start_date: sd ?? '',
             start_time: st ?? '',
             end_date: ed ?? '',
             end_time: et ?? '',
             registration_url: e?.registrationUrl ?? '',
         });
+        setPlace(e?.meetingUrl ? (e.location ? 'both' : 'online') : 'onsite');
         setPublished(e?.isPublished ?? true);
     }, [form.data]);
 
@@ -107,7 +116,11 @@ export default function EventForm() {
         body.append('title', values.title);
         body.append('summary', values.summary);
         body.append('body', values.body);
-        body.append('location', values.location);
+        body.append('location', place === 'online' ? '' : values.location);
+        body.append(
+            'meeting_url',
+            place === 'onsite' ? '' : values.meeting_url,
+        );
         body.append(
             'starts_at',
             values.start_date
@@ -145,7 +158,12 @@ export default function EventForm() {
         }
     };
 
-    if (form.isPending) return <Loading />;
+    if (form.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (form.isError)
         return (
             <Screen>
@@ -178,7 +196,6 @@ export default function EventForm() {
             <MenuList title="Poster">
                 <MenuItem
                     icon="image"
-                    tone="sky"
                     title={preview ? 'Ganti gambar' : 'Pilih gambar'}
                     onPress={() => void pick()}
                 />
@@ -204,54 +221,79 @@ export default function EventForm() {
                 error={error?.field('title')}
             />
             <Field
-                label="Ringkasan (opsional)"
+                label="Ringkasan"
+                placeholder="Opsional"
                 value={values.summary}
                 onChangeText={set('summary')}
                 error={error?.field('summary')}
             />
             <Field
-                label="Keterangan (opsional)"
+                label="Keterangan"
+                placeholder="Opsional"
                 multiline
                 value={values.body}
                 onChangeText={set('body')}
                 error={error?.field('body')}
             />
-            <Field
-                label="Tempat (opsional)"
-                value={values.location}
-                onChangeText={set('location')}
-                error={error?.field('location')}
-            />
-            <Field
-                label="Tanggal mulai (TTTT-BB-HH)"
+            <View style={{ gap: space.sm }}>
+                <Body size={14}>Tempat</Body>
+                <Segmented
+                    options={[
+                        { value: 'onsite' as const, label: 'Di tempat' },
+                        { value: 'online' as const, label: 'Online' },
+                        { value: 'both' as const, label: 'Keduanya' },
+                    ]}
+                    value={place}
+                    onChange={setPlace}
+                />
+            </View>
+            {place !== 'online' ? (
+                <Field
+                    label="Lokasi"
+                    placeholder="Gedung GGP Elim Ciputat"
+                    value={values.location}
+                    onChangeText={set('location')}
+                    error={error?.field('location')}
+                />
+            ) : null}
+            {place !== 'onsite' ? (
+                <Field
+                    label="Link meeting"
+                    placeholder="https://zoom.us/j/…"
+                    value={values.meeting_url}
+                    onChangeText={set('meeting_url')}
+                    autoCapitalize="none"
+                    keyboardType="url"
+                    error={error?.field('meeting_url')}
+                />
+            ) : null}
+            <DateField
+                label="Tanggal mulai"
                 value={values.start_date}
                 onChangeText={set('start_date')}
-                keyboardType="numbers-and-punctuation"
                 error={error?.field('starts_at')}
             />
-            <Field
-                label="Jam mulai (JJ:MM)"
+            <TimeField
+                label="Jam mulai"
                 value={values.start_time}
                 onChangeText={set('start_time')}
-                keyboardType="numbers-and-punctuation"
             />
-            <Field
-                label="Tanggal selesai (opsional)"
-                placeholder="TTTT-BB-HH"
+            <DateField
+                label="Tanggal selesai"
+                optional
                 value={values.end_date}
                 onChangeText={set('end_date')}
-                keyboardType="numbers-and-punctuation"
                 error={error?.field('ends_at')}
             />
-            <Field
-                label="Jam selesai (opsional)"
-                placeholder="JJ:MM"
+            <TimeField
+                label="Jam selesai"
+                optional
                 value={values.end_time}
                 onChangeText={set('end_time')}
-                keyboardType="numbers-and-punctuation"
             />
             <Field
-                label="Link pendaftaran (opsional)"
+                label="Link pendaftaran"
+                placeholder="Opsional"
                 value={values.registration_url}
                 onChangeText={set('registration_url')}
                 autoCapitalize="none"

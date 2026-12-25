@@ -25,7 +25,12 @@ export default function DevotionalScreen() {
     });
     const item = query.data?.data;
 
-    if (query.isPending) return <Loading />;
+    if (query.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (!item)
         return (
             <Screen>
@@ -53,7 +58,7 @@ export default function DevotionalScreen() {
                         “{item.verse}”
                     </Text>
                 ) : null}
-                <Label color={c.gold}>{item.reference}</Label>
+                <Label>{item.reference}</Label>
             </Panel>
             <Body size={17}>{item.body}</Body>
             <Button

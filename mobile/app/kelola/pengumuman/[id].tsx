@@ -11,6 +11,7 @@ import {
     Screen,
     Toggle,
 } from '@/components/ui';
+import { DateField } from '@/components/date-picker';
 import { ApiError } from '@/lib/api';
 import { kelola, type Saved } from '@/lib/kelola';
 
@@ -89,7 +90,12 @@ export default function AnnouncementForm() {
         }
     };
 
-    if (form.isPending) return <Loading />;
+    if (form.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (form.isError)
         return (
             <Screen>
@@ -121,20 +127,18 @@ export default function AnnouncementForm() {
                 error={error?.field('body')}
                 hint="Enter dua kali untuk paragraf baru."
             />
-            <Field
-                label="Tayang mulai (TTTT-BB-HH)"
+            <DateField
+                label="Tayang mulai"
                 value={values.published_on}
                 onChangeText={set('published_on')}
                 error={error?.field('published_on')}
-                keyboardType="numbers-and-punctuation"
             />
-            <Field
-                label="Berakhir (opsional)"
-                placeholder="TTTT-BB-HH"
+            <DateField
+                label="Berakhir"
+                optional
                 value={values.expires_on}
                 onChangeText={set('expires_on')}
                 error={error?.field('expires_on')}
-                keyboardType="numbers-and-punctuation"
             />
             <Toggle
                 label="Sematkan di paling atas"

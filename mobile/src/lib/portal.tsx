@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { storage } from '@/lib/storage';
 import { router, usePathname } from 'expo-router';
 import {
@@ -54,14 +54,16 @@ export function portalHome(portal: PortalKey) {
 }
 
 /**
- * Remembers the chosen portal on the phone and opens it again on the next
- * start, like the web asks once per sign-in.
+ * Someone with more than one access is asked which one to open every time
+ * the app starts; with one access it simply opens. The last choice is
+ * remembered, to mark it and for when the phone is offline.
  */
 export function PortalProvider({ children }: { children: ReactNode }) {
     const { ready, user } = useSession();
     const [portal, setPortal] = useState<PortalKey | null>(null);
     const [restored, setRestored] = useState(false);
     const pathname = usePathname();
+    const queryClient = useQueryClient();
 
     useEffect(() => {
         if (!ready || restored) {
@@ -74,22 +76,34 @@ export function PortalProvider({ children }: { children: ReactNode }) {
             return;
         }
 
-        void storage.getItemAsync(PORTAL_KEY).then((saved) => {
-            if (
-                saved === 'pelayanan' ||
-                saved === 'staf' ||
-                saved === 'jemaat'
-            ) {
-                // Reopen the side used last time (the app starts on Beranda).
-                setPortal(saved);
+        void (async () => {
+            const saved = await storage.getItemAsync(PORTAL_KEY);
+            const last =
+                saved === 'pelayanan' || saved === 'staf' ? saved : 'jemaat';
+            setPortal(last);
 
-                // Only when the app opened on Beranda, not on a link
-                // (for example a notification) to a screen of its own.
-                if (saved !== 'jemaat' && pathname === '/') {
-                    router.replace(portalHome(saved));
+            // Only when the app opened on Beranda, not on a link (for
+            // example a notification) to a screen of its own.
+            if (pathname !== '/') {
+                return;
+            }
+
+            try {
+                const home = await queryClient.fetchQuery({
+                    queryKey: ['service-home', user.id],
+                    queryFn: () => api<ServiceHome>('/pelayanan'),
+                });
+
+                if (home.portals.length > 1) {
+                    router.replace('/akses');
+                }
+            } catch {
+                // Offline: open the side used last time.
+                if (last !== 'jemaat') {
+                    router.replace(portalHome(last));
                 }
             }
-        });
+        })();
     }, [ready, restored, user]);
 
     useEffect(() => {

@@ -159,6 +159,10 @@ function Navigation() {
     const c = usePalette();
     useNotificationLinks();
 
+    useEffect(() => {
+        void SplashScreen.hideAsync();
+    }, []);
+
     return (
         <Stack screenOptions={headerOptions(c)}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -217,6 +221,10 @@ function Navigation() {
             />
             <Stack.Screen name="pengaturan" options={{ title: 'Akun' }} />
             <Stack.Screen
+                name="riwayat-pelayanan"
+                options={{ title: 'Riwayat pelayanan' }}
+            />
+            <Stack.Screen
                 name="riwayat-doa"
                 options={{ title: 'Riwayat doa' }}
             />
@@ -246,10 +254,6 @@ void SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
     const c = usePalette();
 
-    useEffect(() => {
-        void SplashScreen.hideAsync();
-    }, []);
-
     const base = c.dark ? DarkTheme : DefaultTheme;
     const theme = {
         ...base,
@@ -266,19 +270,23 @@ export default function RootLayout() {
     return (
         <QueryClientProvider client={queryClient}>
             <SessionProvider>
-                <GlassLevelProvider><ThemeProvider value={theme}>
-                    <View style={{ flex: 1, backgroundColor: c.background }}>
-                        <StatusBar style={c.dark ? 'light' : 'dark'} />
-                        <UpdateGate>
-                            <PortalProvider>
-                                <Navigation />
-                                <UploadTray />
-                                <Banners />
-                                <PortalHost />
-                            </PortalProvider>
-                        </UpdateGate>
-                    </View>
-                </ThemeProvider></GlassLevelProvider>
+                <GlassLevelProvider>
+                    <ThemeProvider value={theme}>
+                        <View
+                            style={{ flex: 1, backgroundColor: c.background }}
+                        >
+                            <StatusBar style={c.dark ? 'light' : 'dark'} />
+                            <UpdateGate>
+                                <PortalProvider>
+                                    <Navigation />
+                                    <UploadTray />
+                                    <Banners />
+                                    <PortalHost />
+                                </PortalProvider>
+                            </UpdateGate>
+                        </View>
+                    </ThemeProvider>
+                </GlassLevelProvider>
             </SessionProvider>
         </QueryClientProvider>
     );

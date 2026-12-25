@@ -3,11 +3,9 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import {
-    BackButton,
     Button,
     Field,
-    Heading,
-    Label,
+    SignInTop,
     Notice,
     Screen,
     Select,
@@ -60,8 +58,10 @@ export default function RegisterScreen() {
 
     return (
         <Screen>
-            <Label>Akun jemaat</Label>
-            <Heading>Daftar</Heading>
+            <SignInTop
+                title="Daftar"
+                detail="Akun aktif setelah disetujui Admin."
+            />
             <Field
                 label="Nama lengkap"
                 value={values.name}
@@ -78,7 +78,8 @@ export default function RegisterScreen() {
                 error={error?.field('email')}
             />
             <Field
-                label="Nomor HP (opsional)"
+                label="Nomor HP"
+                placeholder="Opsional"
                 value={values.phone}
                 onChangeText={set('phone')}
                 keyboardType="phone-pad"
@@ -106,7 +107,6 @@ export default function RegisterScreen() {
                 onPress={() => register.mutate()}
                 loading={register.isPending}
             />
-            <BackButton />
         </Screen>
     );
 }

@@ -5,6 +5,7 @@ namespace App\Modules\Events\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Events\Models\Event;
 use App\Modules\Events\Support\EventFeed;
+use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -27,6 +28,24 @@ class PublicEventController extends Controller
         ])->withViewData('seo', [
             'title' => 'Kegiatan',
             'description' => 'Kegiatan GGP Elim Ciputat yang sedang berjalan dan akan datang.',
+        ]);
+    }
+
+    /**
+     * Straight to the online meeting (Zoom, Meet, ...). Over or not online:
+     * back to the event's page.
+     */
+    public function join(string $slug): RedirectResponse
+    {
+        $event = Event::query()->published()->where('slug', $slug)->firstOrFail();
+
+        if ($event->meeting_url === null || $event->state() === Event::PAST) {
+            return to_route('events.public.show', $event->slug);
+        }
+
+        return redirect()->away($event->meeting_url)->withHeaders([
+            'Cache-Control' => 'no-store',
+            'X-Robots-Tag' => 'noindex, nofollow',
         ]);
     }
 

@@ -3,13 +3,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { TileGrid } from '@/components/staff';
-import { PageTop } from '@/components/top-bar';
-import {
-    Body,
-    Screen,
-    SectionTitle,
-    Stat,
-} from '@/components/ui';
+import { Body, Screen, SectionTitle, Stat } from '@/components/ui';
 import { PageTop } from '@/components/top-bar';
 import { kelola } from '@/lib/kelola';
 import { staffTiles } from '@/lib/staff-menu';

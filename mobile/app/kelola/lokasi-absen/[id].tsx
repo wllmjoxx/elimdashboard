@@ -166,7 +166,12 @@ export default function SiteForm() {
         }
     };
 
-    if (form.isPending) return <Loading />;
+    if (form.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (form.isError)
         return (
             <Screen>
@@ -229,7 +234,8 @@ export default function SiteForm() {
                 error={error?.field('max_accuracy_m')}
             />
             <Field
-                label="IP WiFi gereja (opsional)"
+                label="IP WiFi gereja"
+                placeholder="Opsional"
                 multiline
                 value={values.wifi_ips}
                 onChangeText={set('wifi_ips')}
