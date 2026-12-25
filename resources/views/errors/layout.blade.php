@@ -1,5 +1,5 @@
 {{--
-    Error pages (404, 403, 419, 500, 503 ...) in the look of the public
+    Error pages (404, 403, 419, 500 ...; 503 has its own) in the look of the public
     site: dark ember band with film grain, a heavy flame-coloured code and
     square buttons. Works without the database; the site's CSS is loaded
     when the build exists, and the inline style below keeps it readable
@@ -11,9 +11,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    @if (($code ?? null) === 503)
-        <meta http-equiv="refresh" content="30">
-    @endif
     <title>{{ $title }} · GGP Elim</title>
     @php
         // Tab icon from Admin › Cabang & Akses when there is one.
