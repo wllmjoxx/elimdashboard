@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Core\Models\AuditLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 /**
  * Adds sign-ins, data changes and attack attempts to the audit log. A log
@@ -50,7 +51,8 @@ class Recorder
     {
         $user = auth()->user();
 
-        if (! $user instanceof User || in_array($model::class, config('modules.activity-log.ignored_models'), true)) {
+        if (! $user instanceof User || in_array($model::class, config('modules.activity-log.ignored_models'), true)
+            || Str::startsWith($model::class, config('modules.activity-log.ignored_namespaces'))) {
             return;
         }
 

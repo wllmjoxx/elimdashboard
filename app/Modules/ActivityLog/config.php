@@ -38,6 +38,13 @@ return [
         DatabaseNotification::class,
     ],
 
+    // Modules that write their own history and decide who may read it.
+    'ignored_namespaces' => ['App\\Modules\\Presenter\\'],
+
+    // Entries whose action starts with the key are only shown to people who
+    // pass the gate, e.g. a module that is hidden from branch admins.
+    'restricted_actions' => ['presenter.' => 'presenter.view'],
+
     'ignored_fields' => ['updated_at', 'created_at', 'remember_token', 'last_used_at', 'last_seen_at'],
 
 ];

@@ -23,7 +23,16 @@ class ActivityLogController extends Controller
     {
         $kind = in_array($request->query('kind'), self::KINDS, true) ? $request->query('kind') : 'all';
         $search = mb_substr(trim($request->string('q')->toString()), 0, 100);
+        $hidden = array_keys(array_filter(
+            config('modules.activity-log.restricted_actions'),
+            fn (string $ability) => ! $request->user()->can($ability),
+        ));
         $visible = fn (): Builder => AuditLog::query()
+            ->where(function (Builder $query) use ($hidden): void {
+                foreach ($hidden as $prefix) {
+                    $query->where('action', 'not like', $prefix.'%');
+                }
+            })
             ->when($current->restricts(), fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->where('church_id', $current->id())
                 ->orWhere(fn (Builder $query) => $query->whereNull('church_id')->where('action', 'like', 'security.%'))));
