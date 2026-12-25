@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\URL;
 /**
  * Reminders, run every few minutes:
  * - every day for the team's "reminder_days" before a duty, at its
- *   reminder time, until the servant presses "Siap bertugas";
+ *   reminder time, until the servant presses "Konfirmasi hadir";
  * - when check-in opens, if not checked in yet.
  */
 class Reminders
@@ -56,10 +56,10 @@ class Reminders
                 $when = $daysLeft === 1 ? 'besok' : "{$daysLeft} hari lagi";
                 $assignment->user?->notify(new ScheduleNotification(
                     "Pengingat: tugas {$assignment->position->name} {$when}",
-                    "{$assignment->event->label()}, harus tiba pukul ".$assignment->event->local('arrive_by')->format('H.i').'. Tekan "Siap bertugas" agar pengingat berhenti.',
+                    "{$assignment->event->label()}, harus tiba pukul ".$assignment->event->local('arrive_by')->format('H.i').'. Tekan "Konfirmasi hadir" agar pengingat berhenti.',
                     $this->confirmLink($assignment),
-                    '/pelayan/absen',
-                    'Siap bertugas',
+                    '/pelayan/jadwal',
+                    'Konfirmasi hadir',
                 ));
                 $sent++;
             });

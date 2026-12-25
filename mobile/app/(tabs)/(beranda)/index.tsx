@@ -24,15 +24,15 @@ import {
     Screen,
     SectionTitle,
     tap,
-    TopBar,
 } from '@/components/ui';
+import { PageTop } from '@/components/top-bar';
 import { LivePlayer } from '@/components/live-player';
 import { UpcomingLive } from '@/components/upcoming-live';
 import { splitTitle } from '@/lib/youtube';
 import { api } from '@/lib/api';
 import type { Home } from '@/lib/types';
 import { useSession } from '@/lib/session';
-import { fonts, sf, type Palette, radius, space, usePalette } from '@/theme';
+import { sf, type Palette, radius, space, usePalette } from '@/theme';
 
 export default function HomeScreen() {
     const c = usePalette();

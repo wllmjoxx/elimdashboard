@@ -45,7 +45,7 @@ class ScheduleApiController extends Controller
     {
         $web->swapFrom($request);
 
-        return response()->json(['message' => 'Permintaan tukar jadwal terkirim.'], 201);
+        return response()->json(['message' => 'Request Switch Schedule terkirim.'], 201);
     }
 
     public function answerSwap(Request $request, Swap $swap): JsonResponse
@@ -53,14 +53,14 @@ class ScheduleApiController extends Controller
         $accept = $request->validate(['decision' => ['required', 'in:accept,decline']])['decision'] === 'accept';
         $this->swaps->answer($swap, $request->user(), $accept);
 
-        return response()->json(['message' => $accept ? 'Tukar jadwal diterima.' : 'Tukar jadwal ditolak.']);
+        return response()->json(['message' => $accept ? 'Switch Schedule diterima.' : 'Switch Schedule ditolak.']);
     }
 
     public function cancelSwap(Request $request, Swap $swap): JsonResponse
     {
         $this->swaps->cancel($swap, $request->user());
 
-        return response()->json(['message' => 'Permintaan tukar dibatalkan.']);
+        return response()->json(['message' => 'Request Switch Schedule dibatalkan.']);
     }
 
     public function requestLeave(Request $request, MyScheduleController $web): JsonResponse

@@ -1,5 +1,5 @@
 import { TabStack } from '@/components/navigation';
 
 export default function Layout() {
-    return <TabStack title="Doa" screen="doa" />;
+    return <TabStack screen="doa" />;
 }

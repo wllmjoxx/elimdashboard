@@ -6,9 +6,9 @@ import {
     Empty,
     ErrorState,
     Loading,
-    PageTop,
     Screen,
 } from '@/components/ui';
+import { PageTop } from '@/components/top-bar';
 import { api } from '@/lib/api';
 import type { Announcement, Paginated } from '@/lib/types';
 

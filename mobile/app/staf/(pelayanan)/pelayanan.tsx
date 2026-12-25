@@ -1,7 +1,6 @@
-import { router } from 'expo-router';
-
 import { TileGrid } from '@/components/staff';
-import { Body, Screen, TopBar } from '@/components/ui';
+import { PageTop } from '@/components/top-bar';
+import { Screen } from '@/components/ui';
 import { staffTiles } from '@/lib/staff-menu';
 import { useSession } from '@/lib/session';
 
@@ -12,18 +11,7 @@ export default function PelayananTab() {
 
     return (
         <Screen top>
-            <TopBar
-                title="Pelayanan"
-                subtitle="Staf"
-                actions={[
-                    {
-                        icon: 'settings-outline',
-                        label: 'Pengaturan',
-                        onPress: () => router.push('/pengaturan'),
-                    },
-                ]}
-            />
-            <Body muted>Tim, jadwal, absensi dan pokok doa.</Body>
+            <PageTop title="Pelayanan" />
             <TileGrid tiles={tiles} />
         </Screen>
     );

@@ -14,7 +14,7 @@ import {
 } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { Devotional } from '@/lib/types';
-import { fonts, sf, usePalette } from '@/theme';
+import { sf, usePalette } from '@/theme';
 
 export default function DevotionalScreen() {
     const c = usePalette();

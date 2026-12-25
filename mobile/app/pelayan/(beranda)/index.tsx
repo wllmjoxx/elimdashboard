@@ -12,9 +12,9 @@ import {
     MenuItem,
     MenuList,
     Notice,
-    PageTop,
     Screen,
 } from '@/components/ui';
+import { PageTop } from '@/components/top-bar';
 import { useServiceHome } from '@/lib/portal';
 import { useSession } from '@/lib/session';
 import { space, usePalette } from '@/theme';
@@ -34,7 +34,7 @@ export default function ServiceHomeScreen() {
             refreshing={home.isRefetching}
             onRefresh={() => void home.refetch()}
         >
-            <PageTop title="Beranda" subtitle="Pelayanan" close />
+            <PageTop title="Beranda" />
             <Band>
                 <Label>Pelayanan</Label>
                 <Heading color={c.bandText}>

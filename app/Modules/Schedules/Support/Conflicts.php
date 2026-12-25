@@ -58,6 +58,32 @@ class Conflicts
         return $warnings;
     }
 
+    /**
+     * Which of these people cannot serve on the event's day, in one go.
+     *
+     * @param  list<int>  $userIds
+     * @return list<int>
+     */
+    public function busy(array $userIds, ScheduleEvent $event): array
+    {
+        $day = $event->starts_at->copy()->setTimezone(ScheduleSettings::timezone());
+        [$from, $to] = [$day->copy()->startOfDay()->utc(), $day->copy()->endOfDay()->utc()];
+
+        $serving = Assignment::query()
+            ->whereIn('user_id', $userIds)
+            ->where('status', AssignmentStatus::Assigned->value)
+            ->whereHas('event', fn ($query) => $query->whereBetween('starts_at', [$from, $to]))
+            ->pluck('user_id');
+        $away = Leave::query()
+            ->whereIn('user_id', $userIds)
+            ->whereIn('status', [LeaveStatus::Approved->value, LeaveStatus::Pending->value])
+            ->whereDate('starts_on', '<=', $day->toDateString())
+            ->whereDate('ends_on', '>=', $day->toDateString())
+            ->pluck('user_id');
+
+        return $serving->merge($away)->map(fn ($id) => (int) $id)->unique()->values()->all();
+    }
+
     public static function sameDay(CarbonInterface $a, CarbonInterface $b): bool
     {
         $tz = ScheduleSettings::timezone();

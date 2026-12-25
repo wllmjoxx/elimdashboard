@@ -16,6 +16,7 @@ use App\Modules\Schedules\Models\Swap;
 use App\Modules\Schedules\Notifications\ScheduleNotification;
 use App\Modules\Schedules\Support\RosterImage;
 use App\Modules\Schedules\Support\Rosters;
+use App\Modules\Schedules\Support\ScheduleView;
 use App\Modules\Teams\Enums\TeamLevel;
 use App\Modules\Teams\Models\Team;
 use Illuminate\Http\UploadedFile;
@@ -300,23 +301,45 @@ class SchedulesTest extends TeamsTestCase
 
         $this->assertSame(AssignmentStatus::Swapped, $assignment->fresh()->status);
         $this->assertTrue(Assignment::query()->where('user_id', $b->id)->where('swapped_from_id', $assignment->id)->exists());
-        Notification::assertSentTo(Member::query()->findOrFail($this->leader->id), ScheduleNotification::class, fn ($n) => str_contains($n->subject, 'Tukar jadwal'));
+        Notification::assertSentTo(Member::query()->findOrFail($this->leader->id), ScheduleNotification::class, fn ($n) => str_contains($n->subject, 'Switch Schedule'));
     }
 
-    public function test_swap_warns_before_doubling_a_name_on_the_same_day(): void
+    public function test_only_teammates_who_are_free_that_day_can_be_asked(): void
     {
-        [$a, $b] = [$this->serving(TeamLevel::Member), $this->serving(TeamLevel::Member)];
+        [$a, $b, $free, $away] = [$this->serving(TeamLevel::Member), $this->serving(TeamLevel::Member), $this->serving(TeamLevel::Member), $this->serving(TeamLevel::Member)];
         $assignment = $this->published($a);
         $event = $assignment->event;
         $sound = new Position(['name' => 'Sound', 'default_slots' => 1]);
         $sound->team_id = $this->team->id;
         $sound->save();
-        $event->assignments()->create(['position_id' => $sound->id, 'user_id' => $b->id]);
+        $busy = $event->assignments()->create(['position_id' => $sound->id, 'user_id' => $b->id]);
+        $leave = new Leave(['starts_on' => $event->local('starts_at')->toDateString(), 'ends_on' => $event->local('starts_at')->toDateString(), 'reason' => 'Keluar kota']);
+        $leave->forceFill(['team_id' => $this->team->id, 'user_id' => $away->id, 'status' => 'pending'])->save();
 
-        $this->actingAs($a)->post(route('schedules.swaps.store'), ['assignment_id' => $assignment->id, 'target_user_id' => $b->id])
-            ->assertSessionHasErrors('confirm');
-        $this->actingAs($a)->post(route('schedules.swaps.store'), ['assignment_id' => $assignment->id, 'target_user_id' => $b->id, 'confirm' => true])
+        $names = collect($this->app->make(ScheduleView::class)->mine($a)['duties'][0]['candidates'])->pluck('userId');
+        $this->assertTrue($names->contains($free->id));
+        $this->assertFalse($names->contains($a->id) || $names->contains($b->id) || $names->contains($away->id));
+
+        foreach ([$b, $away] as $person) {
+            // Also when an older app says the double duty was confirmed.
+            $this->actingAs($a)->post(route('schedules.swaps.store'), ['assignment_id' => $assignment->id, 'target_user_id' => $person->id, 'confirm' => true])
+                ->assertSessionHasErrors('target_user_id');
+        }
+
+        // Switching two positions of the same service leaves nobody twice.
+        $this->actingAs($a)->post(route('schedules.swaps.store'), ['assignment_id' => $assignment->id, 'target_user_id' => $b->id, 'target_assignment_id' => $busy->id])
             ->assertSessionHasNoErrors();
+    }
+
+    public function test_a_switch_is_refused_when_the_day_filled_up_meanwhile(): void
+    {
+        [$a, $b] = [$this->serving(TeamLevel::Member), $this->serving(TeamLevel::Member)];
+        $assignment = $this->published($a);
+        $this->actingAs($a)->post(route('schedules.swaps.store'), ['assignment_id' => $assignment->id, 'target_user_id' => $b->id])->assertSessionHasNoErrors();
+        $assignment->event->assignments()->create(['position_id' => $assignment->position_id, 'user_id' => $b->id]);
+
+        $this->actingAs($b)->post(route('schedules.swaps.answer', Swap::query()->firstOrFail()), ['decision' => 'accept'])->assertSessionHasErrors('target_user_id');
+        $this->assertSame(AssignmentStatus::Assigned, $assignment->fresh()->status);
     }
 
     public function test_leave_is_marked_late_or_sudden_and_excuses_duties_when_approved(): void

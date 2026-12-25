@@ -15,7 +15,7 @@ import {
 } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { Album, Photo } from '@/lib/types';
-import { fonts, sf, space } from '@/theme';
+import { sf, space } from '@/theme';
 
 export default function AlbumScreen() {
     const contentTop = useContentTop();

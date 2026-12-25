@@ -20,7 +20,7 @@ import {
     Screen,
 } from '@/components/ui';
 import { confirm, errorText, kelola, type Saved } from '@/lib/kelola';
-import { fonts, sf, space, usePalette } from '@/theme';
+import { sf, space, usePalette } from '@/theme';
 
 type Prayer = {
     id: number;

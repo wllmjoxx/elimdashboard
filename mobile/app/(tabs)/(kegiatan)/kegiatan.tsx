@@ -9,8 +9,8 @@ import {
     ErrorState,
     Loading,
     Screen,
-    PageTop,
 } from '@/components/ui';
+import { PageTop } from '@/components/top-bar';
 import { api } from '@/lib/api';
 import type { ChurchEvent } from '@/lib/types';
 import { space } from '@/theme';

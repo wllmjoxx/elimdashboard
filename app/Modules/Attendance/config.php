@@ -21,13 +21,13 @@ return [
 
     // Reminders. Each team can change these in its settings.
     'defaults' => [
-        // Remind daily this many days before a duty, until "Siap bertugas".
+        // Remind daily this many days before a duty, until "Konfirmasi hadir".
         'reminder_days' => 3,
         // Local time of the daily reminder.
         'reminder_time' => '18:00',
     ],
 
-    // How long the "Siap bertugas" link in an email stays valid, in days.
+    // How long the "Konfirmasi hadir" link in an email stays valid, in days.
     'confirm_link_days' => 14,
 
 ];

@@ -11,7 +11,7 @@ import { statusClass } from '@/modules/attendance/types';
 type Props = { duties: AttendanceRow[]; flash: string | null };
 
 /**
- * "Siap bertugas" and check-in. Check-in uses the browser's location; the
+ * "Konfirmasi hadir" and check-in. Check-in uses the browser's location; the
  * church WiFi also counts.
  */
 export default function MyAttendance({ duties, flash }: Props) {
@@ -135,12 +135,12 @@ export default function MyAttendance({ duties, flash }: Props) {
                                         }
                                     >
                                         <CheckCircle2 />
-                                        Siap bertugas
+                                        Konfirmasi hadir
                                     </Button>
                                 ) : (
                                     duty.confirmed && (
                                         <span className="text-sm font-medium text-foreground">
-                                            ✓ Siap bertugas
+                                            ✓ Akan hadir
                                         </span>
                                     )
                                 )}
@@ -152,7 +152,7 @@ export default function MyAttendance({ duties, flash }: Props) {
                                         <MapPinCheck />
                                         {busy === duty.assignmentId
                                             ? 'Mencari lokasi…'
-                                            : 'Absen sekarang'}
+                                            : 'Absen'}
                                     </Button>
                                 )}
                             </div>

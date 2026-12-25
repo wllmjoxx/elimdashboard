@@ -21,7 +21,7 @@ import {
 } from '@/components/ui';
 import { API_URL, ApiError, authHeaders } from '@/lib/api';
 import { kelola, type Saved } from '@/lib/kelola';
-import { fonts, sf, space, usePalette } from '@/theme';
+import { sf, space, usePalette } from '@/theme';
 
 type Data = {
     profile: {

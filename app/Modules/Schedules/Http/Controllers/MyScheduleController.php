@@ -13,7 +13,6 @@ use App\Modules\Teams\Models\Team;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -64,7 +63,7 @@ class MyScheduleController extends Controller
     {
         $this->swapFrom($request);
 
-        return back()->with('status', 'Permintaan tukar jadwal terkirim.');
+        return back()->with('status', 'Request Switch Schedule terkirim.');
     }
 
     public function answerSwap(Request $request, Swap $swap): RedirectResponse
@@ -72,14 +71,14 @@ class MyScheduleController extends Controller
         $accept = $request->validate(['decision' => ['required', 'in:accept,decline']])['decision'] === 'accept';
         $this->swaps->answer($swap, $request->user(), $accept);
 
-        return back()->with('status', $accept ? 'Tukar jadwal diterima. Ketua dan Koordinator sudah diberi tahu.' : 'Tukar jadwal ditolak.');
+        return back()->with('status', $accept ? 'Switch Schedule diterima. Ketua dan Koordinator sudah diberi tahu.' : 'Switch Schedule ditolak.');
     }
 
     public function cancelSwap(Request $request, Swap $swap): RedirectResponse
     {
         $this->swaps->cancel($swap, $request->user());
 
-        return back()->with('status', 'Permintaan tukar dibatalkan.');
+        return back()->with('status', 'Request Switch Schedule dibatalkan.');
     }
 
     public function requestLeave(Request $request): RedirectResponse
@@ -97,8 +96,7 @@ class MyScheduleController extends Controller
     }
 
     /**
-     * Shared with the app. Warnings (double duty) stop the request unless
-     * the sender confirms.
+     * Shared with the app.
      */
     public function swapFrom(Request $request): Swap
     {
@@ -107,16 +105,9 @@ class MyScheduleController extends Controller
             'target_user_id' => ['required', 'integer'],
             'target_assignment_id' => ['nullable', 'integer'],
             'message' => ['nullable', 'string', 'max:500'],
-            'confirm' => ['sometimes', 'boolean'],
         ]);
 
         $assignment = Assignment::query()->with(['event', 'position'])->findOrFail($data['assignment_id']);
-        $target = isset($data['target_assignment_id']) ? Assignment::query()->with('event')->find($data['target_assignment_id']) : null;
-        $warnings = $this->swaps->warnings($assignment, (int) $data['target_user_id'], $target);
-
-        if ($warnings !== [] && ! ($data['confirm'] ?? false)) {
-            throw ValidationException::withMessages(['confirm' => implode(' ', $warnings).' Kirim tetap?']);
-        }
 
         return $this->swaps->request($assignment, $request->user(), (int) $data['target_user_id'], $data['target_assignment_id'] ?? null, $data['message'] ?? null);
     }

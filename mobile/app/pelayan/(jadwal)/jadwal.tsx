@@ -16,8 +16,8 @@ import {
     Panel,
     Screen,
     Select,
-    PageTop,
 } from '@/components/ui';
+import { PageTop } from '@/components/top-bar';
 import { api, ApiError } from '@/lib/api';
 import type { Duty, MySchedule } from '@/lib/types';
 import { space, usePalette } from '@/theme';
@@ -59,7 +59,7 @@ export default function MyScheduleScreen() {
     if (!query.data)
         return (
             <Screen top>
-                <PageTop title="Jadwal" subtitle="Pelayanan" close />
+                <PageTop title="Jadwal" />
                 <ErrorState
                     error={query.error}
                     onRetry={() => void query.refetch()}
@@ -75,7 +75,7 @@ export default function MyScheduleScreen() {
             refreshing={query.isRefetching}
             onRefresh={() => void query.refetch()}
         >
-            <PageTop title="Jadwal" subtitle="Pelayanan" close />
+            <PageTop title="Jadwal" />
             {message ? <Notice tone="success">{message}</Notice> : null}
             {answer.isError ? <ErrorState error={answer.error} /> : null}
 

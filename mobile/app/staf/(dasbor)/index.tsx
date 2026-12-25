@@ -3,16 +3,14 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { TileGrid } from '@/components/staff';
+import { PageTop } from '@/components/top-bar';
 import {
-    Band,
     Body,
-    Heading,
-    Label,
     Screen,
     SectionTitle,
     Stat,
-    TopBar,
 } from '@/components/ui';
+import { PageTop } from '@/components/top-bar';
 import { kelola } from '@/lib/kelola';
 import { staffTiles } from '@/lib/staff-menu';
 import { useSession } from '@/lib/session';
@@ -110,24 +108,14 @@ export default function StaffDashboard() {
             refreshing={results.some((r) => r.isRefetching)}
             onRefresh={() => results.forEach((r) => void r.refetch())}
         >
-            <TopBar
-                actions={[
-                    {
-                        icon: 'settings-outline',
-                        label: 'Pengaturan',
-                        onPress: () => router.push('/pengaturan'),
-                    },
-                ]}
-            />
-            <Band>
-                <Label>Dasbor staf</Label>
-                <Heading size={30}>Halo, {first}!</Heading>
+            <View style={{ gap: 2 }}>
+                <PageTop title={`Halo, ${first}`} />
                 <Body muted>
                     {waiting > 0
-                        ? `Ada ${waiting} hal yang menunggu tindakan Anda.`
-                        : 'Semua beres. Tidak ada yang menunggu.'}
+                        ? `Ada ${waiting} hal yang menunggu Anda.`
+                        : 'Tidak ada yang menunggu.'}
                 </Body>
-            </Band>
+            </View>
 
             {counts.length > 0 ? (
                 <View

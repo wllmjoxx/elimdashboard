@@ -14,8 +14,8 @@ import {
     Notice,
     Panel,
     Screen,
-    PageTop,
 } from '@/components/ui';
+import { PageTop } from '@/components/top-bar';
 import { api } from '@/lib/api';
 import type { AttendanceDuty } from '@/lib/types';
 import { space, usePalette } from '@/theme';
@@ -82,7 +82,7 @@ export default function AttendanceScreen() {
     if (!query.data)
         return (
             <Screen top>
-                <PageTop title="Absen" subtitle="Pelayanan" close />
+                <PageTop title="Absen" />
                 <ErrorState
                     error={query.error}
                     onRetry={() => void query.refetch()}
@@ -98,7 +98,7 @@ export default function AttendanceScreen() {
             refreshing={query.isRefetching}
             onRefresh={() => void query.refetch()}
         >
-            <PageTop title="Absen" subtitle="Pelayanan" close />
+            <PageTop title="Absen" />
             <Body muted>
                 Absen dibuka 1 jam sebelum jam harus tiba. Harus di gereja
                 (maks. 50 m) atau tersambung WiFi gereja.

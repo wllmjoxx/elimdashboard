@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Attendance\Models\Checkin;
 use App\Modules\Attendance\Models\Confirmation;
 use App\Modules\Attendance\Models\Site;
+use App\Modules\Attendance\Support\AttendanceRules;
 use App\Modules\Attendance\Support\Reminders;
 use App\Modules\Core\Enums\Role;
 use App\Modules\Members\Models\Member;
@@ -228,5 +229,26 @@ class AttendanceTest extends TeamsTestCase
         $this->postJson("/api/v1/pelayanan/absen/{$this->assignment->id}", ['latitude' => self::CHURCH[0], 'longitude' => self::CHURCH[1], 'accuracy' => 8], $headers)
             ->assertCreated()
             ->assertJsonPath('lateMinutes', 0);
+    }
+
+    public function test_the_app_shows_place_wifi_and_schedule_before_check_in(): void
+    {
+        $duty = $this->duty($this->servant, '2027-01-10');
+        $headers = ['Authorization' => 'Bearer '.app(MobileTokens::class)->issue($this->servant, 'HP')['token']];
+        $url = "/api/v1/pelayanan/absen/{$duty->id}/cek";
+        $check = fn (array $point = [], string $ip = '198.51.100.7') => $this->withServerVariables(['REMOTE_ADDR' => $ip])->postJson($url, $point, $headers);
+        $here = ['latitude' => Site::query()->withoutGlobalScopes()->first()->latitude, 'longitude' => Site::query()->withoutGlobalScopes()->first()->longitude, 'accuracy' => 10];
+
+        $this->at('00:00');
+        $check($here)->assertOk()->assertJson(['canCheckIn' => false, 'schedule' => ['ok' => false], 'location' => ['ok' => true], 'wifi' => ['ok' => false]]);
+
+        $this->travelTo(AttendanceRules::opensAt($duty->event)->addMinute());
+        $check($here)->assertJson(['canCheckIn' => true, 'schedule' => ['ok' => true]]);
+        $check()->assertJson(['canCheckIn' => false, 'location' => ['ok' => false]]);
+        $check(['latitude' => -6.9, 'longitude' => 107.6, 'accuracy' => 10])->assertJson(['canCheckIn' => false]);
+        $this->assertDatabaseCount('attendance_checkins', 0);
+
+        $other = User::factory()->create();
+        $this->postJson($url, $here, ['Authorization' => 'Bearer '.app(MobileTokens::class)->issue($other, 'HP')['token']])->assertForbidden();
     }
 }

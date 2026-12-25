@@ -3,15 +3,7 @@ import {
     QueryClient,
     QueryClientProvider,
 } from '@tanstack/react-query';
-// One file per weight: importing a family's index bundles every weight.
-import { Archivo_800ExtraBold } from '@expo-google-fonts/archivo/800ExtraBold';
-import { Archivo_900Black } from '@expo-google-fonts/archivo/900Black';
-import { Montserrat_500Medium } from '@expo-google-fonts/montserrat/500Medium';
-import { Montserrat_600SemiBold } from '@expo-google-fonts/montserrat/600SemiBold';
-import { SourceSans3_400Regular } from '@expo-google-fonts/source-sans-3/400Regular';
-import { SourceSans3_600SemiBold } from '@expo-google-fonts/source-sans-3/600SemiBold';
 import * as Application from 'expo-application';
-import { useFonts } from 'expo-font';
 import * as Linking from 'expo-linking';
 import * as Notifications from 'expo-notifications';
 import { type Href, router, Stack, ThemeProvider } from 'expo-router';
@@ -22,12 +14,15 @@ import { useEffect, useRef } from 'react';
 import { Alert, AppState, Platform, View } from 'react-native';
 
 import { headerOptions } from '@/components/navigation';
+import { GlassLevelProvider } from '@/components/glass';
+import { NotificationFlyer } from '@/components/notification-flyer';
+import { PortalHost } from '@/components/portal';
 import { UploadTray } from '@/components/upload-tray';
 import { Band, Body, Button, Heading, Label } from '@/components/ui';
 import { isOlder } from '@/lib/api';
 import { useAppConfig } from '@/lib/config';
 import { PortalProvider } from '@/lib/portal';
-import { SessionProvider } from '@/lib/session';
+import { SessionProvider, useSession } from '@/lib/session';
 import { space, usePalette } from '@/theme';
 
 // Cached content shows instantly and refreshes in the background; only one
@@ -176,16 +171,16 @@ function Navigation() {
             <Stack.Screen name="tim/[id]" options={{ title: 'Tim' }} />
             <Stack.Screen
                 name="dasbor"
-                options={{ title: 'Dasbor Pimpinan' }}
+                options={{ title: 'Dasbor pimpinan' }}
             />
             <Stack.Screen name="kpi/[id]" options={{ title: 'Laporan KPI' }} />
             <Stack.Screen
                 name="jadwal-tim/[id]/index"
-                options={{ title: 'Jadwal Tim' }}
+                options={{ title: 'Jadwal tim' }}
             />
             <Stack.Screen
                 name="jadwal-tim/[id]/izin"
-                options={{ title: 'Izin Tim' }}
+                options={{ title: 'Izin tim' }}
             />
             <Stack.Screen
                 name="renungan/[slug]"
@@ -194,10 +189,6 @@ function Navigation() {
             <Stack.Screen
                 name="kegiatan/[slug]"
                 options={{ title: 'Kegiatan' }}
-            />
-            <Stack.Screen
-                name="pengumuman/index"
-                options={{ title: 'Pengumuman' }}
             />
             <Stack.Screen
                 name="pengumuman/[slug]"
@@ -211,57 +202,53 @@ function Navigation() {
             />
             <Stack.Screen
                 name="kesaksian/kirim"
-                options={{ title: 'Bagikan Kesaksian' }}
+                options={{ title: 'Bagikan kesaksian' }}
             />
             <Stack.Screen name="halaman/[page]" options={{ title: '' }} />
             <Stack.Screen
                 name="masuk"
                 options={{ title: 'Masuk', presentation: 'modal' }}
             />
-            <Stack.Screen name="daftar" options={{ title: 'Daftar Akun' }} />
-            <Stack.Screen name="profil" options={{ title: 'Profil Saya' }} />
-            <Stack.Screen name="pengaturan" options={{ title: 'Pengaturan' }} />
+            <Stack.Screen name="daftar" options={{ title: 'Daftar akun' }} />
+            <Stack.Screen name="profil" options={{ title: 'Profil saya' }} />
+            <Stack.Screen
+                name="profil-pelayan"
+                options={{ title: 'Profil pelayan' }}
+            />
+            <Stack.Screen name="pengaturan" options={{ title: 'Akun' }} />
             <Stack.Screen
                 name="riwayat-doa"
-                options={{ title: 'Riwayat Doa' }}
+                options={{ title: 'Riwayat doa' }}
             />
             <Stack.Screen name="notifikasi" options={{ title: 'Notifikasi' }} />
             <Stack.Screen
                 name="pelayanan/doa"
-                options={{ title: 'Doa Mingguan' }}
+                options={{ title: 'Doa mingguan' }}
             />
             <Stack.Screen
                 name="pelayanan/pendaftaran"
-                options={{ title: 'Pendaftaran Jemaat' }}
+                options={{ title: 'Pendaftaran jemaat' }}
             />
         </Stack>
     );
 }
 
-// Keep the splash screen until the app fonts are ready.
+/** New personal notifications, on whatever page is open. */
+function Banners() {
+    const { user } = useSession();
+
+    return user ? <NotificationFlyer key={user.id} /> : null;
+}
+
+// The first page takes over from the splash screen without a white flash.
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
     const c = usePalette();
-    const [fontsLoaded, fontError] = useFonts({
-        Archivo_800ExtraBold,
-        Archivo_900Black,
-        Montserrat_500Medium,
-        Montserrat_600SemiBold,
-        SourceSans3_400Regular,
-        SourceSans3_600SemiBold,
-    });
-    const ready = fontsLoaded || !!fontError;
 
     useEffect(() => {
-        if (ready) {
-            void SplashScreen.hideAsync();
-        }
-    }, [ready]);
-
-    if (!ready) {
-        return null;
-    }
+        void SplashScreen.hideAsync();
+    }, []);
 
     const base = c.dark ? DarkTheme : DefaultTheme;
     const theme = {
@@ -279,17 +266,19 @@ export default function RootLayout() {
     return (
         <QueryClientProvider client={queryClient}>
             <SessionProvider>
-                <ThemeProvider value={theme}>
+                <GlassLevelProvider><ThemeProvider value={theme}>
                     <View style={{ flex: 1, backgroundColor: c.background }}>
                         <StatusBar style={c.dark ? 'light' : 'dark'} />
                         <UpdateGate>
                             <PortalProvider>
                                 <Navigation />
                                 <UploadTray />
+                                <Banners />
+                                <PortalHost />
                             </PortalProvider>
                         </UpdateGate>
                     </View>
-                </ThemeProvider>
+                </ThemeProvider></GlassLevelProvider>
             </SessionProvider>
         </QueryClientProvider>
     );

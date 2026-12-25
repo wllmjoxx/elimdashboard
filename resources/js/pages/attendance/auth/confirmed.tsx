@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 
 /**
- * Landing of the "Siap bertugas" button in the reminder email. The link
+ * Landing of the "Konfirmasi hadir" button in the reminder email. The link
  * only opens this page; the answer is saved when the button is pressed.
  */
 export default function Confirmed({
@@ -19,12 +19,12 @@ export default function Confirmed({
 
     return (
         <>
-            <Head title="Siap bertugas" />
+            <Head title="Konfirmasi hadir" />
             <div className="flex flex-col gap-4 text-center">
                 {confirmed ? (
                     <>
                         <p>
-                            Terima kasih! Anda tercatat siap bertugas sebagai{' '}
+                            Terima kasih! Anda akan hadir sebagai{' '}
                             <strong>{duty}</strong>.
                         </p>
                         <p className="text-sm text-muted-foreground">
@@ -58,7 +58,7 @@ export default function Confirmed({
                                 )
                             }
                         >
-                            {processing ? 'Menyimpan…' : 'Saya siap bertugas'}
+                            {processing ? 'Menyimpan…' : 'Konfirmasi hadir'}
                         </Button>
                     </>
                 )}
@@ -68,6 +68,6 @@ export default function Confirmed({
 }
 
 Confirmed.layout = {
-    title: 'Siap bertugas',
+    title: 'Konfirmasi hadir',
     description: 'Tuhan Yesus memberkati pelayanan Anda.',
 };

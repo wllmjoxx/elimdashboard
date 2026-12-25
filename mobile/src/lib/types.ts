@@ -28,6 +28,7 @@ export interface AppConfig {
         boolean
     >;
     captchaSiteKey: string | null;
+    logoUrl: string | null;
     churches: { id: number; name: string }[];
     defaultChurchId: number | null;
     prayer: { categories: Option[]; weeklyLimit: number };

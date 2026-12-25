@@ -11,7 +11,7 @@ use Illuminate\Console\Scheduling\Schedule;
 
 /**
  * Absensi: check-in at church (GPS within the radius or church WiFi),
- * "Siap bertugas" confirmations and reminders. Builds on Jadwal Pelayanan.
+ * "Konfirmasi hadir" confirmations and reminders. Builds on Jadwal Pelayanan.
  */
 class AttendanceServiceProvider extends ModuleServiceProvider
 {

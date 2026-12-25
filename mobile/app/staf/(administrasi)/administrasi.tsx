@@ -1,7 +1,6 @@
-import { router } from 'expo-router';
-
 import { TileGrid } from '@/components/staff';
-import { Body, Screen, TopBar } from '@/components/ui';
+import { PageTop } from '@/components/top-bar';
+import { Screen } from '@/components/ui';
 import { staffTiles } from '@/lib/staff-menu';
 import { useSession } from '@/lib/session';
 
@@ -14,18 +13,7 @@ export default function AdministrasiTab() {
 
     return (
         <Screen top>
-            <TopBar
-                title="Administrasi"
-                subtitle="Staf"
-                actions={[
-                    {
-                        icon: 'settings-outline',
-                        label: 'Pengaturan',
-                        onPress: () => router.push('/pengaturan'),
-                    },
-                ]}
-            />
-            <Body muted>Data jemaat, cabang dan hak akses.</Body>
+            <PageTop title="Administrasi" />
             <TileGrid tiles={tiles} />
         </Screen>
     );

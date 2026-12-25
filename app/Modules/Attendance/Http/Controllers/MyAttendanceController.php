@@ -13,7 +13,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * A servant's attendance: "Siap bertugas" and check-in.
+ * A servant's attendance: "Konfirmasi hadir" and check-in.
  */
 class MyAttendanceController extends Controller
 {
@@ -35,7 +35,7 @@ class MyAttendanceController extends Controller
         abort_unless($assignment->user_id === $request->user()->id, 403);
         $this->checkIns->confirm($assignment, 'web');
 
-        return back()->with('status', 'Terima kasih, Anda tercatat siap bertugas.');
+        return back()->with('status', 'Terima kasih, kehadiran Anda terkonfirmasi.');
     }
 
     public function checkIn(Request $request, Assignment $assignment): RedirectResponse
@@ -46,7 +46,7 @@ class MyAttendanceController extends Controller
     }
 
     /**
-     * One-click "Siap bertugas" from the reminder email (signed link).
+     * One-click "Konfirmasi hadir" from the reminder email (signed link).
      */
     public function confirmFromEmail(Assignment $assignment): Response
     {

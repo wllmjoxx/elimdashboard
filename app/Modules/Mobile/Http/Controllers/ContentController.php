@@ -46,6 +46,8 @@ class ContentController extends Controller
             'features' => collect(['devotionals', 'events', 'announcements', 'gallery', 'testimonies', 'prayer', 'members'])
                 ->mapWithKeys(fn (string $module) => [$module => $enabled($module)]),
             'captchaSiteKey' => $captcha->siteKey(),
+            // The church's own logo, shown everywhere in the app.
+            'logoUrl' => Branding::for(request()->user())['logoUrl'] ?? null,
             'churches' => Church::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'defaultChurchId' => Church::default()?->id,
             'prayer' => [

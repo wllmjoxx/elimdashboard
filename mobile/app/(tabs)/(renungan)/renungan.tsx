@@ -7,9 +7,9 @@ import {
     Empty,
     ErrorState,
     Loading,
-    PageTop,
     useTopInset,
 } from '@/components/ui';
+import { PageTop } from '@/components/top-bar';
 import { useTabBarInset } from '@/components/tab-inset';
 import { api } from '@/lib/api';
 import type { Devotional, Paginated } from '@/lib/types';
@@ -30,16 +30,14 @@ export default function DevotionalsScreen() {
     });
     const items = list.data?.pages.flatMap((page) => page.data) ?? [];
 
-    if (list.isPending) return <Loading />;
-
     return (
-        <Backdrop>
+        <Backdrop top>
             <FlatList
                 contentInsetAdjustmentBehavior="never"
                 style={{ backgroundColor: 'transparent' }}
                 contentContainerStyle={{
                     padding: space.lg,
-                    paddingTop: top + space.sm,
+                    paddingTop: top + space.xs,
                     paddingBottom: space.lg + inset,
                     gap: space.md,
                 }}
@@ -58,6 +56,7 @@ export default function DevotionalsScreen() {
                 ListHeaderComponent={
                     <View style={{ gap: space.md }}>
                         <PageTop title="Renungan" />
+                        {list.isPending ? <Loading /> : null}
                         {list.isError ? (
                             <ErrorState
                                 error={list.error}
@@ -67,7 +66,7 @@ export default function DevotionalsScreen() {
                     </View>
                 }
                 ListEmptyComponent={
-                    list.isError ? undefined : (
+                    list.isError || list.isPending ? undefined : (
                         <Empty>Belum ada renungan yang terbit.</Empty>
                     )
                 }

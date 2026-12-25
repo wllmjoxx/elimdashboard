@@ -256,7 +256,10 @@ class ScheduleView
                 'status' => $a->status->value,
                 'statusLabel' => $a->status->label(),
                 'viaSwap' => $a->swapped_from_id !== null,
-                'canSwap' => $a->status === AssignmentStatus::Assigned && $a->event->starts_at->isFuture(),
+                'canSwap' => $canSwap = $a->status === AssignmentStatus::Assigned && $a->event->starts_at->isFuture(),
+                // Teammates who are free that day, to ask as a replacement.
+                'candidates' => $canSwap ? $this->swaps->candidates($a) : [],
+                'date' => $a->event->local('starts_at')->toDateString(),
             ]),
             'incoming' => $swapQuery()->where('target_user_id', $user->id)->where('status', SwapStatus::Pending->value)->latest()->get()->map(fn (Swap $s) => $this->swap($s)),
             'outgoing' => $swapQuery()->where('requester_id', $user->id)->latest()->limit(20)->get()->map(fn (Swap $s) => $this->swap($s)),

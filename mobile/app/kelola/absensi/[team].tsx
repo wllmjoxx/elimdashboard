@@ -23,7 +23,7 @@ import {
 } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { errorText, kelola, type Saved } from '@/lib/kelola';
-import { fonts, radius, sf, space, usePalette } from '@/theme';
+import { radius, sf, space, usePalette } from '@/theme';
 
 type Row = {
     assignmentId: number;

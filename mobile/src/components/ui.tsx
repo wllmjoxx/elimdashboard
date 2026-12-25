@@ -1,8 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
     Children,
@@ -16,8 +14,6 @@ import {
 import { HeaderHeightContext } from 'expo-router/react-navigation';
 import {
     ActivityIndicator,
-    Modal,
-    Platform,
     Pressable,
     RefreshControl,
     ScrollView,
@@ -30,14 +26,18 @@ import {
     type ViewStyle,
 } from 'react-native';
 import {
-    SafeAreaView,
     useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 
+import { useAppConfig } from '@/lib/config';
+
+import { GlassBackdrop, GlassPane, glassShadow } from './glass';
+import { Sheet } from './sheet';
 import { useTabBarInset } from './tab-inset';
+import { tap } from './tap';
+import { TopActions } from './top-bar';
 
 import {
-    fonts,
     sf,
     type Palette,
     ember,
@@ -46,6 +46,8 @@ import {
     type,
     usePalette as usePagePalette,
 } from '@/theme';
+
+export { tap };
 
 // Building blocks of the app: soft rounded cards, pastel tints, pill
 // buttons and chips, in GGP Elim's orange with Archivo headings.
@@ -78,164 +80,6 @@ function usePalette(): Palette {
     };
 }
 
-/** Light tap feedback on iPhone. */
-export function tap() {
-    if (Platform.OS === 'ios') {
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    }
-}
-
-/**
- * Liquid glass edge (iOS 26): see-through fill and a rim that is bright on
- * the top-left, where the light falls, and faint on the bottom-right.
- */
-export function glassStyle(c: Palette, strong = false): ViewStyle {
-    return {
-        backgroundColor: strong ? c.glassStrong : c.glass,
-        borderWidth: 1,
-        borderTopColor: c.glassRim,
-        borderLeftColor: c.glassRim,
-        borderRightColor: c.glassRimLow,
-        borderBottomColor: c.glassRimLow,
-    };
-}
-
-/**
- * The rim of a convex pane (iOS 26 liquid glass): light bends at the
- * edges, so the top and bottom edges catch a bright line, the sides darken
- * a little, and a thin inner rim follows the curve. Place inside a clipped,
- * rounded parent.
- */
-export function GlassEdges({
-    radius: corner,
-}: {
-    radius: number;
-    /** Kept for older callers. */
-    bevel?: number;
-}) {
-    const c = usePalette();
-    const w = (alpha: number) =>
-        `rgba(255,255,255,${(c.dark ? alpha * 0.38 : alpha).toFixed(3)})`;
-
-    return (
-        <>
-            {/* Convex body: light pools at the top, a glint at the bottom. */}
-            <LinearGradient
-                colors={[w(0.4), w(0.08), w(0), w(0), w(0.06), w(0.26)]}
-                locations={[0, 0.07, 0.3, 0.72, 0.93, 1]}
-                style={StyleSheet.absoluteFill}
-            />
-            {/* Sides bend away from the light. */}
-            <LinearGradient
-                colors={[
-                    c.dark ? 'rgba(0,0,0,0.28)' : 'rgba(60,40,80,0.08)',
-                    'rgba(0,0,0,0)',
-                    'rgba(0,0,0,0)',
-                    c.dark ? 'rgba(0,0,0,0.28)' : 'rgba(60,40,80,0.08)',
-                ]}
-                locations={[0, 0.08, 0.92, 1]}
-                start={{ x: 0, y: 0.5 }}
-                end={{ x: 1, y: 0.5 }}
-                style={StyleSheet.absoluteFill}
-            />
-            {/* Specular glints on two corners. */}
-            <Glint
-                size={corner * 2.2}
-                top={-corner * 0.6}
-                left={-corner * 0.6}
-                c={c}
-            />
-            <Glint
-                size={corner * 1.6}
-                bottom={-corner * 0.5}
-                right={-corner * 0.5}
-                c={c}
-                soft
-            />
-            {/* Thick glass rim: light caught inside the edge, brightest
-                top-left, a soft glow rather than a drawn line. */}
-            <View
-                pointerEvents="none"
-                style={[
-                    StyleSheet.absoluteFill,
-                    { borderRadius: corner, boxShadow: rimShadow(c) },
-                ]}
-            />
-        </>
-    );
-}
-
-/** Inset shadows that read as the thick, glowing rim of a glass slab. */
-export function rimShadow(c: Palette) {
-    const k = c.dark ? 0.42 : 1;
-    const a = (alpha: number) => (alpha * k).toFixed(3);
-
-    return [
-        `inset 0 2px 1px rgba(255,255,255,${a(1)})`,
-        `inset 0 0 0 1px rgba(255,255,255,${a(0.3)})`,
-        `inset 0 0 6px 1px rgba(255,255,255,${a(0.55)})`,
-        `inset 8px 12px 18px -6px rgba(255,255,255,${a(0.85)})`,
-        `inset -6px -10px 18px -6px rgba(255,255,255,${a(0.5)})`,
-        `inset 0 -14px 26px -10px ${c.dark ? 'rgba(0,0,0,0.4)' : 'rgba(70,50,110,0.14)'}`,
-    ].join(', ');
-}
-
-function Glint({
-    size,
-    c,
-    soft,
-    ...place
-}: {
-    size: number;
-    c: Palette;
-    soft?: boolean;
-    top?: number;
-    left?: number;
-    right?: number;
-    bottom?: number;
-}) {
-    const peak = (c.dark ? 0.1 : 0.32) * (soft ? 0.6 : 1);
-
-    return (
-        <View
-            style={{
-                position: 'absolute',
-                width: size,
-                height: size,
-                alignItems: 'center',
-                justifyContent: 'center',
-                ...place,
-            }}
-        >
-            {GLINT_RINGS.map((scale) => (
-                <View
-                    key={scale}
-                    style={{
-                        position: 'absolute',
-                        width: size * scale,
-                        height: size * scale,
-                        borderRadius: size,
-                        backgroundColor: '#ffffff',
-                        opacity: peak / GLINT_RINGS.length,
-                    }}
-                />
-            ))}
-        </View>
-    );
-}
-
-const GLINT_RINGS = Array.from({ length: 10 }, (_, i) => 1 - i * 0.09);
-
-/** Soft drop shadow that lifts a glass surface off the page. */
-export function depth(c: Palette, level: 1 | 2 = 1): ViewStyle {
-    return {
-        shadowColor: c.glassShadow,
-        shadowOpacity: c.dark ? 0.55 : level === 1 ? 0.16 : 0.22,
-        shadowRadius: level === 1 ? 24 : 34,
-        shadowOffset: { width: 0, height: level === 1 ? 12 : 18 },
-    };
-}
-
 /**
  * A surface. By default a flat iOS card (white group on the grey page);
  * with `overlay` a pane of liquid glass, for things that float over the
@@ -261,30 +105,11 @@ export function Glass({
     label?: string;
 }) {
     const c = usePalette();
-    const pane = overlay ? (
-        <View
-            pointerEvents="none"
-            style={[
-                StyleSheet.absoluteFill,
-                { borderRadius: corner, overflow: 'hidden' },
-            ]}
-        >
-            <BlurView
-                intensity={100}
-                tint={c.dark ? 'systemUltraThinMaterialDark' : 'default'}
-                experimentalBlurMethod="dimezisBlurView"
-                style={StyleSheet.absoluteFill}
-            />
-            <View
-                style={[StyleSheet.absoluteFill, { backgroundColor: c.glass }]}
-            />
-            <GlassEdges radius={corner} />
-        </View>
-    ) : null;
+    const pane = overlay ? <GlassPane radius={corner} dense /> : null;
     const base = (pressed: boolean): ViewStyle => ({
         borderRadius: corner,
         ...(overlay
-            ? depth(c, 2)
+            ? glassShadow(c)
             : {
                   backgroundColor: pressed ? c.pressed : c.card,
                   overflow: 'hidden',
@@ -325,124 +150,92 @@ export function useContentTop(): number {
     return useContext(HeaderHeightContext) ?? 0;
 }
 
-/** Full-screen ambient light, for screens built on a list. */
-export function Backdrop({ children }: { children: ReactNode }) {
+/**
+ * Faint warm and cool light at the top of every page, as on the website's
+ * admin pages, so the glass above it has something to show.
+ */
+function PageLight() {
+    const c = usePalette();
+    const k = c.dark ? 1 : 0.75;
+
+    return (
+        <View
+            pointerEvents="none"
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 360 }}
+        >
+            <LinearGradient
+                colors={[`rgba(249,115,22,${0.17 * k})`, 'rgba(249,115,22,0)']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 0.62, y: 0.8 }}
+                style={StyleSheet.absoluteFill}
+            />
+            <LinearGradient
+                colors={[`rgba(124,92,246,${0.13 * k})`, 'rgba(124,92,246,0)']}
+                start={{ x: 1, y: 0 }}
+                end={{ x: 0.42, y: 0.72 }}
+                style={StyleSheet.absoluteFill}
+            />
+        </View>
+    );
+}
+
+/** Page of a screen built on a list; `top` adds the floating buttons. */
+export function Backdrop({
+    children,
+    top,
+}: {
+    children: ReactNode;
+    top?: boolean;
+}) {
     const c = usePalette();
 
     return (
         <View style={{ flex: 1, backgroundColor: c.background }}>
-            {children}
+            <GlassBackdrop>
+                <View style={{ flex: 1, backgroundColor: c.background }}>
+                    <PageLight />
+                    {children}
+                </View>
+            </GlassBackdrop>
+            {top ? <TopActions /> : null}
         </View>
     );
 }
 
 /**
- * Coloured light behind every screen, so the glass has something to show
- * through: soft orange, violet, blue and gold, like iOS wallpapers.
+ * Icon of a row: one colour on a quiet tile, so the shape carries the
+ * meaning. Red only for something that deletes or signs out.
  */
-export function Ambient() {
-    const c = usePalette();
-    const [a, b, d, e] = c.ambient;
-
-    return (
-        <View
-            pointerEvents="none"
-            style={[
-                StyleSheet.absoluteFill,
-                { backgroundColor: c.background, overflow: 'hidden' },
-            ]}
-        >
-            <Blob color={a} size={520} left={-220} top={-160} c={c} />
-            <Blob color={b} size={480} right={-220} top={160} c={c} />
-            <Blob color={d} size={520} left={-180} bottom={-40} c={c} />
-            <Blob color={e} size={380} right={-140} bottom={-160} c={c} />
-        </View>
-    );
-}
-
-function Blob({
-    color,
-    size,
-    c,
-    ...place
-}: {
-    color: string;
-    size: number;
-    c: Palette;
-    left?: number;
-    right?: number;
-    top?: number;
-    bottom?: number;
-}) {
-    return (
-        <View
-            style={{
-                position: 'absolute',
-                width: size,
-                height: size,
-                alignItems: 'center',
-                justifyContent: 'center',
-                ...place,
-            }}
-        >
-            {BLOB_RINGS.map((scale) => (
-                <View
-                    key={scale}
-                    style={{
-                        position: 'absolute',
-                        width: size * scale,
-                        height: size * scale,
-                        borderRadius: size,
-                        backgroundColor: color,
-                        opacity: c.ambientStrength / 7,
-                    }}
-                />
-            ))}
-        </View>
-    );
-}
-
-// Many faint rings read as one soft light (no blur needed, fast on Android).
-const BLOB_RINGS = Array.from({ length: 30 }, (_, i) => 1 - i * 0.031);
-
-/** Two-colour fill of the round icons on menu cards, as on Pilih akses. */
-export const toneGradient: Record<
-    Exclude<Tone, 'plain'> | 'danger',
-    [string, string]
-> = {
-    flame: ['#fb923c', '#ea580c'],
-    gold: ['#fbbf24', '#d97706'],
-    iris: ['#a78bfa', '#7c3aed'],
-    sky: ['#60a5fa', '#2563eb'],
-    success: ['#34d399', '#059669'],
-    danger: ['#f87171', '#dc2626'],
-};
-
-/** iOS settings icon: rounded square in a tone, white glyph. */
 export function IconOrb({
     icon,
-    tone = 'flame',
-    size = 30,
+    danger,
+    size = 34,
 }: {
     icon: keyof typeof Ionicons.glyphMap;
-    tone?: keyof typeof toneGradient;
+    danger?: boolean;
     size?: number;
+    /** Kept for older callers; icons have one colour now. */
+    tone?: Exclude<Tone, 'plain'>;
 }) {
+    const c = usePalette();
+
     return (
-        <LinearGradient
-            colors={toneGradient[tone]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 0, y: 1 }}
+        <View
             style={{
                 width: size,
                 height: size,
-                borderRadius: size * 0.27,
+                borderRadius: size * 0.3,
                 alignItems: 'center',
                 justifyContent: 'center',
+                backgroundColor: danger ? c.crossSoft : c.fill,
             }}
         >
-            <Ionicons name={icon} size={size * 0.6} color="#ffffff" />
-        </LinearGradient>
+            <Ionicons
+                name={icon}
+                size={Math.round(size * 0.56)}
+                color={danger ? c.cross : c.text}
+            />
+        </View>
     );
 }
 
@@ -474,33 +267,34 @@ export function Screen({
     refreshing?: boolean;
     onRefresh?: () => void;
     padded?: boolean;
-    /** Tab root without a system header: keep clear of the status bar. */
+    /** Main page: large title in the page, floating buttons beside it. */
     top?: boolean;
 }) {
     const c = usePalette();
     const inset = useTabBarInset();
     const headerTop = useContentTop();
+    const insets = useSafeAreaInsets();
 
     return (
-        <SafeAreaView
-            edges={top ? ['top', 'left', 'right'] : ['left', 'right']}
-            style={{ flex: 1, backgroundColor: c.background }}
-        >
+        <Backdrop top={top}>
             <ScrollView
                 scrollIndicatorInsets={{ bottom: inset }}
                 contentContainerStyle={{
-                    padding: padded ? space.lg : 0,
-                    paddingTop: (padded ? space.lg : 0) + (top ? 0 : headerTop),
-                    paddingBottom: space.xxl + inset,
-                    gap: space.xl,
+                    paddingHorizontal: padded ? space.lg : 0,
+                    paddingTop: top
+                        ? insets.top + space.xs
+                        : headerTop + (padded ? space.md : 0),
+                    paddingBottom: space.xxl + (inset || insets.bottom),
+                    gap: space.lg + 4,
                 }}
                 refreshControl={
                     onRefresh ? (
                         <RefreshControl
                             refreshing={!!refreshing}
                             onRefresh={onRefresh}
-                            tintColor={c.flame}
+                            tintColor={c.muted}
                             colors={[c.flame]}
+                            progressViewOffset={top ? insets.top : headerTop}
                         />
                     ) : undefined
                 }
@@ -510,7 +304,7 @@ export function Screen({
             >
                 {children}
             </ScrollView>
-        </SafeAreaView>
+        </Backdrop>
     );
 }
 
@@ -525,7 +319,7 @@ export function Label({
     const c = usePalette();
 
     return (
-        <Text style={[type.label, { color: color ?? c.flameStrong }]}>
+        <Text style={[type.label, { color: color ?? c.muted }]}>
             {children}
         </Text>
     );
@@ -722,139 +516,13 @@ function Glow({
     );
 }
 
-/**
- * Top of a tab screen, in place of the system header: the GGP ELIM
- * wordmark (or a title) on the left, round icon buttons on the right.
- */
-export function TopBar({
-    title,
-    subtitle,
-    actions = [],
-}: {
-    title?: string;
-    subtitle?: string;
-    actions?: {
-        icon: keyof typeof Ionicons.glyphMap;
-        label: string;
-        onPress: () => void;
-        badge?: boolean;
-    }[];
-}) {
-    const c = usePalette();
-
-    return (
-        <View
-            style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.md,
-                paddingTop: space.xs,
-            }}
-        >
-            {title ? (
-                <View style={{ flex: 1 }}>
-                    {subtitle ? <Label>{subtitle}</Label> : null}
-                    <Text
-                        accessibilityRole="header"
-                        style={[
-                            type.display,
-                            { fontSize: 34, lineHeight: 41, color: c.text },
-                        ]}
-                    >
-                        {title}
-                    </Text>
-                </View>
-            ) : (
-                <View
-                    style={{
-                        flex: 1,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: space.sm + 2,
-                    }}
-                >
-                    <View
-                        style={{
-                            width: 40,
-                            height: 40,
-                            borderRadius: 20,
-                            backgroundColor: c.ink,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                        }}
-                    >
-                        <FlameMark size={20} />
-                    </View>
-                    <View>
-                        <Text
-                            style={{
-                                ...sf.black,
-                                fontSize: 17,
-                                letterSpacing: 0.4,
-                                color: c.text,
-                            }}
-                        >
-                            GGP ELIM
-                        </Text>
-                        <Text
-                            style={[
-                                type.label,
-                                { fontSize: 9, color: c.muted, marginTop: -1 },
-                            ]}
-                        >
-                            Rumah Kasih Karunia
-                        </Text>
-                    </View>
-                </View>
-            )}
-            {actions.map((action) => (
-                <Pressable
-                    key={action.label}
-                    accessibilityRole="button"
-                    accessibilityLabel={action.label}
-                    hitSlop={6}
-                    onPress={() => {
-                        tap();
-                        action.onPress();
-                    }}
-                    style={({ pressed }) => ({
-                        width: 44,
-                        height: 44,
-                        borderRadius: 22,
-                        ...glassStyle(c, true),
-                        ...depth(c),
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transform: [{ scale: pressed ? 0.94 : 1 }],
-                    })}
-                >
-                    <Ionicons name={action.icon} size={20} color={c.text} />
-                    {action.badge ? (
-                        <View
-                            style={{
-                                position: 'absolute',
-                                top: 10,
-                                right: 11,
-                                width: 8,
-                                height: 8,
-                                borderRadius: 4,
-                                backgroundColor: c.flame,
-                                borderWidth: 1.5,
-                                borderColor: c.card,
-                            }}
-                        />
-                    ) : null}
-                </Pressable>
-            ))}
-        </View>
-    );
-}
-
-/** GGP Elim's flame (the app icon's mark), orange to gold. */
+/** The church's logo from Admin, else GGP Elim's flame. */
 export function FlameMark({ size = 20 }: { size?: number }) {
+    const logo = useAppConfig().data?.logoUrl;
+
     return (
         <Image
-            source={require('../../assets/splash-icon.png')}
+            source={logo ?? require('../../assets/splash-icon.png')}
             style={{ width: size, height: size }}
             contentFit="contain"
             accessibilityIgnoresInvertColors
@@ -911,7 +579,7 @@ export function Button({
                 gap: space.sm,
                 backgroundColor: background,
                 borderRadius: radius.pill,
-                minHeight: size === 'sm' ? 38 : 50,
+                minHeight: size === 'sm' ? 36 : 50,
                 paddingHorizontal: size === 'sm' ? space.lg : space.xl,
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -934,7 +602,7 @@ export function Button({
                         style={[
                             type.button,
                             { color: foreground },
-                            size === 'sm' && { fontSize: 13 },
+                            size === 'sm' && { fontSize: 14, letterSpacing: -0.1 },
                         ]}
                     >
                         {title}
@@ -958,10 +626,13 @@ export function Field({
     return (
         <View style={{ gap: space.sm }}>
             <Text
-                style={[
-                    type.label,
-                    { color: c.muted, marginLeft: onCard ? 2 : space.lg },
-                ]}
+                style={{
+                    ...sf.ui,
+                    fontSize: 14,
+                    letterSpacing: -0.1,
+                    color: c.text,
+                    marginLeft: 2,
+                }}
             >
                 {label}
             </Text>
@@ -1122,9 +793,84 @@ export function Chips<T extends string>({
     );
 }
 
-/**
- * Like Chips, but several can be on (e.g. a role's abilities).
- */
+/** One line of a list of choices, with a check when it is on. */
+function ChoiceRow({
+    label,
+    detail,
+    active,
+    first,
+    disabled,
+    role,
+    onPress,
+}: {
+    label: string;
+    detail?: string;
+    active: boolean;
+    first: boolean;
+    disabled?: boolean;
+    role: 'radio' | 'checkbox';
+    onPress: () => void;
+}) {
+    const c = usePalette();
+
+    return (
+        <Pressable
+            accessibilityRole={role}
+            accessibilityState={
+                role === 'radio'
+                    ? { selected: active, disabled }
+                    : { checked: active, disabled }
+            }
+            disabled={disabled}
+            onPress={() => {
+                tap();
+                onPress();
+            }}
+            style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.md,
+                minHeight: 50,
+                paddingHorizontal: space.lg,
+                paddingVertical: space.sm + 2,
+                borderTopWidth: first ? 0 : StyleSheet.hairlineWidth,
+                borderTopColor: c.border,
+                backgroundColor: pressed ? c.pressed : 'transparent',
+            })}
+        >
+            <View style={{ flex: 1, gap: 1 }}>
+                <Text
+                    style={{
+                        ...sf.body,
+                        fontSize: 17,
+                        letterSpacing: -0.4,
+                        color: c.text,
+                    }}
+                >
+                    {label}
+                </Text>
+                {detail ? (
+                    <Text
+                        style={{ ...sf.body, fontSize: 14, color: c.muted }}
+                    >
+                        {detail}
+                    </Text>
+                ) : null}
+            </View>
+            {role === 'checkbox' ? (
+                <Ionicons
+                    name={active ? 'checkmark-circle' : 'ellipse-outline'}
+                    size={24}
+                    color={active ? c.flame : c.tertiary}
+                />
+            ) : active ? (
+                <Ionicons name="checkmark" size={22} color={c.flame} />
+            ) : null}
+        </Pressable>
+    );
+}
+
+/** List of things that can each be on or off (e.g. a role's rights). */
 export function MultiChips({
     options,
     value,
@@ -1136,30 +882,34 @@ export function MultiChips({
     onChange: (value: string[]) => void;
     disabled?: boolean;
 }) {
-    return (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            {options.map((option) => {
-                const active = value.includes(option.value);
+    const c = usePalette();
+    const onCard = useContext(OnCard);
 
-                return (
-                    <Chip
-                        key={option.value}
-                        label={option.label}
-                        active={active}
-                        disabled={disabled}
-                        role="checkbox"
-                        onPress={() =>
-                            onChange(
-                                active
-                                    ? value.filter(
-                                          (item) => item !== option.value,
-                                      )
-                                    : [...value, option.value],
-                            )
-                        }
-                    />
-                );
-            })}
+    return (
+        <View
+            style={{
+                borderRadius: radius.field + 4,
+                overflow: 'hidden',
+                backgroundColor: onCard ? c.fill : c.card,
+            }}
+        >
+            {options.map((option, index) => (
+                <ChoiceRow
+                    key={option.value}
+                    label={option.label}
+                    active={value.includes(option.value)}
+                    first={index === 0}
+                    disabled={disabled}
+                    role="checkbox"
+                    onPress={() =>
+                        onChange(
+                            value.includes(option.value)
+                                ? value.filter((item) => item !== option.value)
+                                : [...value, option.value],
+                        )
+                    }
+                />
+            ))}
         </View>
     );
 }
@@ -1245,13 +995,16 @@ export function Select<T extends string>({
     onChange,
     placeholder = 'Pilih',
     error,
+    empty = 'Belum ada pilihan.',
 }: {
     label: string;
     value: T | null;
-    options: { value: T; label: string }[];
+    options: { value: T; label: string; detail?: string }[];
     onChange: (value: T) => void;
     placeholder?: string;
     error?: string;
+    /** Shown in the sheet when there is nothing to choose. */
+    empty?: string;
 }) {
     const c = usePalette();
     const onCard = useContext(OnCard);
@@ -1261,10 +1014,13 @@ export function Select<T extends string>({
     return (
         <View style={{ gap: space.sm }}>
             <Text
-                style={[
-                    type.label,
-                    { color: c.muted, marginLeft: onCard ? 2 : space.lg },
-                ]}
+                style={{
+                    ...sf.ui,
+                    fontSize: 14,
+                    letterSpacing: -0.1,
+                    color: c.text,
+                    marginLeft: 2,
+                }}
             >
                 {label}
             </Text>
@@ -1291,12 +1047,12 @@ export function Select<T extends string>({
                         flex: 1,
                         ...sf.body,
                         fontSize: 17,
-                        color: current ? c.text : c.tertiary,
+                        color: current ? c.text : c.muted,
                     }}
                 >
                     {current?.label ?? placeholder}
                 </Text>
-                <Ionicons name="chevron-expand" size={18} color={c.tertiary} />
+                <Ionicons name="chevron-down" size={18} color={c.muted} />
             </Pressable>
             {error ? (
                 <Text
@@ -1310,99 +1066,34 @@ export function Select<T extends string>({
                 </Text>
             ) : null}
 
-            <Modal
-                visible={open}
-                transparent
-                animationType="slide"
-                onRequestClose={() => setOpen(false)}
-            >
-                <Pressable
-                    style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.2)' }}
-                    onPress={() => setOpen(false)}
-                    accessibilityLabel="Tutup"
-                />
-                <SafeAreaView
-                    edges={['bottom']}
-                    style={{
-                        margin: space.sm,
-                        marginTop: 0,
-                        borderRadius: 36,
-                        paddingTop: space.sm,
-                        paddingBottom: space.sm,
-                        ...depth(c, 2),
-                    }}
-                >
-                    <SheetGlass />
+            <Sheet open={open} onClose={() => setOpen(false)} title={label}>
+                {options.length === 0 ? (
+                    <Empty>{empty}</Empty>
+                ) : (
                     <View
                         style={{
-                            alignSelf: 'center',
-                            width: 40,
-                            height: 5,
-                            borderRadius: 3,
-                            backgroundColor: c.tertiary,
-                            marginBottom: space.md,
+                            borderRadius: 22,
+                            overflow: 'hidden',
+                            backgroundColor: c.card,
                         }}
-                    />
-                    <Text
-                        style={[
-                            type.display,
-                            {
-                                fontSize: 18,
-                                color: c.text,
-                                paddingHorizontal: space.xl,
-                                marginBottom: space.sm,
-                            },
-                        ]}
                     >
-                        {label}
-                    </Text>
-                    <ScrollView style={{ maxHeight: 420 }}>
-                        {options.map((option) => {
-                            const active = option.value === value;
-
-                            return (
-                                <Pressable
-                                    key={option.value}
-                                    accessibilityRole="radio"
-                                    accessibilityState={{ selected: active }}
-                                    onPress={() => {
-                                        tap();
-                                        onChange(option.value);
-                                        setOpen(false);
-                                    }}
-                                    style={({ pressed }) => ({
-                                        flexDirection: 'row',
-                                        alignItems: 'center',
-                                        paddingHorizontal: space.xl,
-                                        minHeight: 50,
-                                        backgroundColor: pressed
-                                            ? c.fill
-                                            : 'transparent',
-                                    })}
-                                >
-                                    <Text
-                                        style={{
-                                            flex: 1,
-                                            ...(active ? sf.bodySemi : sf.body),
-                                            fontSize: 17,
-                                            color: c.text,
-                                        }}
-                                    >
-                                        {option.label}
-                                    </Text>
-                                    {active ? (
-                                        <Ionicons
-                                            name="checkmark"
-                                            size={22}
-                                            color={c.flame}
-                                        />
-                                    ) : null}
-                                </Pressable>
-                            );
-                        })}
-                    </ScrollView>
-                </SafeAreaView>
-            </Modal>
+                        {options.map((option, index) => (
+                            <ChoiceRow
+                                key={option.value}
+                                label={option.label}
+                                detail={option.detail}
+                                active={option.value === value}
+                                first={index === 0}
+                                role="radio"
+                                onPress={() => {
+                                    onChange(option.value);
+                                    setOpen(false);
+                                }}
+                            />
+                        ))}
+                    </View>
+                )}
+            </Sheet>
         </View>
     );
 }
@@ -1491,7 +1182,13 @@ export function ErrorState({
     );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
+export function Empty({
+    children,
+    icon = 'file-tray-outline',
+}: {
+    children: ReactNode;
+    icon?: keyof typeof Ionicons.glyphMap;
+}) {
     const c = usePalette();
 
     return (
@@ -1507,16 +1204,12 @@ export function Empty({ children }: { children: ReactNode }) {
                     width: 56,
                     height: 56,
                     borderRadius: 28,
-                    backgroundColor: c.flameSoft,
+                    backgroundColor: c.fill,
                     alignItems: 'center',
                     justifyContent: 'center',
                 }}
             >
-                <Ionicons
-                    name="sparkles-outline"
-                    size={24}
-                    color={c.flameStrong}
-                />
+                <Ionicons name={icon} size={24} color={c.muted} />
             </View>
             <Text
                 style={{
@@ -1555,10 +1248,14 @@ export function MenuList({
         <View style={{ gap: 7 }}>
             {title ? (
                 <Text
-                    style={[
-                        type.label,
-                        { color: c.muted, marginLeft: space.lg },
-                    ]}
+                    accessibilityRole="header"
+                    style={{
+                        ...sf.uiBold,
+                        fontSize: 15,
+                        letterSpacing: -0.2,
+                        color: c.muted,
+                        marginLeft: space.lg,
+                    }}
                 >
                     {title}
                 </Text>
@@ -1605,7 +1302,7 @@ export function MenuList({
 }
 
 // Separators start where the row's text starts (after the icon).
-const ROW_TEXT_INSET = space.lg + 30 + space.md;
+const ROW_TEXT_INSET = space.lg + 34 + space.md;
 
 /**
  * One row of a MenuList (iOS settings row): icon square, title, optional
@@ -1673,7 +1370,7 @@ export function MenuItem({
                     contentFit="cover"
                 />
             ) : icon ? (
-                <IconOrb icon={icon} tone={danger ? 'danger' : tone} />
+                <IconOrb icon={icon} danger={danger} />
             ) : null}
             <View style={{ flex: 1, gap: 1 }}>
                 {eyebrow ? (
@@ -1682,7 +1379,7 @@ export function MenuItem({
                             type.label,
                             {
                                 fontSize: 12,
-                                color: eyebrowColor ?? c.flameStrong,
+                                color: eyebrowColor ?? c.muted,
                             },
                         ]}
                     >
@@ -1722,39 +1419,6 @@ export function MenuItem({
                 <Ionicons name="chevron-forward" size={18} color={c.tertiary} />
             )}
         </Pressable>
-    );
-}
-
-/** Liquid glass filling a sheet or menu that floats over the page. */
-export function SheetGlass({ radius: corner = 36 }: { radius?: number }) {
-    const c = usePalette();
-
-    return (
-        <View
-            pointerEvents="none"
-            style={[
-                StyleSheet.absoluteFill,
-                { borderRadius: corner, overflow: 'hidden' },
-            ]}
-        >
-            <BlurView
-                intensity={100}
-                tint={c.dark ? 'systemUltraThinMaterialDark' : 'default'}
-                experimentalBlurMethod="dimezisBlurView"
-                style={StyleSheet.absoluteFill}
-            />
-            <View
-                style={[
-                    StyleSheet.absoluteFill,
-                    {
-                        backgroundColor: c.dark
-                            ? 'rgba(30,30,34,0.55)'
-                            : 'rgba(255,255,255,0.6)',
-                    },
-                ]}
-            />
-            <GlassEdges radius={corner} />
-        </View>
     );
 }
 
@@ -1853,7 +1517,7 @@ export function MonthBar({
                 opacity: onPress ? 1 : 0.35,
             })}
         >
-            <Ionicons name={name} size={20} color={c.flame} />
+            <Ionicons name={name} size={20} color={c.text} />
         </Pressable>
     );
 
@@ -2121,7 +1785,7 @@ export function Pill({
     );
 }
 
-/** Round icon button for a screen header (e.g. "+ new"). */
+/** Round glass button for the right side of a header (e.g. add). */
 export function HeaderButton({
     icon,
     label,
@@ -2137,22 +1801,22 @@ export function HeaderButton({
         <Pressable
             accessibilityRole="button"
             accessibilityLabel={label}
-            hitSlop={8}
             onPress={() => {
                 tap();
                 onPress();
             }}
             style={({ pressed }) => ({
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                backgroundColor: c.fill,
+                width: 44,
+                height: 44,
+                borderRadius: 22,
                 alignItems: 'center',
                 justifyContent: 'center',
                 opacity: pressed ? 0.6 : 1,
+                ...glassShadow(c),
             })}
         >
-            <Ionicons name={icon} size={24} color={c.flame} />
+            <GlassPane radius={22} />
+            <Ionicons name={icon} size={22} color={c.text} />
         </Pressable>
     );
 }
@@ -2233,7 +1897,6 @@ export function Avatar({
 export function Stat({
     value,
     label,
-    tone = 'flame',
     onPress,
 }: {
     value: number | string;
@@ -2254,7 +1917,7 @@ export function Stat({
                     ...sf.display,
                     fontSize: 28,
                     letterSpacing: -0.6,
-                    color: toneColor(c, tone),
+                    color: c.text,
                 }}
             >
                 {value}
@@ -2266,55 +1929,8 @@ export function Stat({
     );
 }
 
-function toneColor(c: Palette, tone: Exclude<Tone, 'plain'>): string {
-    return {
-        flame: c.flame,
-        gold: c.gold,
-        iris: c.iris,
-        sky: c.sky,
-        success: c.success,
-    }[tone];
-}
-
 // Many faint rings read as one soft light (no blur needed).
 const RINGS = Array.from({ length: 14 }, (_, i) => 1 - i * 0.065);
-
-/**
- * Top of a tab: big title and the round gear to Pengaturan (or a close
- * button for screens opened on top of the app, like Pelayanan saya).
- */
-export function PageTop({
-    title,
-    subtitle,
-    close,
-}: {
-    title: string;
-    subtitle?: string;
-    close?: boolean;
-}) {
-    return (
-        <TopBar
-            title={title}
-            subtitle={subtitle}
-            actions={[
-                close
-                    ? {
-                          icon: 'close',
-                          label: 'Tutup',
-                          onPress: () =>
-                              router.canGoBack()
-                                  ? router.back()
-                                  : router.replace('/'),
-                      }
-                    : {
-                          icon: 'settings-outline',
-                          label: 'Pengaturan',
-                          onPress: () => router.push('/pengaturan'),
-                      },
-            ]}
-        />
-    );
-}
 
 /** Safe-area top padding for lists that are not inside a Screen. */
 export function useTopInset(): number {

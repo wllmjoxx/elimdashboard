@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import type { Announcement, ChurchEvent, Devotional } from '@/lib/types';
-import { fonts, sf, radius, space, usePalette } from '@/theme';
+import { sf, radius, space, usePalette } from '@/theme';
 
 import { Body, Heading, Label, Panel } from './ui';
 

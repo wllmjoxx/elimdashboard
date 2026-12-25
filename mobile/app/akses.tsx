@@ -10,7 +10,7 @@ import { ErrorState, FlameMark, Loading, Screen, tap } from '@/components/ui';
 import { usePortal, useServiceHome } from '@/lib/portal';
 import { useSession } from '@/lib/session';
 import type { Portal } from '@/lib/types';
-import { ember, fonts, sf, radius, space, type } from '@/theme';
+import { ember, sf, radius, space, type } from '@/theme';
 
 const look: Record<
     Portal['key'],

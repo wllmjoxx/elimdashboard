@@ -22,11 +22,11 @@ export default function MySwaps({ outgoing, answered, flash }: Props) {
 
     return (
         <>
-            <Head title="Tukar jadwal" />
+            <Head title="Request Switch Schedule" />
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <PageHeader
                     icon={ArrowLeftRight}
-                    title="Tukar jadwal"
+                    title="Request Switch Schedule"
                     description="Minta tukar dari tugas Anda di Jadwal Saya."
                 />
                 {flash && (
@@ -41,7 +41,7 @@ export default function MySwaps({ outgoing, answered, flash }: Props) {
                 {swaps.length === 0 ? (
                     <EmptyState
                         icon={ArrowLeftRight}
-                        title="Belum ada tukar jadwal"
+                        title="Belum ada permintaan"
                         action={
                             <Button variant="outline" asChild>
                                 <Link href="/pelayanan/jadwal">
@@ -103,6 +103,6 @@ export default function MySwaps({ outgoing, answered, flash }: Props) {
 MySwaps.layout = {
     breadcrumbs: [
         { title: 'Izin & Tukar', href: '/pelayanan/jadwal/izin' },
-        { title: 'Tukar jadwal', href: '/pelayanan/jadwal/tukar' },
+        { title: 'Request Switch Schedule', href: '/pelayanan/jadwal/tukar' },
     ],
 };

@@ -29,7 +29,7 @@ import {
 import { API_URL, ApiError } from '@/lib/api';
 import { confirm, errorText, kelola, type Saved } from '@/lib/kelola';
 import { shareServerImage } from '@/lib/share-image';
-import { fonts, radius, sf, space, usePalette } from '@/theme';
+import { radius, sf, space, usePalette } from '@/theme';
 
 type Need = {
     positionId: number;
