@@ -14,6 +14,7 @@ export function useLiquidLens<T extends HTMLElement>({
     radius = 24,
     edge = 14,
     strength = 26,
+    blur = 9,
 }: {
     /** Corner radius of the element, in px. */
     radius?: number;
@@ -21,6 +22,8 @@ export function useLiquidLens<T extends HTMLElement>({
     edge?: number;
     /** How much the rim bends what is behind it. */
     strength?: number;
+    /** How soft what lies behind becomes; lower is clearer. */
+    blur?: number;
 } = {}): {
     ref: RefObject<T | null>;
     style: CSSProperties | undefined;
@@ -93,7 +96,7 @@ export function useLiquidLens<T extends HTMLElement>({
                 />
                 <feGaussianBlur
                     in="SourceGraphic"
-                    stdDeviation="9"
+                    stdDeviation={blur}
                     result="soft"
                 />
                 <feDisplacementMap
