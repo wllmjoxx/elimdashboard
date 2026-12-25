@@ -47,6 +47,13 @@
                 $brandLogo = null;
             }
         @endphp
+        @if ($bare ?? false)
+            @php($now = now('Asia/Jakarta')->locale('id'))
+            <p class="font-display" style="position:absolute;top:2.5rem;right:1.5rem;margin:0;text-align:right;line-height:1.3;">
+                <span id="clock-time" style="display:block;font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums;">{{ $now->format('H.i') }} WIB</span>
+                <span id="clock-date" style="display:block;font-size:.8125rem;opacity:.7;">{{ $now->translatedFormat('l, j F Y') }}</span>
+            </p>
+        @endif
         <a href="/" class="flex items-center gap-3 self-start" style="display:flex;align-items:center;gap:.75rem;color:inherit;text-decoration:none;">
             @if ($brandLogo)
                 <img src="{{ $brandLogo }}" alt="GGP Elim" style="height:2.75rem;width:auto;max-width:10rem;object-fit:contain;">
@@ -89,16 +96,24 @@
             @endunless
         </div>
 
-        @unless ($bare ?? false)
         <p class="text-xs text-band-muted" style="font-size:.75rem;opacity:.6;">
             Gereja Gerakan Pentakosta Jemaat Elim Ciputat
         </p>
-        @endunless
     </main>
     <script nonce="{{ Vite::cspNonce() }}">
         // "Kembali": the previous page of this site, else Beranda. When the
         // app drew this page over the current one (address bar unchanged),
         // that page is simply reloaded.
+        // The time in Jakarta, whatever the visitor's own clock is set to.
+        var time = document.getElementById('clock-time');
+        if (time) {
+            var zone = { timeZone: 'Asia/Jakarta' };
+            setInterval(function () {
+                var now = new Date();
+                time.textContent = new Intl.DateTimeFormat('id-ID', Object.assign({ hour: '2-digit', minute: '2-digit' }, zone)).format(now) + ' WIB';
+                document.getElementById('clock-date').textContent = new Intl.DateTimeFormat('id-ID', Object.assign({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }, zone)).format(now);
+            }, 1000);
+        }
         document.querySelectorAll('[data-reload]').forEach(function (link) {
             link.addEventListener('click', function (event) {
                 event.preventDefault();
