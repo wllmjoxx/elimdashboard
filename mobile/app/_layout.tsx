@@ -23,6 +23,7 @@ import { isOlder } from '@/lib/api';
 import { useAppConfig } from '@/lib/config';
 import { PortalProvider } from '@/lib/portal';
 import { SessionProvider, useSession } from '@/lib/session';
+import { useVisits } from '@/lib/visits';
 import { space, usePalette } from '@/theme';
 
 // Cached content shows instantly and refreshes in the background; only one
@@ -158,6 +159,7 @@ function UpdateGate({ children }: { children: React.ReactNode }) {
 function Navigation() {
     const c = usePalette();
     useNotificationLinks();
+    useVisits();
 
     useEffect(() => {
         void SplashScreen.hideAsync();

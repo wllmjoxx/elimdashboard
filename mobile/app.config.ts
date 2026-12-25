@@ -1,5 +1,8 @@
 import type { ExpoConfig } from 'expo/config';
 
+// Written by `npm run logo` together with the icons.
+import ground from './assets/icon-ground.json';
+
 // EXPO_PUBLIC_API_URL points the app at the Laravel site, e.g.
 // https://ggpelim.com (production) or http://192.168.1.10:8000 (a laptop on
 // the same Wi-Fi). EAS_PROJECT_ID comes from `eas init` and is needed for
@@ -8,11 +11,11 @@ const config: ExpoConfig = {
     name: 'GGP Elim',
     slug: 'ggp-elim',
     scheme: 'ggpelim',
-    version: '1.2.3',
+    version: '1.3.0',
     orientation: 'portrait',
     userInterfaceStyle: 'automatic',
     backgroundColor: '#08080b',
-    // App icon: the GGP Elim flame on the dark ember band (assets/).
+    // App icon: `npm run logo` makes it from the logo in Admin.
     icon: './assets/icon.png',
     ios: {
         bundleIdentifier: 'com.ggpelim.app',
@@ -25,9 +28,10 @@ const config: ExpoConfig = {
         adaptiveIcon: {
             foregroundImage: './assets/adaptive-icon.png',
             monochromeImage: './assets/monochrome-icon.png',
-            backgroundColor: '#08080b',
+            backgroundColor: ground.color,
         },
-        permissions: ['POST_NOTIFICATIONS'],
+        // The router's address for WiFi check-in needs the WiFi state.
+        permissions: ['POST_NOTIFICATIONS', 'ACCESS_WIFI_STATE'],
     },
     plugins: [
         'expo-router',

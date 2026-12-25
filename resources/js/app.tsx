@@ -7,6 +7,7 @@ import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import PublicLayout from '@/layouts/public-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { countVisits } from '@/modules/analytics/tracker';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -62,6 +63,9 @@ router.on('httpException', (event) => {
     document.write(response.data);
     document.close();
 });
+
+// Counts this visit for Statistik Pengunjung.
+countVisits();
 
 // This will set light / dark mode on load...
 initializeTheme();
