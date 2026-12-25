@@ -271,7 +271,16 @@ Skrip ini: mode maintenance → `git pull` → composer → build (bila Node ada
 4. Terminal:
 
 ```bash
-cd ~/ggpelim && php artisan optimize:clear && php artisan migrate --force && php artisan optimize && php artisan up
+cd ~/ggpelim && php artisan optimize:clear && php artisan migrate --force && php artisan core:sync-permissions && php artisan optimize && php artisan up
+```
+
+### Statistik Pengunjung: data kota (sekali saja)
+
+Supaya kota pengunjung terbaca, unduh basis data kotanya sekali. Setelah itu
+diperbarui otomatis tiap bulan lewat cron.
+
+```bash
+cd ~/ggpelim && php artisan analytics:update-geo
 ```
 
 ## Kalau ada masalah (rollback)

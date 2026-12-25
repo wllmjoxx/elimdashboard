@@ -17,6 +17,7 @@ use App\Modules\Teams\Models\Team;
 use App\Modules\Teams\Support\TeamAccess;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
@@ -85,16 +86,12 @@ class Rosters
         DB::transaction(function () use ($roster, $services, $positions, $tz, $day, $end, &$count) {
             for (; $day->lte($end); $day = $day->addDay()) {
                 foreach ($services as $service) {
-                    if ((int) ($service['weekday'] ?? -1) !== $day->dayOfWeek) {
+                    if (! ScheduleSettings::fallsOn($service, $day)) {
                         continue;
                     }
 
                     $startsAt = Carbon::parse($day->toDateString().' '.($service['time'] ?? '08:00'), $tz);
-                    // The service's own master posts, else every position.
-                    $needs = isset($service['positions']) && is_array($service['positions'])
-                        ? array_intersect_key($service['positions'], $positions->keyBy('id')->all())
-                        : $positions->pluck('default_slots', 'id')->all();
-                    $this->addEvent($roster, (string) ($service['name'] ?? 'Ibadah'), $startsAt, null, null, $needs);
+                    $this->addEvent($roster, (string) ($service['name'] ?? 'Ibadah'), $startsAt, null, null, $this->posts($service, $positions), $service['kind'] ?? null);
                     $count++;
                 }
             }
@@ -104,14 +101,120 @@ class Rosters
     }
 
     /**
+     * Brings a month that is still being made in line with changed regular
+     * services. Services changed by hand, or that already have people, keep
+     * what they have.
+     *
+     * @param  list<array<string, mixed>>  $before
+     */
+    public function sync(Roster $roster, array $before): void
+    {
+        if (! in_array($roster->status, [RosterStatus::Draft, RosterStatus::Rejected], true)) {
+            return;
+        }
+
+        if (! $roster->events()->exists()) {
+            $this->generate($roster);
+
+            return;
+        }
+
+        $tz = ScheduleSettings::timezone();
+        $positions = Position::query()->where('team_id', $roster->team_id)->orderBy('sort')->get();
+        $after = array_values((array) ScheduleSettings::get($roster->team, 'services'));
+        $before = array_values($before);
+        $same = fn (array $a, array $b, array $keys): bool => collect($keys)->every(fn ($key) => (string) ($a[$key] ?? '') === (string) ($b[$key] ?? ''));
+        $all = ['name', 'weekday', 'time', 'week'];
+        $first = Carbon::parse($roster->month->toDateString(), $tz)->startOfMonth();
+        $days = collect(range(0, $first->daysInMonth - 1))->map(fn (int $i) => $first->copy()->addDays($i));
+        $events = $roster->events()->with(['needs', 'assignments'])->get();
+        $of = fn (array $service) => $events->filter(fn (ScheduleEvent $event) => $event->name === ($service['name'] ?? null)
+            && $event->local('starts_at')->format('H:i') === ($service['time'] ?? null)
+            && ScheduleSettings::fallsOn($service, $event->local('starts_at')));
+
+        DB::transaction(function () use ($roster, $before, $after, $same, $all, $of, $days, $positions, $tz) {
+            $kept = [];
+
+            foreach ($before as $i => $old) {
+                $match = collect($after)->search(fn (array $new) => $same($old, $new, $all));
+
+                // Only its name or time changed: the same service, renamed.
+                if ($match === false && isset($after[$i]) && $same($old, $after[$i], ['weekday', 'week'])
+                    && ! collect($before)->contains(fn (array $other) => $same($other, $after[$i], $all))) {
+                    $match = $i;
+                }
+
+                $new = $match === false ? null : $after[$match];
+                $kept[] = $match;
+
+                foreach ($of($old) as $event) {
+                    $untouched = $event->needs->pluck('needed', 'position_id')->sortKeys()->all() === collect($this->posts($old, $positions))->filter()->sortKeys()->all();
+
+                    if ($new === null) {
+                        if ($untouched && $event->assignments->isEmpty()) {
+                            $event->delete();
+                        }
+
+                        continue;
+                    }
+
+                    if (! $same($old, $new, ['kind'])) {
+                        $event->update(['kind' => $new['kind'] ?? null]);
+                    }
+
+                    if (! $same($old, $new, ['name', 'time'])) {
+                        $startsAt = Carbon::parse($event->local('starts_at')->toDateString().' '.$new['time'], $tz);
+                        $event->update([
+                            'name' => $new['name'],
+                            'starts_at' => $startsAt->copy()->utc(),
+                            'arrive_by' => ScheduleSettings::arriveBy($roster->team, $startsAt, $event->rehearsal_at)->copy()->utc(),
+                        ]);
+                    }
+
+                    if ($untouched) {
+                        foreach ($positions as $position) {
+                            $this->setNeed($event, $position, (int) ($this->posts($new, $positions)[$position->id] ?? 0));
+                        }
+                    }
+                }
+            }
+
+            foreach ($after as $i => $new) {
+                if (in_array($i, $kept, true)) {
+                    continue;
+                }
+
+                foreach ($days->filter(fn (CarbonInterface $day) => ScheduleSettings::fallsOn($new, $day)) as $day) {
+                    $this->addEvent($roster, $new['name'], Carbon::parse("{$day->toDateString()} {$new['time']}", $tz), null, null, $this->posts($new, $positions), $new['kind'] ?? null);
+                }
+            }
+        });
+    }
+
+    /**
+     * A regular service's own posts, else every position.
+     *
+     * @param  array<string, mixed>  $service
+     * @param  Collection<int, Position>  $positions
+     * @return array<int, int>
+     */
+    private function posts(array $service, Collection $positions): array
+    {
+        return isset($service['positions']) && is_array($service['positions'])
+            ? array_map('intval', array_intersect_key($service['positions'], $positions->keyBy('id')->all()))
+            : $positions->pluck('default_slots', 'id')->map(fn ($slots) => (int) $slots)->all();
+    }
+
+    /**
      * @param  array<int, int>  $needs  position id => people needed
      */
-    public function addEvent(Roster $roster, string $name, CarbonInterface $startsAt, ?CarbonInterface $rehearsalAt, ?CarbonInterface $arriveBy, array $needs = []): ScheduleEvent
+    public function addEvent(Roster $roster, string $name, CarbonInterface $startsAt, ?CarbonInterface $rehearsalAt, ?CarbonInterface $arriveBy, array $needs = [], ?string $kind = null): ScheduleEvent
     {
         $this->ensureEditable($roster);
 
         $event = new ScheduleEvent([
             'name' => $name,
+            'kind' => $kind,
             'starts_at' => $startsAt->copy()->utc(),
             'rehearsal_at' => $rehearsalAt?->copy()->utc(),
             'arrive_by' => ($arriveBy ?? ScheduleSettings::arriveBy($roster->team, $startsAt, $rehearsalAt))->copy()->utc(),
@@ -208,6 +311,10 @@ class Rosters
     {
         if (! in_array($roster->status, [RosterStatus::Draft, RosterStatus::Rejected], true)) {
             throw ValidationException::withMessages(['roster' => 'Jadwal ini sudah dikirim.']);
+        }
+
+        if ($roster->draft !== null) {
+            throw ValidationException::withMessages(['roster' => 'Masih ada draf yang belum disimpan. Selesaikan drafnya dulu.']);
         }
 
         if (! $roster->events()->exists()) {

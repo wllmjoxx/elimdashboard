@@ -116,7 +116,12 @@ export default function MediaAdmin() {
         }
     };
 
-    if (query.isPending) return <Loading />;
+    if (query.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (query.isError)
         return (
             <ErrorState
@@ -195,7 +200,8 @@ export default function MediaAdmin() {
                     </Body>
                 ) : null}
                 <Field
-                    label="Judul (opsional)"
+                    label="Judul"
+                    placeholder="Opsional"
                     value={live.title}
                     onChangeText={(title) => setLive((v) => ({ ...v, title }))}
                     error={error?.field('title')}
@@ -261,7 +267,7 @@ export default function MediaAdmin() {
             </Panel>
 
             <View style={{ gap: space.sm }}>
-                <Label color={c.muted}>Tampilan video</Label>
+                <Label>Tampilan video</Label>
                 <Segmented
                     options={[
                         { value: 'frame', label: 'Dalam bingkai' },
@@ -377,7 +383,8 @@ export default function MediaAdmin() {
                         {((adding.file.size ?? 0) / 1048576).toFixed(1)} MB
                     </Body>
                     <Field
-                        label="Judul (opsional)"
+                        label="Judul"
+                        placeholder="Opsional"
                         value={adding.title}
                         onChangeText={(title) =>
                             setAdding((a) => a && { ...a, title })

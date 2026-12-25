@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -12,42 +11,20 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { api } from '@/lib/api';
 import { storage } from '@/lib/storage';
-import type { InboxItem, Paginated } from '@/lib/types';
+import type { InboxItem } from '@/lib/types';
 import { radius, sf, space, usePalette } from '@/theme';
 
-type Inbox = Paginated<InboxItem> & { unread: number };
+import { GlassPane, glassShadow } from './glass';
+import { useInbox } from './inbox-sheet';
 
 const SEEN_KEY = 'ggp.notifications.seen';
 
-/** Unread count for the Notifikasi tab, checked every 30 seconds. */
-export function useInbox() {
-    return useQuery({
-        queryKey: ['inbox-badge'],
-        queryFn: () => api<Inbox>('/notifications?page=1'),
-        refetchInterval: 30_000,
-        staleTime: 10_000,
-    });
-}
-
 /**
  * A new notification shows as a glass banner at the top for 5 seconds,
- * then shrinks and flies into the Notifikasi tab; only then is it counted
- * on the tab. Looking at the list does not lower the count: only opening a
- * notification does.
+ * then shrinks and flies into the bell at the top of the page.
  */
-export function NotificationFlyer({
-    tabIndex,
-    tabCount,
-    onLanded,
-}: {
-    /** Position of the Notifikasi tab in the bar. */
-    tabIndex: number;
-    tabCount: number;
-    /** How many are still in the air (not counted yet). */
-    onLanded: (flying: number) => void;
-}) {
+export function NotificationFlyer() {
     const inbox = useInbox();
     const [queue, setQueue] = useState<InboxItem[]>([]);
     const seen = useRef<Set<string> | null>(null);
@@ -87,45 +64,29 @@ export function NotificationFlyer({
         setQueue((current) => [...current, ...fresh.slice(0, 3)]);
     }, [inbox.data]);
 
-    useEffect(() => onLanded(queue.length), [queue.length, onLanded]);
-
     const item = queue[0];
 
     return item ? (
         <Banner
             key={item.id}
             item={item}
-            tabIndex={tabIndex}
-            tabCount={tabCount}
             onDone={() => setQueue((current) => current.slice(1))}
         />
     ) : null;
 }
 
-function Banner({
-    item,
-    tabIndex,
-    tabCount,
-    onDone,
-}: {
-    item: InboxItem;
-    tabIndex: number;
-    tabCount: number;
-    onDone: () => void;
-}) {
+function Banner({ item, onDone }: { item: InboxItem; onDone: () => void }) {
     const c = usePalette();
     const insets = useSafeAreaInsets();
-    const { width, height } = useWindowDimensions();
+    const { width } = useWindowDimensions();
     const enter = useRef(new Animated.Value(0)).current;
     const fly = useRef(new Animated.Value(0)).current;
     const [bannerHeight, setBannerHeight] = useState(76);
 
-    // Where the Notifikasi tab sits in the floating bar.
-    const barLeft = space.lg + 4 + 6;
-    const tabWidth = (width - barLeft * 2) / tabCount;
-    const targetX = barLeft + tabWidth * (tabIndex + 0.5) - width / 2;
+    // The bell is the middle of the three buttons at the top right.
+    const targetX = width / 2 - space.md - 44 * 1.5;
     const top = insets.top + space.sm;
-    const targetY = height - insets.bottom - 12 - 32 - (top + bannerHeight / 2);
+    const targetY = 26 - space.sm - bannerHeight / 2;
 
     useEffect(() => {
         Animated.spring(enter, {
@@ -201,27 +162,21 @@ function Banner({
                     gap: space.md,
                     padding: space.md,
                     borderRadius: radius.card,
-                    backgroundColor: c.dark
-                        ? 'rgba(44,44,48,0.94)'
-                        : 'rgba(255,255,255,0.96)',
-                    shadowColor: '#000',
-                    shadowOpacity: 0.25,
-                    shadowRadius: 20,
-                    shadowOffset: { width: 0, height: 8 },
-                    elevation: 10,
+                    ...glassShadow(c),
                 }}
             >
+                <GlassPane radius={radius.card} dense />
                 <View
                     style={{
                         width: 38,
                         height: 38,
                         borderRadius: 11,
-                        backgroundColor: c.flame,
+                        backgroundColor: c.fill,
                         alignItems: 'center',
                         justifyContent: 'center',
                     }}
                 >
-                    <Ionicons name="notifications" size={19} color="#fff" />
+                    <Ionicons name="notifications" size={19} color={c.text} />
                 </View>
                 <View style={{ flex: 1 }}>
                     <Text

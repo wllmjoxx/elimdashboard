@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { CalendarDays, Clock, ExternalLink, MapPin } from 'lucide-react';
+import { CalendarDays, Clock, ExternalLink, MapPin, Video } from 'lucide-react';
 import { publicButton } from '@/layouts/public-layout';
 import type { PublicEvent } from '@/modules/events/types';
 import { HeroBackLink, PageHero } from '@/modules/landing/components';
@@ -26,17 +26,32 @@ export default function EventsPublicShow({ event }: Props) {
                 title={event.title}
                 description={event.summary ?? undefined}
             >
-                {event.registrationUrl && event.state !== 'past' && (
-                    <a
-                        href={event.registrationUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`${publicButton.solid} mt-8`}
-                    >
-                        Daftar sekarang
-                        <ExternalLink className="size-4" />
-                    </a>
-                )}
+                <div className="flex flex-wrap gap-3">
+                    {event.joinUrl && (
+                        <a
+                            href={event.joinUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`${publicButton.solid} mt-8`}
+                        >
+                            <Video className="size-4" />
+                            {event.platform === 'Online'
+                                ? 'Gabung online'
+                                : `Gabung lewat ${event.platform}`}
+                        </a>
+                    )}
+                    {event.registrationUrl && event.state !== 'past' && (
+                        <a
+                            href={event.registrationUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`${event.joinUrl ? publicButton.glass : publicButton.solid} mt-8`}
+                        >
+                            Daftar sekarang
+                            <ExternalLink className="size-4" />
+                        </a>
+                    )}
+                </div>
             </PageHero>
 
             <section className="px-4 pt-2 pb-16 sm:px-6 sm:pb-20 lg:px-10">
@@ -90,14 +105,14 @@ export default function EventsPublicShow({ event }: Props) {
                                 {event.timeLabel}
                             </dd>
                         </div>
-                        {event.location && (
+                        {event.placeLabel && (
                             <div>
                                 <dt className="flex items-center gap-2 font-condensed text-xs tracking-[0.2em] text-muted-foreground uppercase">
                                     <MapPin className="size-4" />
                                     Lokasi
                                 </dt>
                                 <dd className="mt-1 font-display text-lg font-bold">
-                                    {event.location}
+                                    {event.placeLabel}
                                 </dd>
                             </div>
                         )}

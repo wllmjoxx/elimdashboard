@@ -18,6 +18,7 @@ import {
     Segmented,
 } from '@/components/ui';
 import { confirm, errorText, kelola, type Saved } from '@/lib/kelola';
+import { shortDate } from '@/components/date-picker';
 
 type Tab = 'draft' | 'scheduled' | 'published';
 
@@ -127,7 +128,7 @@ export default function DevotionalsAdmin() {
                                   : 'success'
                         }
                     >
-                        {item.stateLabel} · {item.publishDate}
+                        {item.stateLabel} · {shortDate(item.publishDate)}
                     </Pill>
                     <Heading size={18}>{item.title}</Heading>
                     <Body muted size={14}>

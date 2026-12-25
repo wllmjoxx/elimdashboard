@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { CalendarDays, MapPin } from 'lucide-react';
+import { CalendarDays, MapPin, Video } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { PublicEvent } from './types';
 
@@ -64,10 +64,14 @@ export function EventCard({
                         <CalendarDays className="size-4" />
                         {event.timeLabel}
                     </span>
-                    {event.location && (
+                    {event.placeLabel && (
                         <span className="inline-flex items-center gap-1.5">
-                            <MapPin className="size-4" />
-                            {event.location}
+                            {event.platform ? (
+                                <Video className="size-4" />
+                            ) : (
+                                <MapPin className="size-4" />
+                            )}
+                            {event.placeLabel}
                         </span>
                     )}
                 </div>

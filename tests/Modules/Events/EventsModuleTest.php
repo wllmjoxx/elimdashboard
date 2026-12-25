@@ -146,6 +146,43 @@ class EventsModuleTest extends TestCase
             ->assertSee('<loc>'.url("/kegiatan/{$event->slug}").'</loc>', false);
     }
 
+    public function test_online_events_send_people_straight_to_the_meeting(): void
+    {
+        foreach (['http://zoom.us/j/1', 'javascript:alert(1)', 'zoom.us/j/1'] as $bad) {
+            $this->actingAs($this->admin)->post(route('events.store'), [...$this->payload(), 'meeting_url' => $bad])->assertSessionHasErrors('meeting_url');
+        }
+
+        $this->actingAs($this->admin)->post(route('events.store'), [...$this->payload(), 'location' => '', 'meeting_url' => 'https://us02web.zoom.us/j/123?pwd=abc'])->assertSessionHasNoErrors();
+        $event = Event::query()->sole();
+        $this->assertSame('Zoom', $event->platform());
+        auth()->logout();
+
+        $this->get(route('events.public.join', $event->slug))->assertRedirect('https://us02web.zoom.us/j/123?pwd=abc');
+        // The page shows our own address, not the meeting's.
+        $this->get(route('events.public.show', $event->slug))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('event.placeLabel', 'Zoom')->where('event.joinUrl', route('events.public.join', $event->slug)))
+            ->assertDontSee('us02web.zoom.us');
+
+        $this->travelTo(Carbon::parse('2026-12-20 10:00', 'Asia/Jakarta'));
+        $this->get(route('events.public.join', $event->slug))->assertRedirect(route('events.public.show', $event->slug));
+
+        $event->update(['is_published' => false]);
+        $this->get(route('events.public.join', $event->slug))->assertNotFound();
+    }
+
+    public function test_the_app_calendar_gets_the_events_of_the_days_it_shows(): void
+    {
+        $this->event('Bulan Lalu', '2026-11-10 08:00', null);
+        $this->event('Lintas Bulan', '2026-11-29 08:00', '2026-12-02 12:00');
+        $this->event('Akhir Bulan', '2026-12-31 22:00', null);
+        $this->event('Draf', '2026-12-10 08:00', null, false);
+
+        $this->getJson('/api/v1/events?from=2026-12-01&to=2026-12-31')->assertOk()
+            ->assertJsonCount(2, 'events')->assertJsonPath('events.0.title', 'Lintas Bulan');
+        $this->getJson('/api/v1/events?from=2026-12-01&to=2028-12-31')->assertUnprocessable();
+        $this->getJson('/api/v1/events?from=ngawur&to=2026-12-31')->assertUnprocessable();
+    }
+
     /**
      * @return array<string, mixed>
      */

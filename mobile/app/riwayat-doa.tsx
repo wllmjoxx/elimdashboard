@@ -9,6 +9,7 @@ import {
     ErrorState,
     Label,
     Loading,
+    Screen,
     Notice,
     Panel,
 } from '@/components/ui';
@@ -32,13 +33,18 @@ export default function PrayerHistoryScreen() {
                 : undefined,
     });
 
-    if (list.isPending) return <Loading />;
+    if (list.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
 
     const color = (status: string) =>
         status === 'answered'
             ? c.success
             : status === 'prayed'
-              ? c.sky
+              ? c.muted
               : c.gold;
 
     return (

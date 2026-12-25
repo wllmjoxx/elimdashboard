@@ -5,6 +5,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { api } from './api';
+import { askPermissions } from './permissions';
 
 let pushToken: string | null = null;
 
@@ -38,6 +39,9 @@ export async function registerForPush(
     }
 
     try {
+        // Never two of the phone's dialogs at once.
+        await askPermissions();
+
         if (Platform.OS === 'android') {
             await Notifications.setNotificationChannelAsync('default', {
                 name: 'Umum',

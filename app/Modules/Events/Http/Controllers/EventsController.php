@@ -67,6 +67,7 @@ class EventsController extends Controller
                 'summary' => $event->summary ?? '',
                 'body' => $event->body ?? '',
                 'location' => $event->location ?? '',
+                'meetingUrl' => $event->meeting_url ?? '',
                 'startsAt' => $event->starts_at->format('Y-m-d\TH:i'),
                 'endsAt' => $event->ends_at?->format('Y-m-d\TH:i') ?? '',
                 'registrationUrl' => $event->registration_url ?? '',

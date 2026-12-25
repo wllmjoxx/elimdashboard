@@ -14,6 +14,7 @@ import {
     Heading,
     Label,
     Loading,
+    Screen,
 } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { Album, Paginated } from '@/lib/types';
@@ -46,7 +47,12 @@ export default function GalleryScreen() {
                 : undefined,
     });
 
-    if (list.isPending) return <Loading />;
+    if (list.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (list.isError)
         return (
             <View style={{ padding: space.lg }}>

@@ -4,19 +4,16 @@ import { View } from 'react-native';
 
 import {
     Body,
-    Button,
     ErrorState,
     Heading,
     InfoRow,
     Loading,
     MenuItem,
     MenuList,
-    PageTop,
     Panel,
     Screen,
 } from '@/components/ui';
 import { api } from '@/lib/api';
-import { usePortal, useServiceHome } from '@/lib/portal';
 import type { Servant } from '@/lib/types';
 import { space, usePalette } from '@/theme';
 
@@ -34,18 +31,20 @@ const date = (value: string | null) =>
  */
 export default function ServantProfileScreen() {
     const c = usePalette();
-    const { choose } = usePortal();
-    const home = useServiceHome();
     const query = useQuery({
         queryKey: ['servant'],
         queryFn: () => api<{ servant: Servant }>('/pelayanan/profil'),
     });
 
-    if (query.isPending) return <Loading />;
+    if (query.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (!query.data)
         return (
-            <Screen top>
-                <PageTop title="Profil pelayan" subtitle="Pelayanan" close />
+            <Screen>
                 <ErrorState
                     error={query.error}
                     onRetry={() => void query.refetch()}
@@ -68,11 +67,9 @@ export default function ServantProfileScreen() {
 
     return (
         <Screen
-            top
             refreshing={query.isRefetching}
             onRefresh={() => void query.refetch()}
         >
-            <PageTop title="Profil pelayan" subtitle="Pelayanan" close />
             <Panel>
                 <Heading size={22}>{s.name}</Heading>
                 <Body muted size={15}>
@@ -91,7 +88,6 @@ export default function ServantProfileScreen() {
                         <MenuItem
                             key={team.id}
                             eyebrow={`${team.level}${team.role ? ` · ${team.role}` : ''}`}
-                            eyebrowColor={c.gold}
                             title={team.name}
                             detail={`Bergabung ${date(team.joinedAt)}${team.tenure ? ` · ${team.tenure}` : ''}`}
                             onPress={() => router.push(`/tim/${team.id}`)}
@@ -103,7 +99,7 @@ export default function ServantProfileScreen() {
             <MenuList
                 title="Data pribadi"
                 inset={space.lg}
-                footer="Ubah data pribadi lewat Profil Saya di akses Jemaat."
+                footer="Ubah data ini lewat Akun › Profil saya."
             >
                 {rows.map(([label, value]) => (
                     <InfoRow
@@ -114,19 +110,6 @@ export default function ServantProfileScreen() {
                     />
                 ))}
             </MenuList>
-
-            {(home.data?.portals.length ?? 0) > 1 ? (
-                <Button
-                    title="Ganti akses"
-                    variant="outline"
-                    onPress={() => router.push('/akses')}
-                />
-            ) : null}
-            <Button
-                title="Buka akses Jemaat"
-                variant="outline"
-                onPress={() => void choose('jemaat')}
-            />
         </Screen>
     );
 }

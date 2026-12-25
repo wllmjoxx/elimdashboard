@@ -1,10 +1,9 @@
 import { Platform, type TextStyle, useColorScheme } from 'react-native';
 
 /**
- * App look: a soft mobile app (big rounded cards, pastel tints, pill
- * buttons, a floating dark pill for the tabs) dressed like the website:
- * heavy Archivo titles, small uppercase labels, warm ivory pages and the
- * dark "ember" band of the church's slides. Light and dark follow the phone.
+ * App look, the same as the website's admin pages: grey page with a faint
+ * warm light, plain white cards, capsule buttons, one accent colour. Glass
+ * only for what floats over the page. Light and dark follow the phone.
  */
 const light = {
     // iOS grouped colours: grey page, white groups, hairline separators.
@@ -35,21 +34,6 @@ const light = {
     crossSoft: '#fde4e4',
     band: '#c2410c',
     bandText: '#ffffff',
-    // Liquid glass (iOS 26): a see-through fill, a bright top-left rim and a
-    // soft shine, over the coloured ambient light behind every screen.
-    glass: 'rgba(255,255,255,0.14)',
-    glassStrong: 'rgba(255,255,255,0.3)',
-    glassRim: 'rgba(255,255,255,0.7)',
-    glassRimLow: 'rgba(255,255,255,0.22)',
-    glassShine: 'rgba(255,255,255,0.65)',
-    glassShadow: '#3a2350',
-    ambient: ['#f6b48a', '#c9b6f2', '#a9c8ee', '#f3d7a2'] as [
-        string,
-        string,
-        string,
-        string,
-    ],
-    ambientStrength: 0.3,
     dark: false,
 };
 
@@ -78,14 +62,6 @@ const dark: typeof light = {
     skySoft: 'rgba(96,165,250,0.16)',
     successSoft: 'rgba(74,222,128,0.14)',
     crossSoft: 'rgba(248,113,113,0.16)',
-    glass: 'rgba(255,255,255,0.03)',
-    glassStrong: 'rgba(255,255,255,0.12)',
-    glassRim: 'rgba(255,255,255,0.32)',
-    glassRimLow: 'rgba(255,255,255,0.08)',
-    glassShine: 'rgba(255,255,255,0.14)',
-    glassShadow: '#000000',
-    ambient: ['#b4532a', '#5b3a8f', '#2b4a7a', '#8a6326'],
-    ambientStrength: 0.34,
     band: '#c2410c',
     bandText: '#ffffff',
     dark: true,
@@ -96,16 +72,6 @@ export type Palette = typeof light;
 export function usePalette(): Palette {
     return useColorScheme() === 'dark' ? dark : light;
 }
-
-/** Font files loaded in app/_layout.tsx (GGP Elim's fonts). */
-export const fonts = {
-    display: 'Archivo_800ExtraBold', // headings
-    black: 'Archivo_900Black', // banner titles
-    ui: 'Montserrat_500Medium', // labels, buttons, tabs
-    uiBold: 'Montserrat_600SemiBold',
-    body: 'SourceSans3_400Regular', // text
-    bodySemi: 'SourceSans3_600SemiBold',
-};
 
 /**
  * The phone's own typeface (SF Pro on iPhone, Roboto on Android), as iOS
@@ -133,18 +99,13 @@ export const sf = {
 
 export const type = {
     display: { ...sf.display, letterSpacing: -0.4 },
-    // iOS footnote caps: section headers, dates, categories.
-    label: {
-        ...sf.body,
-        fontSize: 13,
-        letterSpacing: 0.1,
-        textTransform: 'uppercase' as const,
-    },
+    // Small quiet line: dates, categories, status.
+    label: { ...sf.ui, fontSize: 14, letterSpacing: -0.1 },
     button: { ...sf.uiBold, fontSize: 17, letterSpacing: -0.2 },
 };
 
 /** Corners: big soft cards, pill buttons and chips. */
-export const radius = { card: 26, band: 30, field: 12, pill: 999 };
+export const radius = { card: 22, band: 28, field: 12, pill: 999 };
 
 /** iOS text sizes (points), used across screens. */
 export const ios = {

@@ -12,9 +12,12 @@ import {
     Heading,
     Label,
     Loading,
+    MenuItem,
+    MenuList,
     Notice,
     Panel,
     Screen,
+    SectionTitle,
 } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { LeaveRow } from '@/lib/types';
@@ -60,7 +63,12 @@ export default function TeamLeavesScreen() {
         },
     });
 
-    if (query.isPending) return <Loading />;
+    if (query.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (!query.data)
         return (
             <Screen>
@@ -78,21 +86,15 @@ export default function TeamLeavesScreen() {
         >
             {message ? <Notice tone="success">{message}</Notice> : null}
             {decide.isError ? <ErrorState error={decide.error} /> : null}
-            <Label>Menunggu</Label>
+            <SectionTitle>Menunggu</SectionTitle>
             {query.data.pending.length === 0 ? (
-                <Empty>Tidak ada izin yang menunggu.</Empty>
+                <Empty icon="calendar-clear-outline">
+                    Tidak ada izin yang menunggu.
+                </Empty>
             ) : null}
             {query.data.pending.map((leave) => (
                 <Panel key={leave.id}>
-                    <Label
-                        color={
-                            leave.isSudden
-                                ? c.cross
-                                : leave.isLate
-                                  ? c.gold
-                                  : c.muted
-                        }
-                    >
+                    <Label color={leave.isSudden ? c.cross : undefined}>
                         {leave.isSudden
                             ? 'Mendadak'
                             : leave.isLate
@@ -103,7 +105,8 @@ export default function TeamLeavesScreen() {
                     <Body muted>{leave.range}</Body>
                     <Body>{leave.reason}</Body>
                     <Field
-                        label="Catatan (wajib jika menolak)"
+                        label="Catatan"
+                        placeholder="Wajib diisi jika menolak"
                         value={notes[leave.id] ?? ''}
                         onChangeText={(t) =>
                             setNotes({ ...notes, [leave.id]: t })
@@ -134,12 +137,18 @@ export default function TeamLeavesScreen() {
                     </View>
                 </Panel>
             ))}
-            <Label>Sudah diputuskan</Label>
-            {query.data.decided.map((leave) => (
-                <Body key={leave.id} size={14}>
-                    {leave.name} · {leave.range} · {leave.statusLabel}
-                </Body>
-            ))}
+            {query.data.decided.length > 0 ? (
+                <MenuList title="Sudah diputuskan" inset={space.lg}>
+                    {query.data.decided.map((leave) => (
+                        <MenuItem
+                            key={leave.id}
+                            title={leave.name ?? '-'}
+                            detail={leave.range}
+                            value={leave.statusLabel}
+                        />
+                    ))}
+                </MenuList>
+            ) : null}
         </Screen>
     );
 }

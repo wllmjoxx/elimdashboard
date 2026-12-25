@@ -295,7 +295,7 @@ function RemindersDialog({
         <FormDialog
             onClose={onClose}
             title="Pengingat tugas"
-            description="Dikirim tiap hari sampai petugas menekan Siap bertugas."
+            description="Dikirim tiap hari sampai petugas menekan Konfirmasi hadir."
             onSubmit={() =>
                 form.put(url, { preserveScroll: true, onSuccess: onClose })
             }

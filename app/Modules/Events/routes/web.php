@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 Route::name('events.public.')->controller(PublicEventController::class)->group(function () {
     Route::get('/kegiatan', 'index')->name('index');
     Route::get('/kegiatan/{slug}', 'show')->where('slug', '[a-z0-9-]+')->name('show');
+    Route::get('/kegiatan/{slug}/gabung', 'join')->where('slug', '[a-z0-9-]+')->middleware('throttle:60,1')->name('join');
 });
 
 Route::middleware(['auth', 'verified'])

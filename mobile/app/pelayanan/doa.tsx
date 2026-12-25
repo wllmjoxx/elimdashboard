@@ -126,7 +126,7 @@ export default function PrayerTeamScreen() {
                                     ? c.flame
                                     : item.status === 'answered'
                                       ? c.success
-                                      : c.sky
+                                      : c.muted
                             }
                         >
                             {item.statusLabel}

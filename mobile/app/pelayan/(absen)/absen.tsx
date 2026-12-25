@@ -1,96 +1,42 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import * as Location from 'expo-location';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { DutyCard, TimeCells } from '@/components/duty-card';
+import { Sheet } from '@/components/sheet';
+import { PageTop } from '@/components/top-bar';
 import {
-    Body,
     Button,
     Empty,
     ErrorState,
-    Heading,
-    Label,
     Loading,
     Notice,
-    Panel,
     Screen,
-    PageTop,
+    SectionTitle,
 } from '@/components/ui';
 import { api } from '@/lib/api';
-import type { AttendanceDuty } from '@/lib/types';
-import { space, usePalette } from '@/theme';
+import { whereAmI } from '@/lib/check-in';
+import type { AttendanceDuty, CheckInCheck } from '@/lib/types';
+import { sf, space, usePalette } from '@/theme';
 
-type Coords = {
-    latitude: number;
-    longitude: number;
-    accuracy: number | null;
-    mocked: boolean;
-};
-
-/** Own location, or null when not allowed (WiFi gereja can still count). */
-async function locate(): Promise<Coords | null> {
-    const permission = await Location.requestForegroundPermissionsAsync();
-
-    if (!permission.granted) return null;
-
-    const position = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.High,
-    });
-
-    return {
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-        accuracy: position.coords.accuracy,
-        // Android flags positions from "fake GPS" apps; the server refuses them.
-        mocked: position.mocked === true,
-    };
-}
+const clock = (time: string) => time.replace(':', '.');
 
 /**
- * "Siap bertugas" and check-in at church (GPS within the radius, or WiFi).
+ * Check-in at church. "Absen" first shows the duty, the place and the WiFi
+ * as they are now; only when they are right can it be sent.
  */
 export default function AttendanceScreen() {
-    const c = usePalette();
-    const queryClient = useQueryClient();
     const [message, setMessage] = useState<string | null>(null);
+    const [checking, setChecking] = useState<AttendanceDuty | null>(null);
     const query = useQuery({
         queryKey: ['my-attendance'],
         queryFn: () => api<{ duties: AttendanceDuty[] }>('/pelayanan/absen'),
         staleTime: 0,
     });
-    const done = (data: { message: string }) => {
-        setMessage(data.message);
-        void queryClient.invalidateQueries({ queryKey: ['my-attendance'] });
-    };
-    const confirm = useMutation({
-        mutationFn: (id: number) =>
-            api<{ message: string }>(`/pelayanan/absen/${id}/siap`, {
-                method: 'POST',
-            }),
-        onSuccess: done,
-    });
-    const checkIn = useMutation({
-        mutationFn: async (id: number) =>
-            api<{ message: string }>(`/pelayanan/absen/${id}`, {
-                method: 'POST',
-                body: (await locate()) ?? {},
-            }),
-        onSuccess: done,
-    });
-
-    if (query.isPending) return <Loading />;
-    if (!query.data)
-        return (
-            <Screen top>
-                <PageTop title="Absen" subtitle="Pelayanan" close />
-                <ErrorState
-                    error={query.error}
-                    onRetry={() => void query.refetch()}
-                />
-            </Screen>
-        );
-
-    const failed = checkIn.error ?? confirm.error;
+    const duties = query.data?.duties ?? [];
+    const open = duties.filter((duty) => duty.canCheckIn);
+    const others = duties.filter((duty) => !duty.canCheckIn);
 
     return (
         <Screen
@@ -98,69 +44,312 @@ export default function AttendanceScreen() {
             refreshing={query.isRefetching}
             onRefresh={() => void query.refetch()}
         >
-            <PageTop title="Absen" subtitle="Pelayanan" close />
-            <Body muted>
-                Absen dibuka 1 jam sebelum jam harus tiba. Harus di gereja
-                (maks. 50 m) atau tersambung WiFi gereja.
-            </Body>
+            <PageTop title="Absen" />
             {message ? <Notice tone="success">{message}</Notice> : null}
-            {failed ? <ErrorState error={failed} /> : null}
-            {query.data.duties.length === 0 ? (
-                <Empty>Tidak ada tugas dalam dua minggu ke depan.</Empty>
+            {query.isPending ? <Loading /> : null}
+            {query.isError ? (
+                <ErrorState
+                    error={query.error}
+                    onRetry={() => void query.refetch()}
+                />
             ) : null}
-            {query.data.duties.map((duty) => (
-                <Panel
+            {query.data && duties.length === 0 ? (
+                <Empty icon="calendar-clear-outline">
+                    Tidak ada tugas dalam dua minggu ke depan.
+                </Empty>
+            ) : null}
+
+            {open.length > 0 ? <SectionTitle>Absen dibuka</SectionTitle> : null}
+            {open.map((duty) => (
+                <DutyCard
                     key={duty.assignmentId}
-                    tone={duty.canCheckIn ? 'flame' : 'plain'}
+                    dateLabel={duty.dateLabel}
+                    title={duty.position}
+                    detail={`${duty.team ?? ''} · ${duty.event}`}
                 >
-                    <Label color={c.gold}>
-                        {duty.dateLabel} · {duty.statusLabel}
-                    </Label>
-                    <Heading size={20}>{duty.position}</Heading>
-                    <Body muted>
-                        {duty.team} · {duty.event} {duty.startsAt}
-                    </Body>
-                    <Body>
-                        Harus tiba {duty.arriveBy} · absen dibuka {duty.opensAt}
-                    </Body>
-                    {duty.checkin ? (
-                        <Body muted>
-                            Absen {duty.checkin.time}
-                            {duty.checkin.lateMinutes > 0
-                                ? ` · telat ${duty.checkin.lateMinutes} menit`
-                                : ''}
-                        </Body>
+                    <Times duty={duty} />
+                    <Button
+                        title="Absen"
+                        icon="location"
+                        onPress={() => {
+                            setMessage(null);
+                            setChecking(duty);
+                        }}
+                    />
+                </DutyCard>
+            ))}
+
+            {others.length > 0 ? (
+                <SectionTitle>
+                    {open.length > 0 ? 'Tugas lain' : 'Tugas terdekat'}
+                </SectionTitle>
+            ) : null}
+            {others.map((duty) => (
+                <DutyCard
+                    key={duty.assignmentId}
+                    dateLabel={duty.dateLabel}
+                    title={duty.position}
+                    detail={`${duty.team ?? ''} · ${duty.event}`}
+                    status={
+                        duty.status === 'upcoming'
+                            ? undefined
+                            : duty.statusLabel
+                    }
+                    statusTone={
+                        duty.status === 'present'
+                            ? 'success'
+                            : duty.status === 'absent'
+                              ? 'danger'
+                              : 'muted'
+                    }
+                >
+                    <Times duty={duty} />
+                    {duty.status === 'upcoming' ? (
+                        <Button
+                            title={`Dibuka pukul ${clock(duty.opensAt)}`}
+                            variant="outline"
+                            icon="lock-closed-outline"
+                            onPress={() => {
+                                setMessage(null);
+                                setChecking(duty);
+                            }}
+                        />
                     ) : null}
-                    {duty.confirmed ? <Body muted>✓ Siap bertugas</Body> : null}
-                    <View style={{ gap: space.sm }}>
-                        {duty.canConfirm ? (
-                            <Button
-                                title="Siap bertugas"
-                                variant="outline"
-                                loading={
-                                    confirm.isPending &&
-                                    confirm.variables === duty.assignmentId
-                                }
-                                onPress={() =>
-                                    confirm.mutate(duty.assignmentId)
-                                }
-                            />
-                        ) : null}
-                        {duty.canCheckIn ? (
-                            <Button
-                                title="Absen sekarang"
-                                loading={
-                                    checkIn.isPending &&
-                                    checkIn.variables === duty.assignmentId
-                                }
-                                onPress={() =>
-                                    checkIn.mutate(duty.assignmentId)
-                                }
-                            />
+                </DutyCard>
+            ))}
+
+            <CheckInSheet
+                duty={checking}
+                onClose={() => setChecking(null)}
+                onDone={(text) => {
+                    setMessage(text);
+                    setChecking(null);
+                }}
+            />
+        </Screen>
+    );
+}
+
+function Times({ duty }: { duty: AttendanceDuty }) {
+    return (
+        <TimeCells
+            cells={[
+                { label: 'Absen dibuka', value: clock(duty.opensAt) },
+                {
+                    label: 'Harus tiba',
+                    value: clock(duty.arriveBy),
+                    strong: true,
+                },
+                duty.checkin
+                    ? { label: 'Anda absen', value: clock(duty.checkin.time) }
+                    : { label: 'Ibadah', value: clock(duty.startsAt) },
+            ]}
+        />
+    );
+}
+
+function CheckInSheet({
+    duty,
+    onClose,
+    onDone,
+}: {
+    duty: AttendanceDuty | null;
+    onClose: () => void;
+    onDone: (message: string) => void;
+}) {
+    const queryClient = useQueryClient();
+    // Keeps the last duty while the sheet slides away.
+    const [last, setLast] = useState<AttendanceDuty | null>(null);
+    if (duty && duty !== last) setLast(duty);
+    const shown = duty ?? last;
+    const check = useQuery({
+        queryKey: ['check-in', shown?.assignmentId],
+        queryFn: async () => {
+            const result = await api<CheckInCheck>(
+                `/pelayanan/absen/${shown!.assignmentId}/cek`,
+                { method: 'POST', body: await whereAmI() },
+            );
+
+            return { result };
+        },
+        enabled: !!duty,
+        staleTime: 0,
+        gcTime: 0,
+        retry: false,
+    });
+    const send = useMutation({
+        // The place is read again: what counts is where the phone is now.
+        mutationFn: async () =>
+            api<{ message: string }>(
+                `/pelayanan/absen/${shown!.assignmentId}`,
+                { method: 'POST', body: await whereAmI() },
+            ),
+        onSuccess: (data) => {
+            void queryClient.invalidateQueries({ queryKey: ['my-attendance'] });
+            onDone(data.message);
+        },
+    });
+    const result = check.data?.result;
+    const busy = check.isFetching;
+
+    return (
+        <Sheet
+            open={!!duty}
+            onClose={() => {
+                send.reset();
+                onClose();
+            }}
+            title="Periksa sebelum absen"
+            detail={
+                shown
+                    ? `${shown.position}, ${shown.event} ${clock(shown.startsAt)}`
+                    : undefined
+            }
+            footer={
+                <View style={{ flexDirection: 'row', gap: space.md }}>
+                    <View style={{ flex: 1 }}>
+                        <Button
+                            title="Periksa ulang"
+                            variant="outline"
+                            disabled={busy}
+                            onPress={() => {
+                                send.reset();
+                                void check.refetch();
+                            }}
+                        />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                        <Button
+                            title="Absen"
+                            disabled={busy || !result?.canCheckIn}
+                            loading={send.isPending}
+                            onPress={() => send.mutate()}
+                        />
+                    </View>
+                </View>
+            }
+        >
+            <CheckRows
+                enough={result?.canCheckIn}
+                rows={[
+                    {
+                        icon: 'calendar-outline',
+                        title: 'Jadwal',
+                        ok: busy ? null : result?.schedule.ok,
+                        text: result?.schedule.message,
+                    },
+                    {
+                        icon: 'location-outline',
+                        title: 'Lokasi sekarang',
+                        ok: busy ? null : result?.location.ok,
+                        text: result?.location.message,
+                    },
+                    {
+                        icon: 'wifi-outline',
+                        title: 'WiFi',
+                        plain: true,
+                        ok: busy ? null : result?.wifi.ok,
+                    },
+                ]}
+            />
+            {check.isError ? <ErrorState error={check.error} /> : null}
+            {send.isError ? <ErrorState error={send.error} /> : null}
+            {result && !busy && !result.canCheckIn && result.schedule.ok ? (
+                <Notice>
+                    Cukup salah satu: berada di gereja, atau tersambung ke WiFi
+                    gereja.
+                </Notice>
+            ) : null}
+        </Sheet>
+    );
+}
+
+function CheckRows({
+    rows,
+    enough = false,
+}: {
+    /** Place or WiFi is enough: the other one is then no problem. */
+    enough?: boolean;
+    rows: {
+        icon: keyof typeof Ionicons.glyphMap;
+        title: string;
+        /** null while it is being read. */
+        ok: boolean | null | undefined;
+        text?: string;
+        /** Only the mark, no words under the title. */
+        plain?: boolean;
+    }[];
+}) {
+    const c = usePalette();
+
+    return (
+        <View
+            style={{
+                borderRadius: 22,
+                overflow: 'hidden',
+                backgroundColor: c.card,
+            }}
+        >
+            {rows.map((row, index) => (
+                <View
+                    key={row.icon}
+                    style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: space.md,
+                        padding: space.lg,
+                        borderTopWidth: index ? StyleSheet.hairlineWidth : 0,
+                        borderTopColor: c.border,
+                    }}
+                >
+                    <Ionicons name={row.icon} size={23} color={c.text} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                        <Text
+                            style={{
+                                ...sf.uiBold,
+                                fontSize: 16,
+                                letterSpacing: -0.3,
+                                color: c.text,
+                            }}
+                        >
+                            {row.title}
+                        </Text>
+                        {row.text || (row.ok === null && !row.plain) ? (
+                            <Text
+                                style={{
+                                    ...sf.body,
+                                    fontSize: 14,
+                                    lineHeight: 19,
+                                    color: c.muted,
+                                }}
+                            >
+                                {row.ok === null
+                                    ? 'Sedang diperiksa…'
+                                    : row.text}
+                            </Text>
                         ) : null}
                     </View>
-                </Panel>
+                    <Ionicons
+                        name={
+                            row.ok === null
+                                ? 'ellipsis-horizontal'
+                                : row.ok
+                                  ? 'checkmark-circle'
+                                  : 'close-circle'
+                        }
+                        size={24}
+                        color={
+                            row.ok === null
+                                ? c.tertiary
+                                : row.ok
+                                  ? c.success
+                                  : enough
+                                    ? c.tertiary
+                                    : c.cross
+                        }
+                    />
+                </View>
             ))}
-        </Screen>
+        </View>
     );
 }

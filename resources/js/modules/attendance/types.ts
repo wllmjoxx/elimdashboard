@@ -39,4 +39,6 @@ export type Site = {
     radius_m: number;
     max_accuracy_m: number;
     wifi_ips: string;
+    /** Routers' MAC addresses, one per line. */
+    wifi_macs: string;
 };

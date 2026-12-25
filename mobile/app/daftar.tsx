@@ -2,16 +2,8 @@ import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import {
-    BackButton,
-    Button,
-    Field,
-    Heading,
-    Label,
-    Notice,
-    Screen,
-    Select,
-} from '@/components/ui';
+import { Button, Field, Notice, Select } from '@/components/ui';
+import { SideBySide, SignInCard } from '@/components/ember';
 import { api, ApiError } from '@/lib/api';
 import { useAppConfig } from '@/lib/config';
 
@@ -49,19 +41,17 @@ export default function RegisterScreen() {
 
     if (register.isSuccess) {
         return (
-            <Screen>
+            <SignInCard title="Pendaftaran terkirim">
                 <Notice tone="success">{register.data.message}</Notice>
                 <Button title="Kembali" onPress={() => router.back()} />
-            </Screen>
+            </SignInCard>
         );
     }
 
     const churches = config.data?.churches ?? [];
 
     return (
-        <Screen>
-            <Label>Akun jemaat</Label>
-            <Heading>Daftar</Heading>
+        <SignInCard title="Daftar" detail="Akun aktif setelah disetujui Admin.">
             <Field
                 label="Nama lengkap"
                 value={values.name}
@@ -78,7 +68,8 @@ export default function RegisterScreen() {
                 error={error?.field('email')}
             />
             <Field
-                label="Nomor HP (opsional)"
+                label="Nomor HP"
+                placeholder="Opsional"
                 value={values.phone}
                 onChangeText={set('phone')}
                 keyboardType="phone-pad"
@@ -106,7 +97,14 @@ export default function RegisterScreen() {
                 onPress={() => register.mutate()}
                 loading={register.isPending}
             />
-            <BackButton />
-        </Screen>
+            <SideBySide
+                items={[
+                    {
+                        title: 'Sudah punya akun? Masuk',
+                        onPress: () => router.replace('/masuk'),
+                    },
+                ]}
+            />
+        </SignInCard>
     );
 }

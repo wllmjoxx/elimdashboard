@@ -212,7 +212,7 @@ function ChurchCard({
                 <>
                     <MenuList
                         title="Logo & ikon tab"
-                        footer="Logo PNG transparan paling bagus. Ikon tab dipotong persegi."
+                        footer="Gunakan logo PNG transparan. Ikon tab dipotong persegi."
                     >
                         <MenuItem
                             icon="image-outline"

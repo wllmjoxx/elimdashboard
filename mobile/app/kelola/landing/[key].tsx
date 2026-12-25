@@ -97,14 +97,19 @@ export default function SectionEditorScreen() {
         } catch (e) {
             if (e instanceof ApiError && Object.keys(e.errors).length) {
                 setError(e);
-                setFailure('Ada isian yang perlu dicek.');
+                setFailure('Ada isian yang perlu diperbaiki.');
             } else setFailure(errorText(e));
         } finally {
             setBusy(null);
         }
     };
 
-    if (query.isPending) return <Loading />;
+    if (query.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (query.isError)
         return (
             <ErrorState
@@ -547,7 +552,7 @@ function GroupTitle({ children }: { children: string }) {
 
     return (
         <View style={{ marginHorizontal: space.lg, marginTop: space.sm }}>
-            <Label color={c.muted}>{children}</Label>
+            <Label>{children}</Label>
         </View>
     );
 }

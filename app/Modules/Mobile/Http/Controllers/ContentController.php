@@ -23,7 +23,9 @@ use App\Modules\Prayer\Enums\PrayerCategory;
 use App\Modules\Testimonies\Enums\TestimonyCategory;
 use App\Modules\Testimonies\Support\TestimonyFeed;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -46,6 +48,8 @@ class ContentController extends Controller
             'features' => collect(['devotionals', 'events', 'announcements', 'gallery', 'testimonies', 'prayer', 'members'])
                 ->mapWithKeys(fn (string $module) => [$module => $enabled($module)]),
             'captchaSiteKey' => $captcha->siteKey(),
+            // The church's own logo, shown everywhere in the app.
+            'logoUrl' => Branding::for(request()->user())['logoUrl'] ?? null,
             'churches' => Church::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'defaultChurchId' => Church::default()?->id,
             'prayer' => [
@@ -109,9 +113,18 @@ class ContentController extends Controller
         return response()->json(['data' => $feed->present($devotional, withBody: true)]);
     }
 
-    public function events(EventFeed $feed): JsonResponse
+    public function events(Request $request, EventFeed $feed): JsonResponse
     {
         $present = fn (Event $event) => $feed->present($event);
+
+        // A calendar asks for the days it shows.
+        if ($request->filled('from')) {
+            $range = $request->validate(['from' => ['required', 'date_format:Y-m-d']]) + $request->validate([
+                'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from', 'before_or_equal:'.Carbon::parse((string) $request->query('from'))->addDays(62)->toDateString()],
+            ]);
+
+            return response()->json(['events' => Event::query()->published()->between($range['from'], $range['to'])->limit(200)->get()->map($present)->values()]);
+        }
 
         return response()->json([
             'ongoing' => Event::query()->published()->ongoing()->get()->map($present)->values(),

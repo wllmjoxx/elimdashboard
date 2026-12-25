@@ -18,6 +18,7 @@ import {
     Pill,
     Screen,
 } from '@/components/ui';
+import { DateField } from '@/components/date-picker';
 import {
     GallerySourcePanel,
     type GallerySource,
@@ -116,18 +117,18 @@ export default function GalleryAdmin() {
                         }
                         error={error?.field('title')}
                     />
-                    <Field
-                        label="Tanggal kegiatan (opsional)"
-                        placeholder="TTTT-BB-HH"
+                    <DateField
+                        label="Tanggal kegiatan"
+                        optional
                         value={values.event_date}
                         onChangeText={(t) =>
                             setValues((v) => ({ ...v, event_date: t }))
                         }
-                        keyboardType="numbers-and-punctuation"
                         error={error?.field('event_date')}
                     />
                     <Field
-                        label="Keterangan (opsional)"
+                        label="Keterangan"
+                        placeholder="Opsional"
                         value={values.description}
                         onChangeText={(t) =>
                             setValues((v) => ({ ...v, description: t }))
@@ -188,7 +189,7 @@ export default function GalleryAdmin() {
                                     style={{
                                         width: '100%',
                                         aspectRatio: 1,
-                                        backgroundColor: c.skySoft,
+                                        backgroundColor: c.fill,
                                         borderTopLeftRadius: radius.card,
                                         borderTopRightRadius: radius.card,
                                     }}

@@ -208,6 +208,10 @@ class LandingSeeder extends Seeder
                         'body' => 'Situs ini hanya memakai cookie yang diperlukan: menjaga Anda tetap masuk, melindungi form dari penyalahgunaan, dan mengingat pilihan tampilan (terang atau gelap). Kami tidak memakai cookie iklan atau pelacak.',
                     ],
                     [
+                        'heading' => 'Statistik kunjungan',
+                        'body' => 'Kami mencatat halaman yang dibuka, lama kunjungan, jenis perangkat, dan perkiraan kota dari alamat IP untuk memperbaiki situs dan aplikasi. Alamat IP tidak disimpan dan tidak ada cookie pelacak. Bila Anda sedang masuk, nama akun Anda terhubung dengan kunjungan paling lama 30 hari. Anda dapat menolaknya dengan menyalakan "Do Not Track" atau "Global Privacy Control" di browser.',
+                    ],
+                    [
                         'heading' => 'Penyimpanan dan keamanan',
                         'body' => "Data disimpan di server dengan koneksi terenkripsi (HTTPS) dan dicadangkan setiap hari. Password disimpan dalam bentuk hash, dan kode masuk lewat email hanya berlaku sekali dalam waktu singkat. Setiap tindakan pengelola atas data sensitif dicatat dalam log audit.\nTim Doa mengarsipkan pokok doa setelah didoakan. Data akun disimpan selama akun aktif dan dihapus setelah permintaan penghapusan disetujui, kecuali yang wajib disimpan menurut hukum.",
                     ],

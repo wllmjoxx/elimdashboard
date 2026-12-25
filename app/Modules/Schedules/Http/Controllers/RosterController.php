@@ -18,6 +18,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -32,6 +33,7 @@ class RosterController extends Controller
         private readonly Rosters $rosters,
         private readonly ScheduleView $view,
         private readonly TeamAccess $access,
+        private readonly RosterSheet $sheet,
     ) {}
 
     public function show(Request $request, Team $team): Response
@@ -44,7 +46,7 @@ class RosterController extends Controller
             'roster' => $this->view->roster($team, $roster, $request->user()),
             ...$this->view->setup($team, $this->view->canManage($request->user(), $team)),
             'warnings' => $request->session()->get('warnings', []),
-            'preview' => $request->session()->get('preview'),
+            'draft' => $this->view->canManage($request->user(), $team) ? $this->sheet->draft($roster) : null,
             'flash' => $request->session()->get('status'),
         ]);
     }
@@ -59,33 +61,68 @@ class RosterController extends Controller
             'sudden_leave_hours' => ['required', 'integer', 'between:0,168'],
             'arrive_minutes_before_service' => ['required', 'integer', 'between:0,300'],
             'arrive_minutes_before_rehearsal' => ['required', 'integer', 'between:0,300'],
-            'services' => ['present', 'array', 'max:20'],
-            'services.*.name' => ['required', 'string', 'max:80'],
-            'services.*.weekday' => ['required', 'integer', 'between:0,6'],
-            'services.*.time' => ['required', 'date_format:H:i'],
-            // Master posts of each regular service: position id => people.
-            'services.*.positions' => ['nullable', 'array', 'max:60'],
-            'services.*.positions.*' => ['integer', 'between:0,20'],
-        ], [], ['services.*.name' => 'nama ibadah', 'services.*.time' => 'jam ibadah']);
-
-        $own = Position::query()->where('team_id', $team->id)->pluck('id')->map(fn ($id) => (string) $id)->all();
-
-        foreach ($data['services'] as $i => $service) {
-            if (! isset($service['positions'])) {
-                continue;
-            }
-
-            // Only this team's positions; 0 means "not at this service".
-            $data['services'][$i]['positions'] = collect($service['positions'])
-                ->filter(fn ($needed, $id) => in_array((string) $id, $own, true))
-                ->map(fn ($needed) => (int) $needed)
-                ->all();
-        }
+        ]);
 
         ScheduleSettings::save($team, $data);
         AuditLog::record('schedules.settings.updated', $team);
 
         return back()->with('status', 'Pengaturan jadwal tersimpan.');
+    }
+
+    /**
+     * First step: which services the team has and how many people each post
+     * takes there. The month on screen follows the change.
+     */
+    public function posts(Request $request, Team $team): RedirectResponse
+    {
+        $this->manage($request, $team);
+        $data = $request->validate([
+            'services' => ['required', 'array', 'min:1', 'max:20'],
+            'services.*.name' => ['required', 'string', 'max:80'],
+            'services.*.weekday' => ['required', 'integer', 'between:0,6'],
+            // Every week, only the 1st to 4th of the month, or the last (5).
+            'services.*.week' => ['nullable', 'integer', 'between:0,5'],
+            'services.*.time' => ['required', 'date_format:H:i'],
+            // Ibadah Raya and komisi are counted apart.
+            'services.*.kind' => ['nullable', 'in:raya,komisi'],
+            // Position id => people.
+            'services.*.positions' => ['required', 'array', 'max:60'],
+            'services.*.positions.*' => ['integer', 'between:0,20'],
+        ], [
+            'services.required' => 'Tambahkan minimal satu ibadah.',
+            'services.*.positions.required' => 'Isi posisi petugasnya dulu.',
+        ], ['services.*.name' => 'nama ibadah', 'services.*.time' => 'jam ibadah']);
+
+        $own = Position::query()->where('team_id', $team->id)->pluck('id')->map(fn ($id) => (string) $id)->all();
+        $services = [];
+
+        foreach (array_values($data['services']) as $i => $service) {
+            // Only this team's positions; 0 means "not at this service".
+            $positions = collect($service['positions'])
+                ->filter(fn ($needed, $id) => in_array((string) $id, $own, true))
+                ->map(fn ($needed) => (int) $needed);
+
+            if ($positions->sum() < 1) {
+                throw ValidationException::withMessages(["services.{$i}.positions" => "Isi minimal satu posisi di {$service['name']}."]);
+            }
+
+            $services[] = [
+                'name' => trim($service['name']),
+                'weekday' => (int) $service['weekday'],
+                'week' => (int) ($service['week'] ?? 0),
+                'time' => $service['time'],
+                'kind' => $service['kind'] ?? ScheduleEvent::RAYA,
+                'positions' => $positions->all(),
+            ];
+        }
+
+        $before = array_values((array) ScheduleSettings::get($team, 'services'));
+        $roster = $this->roster($request, $team);
+        ScheduleSettings::save($team, ['services' => $services]);
+        $this->rosters->sync($roster, $before);
+        AuditLog::record('schedules.settings.updated', $team);
+
+        return back()->with('status', 'Posisi petugas tersimpan.');
     }
 
     public function storePosition(Request $request, Team $team): RedirectResponse
@@ -219,13 +256,13 @@ class RosterController extends Controller
         return back()->with('warnings', $warnings);
     }
 
-    public function template(Request $request, Team $team, RosterSheet $sheet): BinaryFileResponse
+    public function template(Request $request, Team $team): BinaryFileResponse
     {
         $this->manage($request, $team);
         $roster = $this->roster($request, $team);
 
         return response()
-            ->download($sheet->template($roster), 'jadwal-'.$team->slug.'-'.$roster->month->format('Y-m').'.xlsx')
+            ->download($this->sheet->template($roster), 'jadwal-'.$team->slug.'-'.$roster->month->format('Y-m').'.xlsx')
             ->deleteFileAfterSend();
     }
 
@@ -248,38 +285,57 @@ class RosterController extends Controller
         ]);
     }
 
-    public function import(Request $request, Team $team, RosterSheet $sheet): RedirectResponse
+    public function import(Request $request, Team $team): RedirectResponse
     {
         $this->manage($request, $team);
         $request->validate(['file' => ['required', 'file', 'mimes:xlsx', 'max:'.(int) config('modules.schedules.upload_max_kb')]], [], ['file' => 'berkas']);
+        $result = $this->sheet->upload($this->roster($request, $team), $request->file('file'), $request->user());
 
-        return back()->with('preview', $sheet->preview($this->roster($request, $team), $request->file('file')));
+        return back()->with('status', 'Isi Excel masuk ke draf. Periksa dulu sebelum dikirim.'
+            .($result['skipped'] > 0 ? " {$result['skipped']} baris dilewati karena ibadahnya sudah tidak ada." : ''));
     }
 
     /**
-     * The preview dialog after the admin edited names in it.
+     * Names changed in the draft, saved while the maker types.
      */
-    public function recheckImport(Request $request, Team $team, RosterSheet $sheet): RedirectResponse
+    public function saveDraft(Request $request, Team $team): RedirectResponse
     {
         $this->manage($request, $team);
         $data = $request->validate([
-            'rows' => ['required', 'array', 'max:500'],
-            'rows.*.line' => ['required', 'integer', 'min:1'],
+            'rows' => ['present', 'array', 'max:500'],
             'rows.*.code' => ['required', 'string', 'max:40'],
-            'rows.*.emails' => ['present', 'array', 'max:20'],
-            'rows.*.emails.*' => ['nullable', 'string', 'max:255'],
+            'rows.*.people' => ['present', 'array', 'max:50'],
+            'rows.*.people.*' => ['nullable', 'string', 'max:255'],
         ]);
+        $this->sheet->save($this->roster($request, $team), array_values($data['rows']), $request->user());
 
-        return back()->with('preview', $sheet->recheck($this->roster($request, $team), array_values($data['rows'])));
+        return back();
     }
 
-    public function confirmImport(Request $request, Team $team, RosterSheet $sheet): RedirectResponse
+    public function discardDraft(Request $request, Team $team): RedirectResponse
     {
         $this->manage($request, $team);
-        $token = $request->validate(['token' => ['required', 'string']])['token'];
-        $count = $sheet->apply($this->roster($request, $team), $token, $request->user());
+        $this->sheet->discard($this->roster($request, $team));
 
-        return back()->with('status', "Petugas dari Excel tersimpan ({$count} baris).");
+        return back()->with('status', 'Draf dibuang.');
+    }
+
+    /**
+     * The draft becomes the schedule, and goes on for approval when asked.
+     */
+    public function applyDraft(Request $request, Team $team): RedirectResponse
+    {
+        $this->manage($request, $team);
+        $roster = $this->roster($request, $team);
+        $send = $request->boolean('send') && ! $roster->isPublished();
+
+        $this->sheet->apply($roster, $request->user());
+
+        if ($send) {
+            return $this->submit($request, $team);
+        }
+
+        return back()->with('status', 'Petugas tersimpan.');
     }
 
     public function submit(Request $request, Team $team): RedirectResponse
@@ -358,6 +414,7 @@ class RosterController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
+            'kind' => ['nullable', 'in:raya,komisi'],
             'date' => ['required', 'date_format:Y-m-d'],
             'starts_at' => ['required', 'date_format:H:i'],
             'rehearsal_at' => ['nullable', 'date_format:H:i'],
@@ -376,6 +433,8 @@ class RosterController extends Controller
             'venue' => $data['venue'] ?? null,
             'rehearsal_notes' => $data['rehearsal_notes'] ?? null,
             'songs' => $data['songs'] ?? null,
+            // Older apps do not send it: a service keeps what it has.
+            ...(isset($data['kind']) ? ['kind' => $data['kind']] : []),
         ];
 
         return [$data['name'], $at($data['starts_at']), $at($data['rehearsal_at'] ?? null), $at($data['arrive_by'] ?? null), $details];

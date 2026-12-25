@@ -1,28 +1,19 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { FileInput } from '@/components/file-input';
-import { SelectField } from '@/components/select-field';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     CalendarDays,
     CircleCheck,
-    CalendarPlus,
     ChevronLeft,
     ChevronRight,
-    Download,
-    FileSpreadsheet,
     MoreHorizontal,
     Pencil,
     Plus,
-    Repeat,
     Send,
     Settings2,
     Share2,
     Trash2,
-    Upload,
     UserPlus,
-    X,
 } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { EmptyState } from '@/components/empty-state';
 import { FormDialog } from '@/components/form-dialog';
@@ -41,6 +32,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import type { Step } from '@/modules/schedules/progress';
+import { DraftReview } from '@/modules/schedules/draft-review';
+import { ScheduleFlow } from '@/modules/schedules/flow';
+import { KindField, PostsDialog } from '@/modules/schedules/posts-dialog';
 import { ProgressSteps } from '@/modules/schedules/progress';
 import {
     EventGrid,
@@ -54,11 +48,11 @@ import type {
     Need,
     PersonStats,
     PositionRow,
-    Preview,
+    Draft,
     RosterData,
     Settings,
 } from '@/modules/schedules/types';
-import { dateLabel, teamUrl, weekdays } from '@/modules/schedules/types';
+import { dateLabel, teamUrl } from '@/modules/schedules/types';
 
 type Member = {
     userId: number;
@@ -74,14 +68,15 @@ type Props = {
     members: Member[];
     settings: Settings;
     warnings: string[];
-    preview: Preview | null;
+    draft: Draft | null;
+    postsReady: boolean;
     flash: string | null;
 };
 
 type Dialog =
     | { type: 'event'; event: EventRow | null }
     | { type: 'assign'; event: EventRow; need: Need }
-    | { type: 'import' }
+    | { type: 'posts' }
     | { type: 'settings' }
     | { type: 'reject' }
     | null;
@@ -129,16 +124,31 @@ export default function RosterPage(props: Props) {
         members,
         settings,
         warnings,
-        preview,
+        draft,
+        postsReady,
         flash,
     } = props;
     const [dialog, setDialog] = useState<Dialog>(null);
-    const [showPreview, setShowPreview] = useState(preview !== null);
     const [view, setView] = useState<'minggu' | 'acara' | 'daftar'>('minggu');
     const manage = roster.can.manage;
     const month = roster.month;
     const hasEvents = roster.events.length > 0;
+    // Being made: the steps are shown until it is sent.
+    const making =
+        manage && (roster.status === 'draft' || roster.status === 'rejected');
+    const { errors } = usePage().props;
+    const hasPeople = roster.events.some((event) =>
+        event.needs.some((need) => need.people.length > 0),
+    );
+    // While a draft is open its own cards show the month.
+    const grid = hasEvents && draft === null;
     const close = () => setDialog(null);
+    const startDraft = () =>
+        router.put(
+            teamUrl(team.id, '/draf', month),
+            { rows: [] },
+            { preserveScroll: true },
+        );
     const post = (path: string) =>
         router.post(
             teamUrl(team.id, path, month),
@@ -154,7 +164,7 @@ export default function RosterPage(props: Props) {
     return (
         <>
             <Head title={`Jadwal ${team.name} ${roster.label}`} />
-            <div className="flex flex-1 flex-col gap-6 p-6">
+            <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
                 <PageHeader
                     back={{
                         href: `/pelayanan/tim/${team.id}`,
@@ -232,17 +242,12 @@ export default function RosterPage(props: Props) {
                                             </Button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
-                                            {/* Empty month: the Excel card is already on screen. */}
-                                            {hasEvents && (
+                                            {!making && (
                                                 <DropdownMenuItem
-                                                    onSelect={() =>
-                                                        setDialog({
-                                                            type: 'import',
-                                                        })
-                                                    }
+                                                    onSelect={startDraft}
                                                 >
-                                                    <FileSpreadsheet />
-                                                    Impor dari Excel
+                                                    <Pencil />
+                                                    Ubah banyak petugas
                                                 </DropdownMenuItem>
                                             )}
                                             <DropdownMenuItem
@@ -253,7 +258,7 @@ export default function RosterPage(props: Props) {
                                                 }
                                             >
                                                 <Settings2 />
-                                                Pengaturan jadwal
+                                                Aturan jadwal
                                             </DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>
@@ -284,6 +289,14 @@ export default function RosterPage(props: Props) {
                         {flash}
                     </p>
                 )}
+                {errors.roster && (
+                    <p
+                        role="alert"
+                        className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive"
+                    >
+                        {errors.roster}
+                    </p>
+                )}
                 {warnings.length > 0 && (
                     <div className="rounded-xl border border-border bg-muted px-4 py-3 text-sm">
                         <p className="font-medium">
@@ -297,14 +310,28 @@ export default function RosterPage(props: Props) {
                     </div>
                 )}
 
-                {hasEvents && (
-                    <section className="flex flex-col gap-4 panel p-5">
-                        <div className="flex flex-col gap-5 lg:flex-row lg:items-center">
-                            <div className="flex-1">
-                                <ProgressSteps steps={approvalSteps(roster)} />
-                            </div>
-                            <div className="flex flex-wrap gap-2 lg:justify-end">
-                                {roster.can.submit && (
+                {making && (
+                    <>
+                        {roster.rejectionNote && (
+                            <p className="panel px-5 py-4 text-sm">
+                                <span className="font-medium">
+                                    Perlu diperbaiki:
+                                </span>{' '}
+                                {roster.rejectionNote}
+                            </p>
+                        )}
+                        <ScheduleFlow
+                            teamId={team.id}
+                            roster={roster}
+                            members={members.length}
+                            services={settings.services}
+                            postsReady={postsReady}
+                            hasDraft={draft !== null}
+                            onPosts={() => setDialog({ type: 'posts' })}
+                            send={
+                                roster.can.submit &&
+                                draft === null &&
+                                hasPeople && (
                                     <Button onClick={() => post('/kirim')}>
                                         {roster.can.submitPublishes ? (
                                             <CircleCheck />
@@ -313,9 +340,30 @@ export default function RosterPage(props: Props) {
                                         )}
                                         {roster.can.submitPublishes
                                             ? 'Setujui & terbitkan'
-                                            : 'Kirim untuk disetujui'}
+                                            : 'Kirim'}
                                     </Button>
-                                )}
+                                )
+                            }
+                        />
+                    </>
+                )}
+
+                {draft !== null && (
+                    <DraftReview
+                        teamId={team.id}
+                        roster={roster}
+                        draft={draft}
+                        members={members}
+                    />
+                )}
+
+                {hasEvents && !making && (
+                    <section className="flex flex-col gap-4 panel p-5">
+                        <div className="flex flex-col gap-5 lg:flex-row lg:items-center">
+                            <div className="flex-1">
+                                <ProgressSteps steps={approvalSteps(roster)} />
+                            </div>
+                            <div className="flex flex-wrap gap-2 lg:justify-end">
                                 {roster.can.approve && (
                                     <Button onClick={() => post('/setujui')}>
                                         Setujui
@@ -341,73 +389,34 @@ export default function RosterPage(props: Props) {
                     </section>
                 )}
 
-                {!hasEvents &&
-                    (manage ? (
-                        <section className="flex flex-col items-center gap-6 panel px-6 py-10 text-center">
-                            <div className="space-y-1">
-                                <p className="text-lg font-medium">
-                                    Jadwal {roster.label} belum dibuat
-                                </p>
-                                <p className="text-sm text-muted-foreground">
-                                    Pilih cara membuatnya.
-                                </p>
-                            </div>
-                            <div className="grid w-full max-w-3xl gap-3 sm:grid-cols-3">
-                                <Choice
-                                    icon={Repeat}
-                                    title="Ibadah rutin"
-                                    text={
-                                        settings.services.length > 0
-                                            ? `${settings.services.length} ibadah tiap minggu`
-                                            : 'Atur dulu ibadah rutinnya'
-                                    }
-                                    onClick={() =>
-                                        settings.services.length > 0
-                                            ? post('/buat')
-                                            : setDialog({ type: 'settings' })
-                                    }
-                                />
-                                <Choice
-                                    icon={CalendarPlus}
-                                    title="Manual"
-                                    text="Tambah satu per satu"
-                                    onClick={() =>
-                                        setDialog({
-                                            type: 'event',
-                                            event: null,
-                                        })
-                                    }
-                                />
-                                <Choice
-                                    icon={FileSpreadsheet}
-                                    title="Excel"
-                                    text="Isi template, lalu unggah"
-                                    onClick={() =>
-                                        setDialog({ type: 'import' })
-                                    }
-                                />
-                            </div>
-                        </section>
-                    ) : (
-                        <EmptyState
-                            icon={CalendarDays}
-                            title={`Jadwal ${roster.label} belum dibuat`}
-                        />
-                    ))}
-
-                {hasEvents && (
-                    <SegmentedTabs
-                        tabs={[
-                            { key: 'minggu', title: 'Per minggu' },
-                            { key: 'acara', title: 'Acara khusus' },
-                            { key: 'daftar', title: 'Daftar' },
-                        ]}
-                        value={view}
-                        onChange={setView}
+                {!hasEvents && !making && (
+                    <EmptyState
+                        icon={CalendarDays}
+                        title={`Jadwal ${roster.label} belum dibuat`}
                     />
                 )}
 
-                {hasEvents && view === 'minggu' && (
+                {grid && (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <SegmentedTabs
+                            tabs={[
+                                { key: 'minggu', title: 'Per minggu' },
+                                { key: 'acara', title: 'Acara khusus' },
+                                { key: 'daftar', title: 'Daftar' },
+                            ]}
+                            value={view}
+                            onChange={setView}
+                        />
+                        {making && (
+                            <Button variant="outline" onClick={startDraft}>
+                                <Pencil />
+                                Isi langsung di sini
+                            </Button>
+                        )}
+                    </div>
+                )}
+
+                {grid && view === 'minggu' && (
                     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
                         <WeekGrid
                             roster={roster}
@@ -436,7 +445,7 @@ export default function RosterPage(props: Props) {
                     </div>
                 )}
 
-                {hasEvents && view === 'acara' && (
+                {grid && view === 'acara' && (
                     <EventGrid
                         roster={roster}
                         events={roster.events.filter((e) => !e.regular)}
@@ -455,11 +464,16 @@ export default function RosterPage(props: Props) {
                     />
                 )}
 
-                {hasEvents && view !== 'daftar' && (
-                    <PeopleStats roster={roster} />
+                {grid && view !== 'daftar' && (
+                    <PeopleStats
+                        label={roster.label}
+                        weeks={roster.weeks}
+                        people={roster.people}
+                    />
                 )}
 
-                {view === 'daftar' &&
+                {grid &&
+                    view === 'daftar' &&
                     roster.events.map((event) => (
                         <article
                             key={event.id}
@@ -633,32 +647,19 @@ export default function RosterPage(props: Props) {
                     onClose={close}
                 />
             )}
-            {dialog?.type === 'import' && (
-                <ImportDialog
+            {dialog?.type === 'posts' && (
+                <PostsDialog
                     teamId={team.id}
                     month={month}
-                    label={roster.label}
+                    services={settings.services}
+                    positions={positions}
                     onClose={close}
-                    onUploaded={() => {
-                        close();
-                        setShowPreview(true);
-                    }}
-                />
-            )}
-            {preview && showPreview && (
-                <PreviewDialog
-                    teamId={team.id}
-                    month={month}
-                    preview={preview}
-                    members={members}
-                    onClose={() => setShowPreview(false)}
                 />
             )}
             {dialog?.type === 'settings' && (
                 <SettingsDialog
                     teamId={team.id}
                     settings={settings}
-                    positions={positions}
                     onClose={close}
                 />
             )}
@@ -676,32 +677,6 @@ RosterPage.layout = {
     breadcrumbs: [{ title: 'Beranda Pelayanan', href: '/pelayanan' }],
 };
 
-function Choice({
-    icon: Icon,
-    title,
-    text,
-    onClick,
-}: {
-    icon: LucideIcon;
-    title: string;
-    text: string;
-    onClick: () => void;
-}) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            className="flex flex-col items-center gap-2 rounded-lg border border-border bg-card px-4 py-5 transition-colors hover:border-primary hover:bg-accent"
-        >
-            <span className="grid size-10 place-items-center rounded-full bg-accent text-accent-foreground">
-                <Icon className="size-5" />
-            </span>
-            <span className="font-medium">{title}</span>
-            <span className="text-xs text-muted-foreground">{text}</span>
-        </button>
-    );
-}
-
 function EventDialog({
     teamId,
     month,
@@ -717,6 +692,7 @@ function EventDialog({
 }) {
     const form = useForm({
         name: event?.name ?? 'Ibadah',
+        kind: event?.regular ? 'raya' : 'komisi',
         date: event?.date ?? `${month}-01`,
         starts_at: event?.startsAt ?? '08:00',
         rehearsal_at: event?.rehearsalAt ?? '',
@@ -823,6 +799,10 @@ function EventDialog({
                     <InputError message={form.errors.date} />
                 </div>
             </div>
+            <KindField
+                value={form.data.kind as 'raya' | 'komisi'}
+                onChange={(kind) => form.setData('kind', kind)}
+            />
             <div className="grid gap-4 sm:grid-cols-3">
                 {time('starts_at', 'Mulai')}
                 {time('rehearsal_at', 'Latihan')}
@@ -964,72 +944,6 @@ function EventDialog({
     );
 }
 
-function ImportDialog({
-    teamId,
-    month,
-    label,
-    onClose,
-    onUploaded,
-}: {
-    teamId: number;
-    month: string;
-    label: string;
-    onClose: () => void;
-    onUploaded: () => void;
-}) {
-    const form = useForm<{ file: File | null }>({ file: null });
-
-    return (
-        <FormDialog
-            onClose={onClose}
-            title="Impor dari Excel"
-            onSubmit={() =>
-                form.post(teamUrl(teamId, '/unggah', month), {
-                    preserveScroll: true,
-                    forceFormData: true,
-                    onSuccess: onUploaded,
-                })
-            }
-            processing={form.processing}
-            canSubmit={form.data.file !== null}
-            submitLabel={
-                <>
-                    <Upload />
-                    Unggah
-                </>
-            }
-        >
-            <ol className="flex flex-col gap-5 text-sm">
-                <li className="flex flex-col gap-2">
-                    <span className="font-medium">
-                        1. Unduh template {label}
-                    </span>
-                    <span className="text-muted-foreground">
-                        Isi email petugas di setiap baris.
-                    </span>
-                    <Button variant="outline" asChild className="self-start">
-                        <a href={teamUrl(teamId, '/template', month)}>
-                            <Download />
-                            Unduh template
-                        </a>
-                    </Button>
-                </li>
-                <li className="flex flex-col gap-2">
-                    <span className="font-medium">2. Unggah berkasnya</span>
-                    <FileInput
-                        accept=".xlsx"
-                        aria-label="Berkas Excel"
-                        onChange={(e) =>
-                            form.setData('file', e.target.files?.[0] ?? null)
-                        }
-                    />
-                    <InputError message={form.errors.file} />
-                </li>
-            </ol>
-        </FormDialog>
-    );
-}
-
 /**
  * "Bagikan": the month as a JPG made on the server (its look changes every
  * month). On a phone it opens the share sheet (WhatsApp group and so on);
@@ -1085,263 +999,6 @@ function ShareButton({
             <Share2 />
             {busy ? 'Membuat gambar…' : 'Bagikan'}
         </Button>
-    );
-}
-
-function PreviewDialog({
-    teamId,
-    month,
-    preview,
-    members,
-    onClose,
-}: {
-    teamId: number;
-    month: string;
-    preview: Preview;
-    members: Member[];
-    onClose: () => void;
-}) {
-    const [saving, setSaving] = useState(false);
-    const [checking, setChecking] = useState(false);
-    const [edited, setEdited] = useState(false);
-    const fromPreview = () =>
-        Object.fromEntries(
-            preview.rows.map((row) => [
-                row.line,
-                row.people.map((person) => person.email),
-            ]),
-        ) as Record<number, string[]>;
-    const [draft, setDraft] = useState(fromPreview);
-    const timer = useRef<number | undefined>(undefined);
-
-    // A new check from the server replaces the local edits.
-    useEffect(() => {
-        setDraft(fromPreview());
-        setEdited(false);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [preview]);
-
-    const byEmail = new Map(
-        members
-            .filter((member) => member.email)
-            .map((member) => [member.email!.toLowerCase(), member]),
-    );
-
-    // Each edit is checked again on the server (same rules as the file),
-    // a moment after the last change.
-    const change = (line: number, emails: string[]) => {
-        const next = { ...draft, [line]: emails };
-        setDraft(next);
-        setEdited(true);
-        window.clearTimeout(timer.current);
-        timer.current = window.setTimeout(() => {
-            setChecking(true);
-            router.post(
-                teamUrl(teamId, '/unggah/periksa', month),
-                {
-                    rows: preview.rows.map((row) => ({
-                        line: row.line,
-                        code: row.code,
-                        emails: next[row.line] ?? [],
-                    })),
-                },
-                {
-                    preserveScroll: true,
-                    preserveState: true,
-                    onFinish: () => setChecking(false),
-                },
-            );
-        }, 700);
-    };
-
-    const status = checking || edited ? 'Memeriksa ulang…' : null;
-
-    return (
-        <FormDialog
-            onClose={onClose}
-            title="Periksa sebelum disimpan"
-            description={
-                status ??
-                `${preview.rows.length} baris · ${preview.errors} salah · ${preview.warnings} peringatan. Nama bisa diubah langsung di sini.`
-            }
-            onSubmit={() => {
-                setSaving(true);
-                router.post(
-                    teamUrl(teamId, '/unggah/simpan', month),
-                    { token: preview.token },
-                    {
-                        preserveScroll: true,
-                        onSuccess: onClose,
-                        onFinish: () => setSaving(false),
-                    },
-                );
-            }}
-            processing={saving}
-            canSubmit={Boolean(preview.token) && !edited && !checking}
-            submitLabel="Simpan ke jadwal"
-            footer={
-                !preview.token &&
-                !edited &&
-                'Perbaiki baris yang merah di sini, atau perbaiki berkasnya lalu unggah ulang.'
-            }
-            size="xl"
-        >
-            <div className="overflow-x-auto panel p-0">
-                <table className="w-full text-sm">
-                    <thead className="border-b text-left text-xs text-muted-foreground">
-                        <tr>
-                            <th className="px-3 py-2">Baris</th>
-                            <th className="px-3 py-2">Ibadah</th>
-                            <th className="px-3 py-2">Posisi</th>
-                            <th className="px-3 py-2">Petugas</th>
-                            <th className="px-3 py-2">Catatan</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                        {preview.rows.map((row) => {
-                            const emails = draft[row.line] ?? [];
-                            const room =
-                                row.needed == null ||
-                                emails.length < row.needed;
-                            const options = members
-                                .filter(
-                                    (member) =>
-                                        member.email &&
-                                        !emails.includes(
-                                            member.email.toLowerCase(),
-                                        ),
-                                )
-                                .map((member) => ({
-                                    value: member.email!.toLowerCase(),
-                                    label: member.name,
-                                }));
-
-                            return (
-                                <tr
-                                    key={row.line}
-                                    className={cn(
-                                        'align-top',
-                                        row.errors.length > 0 &&
-                                            'bg-destructive/5',
-                                    )}
-                                >
-                                    <td className="px-3 py-2">{row.line}</td>
-                                    <td className="px-3 py-2">
-                                        {row.event ?? row.code}
-                                    </td>
-                                    <td className="px-3 py-2">
-                                        {row.position}
-                                        {row.needed != null && (
-                                            <span className="block text-xs text-muted-foreground">
-                                                butuh {row.needed}
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td className="min-w-56 px-3 py-2">
-                                        {row.event !== null && (
-                                            <div className="flex flex-wrap items-center gap-1.5">
-                                                {emails.map((email) => {
-                                                    const person =
-                                                        row.people.find(
-                                                            (p) =>
-                                                                p.email ===
-                                                                email,
-                                                        );
-                                                    const name =
-                                                        person?.name ??
-                                                        byEmail.get(email)
-                                                            ?.name ??
-                                                        email;
-
-                                                    return (
-                                                        <span
-                                                            key={email}
-                                                            title={email}
-                                                            className={cn(
-                                                                'inline-flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2.5 text-xs font-medium',
-                                                                person?.status ===
-                                                                    'error'
-                                                                    ? 'bg-destructive/15 text-destructive'
-                                                                    : person?.status ===
-                                                                        'warning'
-                                                                      ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                                                                      : 'bg-foreground/[0.07]',
-                                                            )}
-                                                        >
-                                                            {name}
-                                                            <button
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    change(
-                                                                        row.line,
-                                                                        emails.filter(
-                                                                            (
-                                                                                e,
-                                                                            ) =>
-                                                                                e !==
-                                                                                email,
-                                                                        ),
-                                                                    )
-                                                                }
-                                                                className="grid size-4 place-items-center rounded-full hover:bg-foreground/15"
-                                                                aria-label={`Hapus ${name}`}
-                                                            >
-                                                                <X className="size-3" />
-                                                            </button>
-                                                        </span>
-                                                    );
-                                                })}
-                                                {room && options.length > 0 && (
-                                                    <SelectField
-                                                        size="sm"
-                                                        className="h-7 w-36 rounded-full text-xs"
-                                                        value=""
-                                                        placeholder="+ Tambah"
-                                                        aria-label={`Tambah petugas ${row.position ?? ''}`}
-                                                        options={options}
-                                                        onChange={(value) =>
-                                                            value &&
-                                                            change(row.line, [
-                                                                ...emails,
-                                                                value,
-                                                            ])
-                                                        }
-                                                    />
-                                                )}
-                                                {emails.length === 0 &&
-                                                    !room && (
-                                                        <span className="text-muted-foreground">
-                                                            -
-                                                        </span>
-                                                    )}
-                                            </div>
-                                        )}
-                                    </td>
-                                    <td className="px-3 py-2">
-                                        {row.errors.map((e) => (
-                                            <p
-                                                key={e}
-                                                className="text-destructive"
-                                            >
-                                                {e}
-                                            </p>
-                                        ))}
-                                        {row.warnings.map((w) => (
-                                            <p
-                                                key={w}
-                                                className="text-foreground"
-                                            >
-                                                {w}
-                                            </p>
-                                        ))}
-                                    </td>
-                                </tr>
-                            );
-                        })}
-                    </tbody>
-                </table>
-            </div>
-        </FormDialog>
     );
 }
 
@@ -1461,34 +1118,20 @@ function AssignDialog({
 function SettingsDialog({
     teamId,
     settings,
-    positions,
     onClose,
 }: {
     teamId: number;
     settings: Settings;
-    positions: PositionRow[];
     onClose: () => void;
 }) {
-    const form = useForm<Settings>(settings);
+    const { services: _, ...rules } = settings;
+    const form = useForm(rules);
 
     const save = () =>
         form.put(`/pelayanan/tim/${teamId}/jadwal/pengaturan`, {
             preserveScroll: true,
             onSuccess: onClose,
         });
-
-    const services = form.data.services;
-    // A service without its own list uses every position's default.
-    const postCount = (service: Settings['services'][number], p: PositionRow) =>
-        service.positions?.[String(p.id)] ?? p.defaultSlots;
-    const setService = (
-        index: number,
-        change: Partial<Settings['services'][number]>,
-    ) =>
-        form.setData(
-            'services',
-            services.map((s, i) => (i === index ? { ...s, ...change } : s)),
-        );
 
     const numberField = (
         key: Exclude<keyof Settings, 'services'>,
@@ -1511,10 +1154,10 @@ function SettingsDialog({
     return (
         <FormDialog
             onClose={onClose}
-            title="Pengaturan jadwal"
+            title="Aturan jadwal"
             onSubmit={save}
             processing={form.processing}
-            submitLabel="Simpan pengaturan"
+            submitLabel="Simpan"
             size="lg"
         >
             <div className="grid gap-4 sm:grid-cols-2">
@@ -1543,142 +1186,6 @@ function SettingsDialog({
                     'Tiba sebelum latihan (menit)',
                     'Jika ada latihan.',
                 )}
-            </div>
-            <div className="flex flex-col gap-2">
-                <Label>Ibadah rutin</Label>
-                <p className="-mt-1 text-xs text-muted-foreground">
-                    Tiap ibadah punya pos pelayanannya sendiri (mis. Sore lebih
-                    sedikit). Template Excel dan &ldquo;Ibadah rutin&rdquo;
-                    diisi dari sini.
-                </p>
-                {services.map((service, index) => (
-                    <div
-                        key={index}
-                        className="flex flex-col gap-2 rounded-lg border p-3"
-                    >
-                        <div className="flex flex-wrap items-center gap-2">
-                            <Input
-                                className="flex-1"
-                                value={service.name}
-                                aria-label="Nama ibadah"
-                                onChange={(e) =>
-                                    setService(index, { name: e.target.value })
-                                }
-                            />
-                            <SelectField
-                                className="w-32"
-                                value={service.weekday}
-                                onChange={(value) =>
-                                    setService(index, {
-                                        weekday: Number(value),
-                                    })
-                                }
-                                aria-label="Hari"
-                                options={weekdays.map((day, i) => ({
-                                    value: String(i),
-                                    label: day,
-                                }))}
-                            />
-                            <Input
-                                type="time"
-                                className="w-28"
-                                value={service.time}
-                                aria-label="Jam"
-                                onChange={(e) =>
-                                    setService(index, { time: e.target.value })
-                                }
-                            />
-                            <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                aria-label="Hapus ibadah rutin"
-                                onClick={() =>
-                                    form.setData(
-                                        'services',
-                                        services.filter((_, i) => i !== index),
-                                    )
-                                }
-                            >
-                                <Trash2 />
-                            </Button>
-                        </div>
-                        {positions.length > 0 && (
-                            <details>
-                                <summary className="cursor-pointer text-sm text-muted-foreground">
-                                    Pos pelayanan ·{' '}
-                                    {
-                                        positions.filter(
-                                            (p) => postCount(service, p) > 0,
-                                        ).length
-                                    }{' '}
-                                    dari {positions.length} pos
-                                </summary>
-                                <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                                    {positions.map((p) => (
-                                        <li
-                                            key={p.id}
-                                            className="flex items-center gap-2 text-sm"
-                                        >
-                                            <span className="flex-1">
-                                                {p.name}
-                                            </span>
-                                            <Input
-                                                type="number"
-                                                min={0}
-                                                max={20}
-                                                className="h-8 w-16"
-                                                aria-label={`${p.name} di ${service.name}`}
-                                                value={postCount(service, p)}
-                                                onChange={(e) =>
-                                                    setService(index, {
-                                                        positions: {
-                                                            ...Object.fromEntries(
-                                                                positions.map(
-                                                                    (q) => [
-                                                                        String(
-                                                                            q.id,
-                                                                        ),
-                                                                        postCount(
-                                                                            service,
-                                                                            q,
-                                                                        ),
-                                                                    ],
-                                                                ),
-                                                            ),
-                                                            [String(p.id)]:
-                                                                Number(
-                                                                    e.target
-                                                                        .value,
-                                                                ),
-                                                        },
-                                                    })
-                                                }
-                                            />
-                                        </li>
-                                    ))}
-                                </ul>
-                                <p className="mt-1 text-xs text-muted-foreground">
-                                    0 = pos ini tidak ada di {service.name}.
-                                </p>
-                            </details>
-                        )}
-                    </div>
-                ))}
-                <Button
-                    type="button"
-                    variant="outline"
-                    className="self-start"
-                    onClick={() =>
-                        form.setData('services', [
-                            ...services,
-                            { name: 'Ibadah', weekday: 0, time: '10:00' },
-                        ])
-                    }
-                >
-                    <Plus />
-                    Ibadah rutin
-                </Button>
             </div>
         </FormDialog>
     );

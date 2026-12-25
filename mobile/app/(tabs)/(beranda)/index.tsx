@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 
 import {
@@ -12,7 +12,6 @@ import {
     EventCard,
 } from '@/components/Cards';
 import {
-    IconOrb,
     Band,
     Body,
     Button,
@@ -24,15 +23,15 @@ import {
     Screen,
     SectionTitle,
     tap,
-    TopBar,
 } from '@/components/ui';
+import { BrandTop } from '@/components/top-bar';
 import { LivePlayer } from '@/components/live-player';
 import { UpcomingLive } from '@/components/upcoming-live';
 import { splitTitle } from '@/lib/youtube';
 import { api } from '@/lib/api';
 import type { Home } from '@/lib/types';
 import { useSession } from '@/lib/session';
-import { fonts, sf, type Palette, radius, space, usePalette } from '@/theme';
+import { sf, type Palette, radius, space, usePalette } from '@/theme';
 
 export default function HomeScreen() {
     const c = usePalette();
@@ -54,20 +53,7 @@ export default function HomeScreen() {
             refreshing={home.isRefetching}
             onRefresh={() => void home.refetch()}
         >
-            <TopBar
-                actions={[
-                    {
-                        icon: user ? 'person-outline' : 'log-in-outline',
-                        label: user ? 'Profil saya' : 'Masuk',
-                        onPress: () => router.push(user ? '/profil' : '/masuk'),
-                    },
-                    {
-                        icon: 'settings-outline',
-                        label: 'Pengaturan',
-                        onPress: () => router.push('/pengaturan'),
-                    },
-                ]}
-            />
+            <BrandTop />
             {home.isPending ? <Loading /> : null}
             {home.isError ? (
                 <ErrorState
@@ -259,36 +245,34 @@ export default function HomeScreen() {
                         </Band>
                     ) : (
                         <>
-                            <Band padding={space.xl + 4}>
-                                <Label>
-                                    Gereja Gerakan Pentakosta · Ciputat
-                                </Label>
+                            <Band>
                                 <Text
                                     accessibilityRole="header"
                                     style={{
                                         ...sf.black,
-                                        fontSize: 44,
+                                        fontSize: 38,
                                         lineHeight: 42,
-                                        letterSpacing: -1.6,
+                                        letterSpacing: -1.2,
                                         color: '#ffffff',
                                     }}
                                 >
                                     {user
-                                        ? `Shalom,\n${user.name.split(' ')[0]}!`
-                                        : 'Selamat\nDatang'}
+                                        ? `Shalom,\n${user.name.split(' ')[0]}`
+                                        : 'Selamat\ndatang'}
                                 </Text>
                                 <Text
                                     style={{
-                                        ...sf.uiBold,
-                                        fontSize: 15,
-                                        color: '#ffffff',
+                                        ...sf.ui,
+                                        fontSize: 16,
+                                        lineHeight: 22,
+                                        color: 'rgba(255,255,255,0.82)',
                                     }}
                                 >
-                                    di GGP ELIM Rumah Kasih Karunia
+                                    GGP Elim Ciputat, Rumah Kasih Karunia
                                 </Text>
                             </Band>
 
-                            <Panel tone="flame">
+                            <Panel>
                                 <Label>
                                     {slide?.eyebrow ??
                                         data.hero.headline ??
@@ -333,7 +317,7 @@ export default function HomeScreen() {
 
                     {data.devotional ? (
                         <Section
-                            title="Renungan Harian"
+                            title="Renungan harian"
                             more={() => router.push('/renungan')}
                         >
                             <DevotionalCard item={data.devotional} />
@@ -352,15 +336,18 @@ export default function HomeScreen() {
                     ) : null}
 
                     {data.schedule.length > 0 ? (
-                        <Section title="Jadwal Ibadah">
+                        <Section title="Jadwal ibadah">
                             <Panel>
                                 {data.schedule.map((group, g) => (
                                     <View
                                         key={group.category}
                                         style={{
-                                            gap: space.sm,
+                                            gap: 2,
                                             paddingTop: g ? space.md : 0,
-                                            borderTopWidth: g ? 1 : 0,
+                                            marginTop: g ? space.sm : 0,
+                                            borderTopWidth: g
+                                                ? StyleSheet.hairlineWidth
+                                                : 0,
                                             borderTopColor: c.border,
                                         }}
                                     >
@@ -372,52 +359,37 @@ export default function HomeScreen() {
                                                     flexDirection: 'row',
                                                     alignItems: 'center',
                                                     gap: space.md,
+                                                    minHeight: 34,
                                                 }}
                                             >
-                                                {/* Same width for every time, so the names line up. */}
-                                                <View
+                                                <Text
                                                     style={{
-                                                        width: 64,
-                                                        alignItems: 'center',
-                                                        backgroundColor:
-                                                            c.flameSoft,
-                                                        borderRadius:
-                                                            radius.pill,
-                                                        paddingVertical: 5,
+                                                        ...sf.uiBold,
+                                                        width: 50,
+                                                        fontSize: 16,
+                                                        fontVariant: [
+                                                            'tabular-nums',
+                                                        ],
+                                                        color: c.text,
                                                     }}
                                                 >
-                                                    <Text
-                                                        style={{
-                                                            ...sf.uiBold,
-                                                            fontSize: 13,
-                                                            color: c.flameStrong,
-                                                            fontVariant: [
-                                                                'tabular-nums',
-                                                            ],
-                                                        }}
-                                                    >
-                                                        {item.time}
-                                                    </Text>
-                                                </View>
+                                                    {item.time}
+                                                </Text>
                                                 <Text
-                                                    numberOfLines={2}
                                                     style={{
-                                                        ...sf.ui,
+                                                        ...sf.body,
                                                         flex: 1,
-                                                        fontSize: 15,
-                                                        lineHeight: 20,
+                                                        fontSize: 16,
+                                                        lineHeight: 21,
                                                         color: c.text,
                                                     }}
                                                 >
                                                     {item.name}
                                                 </Text>
                                                 <Text
-                                                    numberOfLines={1}
                                                     style={{
-                                                        ...sf.ui,
-                                                        width: 64,
-                                                        textAlign: 'right',
-                                                        fontSize: 14,
+                                                        ...sf.body,
+                                                        fontSize: 15,
                                                         color: c.muted,
                                                     }}
                                                 >
@@ -437,10 +409,8 @@ export default function HomeScreen() {
                             more={() => router.push('/kesaksian')}
                         >
                             {data.testimonies.slice(0, 2).map((item) => (
-                                <Panel key={item.id} tone="iris">
-                                    <Label color={c.iris}>
-                                        {item.category}
-                                    </Label>
+                                <Panel key={item.id}>
+                                    <Label>{item.category}</Label>
                                     <Heading size={18}>{item.title}</Heading>
                                     <Body muted size={14}>
                                         {item.excerpt}
@@ -452,10 +422,8 @@ export default function HomeScreen() {
                     ) : null}
 
                     {data.contact ? (
-                        <Panel tone="gold">
-                            <Label color={c.gold}>
-                                {data.contact.title ?? 'Kontak'}
-                            </Label>
+                        <Panel>
+                            <Label>{data.contact.title ?? 'Kontak'}</Label>
                             {data.contact.address ? (
                                 <Body>{data.contact.address}</Body>
                             ) : null}
@@ -509,7 +477,7 @@ function Section({
     children: React.ReactNode;
 }) {
     return (
-        <View style={{ gap: space.md }}>
+        <View style={{ gap: space.lg + 4 }}>
             <SectionTitle
                 action={more ? 'Lihat semua' : undefined}
                 onAction={more}
@@ -525,46 +493,21 @@ const quick: {
     title: string;
     icon: keyof typeof Ionicons.glyphMap;
     href: string;
-    tone: 'flameSoft' | 'skySoft' | 'irisSoft' | 'successSoft';
 }[] = [
-    {
-        title: 'Galeri',
-        icon: 'images-outline',
-        href: '/galeri',
-        tone: 'skySoft',
-    },
+    { title: 'Galeri', icon: 'images-outline', href: '/galeri' },
     {
         title: 'Kesaksian',
         icon: 'chatbubble-ellipses-outline',
         href: '/kesaksian',
-        tone: 'irisSoft',
     },
-    {
-        title: 'Tentang',
-        icon: 'information-circle-outline',
-        href: '/halaman/about',
-        tone: 'successSoft',
-    },
-    {
-        title: 'Kontak',
-        icon: 'call-outline',
-        href: '/halaman/contact',
-        tone: 'flameSoft',
-    },
+    { title: 'Tentang', icon: 'book-outline', href: '/halaman/about' },
+    { title: 'Kontak', icon: 'call-outline', href: '/halaman/contact' },
 ];
 
-type Orb = 'flame' | 'gold' | 'iris' | 'sky' | 'success';
-
-/** Shortcuts to the other pages, as pills like the website's menu. */
+/** Shortcuts as app icons: one-colour glyph on a tile, name under it. */
 function QuickMenu({ c }: { c: Palette }) {
     return (
-        <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: space.sm }}
-            style={{ marginHorizontal: -space.lg }}
-        >
-            <View style={{ width: space.lg - space.sm }} />
+        <View style={{ flexDirection: 'row' }}>
             {quick.map((item) => (
                 <Pressable
                     key={item.href}
@@ -575,33 +518,32 @@ function QuickMenu({ c }: { c: Palette }) {
                         router.push(item.href as never);
                     }}
                     style={({ pressed }) => ({
-                        flexDirection: 'row',
+                        flex: 1,
                         alignItems: 'center',
-                        gap: space.sm,
-                        paddingLeft: 6,
-                        paddingRight: space.lg,
-                        height: 44,
-                        borderRadius: radius.pill,
-                        backgroundColor: pressed ? c.pressed : c.card,
+                        gap: 7,
+                        opacity: pressed ? 0.6 : 1,
                     })}
                 >
-                    <IconOrb
-                        icon={item.icon}
-                        tone={item.tone.replace('Soft', '') as Orb}
-                        size={32}
-                    />
-                    <Text
+                    <View
                         style={{
-                            ...sf.ui,
-                            fontSize: 15,
-                            color: c.text,
+                            width: 60,
+                            height: 60,
+                            borderRadius: 17,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: c.card,
                         }}
+                    >
+                        <Ionicons name={item.icon} size={26} color={c.text} />
+                    </View>
+                    <Text
+                        numberOfLines={1}
+                        style={{ ...sf.ui, fontSize: 13, color: c.text }}
                     >
                         {item.title}
                     </Text>
                 </Pressable>
             ))}
-            <View style={{ width: space.lg - space.sm }} />
-        </ScrollView>
+        </View>
     );
 }

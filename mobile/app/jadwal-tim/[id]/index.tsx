@@ -1,13 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
 
 import {
     Button,
+    Empty,
     ErrorState,
     Field,
-    InfoRow,
     Loading,
     MenuItem,
     MenuList,
@@ -16,9 +15,17 @@ import {
     Panel,
     Screen,
 } from '@/components/ui';
+import { DutyCard, PostList } from '@/components/duty-card';
 import { api } from '@/lib/api';
 import type { RosterView } from '@/lib/types';
 import { space, usePalette } from '@/theme';
+
+/** People still missing at a service. */
+const shortBy = (event: RosterView['roster']['events'][number]) =>
+    event.needs.reduce(
+        (sum, need) => sum + Math.max(0, need.needed - need.people.length),
+        0,
+    );
 
 /**
  * A team's month in the app: read it, and approve or send it back when it
@@ -54,7 +61,12 @@ export default function TeamRosterScreen() {
         },
     });
 
-    if (query.isPending) return <Loading />;
+    if (query.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (!query.data)
         return (
             <Screen>
@@ -80,6 +92,44 @@ export default function TeamRosterScreen() {
             />
             {message ? <Notice tone="success">{message}</Notice> : null}
             {act.isError ? <ErrorState error={act.error} /> : null}
+            {roster.events.length === 0 ? (
+                <Empty icon="calendar-clear-outline">
+                    Belum ada ibadah di bulan ini.
+                </Empty>
+            ) : null}
+            {roster.events.map((event) => (
+                <DutyCard
+                    key={event.id}
+                    folds
+                    dateLabel={event.dateLabel}
+                    title={event.name}
+                    detail={`Mulai ${event.startsAt.replace(':', '.')} · tiba ${event.arriveBy.replace(':', '.')}`}
+                    status={
+                        shortBy(event)
+                            ? `Kurang ${shortBy(event)} orang`
+                            : undefined
+                    }
+                    statusTone="danger"
+                >
+                    {event.needs.length > 0 ? (
+                        <PostList
+                            posts={event.needs.map((need) => ({
+                                key: need.positionId,
+                                position: need.position,
+                                names: need.people.map((person) =>
+                                    person.status === 'assigned'
+                                        ? (person.name ?? '-')
+                                        : `${person.name} (${person.statusLabel})`,
+                                ),
+                                missing: Math.max(
+                                    0,
+                                    need.needed - need.people.length,
+                                ),
+                            }))}
+                        />
+                    ) : null}
+                </DutyCard>
+            ))}
             <MenuList
                 title="Status"
                 footer={
@@ -91,29 +141,25 @@ export default function TeamRosterScreen() {
                 <MenuItem
                     icon={
                         roster.status === 'published'
-                            ? 'checkmark-circle'
-                            : 'document-text'
+                            ? 'checkmark-circle-outline'
+                            : 'document-text-outline'
                     }
-                    tone={roster.status === 'published' ? 'success' : 'gold'}
                     title="Jadwal bulan ini"
                     value={roster.statusLabel}
                 />
                 <MenuItem
-                    icon="person"
-                    tone="sky"
+                    icon="person-outline"
                     title="Ketua tim"
                     value={roster.approvals.leader?.name ?? 'Belum'}
                 />
                 <MenuItem
-                    icon="people"
-                    tone="iris"
+                    icon="people-outline"
                     title="Koordinator"
                     value={roster.approvals.coordinator?.name ?? 'Belum'}
                 />
                 {roster.can.approve ? (
                     <MenuItem
                         icon="checkmark"
-                        tone="success"
                         title="Setujui jadwal"
                         value={act.isPending ? 'Menyimpan…' : undefined}
                         onPress={() => act.mutate('setujui')}
@@ -138,46 +184,12 @@ export default function TeamRosterScreen() {
             ) : null}
             <MenuList>
                 <MenuItem
-                    icon="calendar-clear"
-                    tone="flame"
+                    icon="calendar-clear-outline"
                     title="Izin tim"
                     detail="Ajukan dan putuskan izin"
                     onPress={() => router.push(`/jadwal-tim/${params.id}/izin`)}
                 />
             </MenuList>
-            {roster.events.map((event) => (
-                <MenuList
-                    key={event.id}
-                    title={event.dateLabel}
-                    footer={`Harus tiba ${event.arriveBy}`}
-                >
-                    <MenuItem
-                        icon="musical-notes"
-                        tone="flame"
-                        title={`${event.name} ${event.startsAt}`}
-                    />
-                    {event.needs.map((need) => (
-                        <InfoRow
-                            key={need.positionId}
-                            label={need.position}
-                            value={
-                                (need.people
-                                    .map(
-                                        (p) =>
-                                            p.name +
-                                            (p.status !== 'assigned'
-                                                ? ` (${p.statusLabel})`
-                                                : ''),
-                                    )
-                                    .join(', ') || '–') +
-                                (need.people.length < need.needed
-                                    ? ` · kurang ${need.needed - need.people.length}`
-                                    : '')
-                            }
-                        />
-                    ))}
-                </MenuList>
-            ))}
         </Screen>
     );
 }

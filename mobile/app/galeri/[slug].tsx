@@ -11,11 +11,12 @@ import {
     ErrorState,
     Heading,
     Loading,
+    Screen,
     useContentTop,
 } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { Album, Photo } from '@/lib/types';
-import { fonts, sf, space } from '@/theme';
+import { sf, space } from '@/theme';
 
 export default function AlbumScreen() {
     const contentTop = useContentTop();
@@ -27,7 +28,12 @@ export default function AlbumScreen() {
     });
     const [open, setOpen] = useState<Photo | null>(null);
 
-    if (query.isPending) return <Loading />;
+    if (query.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (!query.data)
         return (
             <View style={{ padding: space.lg }}>

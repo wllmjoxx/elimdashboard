@@ -68,7 +68,8 @@ export default function SendTestimonyScreen() {
                 error={error?.field('body')}
             />
             <Field
-                label="Nama tampilan (opsional)"
+                label="Nama tampilan"
+                placeholder="Opsional"
                 value={values.display_name}
                 onChangeText={set('display_name')}
                 error={error?.field('display_name')}

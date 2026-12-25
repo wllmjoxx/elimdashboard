@@ -62,7 +62,12 @@ export default function SegmentsAdmin() {
         queryFn: () => kelola<Data>('/landing/segmen'),
     });
 
-    if (query.isPending) return <Loading />;
+    if (query.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (query.isError)
         return (
             <ErrorState
@@ -157,7 +162,7 @@ function SegmentForm({
             >
                 <MenuItem
                     thumb={preview ?? undefined}
-                    icon="image"
+                    icon="image-outline"
                     tone="sky"
                     title={preview ? 'Ganti gambar' : 'Pilih gambar'}
                     onPress={async () =>
@@ -169,7 +174,7 @@ function SegmentForm({
                 />
                 {segment.image_url && !image ? (
                     <MenuItem
-                        icon="trash"
+                        icon="trash-outline"
                         danger
                         title="Hapus gambar"
                         onPress={() => void save(true)}
@@ -220,7 +225,7 @@ function SegmentForm({
                 />
                 <View style={{ gap: space.sm }}>
                     <View style={{ marginLeft: 2 }}>
-                        <Label color={c.muted}>Posisi teks</Label>
+                        <Label>Posisi teks</Label>
                     </View>
                     <Segmented
                         options={[

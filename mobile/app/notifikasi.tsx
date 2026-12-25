@@ -57,7 +57,12 @@ export default function NotificationSettingsScreen() {
         }
     };
 
-    if (loading) return <Loading />;
+    if (loading)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
 
     return (
         <Screen>

@@ -13,8 +13,8 @@ import {
     Panel,
     Screen,
     Select,
-    PageTop,
 } from '@/components/ui';
+import { PageTop } from '@/components/top-bar';
 import { api, ApiError } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useAppConfig } from '@/lib/config';

@@ -28,6 +28,7 @@ export interface AppConfig {
         boolean
     >;
     captchaSiteKey: string | null;
+    logoUrl: string | null;
     churches: { id: number; name: string }[];
     defaultChurchId: number | null;
     prayer: { categories: Option[]; weeklyLimit: number };
@@ -82,6 +83,12 @@ export interface ChurchEvent {
     slug: string;
     summary: string | null;
     location: string | null;
+    /** Place and platform in one line. */
+    placeLabel: string | null;
+    /** "Zoom", "Google Meet"…; null when not online. */
+    platform: string | null;
+    /** Sends people on to the meeting; null when over or not online. */
+    joinUrl: string | null;
     startsAt: string;
     endsAt: string | null;
     dateLabel: string;
@@ -360,6 +367,10 @@ export interface Duty {
     statusLabel: string;
     viaSwap: boolean;
     canSwap: boolean;
+    /** Teammates who are free that day. */
+    candidates?: { userId: number; name: string }[];
+    /** "2027-01-01" */
+    date?: string;
 }
 
 export interface SwapRow {
@@ -397,6 +408,8 @@ export interface MySchedule {
         name: string;
         members: { userId: number; name: string }[];
         duties: { assignmentId: number; userId: number; label: string }[];
+        /** Coming services, to ask izin on real dates. */
+        services?: { date: string; label: string }[];
         leaveDeadline: string;
     }[];
 }
@@ -435,6 +448,16 @@ export interface RosterView {
             }[];
         }[];
     };
+}
+
+type Check = { ok: boolean; message: string };
+
+/** What the server thinks of a check-in before it is sent. */
+export interface CheckInCheck {
+    canCheckIn: boolean;
+    schedule: Check;
+    location: Check;
+    wifi: Check;
 }
 
 export interface AttendanceDuty {
@@ -518,4 +541,43 @@ export interface TeamKpiData {
         score: number;
         attention: boolean;
     }[];
+}
+
+/** One post in the draft of a team's month. */
+export interface DraftRow {
+    code: string;
+    eventId: number;
+    position: string;
+    needed: number;
+    people: {
+        /** Email, or what stood in the sheet when nobody matches. */
+        key: string;
+        name: string;
+        status: 'ok' | 'warning' | 'clash' | 'error';
+        message: string | null;
+    }[];
+    error: string | null;
+}
+
+export interface RosterDraft {
+    people: {
+        userId: number;
+        name: string | null;
+        total: number;
+        raya: { total: number; weeks: Record<string, number> };
+        komisi: { total: number; weeks: Record<string, number> };
+        topPositions: { position: string; count: number }[];
+    }[];
+    events: {
+        id: number;
+        name: string;
+        dateLabel: string;
+        startsAt: string;
+    }[];
+    rows: DraftRow[];
+    errors: number;
+    clashes: number;
+    empty: number;
+    savedAt: string | null;
+    savedBy: string | null;
 }

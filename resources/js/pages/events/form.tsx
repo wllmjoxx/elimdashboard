@@ -1,7 +1,9 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import { FileInput } from '@/components/file-input';
-import { ArrowLeft, CalendarDays } from 'lucide-react';
+import { CalendarDays } from 'lucide-react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { SegmentedTabs } from '@/components/segmented-tabs';
 import { PageHeader } from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -18,6 +20,7 @@ type EditableEvent = {
     summary: string;
     body: string;
     location: string;
+    meetingUrl: string;
     startsAt: string;
     endsAt: string;
     registrationUrl: string;
@@ -27,6 +30,8 @@ type EditableEvent = {
 };
 
 type Props = { event: EditableEvent | null };
+
+type Place = 'onsite' | 'online' | 'both';
 
 const textareaClass =
     'w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
@@ -44,6 +49,7 @@ export default function EventForm({ event }: Props) {
         summary: string;
         body: string;
         location: string;
+        meeting_url: string;
         starts_at: string;
         ends_at: string;
         registration_url: string;
@@ -55,6 +61,7 @@ export default function EventForm({ event }: Props) {
         summary: event?.summary ?? '',
         body: event?.body ?? '',
         location: event?.location ?? '',
+        meeting_url: event?.meetingUrl ?? '',
         starts_at: event?.startsAt ?? '',
         ends_at: event?.endsAt ?? '',
         registration_url: event?.registrationUrl ?? '',
@@ -62,6 +69,19 @@ export default function EventForm({ event }: Props) {
         image: null,
         remove_image: false,
     });
+
+    const [place, setPlace] = useState<Place>(
+        event?.meetingUrl ? (event.location ? 'both' : 'online') : 'onsite',
+    );
+    // What the choice leaves out is not kept behind the scenes.
+    const choosePlace = (next: Place) => {
+        setPlace(next);
+        form.setData((data) => ({
+            ...data,
+            location: next === 'online' ? '' : data.location,
+            meeting_url: next === 'onsite' ? '' : data.meeting_url,
+        }));
+    };
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
@@ -76,7 +96,7 @@ export default function EventForm({ event }: Props) {
     };
 
     const field = (
-        name: 'title' | 'location' | 'registration_url',
+        name: 'title' | 'location' | 'meeting_url' | 'registration_url',
         label: string,
         optional = false,
         placeholder?: string,
@@ -99,21 +119,13 @@ export default function EventForm({ event }: Props) {
     return (
         <>
             <Head title={event ? 'Ubah kegiatan' : 'Kegiatan baru'} />
-            <div className="flex flex-1 flex-col gap-6 p-6">
-                <div>
-                    <Link
-                        href={index()}
-                        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-                    >
-                        <ArrowLeft className="size-4" />
-                        Semua kegiatan
-                    </Link>
-                    <PageHeader
-                        icon={CalendarDays}
-                        title={event ? 'Ubah kegiatan' : 'Kegiatan baru'}
-                        description="Waktu dalam WIB. Tanpa waktu selesai, kegiatan dianggap berlangsung sampai akhir hari."
-                    />
-                </div>
+            <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+                <PageHeader
+                    back={{ href: index.url(), label: 'Semua kegiatan' }}
+                    icon={CalendarDays}
+                    title={event ? 'Ubah kegiatan' : 'Kegiatan baru'}
+                    description="Waktu dalam WIB. Tanpa waktu selesai, kegiatan dianggap berlangsung sampai akhir hari."
+                />
 
                 <form onSubmit={submit} className="grid max-w-3xl gap-6">
                     <Card>
@@ -156,12 +168,35 @@ export default function EventForm({ event }: Props) {
                                     <InputError message={form.errors.ends_at} />
                                 </div>
                             </div>
-                            {field(
-                                'location',
-                                'Lokasi',
-                                true,
-                                'Gedung GGP Elim Ciputat',
-                            )}
+                            <div className="grid gap-3">
+                                <Label>Tempat</Label>
+                                <SegmentedTabs
+                                    className="bg-muted shadow-none"
+                                    tabs={[
+                                        { key: 'onsite', title: 'Di tempat' },
+                                        { key: 'online', title: 'Online' },
+                                        { key: 'both', title: 'Keduanya' },
+                                    ]}
+                                    value={place}
+                                    onChange={choosePlace}
+                                />
+                            </div>
+                            <div className="grid items-start gap-4 sm:grid-cols-2">
+                                {place !== 'online' &&
+                                    field(
+                                        'location',
+                                        'Lokasi',
+                                        true,
+                                        'Gedung GGP Elim Ciputat',
+                                    )}
+                                {place !== 'onsite' &&
+                                    field(
+                                        'meeting_url',
+                                        'Link meeting',
+                                        false,
+                                        'https://zoom.us/j/…',
+                                    )}
+                            </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="summary">
                                     Ringkasan

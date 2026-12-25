@@ -9,7 +9,7 @@ class SendReminders extends Command
 {
     protected $signature = 'attendance:remind';
 
-    protected $description = 'Send duty reminders ("Siap bertugas") and "absen dibuka" notices';
+    protected $description = 'Send duty reminders ("Konfirmasi hadir") and "absen dibuka" notices';
 
     public function handle(Reminders $reminders): int
     {

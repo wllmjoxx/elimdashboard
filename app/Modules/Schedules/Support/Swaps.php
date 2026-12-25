@@ -10,13 +10,16 @@ use App\Modules\Schedules\Models\Assignment;
 use App\Modules\Schedules\Models\Swap;
 use App\Modules\Schedules\Notifications\ScheduleNotification;
 use App\Modules\Teams\Enums\TeamMemberStatus;
+use App\Modules\Teams\Models\TeamMember;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Tukar jadwal between servants of the same team. The other person's
- * answer is enough (any position); Ketua and Koordinator are told.
+ * Request Switch Schedule between servants of the same team. Only someone
+ * who is free that day can take over; their answer is enough (any position).
+ * Ketua and Koordinator are told.
  */
 class Swaps
 {
@@ -39,6 +42,37 @@ class Swaps
         }
 
         return $warnings;
+    }
+
+    /**
+     * Teammates who can take over: not serving anywhere that day and not on
+     * (or asking for) izin.
+     *
+     * @return Collection<int, array{userId: int, name: string}>
+     */
+    public function candidates(Assignment $assignment): Collection
+    {
+        $people = TeamPeople::active($assignment->event->team)->where('user_id', '!=', $assignment->user_id);
+        $busy = $this->conflicts->busy($people->pluck('user_id')->all(), $assignment->event);
+
+        return $people->reject(fn (TeamMember $member) => in_array($member->user_id, $busy, true))
+            ->map(fn (TeamMember $member) => ['userId' => (int) $member->user_id, 'name' => (string) $member->user?->name])
+            ->sortBy('name')
+            ->values();
+    }
+
+    /**
+     * Nobody may end up serving twice on one day because of a switch.
+     */
+    private function refuseDouble(Assignment $assignment, int $targetUserId, ?Assignment $targetAssignment): void
+    {
+        if ($this->conflicts->for($targetUserId, $assignment->event, $targetAssignment?->id) !== []) {
+            throw ValidationException::withMessages(['target_user_id' => 'Rekan ini sudah bertugas atau izin di hari itu. Pilih rekan lain.']);
+        }
+
+        if ($targetAssignment !== null && $this->conflicts->for($assignment->user_id, $targetAssignment->event, $assignment->id) !== []) {
+            throw ValidationException::withMessages(['target_assignment_id' => 'Anda sudah bertugas atau izin di hari tugas itu. Pilih tugas lain.']);
+        }
     }
 
     public function request(Assignment $assignment, User $by, int $targetUserId, ?int $targetAssignmentId, ?string $message): Swap
@@ -81,6 +115,8 @@ class Swaps
             throw ValidationException::withMessages(['assignment' => 'Masih ada permintaan tukar yang menunggu jawaban untuk tugas ini.']);
         }
 
+        $this->refuseDouble($assignment, $targetUserId, $targetAssignment);
+
         $swap = new Swap(['assignment_id' => $assignment->id, 'target_user_id' => $targetUserId, 'target_assignment_id' => $targetAssignment?->id, 'message' => $message]);
         $swap->team_id = $assignment->event->team_id;
         $swap->requester_id = $by->id;
@@ -88,13 +124,12 @@ class Swaps
 
         AuditLog::record('schedules.swap.requested', $swap);
 
-        $warnings = $this->warnings($assignment, $targetUserId, $targetAssignment);
         $what = $this->describe($assignment);
         $offer = $targetAssignment ? ' Sebagai gantinya, '.$by->name.' mengambil tugas Anda: '.$this->describe($targetAssignment).'.' : '';
 
         User::query()->find($targetUserId)?->notify(new ScheduleNotification(
-            "Permintaan tukar jadwal dari {$by->name}",
-            "{$by->name} meminta Anda menggantikan tugas {$what}.{$offer}".($warnings ? ' Perhatian: '.implode(' ', $warnings) : '').($message ? " Pesan: {$message}" : ''),
+            "Request Switch Schedule dari {$by->name}",
+            "{$by->name} meminta Anda menggantikan tugas {$what}.{$offer}".($message ? " Pesan: {$message}" : ''),
             route('schedules.mine'),
             '/pelayan/jadwal',
             'Jawab permintaan',
@@ -118,6 +153,11 @@ class Swaps
             throw ValidationException::withMessages(['swap' => 'Tugas ini sudah berubah atau sudah lewat.']);
         }
 
+        // The day may have filled up since the request was sent.
+        if ($accept) {
+            $this->refuseDouble($assignment, $swap->target_user_id, $target?->status === AssignmentStatus::Assigned ? $target : null);
+        }
+
         DB::transaction(function () use ($swap, $accept, $assignment, $target) {
             $swap->forceFill(['status' => $accept ? SwapStatus::Accepted : SwapStatus::Declined, 'responded_at' => now()])->save();
 
@@ -138,18 +178,15 @@ class Swaps
         $what = $this->describe($assignment);
 
         $requester?->notify(new ScheduleNotification(
-            $accept ? "{$by->name} menerima tukar jadwal" : "{$by->name} menolak tukar jadwal",
+            $accept ? "{$by->name} menerima Request Switch Schedule" : "{$by->name} menolak Request Switch Schedule",
             $accept ? "Tugas {$what} sekarang dipegang {$by->name}." : "Tugas {$what} tetap milik Anda.",
             route('schedules.mine'),
         ));
 
         if ($accept) {
-            $double = $this->conflicts->for($swap->target_user_id, $assignment->event);
-            $note = count($double) > 1 ? ' Perhatian: '.$by->name.' bertugas lebih dari sekali di hari itu.' : '';
-
             Notification::send(TeamPeople::except(TeamPeople::leaders($assignment->event->team), $by), new ScheduleNotification(
-                "Tukar jadwal {$assignment->event->team->name}",
-                "{$requester?->name} bertukar dengan {$by->name}: {$what}".($target ? ' ⇄ '.$this->describe($target) : '').".{$note}",
+                "Switch Schedule {$assignment->event->team->name}",
+                "{$requester?->name} bertukar dengan {$by->name}: {$what}".($target ? ' ⇄ '.$this->describe($target) : '').'.',
                 route('schedules.roster', ['team' => $assignment->event->team_id, 'bulan' => $assignment->event->local('starts_at')->format('Y-m')]),
                 "/jadwal-tim/{$assignment->event->team_id}",
             ));

@@ -3,16 +3,27 @@ import * as Sharing from 'expo-sharing';
 
 import { API_URL, authHeaders } from '@/lib/api';
 
+const kinds = {
+    jpeg: { mimeType: 'image/jpeg', UTI: 'public.jpeg' },
+    excel: {
+        mimeType:
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        UTI: 'org.openxmlformats.spreadsheetml.sheet',
+    },
+};
+
 /**
- * Downloads a picture made by the server (e.g. the month's schedule) and
- * opens the phone's share sheet with it, so it can go straight to a
- * WhatsApp group.
+ * Downloads a file made by the server (the month as a picture, an Excel
+ * template) and opens the phone's share sheet with it: send it to a
+ * WhatsApp group, open it in a sheet app, or save it.
  */
-export async function shareServerImage(
+export async function shareServerFile(
     path: string,
     fileName: string,
     title: string,
+    kind: keyof typeof kinds = 'jpeg',
 ): Promise<void> {
+    // The server says in words why it refuses (posts not filled in yet).
     const target = new File(Paths.cache, fileName);
     const file = await File.downloadFileAsync(
         `${API_URL}/api/v1${path}`,
@@ -25,8 +36,7 @@ export async function shareServerImage(
     }
 
     await Sharing.shareAsync(file.uri, {
-        mimeType: 'image/jpeg',
+        ...kinds[kind],
         dialogTitle: title,
-        UTI: 'public.jpeg',
     });
 }

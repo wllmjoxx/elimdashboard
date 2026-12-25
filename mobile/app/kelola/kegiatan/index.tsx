@@ -12,18 +12,23 @@ import {
     MenuList,
     Notice,
     Screen,
+    Segmented,
     TrashButton,
 } from '@/components/ui';
+import { type CalendarView, EventCalendar } from '@/components/event-calendar';
 import { confirm, errorText, kelola, type Saved } from '@/lib/kelola';
 import { radius, space, usePalette } from '@/theme';
 
 type Row = {
     id: number;
     title: string;
-    location: string | null;
+    placeLabel: string | null;
+    platform: string | null;
+    startsAt: string;
+    endsAt: string | null;
     dateLabel: string;
     timeLabel: string;
-    state: string;
+    state: 'ongoing' | 'upcoming' | 'past';
     stateLabel: string;
     imageUrl: string | null;
 };
@@ -34,6 +39,8 @@ export default function EventsAdmin() {
     const queryClient = useQueryClient();
     const [message, setMessage] = useState<string | null>(null);
     const [failure, setFailure] = useState<string | null>(null);
+    const [view, setView] = useState<CalendarView | 'list'>('month');
+    const [date, setDate] = useState(() => new Date());
     const list = useQuery({
         queryKey: ['kelola', 'kegiatan'],
         queryFn: () => kelola<{ events: Row[] }>('/kegiatan'),
@@ -70,6 +77,16 @@ export default function EventsAdmin() {
                     ),
                 }}
             />
+            <Segmented
+                options={[
+                    { value: 'month', label: 'Bulan' },
+                    { value: 'week', label: 'Minggu' },
+                    { value: 'day', label: 'Hari' },
+                    { value: 'list', label: 'Daftar' },
+                ]}
+                value={view}
+                onChange={setView}
+            />
             {message ? <Notice tone="success">{message}</Notice> : null}
             {failure ? <Notice tone="error">{failure}</Notice> : null}
             {list.isPending ? <Loading /> : null}
@@ -79,16 +96,27 @@ export default function EventsAdmin() {
                     onRetry={() => void list.refetch()}
                 />
             ) : null}
-            {list.data?.events.length === 0 ? (
+            {list.data && view !== 'list' ? (
+                <EventCalendar
+                    view={view}
+                    date={date}
+                    onDate={setDate}
+                    events={list.data.events}
+                    onOpen={(event) =>
+                        router.push(`/kelola/kegiatan/${event.id}`)
+                    }
+                />
+            ) : null}
+            {view === 'list' && list.data?.events.length === 0 ? (
                 <Empty>Belum ada kegiatan.</Empty>
             ) : null}
-            {list.data && list.data.events.length > 0 ? (
+            {view === 'list' && list.data && list.data.events.length > 0 ? (
                 <MenuList>
                     {list.data.events.map((item) => (
                         <MenuItem
                             key={item.id}
                             thumb={item.imageUrl}
-                            icon="calendar"
+                            icon="calendar-outline"
                             eyebrow={item.stateLabel}
                             eyebrowColor={
                                 item.state === 'ongoing'
@@ -98,7 +126,7 @@ export default function EventsAdmin() {
                                       : c.muted
                             }
                             title={item.title}
-                            detail={`${item.dateLabel} · ${item.timeLabel}${item.location ? ` · ${item.location}` : ''}`}
+                            detail={`${item.dateLabel} · ${item.timeLabel}${item.placeLabel ? ` · ${item.placeLabel}` : ''}`}
                             onPress={() =>
                                 router.push(`/kelola/kegiatan/${item.id}`)
                             }

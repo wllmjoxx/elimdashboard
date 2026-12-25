@@ -124,7 +124,7 @@ class ScheduleView
             'week' => RosterStats::weekKey($event),
             'weekday' => $event->local('starts_at')->translatedFormat('l'),
             // Regular service (Pagi, Sore…) or komisi / special one.
-            'regular' => $regular === null || in_array(mb_strtolower(trim($event->name)), $regular, true),
+            'regular' => $event->kind !== null ? $event->kind === ScheduleEvent::RAYA : ($regular === null || in_array(mb_strtolower(trim($event->name)), $regular, true)),
             'needs' => $event->needs->sortBy(fn (EventPosition $need) => $need->position->sort)->map(fn (EventPosition $need) => [
                 'positionId' => $need->position_id,
                 'position' => $need->position->name,
@@ -156,6 +156,8 @@ class ScheduleView
                 ...($withEmails ? ['email' => $m->user->email] : []),
             ])->values(),
             'settings' => ScheduleSettings::all($team),
+            // Step 1 of making a month: every service has its posts.
+            'postsReady' => ScheduleSettings::postsReady($team),
         ];
     }
 
@@ -256,7 +258,10 @@ class ScheduleView
                 'status' => $a->status->value,
                 'statusLabel' => $a->status->label(),
                 'viaSwap' => $a->swapped_from_id !== null,
-                'canSwap' => $a->status === AssignmentStatus::Assigned && $a->event->starts_at->isFuture(),
+                'canSwap' => $canSwap = $a->status === AssignmentStatus::Assigned && $a->event->starts_at->isFuture(),
+                // Teammates who are free that day, to ask as a replacement.
+                'candidates' => $canSwap ? $this->swaps->candidates($a) : [],
+                'date' => $a->event->local('starts_at')->toDateString(),
             ]),
             'incoming' => $swapQuery()->where('target_user_id', $user->id)->where('status', SwapStatus::Pending->value)->latest()->get()->map(fn (Swap $s) => $this->swap($s)),
             'outgoing' => $swapQuery()->where('requester_id', $user->id)->latest()->limit(20)->get()->map(fn (Swap $s) => $this->swap($s)),

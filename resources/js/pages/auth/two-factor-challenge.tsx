@@ -1,5 +1,5 @@
 import { Form, Head, setLayoutProps } from '@inertiajs/react';
-import { REGEXP_ONLY_DIGITS } from 'input-otp';
+import { ONLY_DIGITS } from '@/components/ui/input-otp';
 import { useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -84,7 +84,7 @@ export default function TwoFactorChallenge() {
                                             value={code}
                                             onChange={(value) => setCode(value)}
                                             disabled={processing}
-                                            pattern={REGEXP_ONLY_DIGITS}
+                                            pattern={ONLY_DIGITS}
                                             autoFocus
                                         >
                                             <InputOTPGroup>

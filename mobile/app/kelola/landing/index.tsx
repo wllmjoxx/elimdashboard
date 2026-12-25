@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Switch, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -15,6 +15,7 @@ import {
     Screen,
     tap,
 } from '@/components/ui';
+import { Switch } from '@/components/switch';
 import { errorText, kelola, type Saved } from '@/lib/kelola';
 import { space, usePalette } from '@/theme';
 
@@ -175,12 +176,6 @@ export default function LandingAdmin() {
                                 </View>
                                 <Switch
                                     value={section.isActive}
-                                    trackColor={{
-                                        true: '#34c759',
-                                        false: c.fill,
-                                    }}
-                                    {...{ activeThumbColor: '#ffffff' }}
-                                    thumbColor="#fff"
                                     accessibilityLabel={`Tampilkan ${section.label}`}
                                     onValueChange={(value) =>
                                         void save(

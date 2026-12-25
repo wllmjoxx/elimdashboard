@@ -22,6 +22,7 @@ import {
     Screen,
     Toggle,
 } from '@/components/ui';
+import { DateField } from '@/components/date-picker';
 import { ApiError } from '@/lib/api';
 import {
     confirm,
@@ -159,7 +160,12 @@ export default function AlbumAdmin() {
             });
     };
 
-    if (album.isPending) return <Loading />;
+    if (album.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (album.isError)
         return (
             <Screen>
@@ -194,17 +200,17 @@ export default function AlbumAdmin() {
                             setValues((v) => ({ ...v, title: t }))
                         }
                     />
-                    <Field
-                        label="Tanggal kegiatan (opsional)"
-                        placeholder="TTTT-BB-HH"
+                    <DateField
+                        label="Tanggal kegiatan"
+                        optional
                         value={values.event_date}
                         onChangeText={(t) =>
                             setValues((v) => ({ ...v, event_date: t }))
                         }
-                        keyboardType="numbers-and-punctuation"
                     />
                     <Field
-                        label="Keterangan (opsional)"
+                        label="Keterangan"
+                        placeholder="Opsional"
                         value={values.description}
                         onChangeText={(t) =>
                             setValues((v) => ({ ...v, description: t }))
@@ -259,7 +265,7 @@ export default function AlbumAdmin() {
                         >
                             {data.can.upload ? (
                                 <MenuItem
-                                    icon="cloud-upload"
+                                    icon="cloud-upload-outline"
                                     tone="flame"
                                     title="Unggah foto"
                                     value={busy ? 'Mengunggah…' : undefined}
@@ -268,7 +274,7 @@ export default function AlbumAdmin() {
                             ) : null}
                             {data.can.manage ? (
                                 <MenuItem
-                                    icon="create"
+                                    icon="create-outline"
                                     tone="sky"
                                     title="Ubah album"
                                     onPress={() => {
@@ -286,7 +292,7 @@ export default function AlbumAdmin() {
                             ) : null}
                             {data.can.manage ? (
                                 <MenuItem
-                                    icon="trash"
+                                    icon="trash-outline"
                                     danger
                                     title="Hapus album"
                                     onPress={() =>

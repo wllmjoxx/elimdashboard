@@ -143,7 +143,7 @@ function Section({
                 <MenuList>
                     {address ? (
                         <MenuItem
-                            icon="location"
+                            icon="location-outline"
                             tone="success"
                             eyebrow="Alamat"
                             title={address}
@@ -172,7 +172,7 @@ function Section({
                     ) : null}
                     {text(v.hours) ? (
                         <MenuItem
-                            icon="time"
+                            icon="time-outline"
                             tone="sky"
                             eyebrow="Jam operasional"
                             title={text(v.hours)!}
@@ -255,9 +255,7 @@ function Section({
                         >
                             <Body>“{text(v.verse)}”</Body>
                             {text(v.reference) ? (
-                                <Label color={c.flame}>
-                                    {text(v.reference)!}
-                                </Label>
+                                <Label>{text(v.reference)!}</Label>
                             ) : null}
                         </View>
                     ) : null}

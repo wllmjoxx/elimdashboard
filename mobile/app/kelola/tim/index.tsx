@@ -195,7 +195,8 @@ export default function TeamsAdmin() {
                     {form.kind === 'team' ? (
                         <>
                             <Field
-                                label="Keterangan (opsional)"
+                                label="Keterangan"
+                                placeholder="Opsional"
                                 value={form.description}
                                 onChangeText={(t) =>
                                     setForm({ ...form, description: t })
@@ -203,7 +204,8 @@ export default function TeamsAdmin() {
                                 error={error?.field('description')}
                             />
                             <Select
-                                label="Bidang (opsional)"
+                                label="Bidang"
+                                placeholder="Opsional"
                                 value={form.division_id}
                                 options={divisions}
                                 onChange={(v) =>
@@ -220,7 +222,8 @@ export default function TeamsAdmin() {
                                 />
                             ) : (
                                 <Field
-                                    label="Email Ketua Tim (opsional)"
+                                    label="Email Ketua Tim"
+                                    placeholder="Opsional"
                                     autoCapitalize="none"
                                     keyboardType="email-address"
                                     value={form.leader_email}
@@ -234,7 +237,8 @@ export default function TeamsAdmin() {
                         </>
                     ) : (
                         <Field
-                            label="Email Kepala Bidang (opsional)"
+                            label="Email Kepala Bidang"
+                            placeholder="Opsional"
                             autoCapitalize="none"
                             keyboardType="email-address"
                             value={form.head_email}
@@ -273,7 +277,7 @@ export default function TeamsAdmin() {
 
             {list.data ? (
                 <View style={{ gap: space.sm }}>
-                    <Label color={c.muted}>Bidang</Label>
+                    <Label>Bidang</Label>
                     <Chips
                         options={[
                             ...bidangOptions,
@@ -320,7 +324,7 @@ export default function TeamsAdmin() {
                         onPress={() =>
                             confirm(
                                 'Hapus bidang?',
-                                `Tim di ${current.name} tetap ada, cuma lepas dari bidang ini.`,
+                                `Tim di ${current.name} tetap ada, hanya dilepas dari bidang ini.`,
                                 'Hapus',
                                 () =>
                                     void run(
@@ -354,7 +358,6 @@ export default function TeamsAdmin() {
                             <MenuItem
                                 key={t.id}
                                 eyebrow={t.isActive ? undefined : 'Nonaktif'}
-                                eyebrowColor={c.muted}
                                 title={t.name}
                                 detail={`${t.members} orang${t.leaders.length ? ` · Ketua: ${t.leaders.join(', ')}` : ''}`}
                                 onPress={() => router.push(`/tim/${t.id}`)}
@@ -379,9 +382,9 @@ export default function TeamsAdmin() {
                                         }
                                     >
                                         <Ionicons
-                                            name="pencil"
+                                            name="create-outline"
                                             size={18}
-                                            color={c.flame}
+                                            color={c.muted}
                                         />
                                     </Pressable>
                                 }

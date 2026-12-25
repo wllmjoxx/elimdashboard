@@ -29,7 +29,14 @@ class AttendanceApiController extends Controller
         abort_unless($assignment->user_id === $request->user()->id, 403);
         $this->checkIns->confirm($assignment, 'app');
 
-        return response()->json(['message' => 'Terima kasih, Anda tercatat siap bertugas.']);
+        return response()->json(['message' => 'Terima kasih, kehadiran Anda terkonfirmasi.']);
+    }
+
+    public function check(Request $request, Assignment $assignment, MyAttendanceController $web): JsonResponse
+    {
+        abort_unless($assignment->user_id === $request->user()->id, 403);
+
+        return response()->json($this->checkIns->check($assignment, $web->location($request), $request->ip()));
     }
 
     public function checkIn(Request $request, Assignment $assignment, MyAttendanceController $web): JsonResponse

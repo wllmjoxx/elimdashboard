@@ -1,44 +1,77 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { DutyCard, TimeCells } from '@/components/duty-card';
+import { LeaveSheet } from '@/components/leave-sheet';
+import { SwitchSheet } from '@/components/switch-sheet';
+import { PageTop } from '@/components/top-bar';
 import {
     Body,
     Button,
-    Chips,
     Empty,
     ErrorState,
-    Field,
     Heading,
-    Label,
     Loading,
+    MenuItem,
+    MenuList,
     Notice,
     Panel,
     Screen,
-    Select,
-    PageTop,
+    SectionTitle,
 } from '@/components/ui';
-import { api, ApiError } from '@/lib/api';
-import type { Duty, MySchedule } from '@/lib/types';
-import { space, usePalette } from '@/theme';
+import { api } from '@/lib/api';
+import type { AttendanceDuty, Duty, MySchedule } from '@/lib/types';
+import { space } from '@/theme';
+
+const clock = (time: string) => time.replace(':', '.');
+
+/** "Hari ini", "Besok", "5 hari lagi". */
+function until(date?: string): string | undefined {
+    if (!date) return undefined;
+
+    const [year, month, day] = date.split('-').map(Number);
+    const now = new Date();
+    const days = Math.round(
+        (new Date(year!, month! - 1, day).getTime() -
+            new Date(
+                now.getFullYear(),
+                now.getMonth(),
+                now.getDate(),
+            ).getTime()) /
+            86_400_000,
+    );
+
+    return days <= 0 ? 'Hari ini' : days === 1 ? 'Besok' : `${days} hari lagi`;
+}
 
 /**
- * Own duties (with "harus tiba"), tukar jadwal and izin.
+ * Own duties, nearest first, with what to do about them. Izin, the team's
+ * month and past requests open from buttons.
  */
 export default function MyScheduleScreen() {
-    const c = usePalette();
     const queryClient = useQueryClient();
     const [message, setMessage] = useState<string | null>(null);
-    const [swapping, setSwapping] = useState<Duty | null>(null);
+    const [switching, setSwitching] = useState<Duty | null>(null);
+    const [leaving, setLeaving] = useState(false);
     const query = useQuery({
         queryKey: ['my-schedule'],
         queryFn: () => api<MySchedule>('/pelayanan/jadwal'),
         staleTime: 0,
     });
+    // Whether the person already said they will come.
+    const attendance = useQuery({
+        queryKey: ['my-attendance'],
+        queryFn: () => api<{ duties: AttendanceDuty[] }>('/pelayanan/absen'),
+        staleTime: 0,
+    });
     const done = (text: string) => {
         setMessage(text);
-        setSwapping(null);
+        setSwitching(null);
+        setLeaving(false);
         void queryClient.invalidateQueries({ queryKey: ['my-schedule'] });
+        void queryClient.invalidateQueries({ queryKey: ['my-attendance'] });
     };
     const answer = useMutation({
         mutationFn: ({
@@ -54,47 +87,70 @@ export default function MyScheduleScreen() {
             }),
         onSuccess: (data) => done(data.message),
     });
-
-    if (query.isPending) return <Loading />;
-    if (!query.data)
-        return (
-            <Screen top>
-                <PageTop title="Jadwal" subtitle="Pelayanan" close />
-                <ErrorState
-                    error={query.error}
-                    onRetry={() => void query.refetch()}
-                />
-            </Screen>
-        );
-
+    const confirm = useMutation({
+        mutationFn: (id: number) =>
+            api<{ message: string }>(`/pelayanan/absen/${id}/siap`, {
+                method: 'POST',
+            }),
+        onSuccess: (data) => done(data.message),
+    });
     const data = query.data;
+    const past = (data?.leaves.length ?? 0) + (data?.outgoing.length ?? 0);
+    const failed = answer.error ?? confirm.error;
 
     return (
         <Screen
             top
             refreshing={query.isRefetching}
-            onRefresh={() => void query.refetch()}
+            onRefresh={() => {
+                void query.refetch();
+                void attendance.refetch();
+            }}
         >
-            <PageTop title="Jadwal" subtitle="Pelayanan" close />
+            <PageTop title="Jadwal" />
             {message ? <Notice tone="success">{message}</Notice> : null}
-            {answer.isError ? <ErrorState error={answer.error} /> : null}
+            {failed ? <ErrorState error={failed} /> : null}
+            {query.isPending ? <Loading /> : null}
+            {query.isError ? (
+                <ErrorState
+                    error={query.error}
+                    onRetry={() => void query.refetch()}
+                />
+            ) : null}
 
-            {data.incoming.map((swap) => (
-                <Panel key={swap.id} tone="flame">
-                    <Label color={c.flame}>Permintaan tukar</Label>
-                    <Body>
-                        {swap.from} meminta Anda menggantikan: {swap.duty}
-                    </Body>
-                    {swap.exchange ? (
-                        <Body muted>
-                            Gantinya ia mengambil: {swap.exchange}
-                        </Body>
-                    ) : null}
-                    {swap.message ? <Body muted>"{swap.message}"</Body> : null}
-                    {swap.warnings.map((w) => (
-                        <Notice key={w}>{w}</Notice>
+            {data?.incoming.map((swap) => (
+                <Panel key={swap.id} style={{ gap: space.md }}>
+                    <View style={{ gap: 4 }}>
+                        <Heading size={18}>
+                            {`${swap.from} minta digantikan`}
+                        </Heading>
+                        <Body>{swap.duty}</Body>
+                        {swap.exchange ? (
+                            <Body muted>
+                                Gantinya, ia mengambil: {swap.exchange}
+                            </Body>
+                        ) : null}
+                        {swap.message ? (
+                            <Body muted>“{swap.message}”</Body>
+                        ) : null}
+                    </View>
+                    {swap.warnings.map((warning) => (
+                        <Notice key={warning}>{warning}</Notice>
                     ))}
-                    <View style={{ flexDirection: 'row', gap: space.sm }}>
+                    <View style={{ flexDirection: 'row', gap: space.md }}>
+                        <View style={{ flex: 1 }}>
+                            <Button
+                                title="Tolak"
+                                variant="outline"
+                                disabled={answer.isPending}
+                                onPress={() =>
+                                    answer.mutate({
+                                        id: swap.id,
+                                        decision: 'decline',
+                                    })
+                                }
+                            />
+                        </View>
                         <View style={{ flex: 1 }}>
                             <Button
                                 title="Terima"
@@ -107,279 +163,175 @@ export default function MyScheduleScreen() {
                                 }
                             />
                         </View>
-                        <View style={{ flex: 1 }}>
-                            <Button
-                                title="Tolak"
-                                variant="outline"
-                                onPress={() =>
-                                    answer.mutate({
-                                        id: swap.id,
-                                        decision: 'decline',
-                                    })
-                                }
-                            />
-                        </View>
                     </View>
                 </Panel>
             ))}
 
-            <Label>Tugas mendatang</Label>
-            {data.duties.length === 0 ? (
-                <Empty>Belum ada tugas yang terbit.</Empty>
+            {data && data.duties.length === 0 ? (
+                <Empty icon="calendar-clear-outline">
+                    Belum ada tugas yang terbit.
+                </Empty>
             ) : null}
-            {data.duties.map((duty) => (
-                <Panel key={duty.assignmentId}>
-                    <Label color={c.gold}>{duty.dateLabel}</Label>
-                    <Heading size={20}>{duty.position}</Heading>
-                    <Body muted>
-                        {duty.team} · {duty.event} {duty.startsAt}
-                        {duty.rehearsalAt
-                            ? ` · latihan ${duty.rehearsalAt}`
-                            : ''}
-                    </Body>
-                    <Body>
-                        Harus tiba {duty.arriveBy}
-                        {duty.status !== 'assigned'
-                            ? ` · ${duty.statusLabel}`
-                            : ''}
-                    </Body>
-                    {(
-                        [
-                            ['Tempat', duty.venue],
-                            ['Jadwal latihan', duty.rehearsalNotes],
-                            ['Daftar lagu', duty.songs],
-                            ['Catatan', duty.notes],
-                        ] as const
-                    ).map(([label, value]) =>
-                        value ? (
-                            <View key={label} style={{ gap: 2 }}>
-                                <Label color={c.muted}>{label}</Label>
-                                <Body>{value}</Body>
-                            </View>
-                        ) : null,
-                    )}
-                    {duty.canSwap &&
-                    swapping?.assignmentId !== duty.assignmentId ? (
-                        <Button
-                            title="Tukar jadwal"
-                            variant="outline"
-                            onPress={() => setSwapping(duty)}
-                        />
-                    ) : null}
-                    {swapping?.assignmentId === duty.assignmentId ? (
-                        <SwapForm
-                            duty={duty}
-                            data={data}
-                            onDone={done}
-                            onCancel={() => setSwapping(null)}
-                        />
-                    ) : null}
-                </Panel>
-            ))}
+            {data?.duties.map((duty, index) => {
+                const ready = attendance.data?.duties.find(
+                    (row) => row.assignmentId === duty.assignmentId,
+                );
+                const details = [
+                    ['Tempat', duty.venue],
+                    ['Jadwal latihan', duty.rehearsalNotes],
+                    ['Daftar lagu', duty.songs],
+                    ['Catatan', duty.notes],
+                ].filter(([, value]) => value) as [string, string][];
 
-            <LeaveForm data={data} onDone={done} />
+                return (
+                    <View key={duty.assignmentId} style={{ gap: space.lg }}>
+                        {index < 2 ? (
+                            <SectionTitle>
+                                {index === 0
+                                    ? 'Tugas berikutnya'
+                                    : 'Setelah itu'}
+                            </SectionTitle>
+                        ) : null}
+                        <DutyCard
+                            dateLabel={duty.dateLabel}
+                            title={duty.position}
+                            detail={`${duty.team} · ${duty.event}`}
+                            status={
+                                duty.status !== 'assigned'
+                                    ? duty.statusLabel
+                                    : until(duty.date)
+                            }
+                            statusTone={
+                                index === 0 && duty.status === 'assigned'
+                                    ? 'flame'
+                                    : 'muted'
+                            }
+                        >
+                            <TimeCells
+                                cells={[
+                                    ...(duty.rehearsalAt
+                                        ? [
+                                              {
+                                                  label: 'Latihan',
+                                                  value: clock(
+                                                      duty.rehearsalAt,
+                                                  ),
+                                              },
+                                          ]
+                                        : []),
+                                    {
+                                        label: 'Harus tiba',
+                                        value: clock(duty.arriveBy),
+                                        strong: true,
+                                    },
+                                    {
+                                        label: 'Ibadah',
+                                        value: clock(duty.startsAt),
+                                    },
+                                ]}
+                            />
+                            {details.map(([label, value]) => (
+                                <View key={label} style={{ gap: 1 }}>
+                                    <Body muted size={13}>
+                                        {label}
+                                    </Body>
+                                    <Body size={15}>{value}</Body>
+                                </View>
+                            ))}
+                            {ready?.confirmed ||
+                            ready?.canConfirm ||
+                            duty.canSwap ? (
+                                <View style={{ gap: space.sm }}>
+                                    {ready?.canConfirm ? (
+                                        <Button
+                                            title="Konfirmasi hadir"
+                                            icon="checkmark"
+                                            loading={
+                                                confirm.isPending &&
+                                                confirm.variables ===
+                                                    duty.assignmentId
+                                            }
+                                            onPress={() =>
+                                                confirm.mutate(
+                                                    duty.assignmentId,
+                                                )
+                                            }
+                                        />
+                                    ) : null}
+                                    {ready?.confirmed ? (
+                                        <Body muted size={14}>
+                                            Anda sudah konfirmasi akan hadir.
+                                        </Body>
+                                    ) : null}
+                                    {duty.canSwap ? (
+                                        <Button
+                                            title="Request Switch Schedule"
+                                            variant="outline"
+                                            icon="swap-horizontal"
+                                            onPress={() => setSwitching(duty)}
+                                        />
+                                    ) : null}
+                                </View>
+                            ) : null}
+                        </DutyCard>
+                    </View>
+                );
+            })}
 
-            <Label>Riwayat</Label>
-            {data.leaves.map((leave) => (
-                <Body key={`l${leave.id}`} size={14}>
-                    Izin {leave.range}: {leave.statusLabel}
-                    {leave.isSudden
-                        ? ' (mendadak)'
-                        : leave.isLate
-                          ? ' (terlambat)'
-                          : ''}
-                </Body>
-            ))}
-            {data.outgoing.map((swap) => (
-                <Body key={`s${swap.id}`} size={14}>
-                    Tukar dengan {swap.to}: {swap.statusLabel}
-                </Body>
-            ))}
+            {data && data.teams.length > 0 ? (
+                <MenuList title="Jadwal tim sebulan">
+                    {data.teams.map((team) => (
+                        <MenuItem
+                            key={team.id}
+                            icon="people-outline"
+                            title={team.name}
+                            onPress={() =>
+                                router.push(
+                                    `/jadwal-tim/${team.id}?bulan=${thisMonth()}`,
+                                )
+                            }
+                        />
+                    ))}
+                </MenuList>
+            ) : null}
+            {data && data.teams.length > 0 ? (
+                <MenuList title="Izin dan riwayat">
+                    <MenuItem
+                        icon="calendar-clear-outline"
+                        title="Ajukan izin"
+                        onPress={() => setLeaving(true)}
+                    />
+                    <MenuItem
+                        icon="time-outline"
+                        title="Riwayat"
+                        value={past > 0 ? String(past) : undefined}
+                        onPress={() => router.push('/riwayat-pelayanan')}
+                    />
+                </MenuList>
+            ) : null}
+
+            {data ? (
+                <LeaveSheet
+                    open={leaving}
+                    data={data}
+                    onClose={() => setLeaving(false)}
+                    onDone={done}
+                />
+            ) : null}
+            {data ? (
+                <SwitchSheet
+                    duty={switching}
+                    data={data}
+                    onClose={() => setSwitching(null)}
+                    onDone={done}
+                />
+            ) : null}
         </Screen>
     );
 }
 
-function SwapForm({
-    duty,
-    data,
-    onDone,
-    onCancel,
-}: {
-    duty: Duty;
-    data: MySchedule;
-    onDone: (t: string) => void;
-    onCancel: () => void;
-}) {
-    const team = data.teams.find((t) => t.id === duty.teamId);
-    const [target, setTarget] = useState<string | null>(null);
-    const [exchange, setExchange] = useState<string>('');
-    const [note, setNote] = useState('');
-    const [confirm, setConfirm] = useState(false);
-    const send = useMutation({
-        mutationFn: () =>
-            api<{ message: string }>('/pelayanan/jadwal/tukar', {
-                method: 'POST',
-                body: {
-                    assignment_id: duty.assignmentId,
-                    target_user_id: Number(target),
-                    target_assignment_id: exchange ? Number(exchange) : null,
-                    message: note,
-                    confirm,
-                },
-            }),
-        onSuccess: (res) => onDone(res.message),
-    });
-    const error = send.error instanceof ApiError ? send.error : null;
-    const warning = error?.field('confirm');
-    const theirs =
-        team?.duties.filter((d) => String(d.userId) === target) ?? [];
+function thisMonth(): string {
+    const now = new Date();
 
-    return (
-        <View style={{ gap: space.sm }}>
-            <Select
-                label="Rekan pengganti"
-                placeholder="Pilih rekan"
-                options={(team?.members ?? []).map((m) => ({
-                    value: String(m.userId),
-                    label: m.name,
-                }))}
-                value={target}
-                onChange={(v) => {
-                    setTarget(v);
-                    setExchange('');
-                    setConfirm(false);
-                }}
-            />
-            {theirs.length > 0 ? (
-                <>
-                    <Select
-                        label="Ambil tugasnya (opsional)"
-                        options={[
-                            { value: '', label: 'Tidak' },
-                            ...theirs.map((d) => ({
-                                value: String(d.assignmentId),
-                                label: d.label,
-                            })),
-                        ]}
-                        value={exchange}
-                        onChange={setExchange}
-                    />
-                </>
-            ) : null}
-            <Field label="Pesan" value={note} onChangeText={setNote} />
-            {warning ? (
-                <>
-                    <Notice>{warning}</Notice>
-                    {!confirm ? (
-                        <Button
-                            title="Ya, tetap kirim"
-                            variant="outline"
-                            onPress={() => setConfirm(true)}
-                        />
-                    ) : null}
-                </>
-            ) : null}
-            {error && !warning ? <ErrorState error={error} /> : null}
-            <Button
-                title={confirm ? 'Kirim (dikonfirmasi)' : 'Kirim permintaan'}
-                disabled={!target}
-                loading={send.isPending}
-                onPress={() => send.mutate()}
-            />
-            <Button title="Batal" variant="outline" onPress={onCancel} />
-        </View>
-    );
-}
-
-function LeaveForm({
-    data,
-    onDone,
-}: {
-    data: MySchedule;
-    onDone: (t: string) => void;
-}) {
-    const c = usePalette();
-    const [teamId, setTeamId] = useState<string | null>(
-        data.teams[0] ? String(data.teams[0].id) : null,
-    );
-    const [from, setFrom] = useState('');
-    const [to, setTo] = useState('');
-    const [reason, setReason] = useState('');
-    const team = data.teams.find((t) => String(t.id) === teamId);
-    const send = useMutation({
-        mutationFn: () =>
-            api<{ message: string }>('/pelayanan/jadwal/izin', {
-                method: 'POST',
-                body: {
-                    team_id: Number(teamId),
-                    starts_on: from,
-                    ends_on: to || from,
-                    reason,
-                },
-            }),
-        onSuccess: (res) => {
-            setFrom('');
-            setTo('');
-            setReason('');
-            onDone(res.message);
-        },
-    });
-    const error = send.error instanceof ApiError ? send.error : null;
-
-    if (data.teams.length === 0) return null;
-
-    return (
-        <Panel>
-            <Label color={c.gold}>Ajukan izin</Label>
-            {team ? (
-                <Body muted size={13}>
-                    Untuk bulan depan, paling lambat{' '}
-                    {new Date(
-                        `${team.leaveDeadline}T00:00:00`,
-                    ).toLocaleDateString('id-ID', {
-                        day: 'numeric',
-                        month: 'long',
-                    })}{' '}
-                    agar tidak terlambat.
-                </Body>
-            ) : null}
-            {data.teams.length > 1 ? (
-                <Chips
-                    options={data.teams.map((t) => ({
-                        value: String(t.id),
-                        label: t.name,
-                    }))}
-                    value={teamId}
-                    onChange={setTeamId}
-                />
-            ) : null}
-            <Field
-                label="Dari (TTTT-BB-HH)"
-                value={from}
-                onChangeText={setFrom}
-                placeholder="2027-01-10"
-                error={error?.field('starts_on')}
-            />
-            <Field
-                label="Sampai (kosongkan jika sehari)"
-                value={to}
-                onChangeText={setTo}
-                placeholder="2027-01-10"
-                error={error?.field('ends_on')}
-            />
-            <Field
-                label="Alasan"
-                value={reason}
-                onChangeText={setReason}
-                multiline
-                error={error?.field('reason')}
-            />
-            <Button
-                title="Kirim izin"
-                disabled={!from || !reason.trim()}
-                loading={send.isPending}
-                onPress={() => send.mutate()}
-            />
-        </Panel>
-    );
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 }

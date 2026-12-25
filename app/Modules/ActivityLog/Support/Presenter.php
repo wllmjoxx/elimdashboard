@@ -46,7 +46,7 @@ class Presenter
         'schedules.roster.rejected' => 'Menolak jadwal',
         'schedules.roster.submitted' => 'Mengajukan jadwal',
         'schedules.settings.updated' => 'Mengubah pengaturan jadwal',
-        'schedules.swap.requested' => 'Meminta tukar jadwal',
+        'schedules.swap.requested' => 'Mengirim Request Switch Schedule',
         'teams.division.created' => 'Menambah bidang',
         'teams.division.deleted' => 'Menghapus bidang',
         'teams.division.updated' => 'Mengubah bidang',

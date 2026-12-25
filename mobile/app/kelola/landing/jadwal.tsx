@@ -20,6 +20,7 @@ import {
     Toggle,
     TrashButton,
 } from '@/components/ui';
+import { TimeField } from '@/components/date-picker';
 import { space, usePalette } from '@/theme';
 import { ApiError } from '@/lib/api';
 import { confirm, errorText, kelola, type Saved } from '@/lib/kelola';
@@ -97,7 +98,12 @@ export default function ScheduleAdmin() {
         }
     };
 
-    if (query.isPending) return <Loading />;
+    if (query.isPending)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
     if (query.isError)
         return (
             <ErrorState
@@ -178,19 +184,17 @@ export default function ScheduleAdmin() {
                         onChange={(day) => setForm((f) => f && { ...f, day })}
                         error={error?.field('day')}
                     />
-                    <Field
+                    <TimeField
                         label="Jam mulai"
-                        placeholder="JJ:MM, mis. 08:00"
                         value={form.start_time}
                         onChangeText={(start_time) =>
                             setForm((f) => f && { ...f, start_time })
                         }
-                        keyboardType="numbers-and-punctuation"
-                        maxLength={5}
                         error={error?.field('start_time')}
                     />
                     <Field
-                        label="Lokasi (opsional)"
+                        label="Lokasi"
+                        placeholder="Opsional"
                         value={form.location}
                         onChangeText={(location) =>
                             setForm((f) => f && { ...f, location })
@@ -231,7 +235,6 @@ export default function ScheduleAdmin() {
                                 eyebrow={
                                     s.isActive ? undefined : 'Disembunyikan'
                                 }
-                                eyebrowColor={c.muted}
                                 title={s.name}
                                 detail={`${dayName(s.day)} · ${s.startTime.replace(':', '.')}${s.location ? ` · ${s.location}` : ''}`}
                                 onPress={() =>

@@ -234,7 +234,7 @@ function LiveCard({ live }: { live: Live }) {
         !live.isOn && live.upcomingAt && `Segera live: ${live.upcomingAt}.`,
         live.mode === 'auto' &&
             live.checkedAt &&
-            `Terakhir dicek ${live.checkedAt}.`,
+            `Terakhir diperiksa ${live.checkedAt}.`,
     ]
         .filter(Boolean)
         .join(' ');
@@ -266,7 +266,7 @@ function LiveCard({ live }: { live: Live }) {
                 </div>
                 <CardDescription className="max-w-3xl">
                     {mode === 'auto'
-                        ? 'Isi channel YouTube sekali saja. Siaran terjadwal tampil sebagai "Segera live", lalu tayang dan berhenti sendiri. Dicek tiap 2 menit.'
+                        ? 'Isi channel YouTube sekali saja. Siaran terjadwal tampil sebagai "Segera live", lalu tayang dan berhenti sendiri. Diperiksa tiap 2 menit.'
                         : `Tempel tautan YouTube, boleh dari jauh hari: beranda menampilkan "Segera live" sampai siaran mulai. Live mati sendiri setelah ${live.autoOffHours} jam.`}
                 </CardDescription>
             </CardHeader>

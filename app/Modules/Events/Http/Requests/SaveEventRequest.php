@@ -19,6 +19,8 @@ class SaveEventRequest extends FormRequest
             'summary' => ['nullable', 'string', 'max:300'],
             'body' => ['nullable', 'string', 'max:10000'],
             'location' => ['nullable', 'string', 'max:160'],
+            // Visitors are sent straight to it, so only a safe address.
+            'meeting_url' => ['nullable', 'url:https', 'max:500'],
             'starts_at' => ['required', 'date'],
             'ends_at' => ['nullable', 'date', 'after:starts_at'],
             'registration_url' => ['nullable', 'url:https,http', 'max:255'],
@@ -38,6 +40,7 @@ class SaveEventRequest extends FormRequest
             'summary' => 'ringkasan',
             'body' => 'deskripsi',
             'location' => 'lokasi',
+            'meeting_url' => 'link meeting',
             'starts_at' => 'waktu mulai',
             'ends_at' => 'waktu selesai',
             'registration_url' => 'tautan pendaftaran',
@@ -51,6 +54,7 @@ class SaveEventRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'meeting_url.url' => 'Link meeting harus lengkap dan diawali https://.',
             'ends_at.after' => 'Waktu selesai harus setelah waktu mulai.',
         ];
     }

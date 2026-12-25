@@ -67,38 +67,49 @@ class RosterStats
             ->all();
     }
 
+    /**
+     * @param  list<string>  $regular
+     */
     public function isRegular(ScheduleEvent $event, array $regular): bool
     {
-        return in_array(mb_strtolower(trim($event->name)), $regular, true);
+        return $event->kind !== null
+            ? $event->kind === ScheduleEvent::RAYA
+            : in_array(mb_strtolower(trim($event->name)), $regular, true);
     }
 
     /**
-     * Per person: count per week, per regular service and in total for the
-     * month, plus the positions held most often lately.
+     * Per person: how often on Ibadah Raya and on komisi services this
+     * month, each per week, and the positions held most often lately.
      *
      * @param  Collection<int, ScheduleEvent>  $events  with assignments.user
+     * @param  list<array{userId: int, name: string|null, event: ScheduleEvent}>|null  $duties  from a draft, instead of what is saved
      * @return list<array<string, mixed>>
      */
-    public function people(Team $team, Roster $roster, Collection $events): array
+    public function people(Team $team, Roster $roster, Collection $events, ?array $duties = null): array
     {
         $regular = $this->regularNames($team);
         $people = [];
 
-        foreach ($events as $event) {
+        $duties ??= $events->flatMap(fn (ScheduleEvent $event) => $event->assignments
+            ->where('status', '!=', AssignmentStatus::Swapped)
+            ->map(fn (Assignment $a) => ['userId' => $a->user_id, 'name' => $a->user?->name, 'event' => $event]))->all();
+
+        foreach ($duties as ['userId' => $id, 'name' => $name, 'event' => $event]) {
             $week = self::weekKey($event);
-            $group = $this->isRegular($event, $regular) ? $event->name : 'Komisi & lainnya';
+            $kind = $this->isRegular($event, $regular) ? ScheduleEvent::RAYA : ScheduleEvent::KOMISI;
 
-            foreach ($event->assignments as $assignment) {
-                if ($assignment->status === AssignmentStatus::Swapped) {
-                    continue;
-                }
-
-                $id = $assignment->user_id;
-                $people[$id] ??= ['userId' => $id, 'name' => $assignment->user?->name, 'weeks' => [], 'services' => [], 'total' => 0];
-                $people[$id]['weeks'][$week] = ($people[$id]['weeks'][$week] ?? 0) + 1;
-                $people[$id]['services'][$group] = ($people[$id]['services'][$group] ?? 0) + 1;
-                $people[$id]['total']++;
-            }
+            $people[$id] ??= [
+                'userId' => $id,
+                'name' => $name,
+                'total' => 0,
+                'weeks' => [],
+                ScheduleEvent::RAYA => ['total' => 0, 'weeks' => []],
+                ScheduleEvent::KOMISI => ['total' => 0, 'weeks' => []],
+            ];
+            $people[$id]['total']++;
+            $people[$id]['weeks'][$week] = ($people[$id]['weeks'][$week] ?? 0) + 1;
+            $people[$id][$kind]['total']++;
+            $people[$id][$kind]['weeks'][$week] = ($people[$id][$kind]['weeks'][$week] ?? 0) + 1;
         }
 
         $top = $this->topPositions($team, $roster);

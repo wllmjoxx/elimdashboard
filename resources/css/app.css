@@ -553,6 +553,8 @@
 }
 
 .admin body {
+    /* Keeps the light of ::before above this background. */
+    isolation: isolate;
     background-color: var(--background);
     font-family: var(--font-ios);
     letter-spacing: -0.01em;
@@ -706,6 +708,88 @@
 
 .admin :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay']) {
     background-color: rgb(0 0 0 / 0.2);
+}
+
+/* Faint warm and cool light behind the admin pages, so the glass of the
+   floating menu and top bar has something to show. */
+.admin body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+        radial-gradient(
+            45rem 32rem at 0% 0%,
+            rgb(249 115 22 / var(--shell-glow)),
+            transparent 70%
+        ),
+        radial-gradient(
+            40rem 34rem at 0% 100%,
+            rgb(99 102 241 / var(--shell-glow)),
+            transparent 70%
+        ),
+        radial-gradient(
+            40rem 24rem at 100% 0%,
+            rgb(236 72 153 / calc(var(--shell-glow) * 0.5)),
+            transparent 70%
+        );
+}
+
+.admin {
+    --shell-glow: 0.13;
+}
+
+.admin.dark {
+    --shell-glow: 0.2;
+}
+
+/* The admin menu: a floating glass panel. On phones it slides in over the
+   page with the same shape. */
+.admin [data-variant='floating'] > div > [data-sidebar='sidebar'],
+.admin [data-slot='sidebar'][data-mobile='true'] {
+    overflow: hidden;
+    background-color: var(--nav-bg);
+    border: 0;
+    border-radius: 1.75rem;
+    box-shadow: var(--nav-rim), var(--float-shadow);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
+}
+
+.admin [data-slot='sidebar'][data-mobile='true'] {
+    inset: 0.75rem auto 0.75rem 0.75rem;
+    height: auto;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .admin [data-variant='floating'] > div > [data-sidebar='sidebar'],
+    .admin [data-slot='sidebar'][data-mobile='true'] {
+        background-color: var(--float-solid);
+    }
+}
+
+.admin [data-variant='floating'] > div {
+    transition-duration: 350ms;
+    transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Closed: gone for the keyboard and screen readers too, once it has slid
+   away. */
+.admin [data-variant='floating'] > div:last-child {
+    transition-property: left, right, width, visibility;
+}
+
+.admin
+    [data-variant='floating'][data-collapsible='offcanvas']
+    > div:last-child {
+    visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin [data-variant='floating'] > div {
+        transition-duration: 0s;
+    }
 }
 
 /* Badges are small capsules, as in iOS. */

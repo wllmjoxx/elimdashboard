@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { Text, View } from 'react-native';
 
@@ -137,9 +136,7 @@ export function UpcomingLive({
                                     key={part.label}
                                     style={{ flexDirection: 'row', gap: 6 }}
                                 >
-                                    <BlurView
-                                        intensity={30}
-                                        tint="light"
+                                    <View
                                         style={{
                                             width: 56,
                                             alignItems: 'center',
@@ -150,7 +147,7 @@ export function UpcomingLive({
                                             borderColor:
                                                 'rgba(255,255,255,0.28)',
                                             backgroundColor:
-                                                'rgba(255,255,255,0.08)',
+                                                'rgba(255,255,255,0.16)',
                                         }}
                                     >
                                         <Text
@@ -177,7 +174,7 @@ export function UpcomingLive({
                                         >
                                             {part.label}
                                         </Text>
-                                    </BlurView>
+                                    </View>
                                 </View>
                             ))}
                         </View>

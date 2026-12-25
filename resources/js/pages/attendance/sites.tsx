@@ -117,9 +117,14 @@ export default function AttendanceSites({ sites, currentIp, flash }: Props) {
                                 </dl>
                                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
                                     <Wifi className="size-4" />
-                                    {site.wifi_ips
-                                        ? `${site.wifi_ips.split('\n').length} IP WiFi gereja`
-                                        : 'Tanpa WiFi gereja'}
+                                    {[
+                                        site.wifi_macs &&
+                                            `${site.wifi_macs.split('\n').length} router`,
+                                        site.wifi_ips &&
+                                            `${site.wifi_ips.split('\n').length} IP`,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(', ') || 'Tanpa WiFi gereja'}
                                 </p>
                             </li>
                         ))}

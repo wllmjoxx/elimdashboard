@@ -1,16 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 
-import { ErrorState, FlameMark, Loading, Screen, tap } from '@/components/ui';
+import { BrandRow, EmberGround } from '@/components/ember';
+import { ErrorState, Loading, Screen, tap } from '@/components/ui';
 import { usePortal, useServiceHome } from '@/lib/portal';
 import { useSession } from '@/lib/session';
 import type { Portal } from '@/lib/types';
-import { ember, fonts, sf, radius, space, type } from '@/theme';
+import { ember, sf, radius, space, type } from '@/theme';
 
 const look: Record<
     Portal['key'],
@@ -22,7 +22,7 @@ const look: Record<
 };
 
 /**
- * "Masuk sebagai": after sign-in, the accesses this account has (Jemaat,
+ * "Masuk sebagai": after sign-in and at every start, the accesses this account has (Jemaat,
  * Pelayanan, Staf), read from the server like the website's /akses.
  */
 export default function ChoosePortalScreen() {
@@ -46,7 +46,6 @@ export default function ChoosePortalScreen() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [ready, user, home.data, portals.length]);
 
-    if (home.isPending || portals.length <= 1) return <Loading />;
     if (home.isError)
         return (
             <Screen>
@@ -56,223 +55,142 @@ export default function ChoosePortalScreen() {
                 />
             </Screen>
         );
+    if (home.isPending || portals.length <= 1)
+        return (
+            <Screen>
+                <Loading />
+            </Screen>
+        );
 
     return (
-        <View style={{ flex: 1, backgroundColor: ember.base }}>
-            <Light color={ember.glowA} size={460} left={-200} bottom={-160} />
-            <Light color={ember.glowB} size={380} right={-170} top={-140} />
-            <Light color={ember.glowC} size={260} right={-80} bottom={120} />
-            <SafeAreaView style={{ flex: 1 }}>
-                <View
-                    style={{
-                        flex: 1,
-                        padding: space.xl,
-                        justifyContent: 'space-between',
-                    }}
-                >
-                    <View
+        <EmberGround>
+            <View
+                style={{
+                    flex: 1,
+                    padding: space.xl,
+                    justifyContent: 'space-between',
+                }}
+            >
+                <View style={{ marginTop: space.md }}>
+                    <BrandRow />
+                </View>
+
+                <View style={{ gap: space.sm }}>
+                    <Text style={[type.label, { color: ember.accent }]}>
+                        Gereja Gerakan Pentakosta · Ciputat
+                    </Text>
+                    <Text
+                        accessibilityRole="header"
                         style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: space.sm + 2,
-                            marginTop: space.md,
+                            ...sf.black,
+                            fontSize: 58,
+                            lineHeight: 54,
+                            letterSpacing: -2.4,
+                            color: ember.text,
                         }}
                     >
-                        <View
-                            style={{
-                                width: 44,
-                                height: 44,
-                                borderRadius: 22,
-                                borderWidth: 1,
-                                borderColor: 'rgba(255,255,255,0.22)',
+                        {`Shalom,\n${first}!`}
+                    </Text>
+                    <Text
+                        style={{
+                            ...sf.uiBold,
+                            fontSize: 16,
+                            color: ember.text,
+                        }}
+                    >
+                        Akun Anda punya lebih dari satu akses.
+                    </Text>
+                </View>
+
+                <View style={{ gap: space.md }}>
+                    <Text style={[type.label, { color: ember.muted }]}>
+                        Masuk sebagai
+                    </Text>
+                    {portals.map((choice) => (
+                        <Pressable
+                            key={choice.key}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Masuk sebagai ${choice.title}`}
+                            onPress={() => {
+                                tap();
+                                void choose(choice.key);
+                            }}
+                            style={({ pressed }) => ({
+                                flexDirection: 'row',
                                 alignItems: 'center',
-                                justifyContent: 'center',
-                            }}
+                                gap: space.lg,
+                                padding: space.lg,
+                                borderRadius: radius.card,
+                                backgroundColor: 'rgba(255,255,255,0.07)',
+                                borderWidth: 1,
+                                borderColor:
+                                    portal === choice.key
+                                        ? ember.accent
+                                        : 'rgba(255,255,255,0.14)',
+                                transform: [{ scale: pressed ? 0.98 : 1 }],
+                            })}
                         >
-                            <FlameMark size={24} />
-                        </View>
-                        <View>
-                            <Text
+                            <LinearGradient
+                                colors={look[choice.key].tint}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 1 }}
                                 style={{
-                                    ...sf.black,
-                                    fontSize: 18,
-                                    color: ember.text,
-                                }}
-                            >
-                                GGP ELIM
-                            </Text>
-                            <Text
-                                style={[
-                                    type.label,
-                                    { fontSize: 9, color: ember.muted },
-                                ]}
-                            >
-                                Rumah Kasih Karunia
-                            </Text>
-                        </View>
-                    </View>
-
-                    <View style={{ gap: space.sm }}>
-                        <Text style={[type.label, { color: ember.accent }]}>
-                            Gereja Gerakan Pentakosta · Ciputat
-                        </Text>
-                        <Text
-                            accessibilityRole="header"
-                            style={{
-                                ...sf.black,
-                                fontSize: 58,
-                                lineHeight: 54,
-                                letterSpacing: -2.4,
-                                color: ember.text,
-                            }}
-                        >
-                            {`Shalom,\n${first}!`}
-                        </Text>
-                        <Text
-                            style={{
-                                ...sf.uiBold,
-                                fontSize: 16,
-                                color: ember.text,
-                            }}
-                        >
-                            Akun Anda punya lebih dari satu akses.
-                        </Text>
-                    </View>
-
-                    <View style={{ gap: space.md }}>
-                        <Text style={[type.label, { color: ember.muted }]}>
-                            Masuk sebagai
-                        </Text>
-                        {portals.map((choice) => (
-                            <Pressable
-                                key={choice.key}
-                                accessibilityRole="button"
-                                accessibilityLabel={`Masuk sebagai ${choice.title}`}
-                                onPress={() => {
-                                    tap();
-                                    void choose(choice.key);
-                                }}
-                                style={({ pressed }) => ({
-                                    flexDirection: 'row',
+                                    width: 56,
+                                    height: 56,
+                                    borderRadius: 28,
                                     alignItems: 'center',
-                                    gap: space.lg,
-                                    padding: space.lg,
-                                    borderRadius: radius.card,
-                                    backgroundColor: 'rgba(255,255,255,0.07)',
-                                    borderWidth: 1,
-                                    borderColor:
-                                        portal === choice.key
-                                            ? ember.accent
-                                            : 'rgba(255,255,255,0.14)',
-                                    transform: [{ scale: pressed ? 0.98 : 1 }],
-                                })}
+                                    justifyContent: 'center',
+                                }}
                             >
-                                <LinearGradient
-                                    colors={look[choice.key].tint}
-                                    start={{ x: 0, y: 0 }}
-                                    end={{ x: 1, y: 1 }}
+                                <Ionicons
+                                    name={look[choice.key].icon}
+                                    size={26}
+                                    color="#ffffff"
+                                />
+                            </LinearGradient>
+                            <View style={{ flex: 1, gap: 2 }}>
+                                <Text
                                     style={{
-                                        width: 56,
-                                        height: 56,
-                                        borderRadius: 28,
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
+                                        ...sf.display,
+                                        fontSize: 22,
+                                        letterSpacing: -0.6,
+                                        color: ember.text,
                                     }}
                                 >
-                                    <Ionicons
-                                        name={look[choice.key].icon}
-                                        size={26}
-                                        color="#ffffff"
-                                    />
-                                </LinearGradient>
-                                <View style={{ flex: 1, gap: 2 }}>
-                                    <Text
-                                        style={{
-                                            ...sf.display,
-                                            fontSize: 22,
-                                            letterSpacing: -0.6,
-                                            color: ember.text,
-                                        }}
-                                    >
-                                        {choice.title}
-                                    </Text>
-                                    <Text
-                                        style={{
-                                            ...sf.body,
-                                            fontSize: 14,
-                                            lineHeight: 19,
-                                            color: ember.muted,
-                                        }}
-                                    >
-                                        {choice.description}
-                                    </Text>
-                                </View>
-                                <Ionicons
-                                    name="arrow-forward"
-                                    size={22}
-                                    color={ember.text}
-                                />
-                            </Pressable>
-                        ))}
-                        <Text
-                            style={{
-                                ...sf.body,
-                                fontSize: 13,
-                                color: ember.muted,
-                                textAlign: 'center',
-                                marginTop: space.xs,
-                            }}
-                        >
-                            Bisa diganti kapan saja di Pengaturan › Ganti akses.
-                        </Text>
-                    </View>
+                                    {choice.title}
+                                </Text>
+                                <Text
+                                    style={{
+                                        ...sf.body,
+                                        fontSize: 14,
+                                        lineHeight: 19,
+                                        color: ember.muted,
+                                    }}
+                                >
+                                    {choice.description}
+                                </Text>
+                            </View>
+                            <Ionicons
+                                name="arrow-forward"
+                                size={22}
+                                color={ember.text}
+                            />
+                        </Pressable>
+                    ))}
+                    <Text
+                        style={{
+                            ...sf.body,
+                            fontSize: 13,
+                            color: ember.muted,
+                            textAlign: 'center',
+                            marginTop: space.xs,
+                        }}
+                    >
+                        Bisa diganti kapan saja lewat tombol ganti akses di
+                        kanan atas.
+                    </Text>
                 </View>
-            </SafeAreaView>
-        </View>
+            </View>
+        </EmberGround>
     );
 }
-
-/** Soft round light on the band. */
-function Light({
-    color,
-    size,
-    ...place
-}: {
-    color: string;
-    size: number;
-    left?: number;
-    right?: number;
-    top?: number;
-    bottom?: number;
-}) {
-    return (
-        <View
-            pointerEvents="none"
-            style={{
-                position: 'absolute',
-                width: size,
-                height: size,
-                alignItems: 'center',
-                justifyContent: 'center',
-                ...place,
-            }}
-        >
-            {RINGS.map((scale) => (
-                <View
-                    key={scale}
-                    style={{
-                        position: 'absolute',
-                        width: size * scale,
-                        height: size * scale,
-                        borderRadius: size,
-                        backgroundColor: color,
-                        opacity: 0.11,
-                    }}
-                />
-            ))}
-        </View>
-    );
-}
-
-// Many faint rings read as one soft light (no blur needed).
-const RINGS = Array.from({ length: 14 }, (_, i) => 1 - i * 0.065);

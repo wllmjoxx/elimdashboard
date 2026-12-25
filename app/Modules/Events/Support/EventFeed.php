@@ -38,6 +38,12 @@ class EventFeed
             'slug' => $event->slug,
             'summary' => $event->summary,
             'location' => $event->location,
+            // Place as one line: "Gedung GGP Elim · Zoom".
+            'placeLabel' => implode(' · ', array_filter([$event->location, $event->platform()])) ?: null,
+            'platform' => $event->platform(),
+            // Our own address, which sends people on to the meeting. Gone
+            // once the event is over.
+            'joinUrl' => $event->meeting_url !== null && $state !== Event::PAST ? route('events.public.join', $event->slug) : null,
             'startsAt' => $event->starts_at->toDateTimeString(),
             'endsAt' => $event->ends_at?->toDateTimeString(),
             'dateLabel' => $this->dateLabel($event->starts_at, $event->ends_at),

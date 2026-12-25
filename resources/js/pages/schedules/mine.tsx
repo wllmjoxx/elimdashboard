@@ -36,6 +36,8 @@ type Duty = {
     statusLabel: string;
     viaSwap: boolean;
     canSwap: boolean;
+    /** Teammates who are free that day. */
+    candidates: { userId: number; name: string }[];
 };
 
 type Props = {
@@ -45,7 +47,7 @@ type Props = {
     flash: string | null;
 };
 
-/** A servant's own duties, tukar jadwal and izin. */
+/** A servant's own duties, switch requests and izin. */
 export default function MySchedule({ duties, incoming, teams, flash }: Props) {
     const [swapping, setSwapping] = useState<Duty | null>(null);
     const [requestingLeave, setRequestingLeave] = useState(false);
@@ -87,7 +89,7 @@ export default function MySchedule({ duties, incoming, teams, flash }: Props) {
 
                 {incoming.length > 0 && (
                     <section className="flex flex-col gap-3">
-                        <SectionHeader title="Permintaan tukar" />
+                        <SectionHeader title="Request Switch Schedule untuk Anda" />
                         {incoming.map((swap) => (
                             <div
                                 key={swap.id}
@@ -205,7 +207,7 @@ export default function MySchedule({ duties, incoming, teams, flash }: Props) {
                                         onClick={() => setSwapping(duty)}
                                     >
                                         <Repeat />
-                                        Tukar jadwal
+                                        Request Switch Schedule
                                     </Button>
                                 )}
                             </li>
@@ -253,7 +255,6 @@ function SwapDialog({
         target_user_id: '',
         target_assignment_id: '',
         message: '',
-        confirm: false,
     });
     const theirDuties =
         team?.duties.filter(
@@ -274,16 +275,12 @@ function SwapDialog({
     return (
         <FormDialog
             onClose={onClose}
-            title="Tukar jadwal"
+            title="Request Switch Schedule"
             description={`${duty.position} · ${duty.event}, ${duty.dateLabel}`}
             onSubmit={submit}
             processing={form.processing}
             canSubmit={form.data.target_user_id !== ''}
-            submitLabel={
-                form.data.confirm
-                    ? 'Kirim (sudah dikonfirmasi)'
-                    : 'Kirim permintaan'
-            }
+            submitLabel="Kirim"
         >
             <div className="grid gap-2">
                 <Label htmlFor="swap-target">Rekan pengganti</Label>
@@ -295,15 +292,19 @@ function SwapDialog({
                             ...data,
                             target_user_id: value,
                             target_assignment_id: '',
-                            confirm: false,
                         }));
                     }}
                     placeholder="Pilih rekan"
-                    options={(team?.members ?? []).map((m) => ({
+                    options={duty.candidates.map((m) => ({
                         value: String(m.userId),
                         label: m.name,
                     }))}
                 />
+                <p className="text-sm text-muted-foreground">
+                    {duty.candidates.length > 0
+                        ? 'Hanya rekan yang tidak bertugas dan tidak izin di hari itu.'
+                        : 'Tidak ada rekan yang kosong di hari itu. Hubungi Ketua tim.'}
+                </p>
                 <InputError message={form.errors.target_user_id} />
             </div>
             {theirDuties.length > 0 && (
@@ -335,19 +336,6 @@ function SwapDialog({
                     onChange={(e) => form.setData('message', e.target.value)}
                 />
             </div>
-            {form.errors.confirm && (
-                <div className="rounded-lg border border-foreground/25 bg-foreground/5 p-3 text-sm">
-                    <p>⚠ {form.errors.confirm}</p>
-                    <Button
-                        type="button"
-                        size="sm"
-                        className="mt-2"
-                        onClick={() => form.setData('confirm', true)}
-                    >
-                        Ya, tetap kirim
-                    </Button>
-                </div>
-            )}
             <InputError
                 message={
                     (form.errors as Record<string, string | undefined>)

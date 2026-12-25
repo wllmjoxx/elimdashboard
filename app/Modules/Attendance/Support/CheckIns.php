@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\IpUtils;
 class CheckIns
 {
     /**
-     * @param  array{latitude?: float|null, longitude?: float|null, accuracy?: float|null, mocked?: bool|null}  $location
+     * @param  array{latitude?: float|null, longitude?: float|null, accuracy?: float|null, mocked?: bool|null, wifi_mac?: string|null}  $location
      */
     public function checkIn(Assignment $assignment, User $user, array $location, ?string $ip): Checkin
     {
@@ -88,6 +88,55 @@ class CheckIns
     }
 
     /**
+     * What the servant sees before pressing Absen: is it the right duty and
+     * time, are they at church, are they on its WiFi. The same rules decide
+     * again when they really check in.
+     *
+     * @param  array{latitude?: float|null, longitude?: float|null, accuracy?: float|null, mocked?: bool|null, wifi_mac?: string|null}  $location
+     * @return array{canCheckIn: bool, schedule: array{ok: bool, message: string}, location: array{ok: bool, message: string}, wifi: array{ok: bool, message: string}}
+     */
+    public function check(Assignment $assignment, array $location, ?string $ip): array
+    {
+        $assignment->loadMissing('event.team', 'position');
+        $event = $assignment->event;
+        $time = fn ($moment): string => $moment->copy()->setTimezone((string) config('modules.schedules.timezone'))->format('H.i');
+        $status = AttendanceRules::status($assignment, Checkin::query()->where('assignment_id', $assignment->id)->first());
+        $open = $status === AttendanceRules::OPEN;
+
+        $schedule = ['ok' => $open, 'message' => match ($status) {
+            AttendanceRules::OPEN => 'Absen dibuka sampai '.$time(AttendanceRules::closesAt($event)).'.',
+            AttendanceRules::UPCOMING => 'Belum dibuka. Absen mulai '.$event->local('starts_at')->translatedFormat('l, j F').' pukul '.$time(AttendanceRules::opensAt($event)).'.',
+            AttendanceRules::ABSENT => 'Waktu absen sudah lewat. Hubungi Ketua tim jika Anda hadir.',
+            AttendanceRules::EXCUSED => 'Anda izin untuk tugas ini.',
+            default => 'Anda sudah absen untuk tugas ini.',
+        }];
+
+        try {
+            $site = $this->site($assignment);
+        } catch (ValidationException $error) {
+            $missing = ['ok' => false, 'message' => $error->getMessage()];
+
+            return ['canCheckIn' => false, 'schedule' => $schedule, 'location' => $missing, 'wifi' => $missing];
+        }
+
+        $onWifi = $this->onWifi($site, $location, $ip);
+
+        try {
+            $distance = $this->distance($site, $location);
+            $place = ['ok' => true, 'message' => "Di {$site->name}, {$distance} m dari titik absen."];
+        } catch (ValidationException $error) {
+            $place = ['ok' => false, 'message' => $error->getMessage()];
+        }
+
+        return [
+            'canCheckIn' => $open && ($onWifi || $place['ok']),
+            'schedule' => $schedule,
+            'location' => $place,
+            'wifi' => ['ok' => $onWifi, 'message' => $onWifi ? 'Tersambung ke WiFi gereja.' : 'Bukan WiFi gereja.'],
+        ];
+    }
+
+    /**
      * A leader records or removes attendance by hand, with a reason.
      */
     public function correct(Assignment $assignment, User $by, ?int $lateMinutes, string $note): void
@@ -137,15 +186,36 @@ class CheckIns
     }
 
     /**
-     * @param  array{latitude?: float|null, longitude?: float|null, accuracy?: float|null}  $location
+     * The app names the router it is on; a browser cannot, so there (and
+     * where no router is listed yet) the network's public address counts.
+     *
+     * @param  array{wifi_mac?: string|null}  $location
+     */
+    private function onWifi(Site $site, array $location, ?string $ip): bool
+    {
+        if ($site->wifi_macs && array_key_exists('wifi_mac', $location)) {
+            return in_array(Site::mac($location['wifi_mac']), $site->wifi_macs, true);
+        }
+
+        return $ip !== null && $site->wifi_ips && IpUtils::checkIp($ip, $site->wifi_ips);
+    }
+
+    /**
+     * @param  array{latitude?: float|null, longitude?: float|null, accuracy?: float|null, mocked?: bool|null, wifi_mac?: string|null}  $location
      * @return array{0: string, 1: int|null}
      */
     private function verify(Site $site, array $location, ?string $ip): array
     {
-        if ($ip !== null && $site->wifi_ips && IpUtils::checkIp($ip, $site->wifi_ips)) {
-            return ['wifi', null];
-        }
+        return $this->onWifi($site, $location, $ip) ? ['wifi', null] : ['gps', $this->distance($site, $location)];
+    }
 
+    /**
+     * Meters from the church; refused when too far or not to be trusted.
+     *
+     * @param  array{latitude?: float|null, longitude?: float|null, accuracy?: float|null, mocked?: bool|null}  $location
+     */
+    private function distance(Site $site, array $location): int
+    {
         if (! empty($location['mocked'])) {
             throw ValidationException::withMessages(['location' => 'Lokasi palsu (fake GPS) terdeteksi. Matikan aplikasinya, atau sambungkan ke WiFi gereja.']);
         }
@@ -165,6 +235,6 @@ class CheckIns
             throw ValidationException::withMessages(['location' => "Anda {$distance} m dari {$site->name}. Absen hanya bisa dalam {$site->radius_m} m."]);
         }
 
-        return ['gps', $distance];
+        return $distance;
     }
 }

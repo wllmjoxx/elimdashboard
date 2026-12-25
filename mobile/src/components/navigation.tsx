@@ -1,82 +1,128 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Stack } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router, Stack } from 'expo-router';
 import { Tabs } from 'expo-router/tabs';
 import type { ComponentProps } from 'react';
-import { BlurView } from 'expo-blur';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { fonts, sf, type Palette, space, usePalette } from '@/theme';
+import { sf, space, usePalette, type Palette } from '@/theme';
 
+import { GlassPane, glassShadow } from './glass';
 import { TabBarInset } from './tab-inset';
-import { GlassEdges, tap } from './ui';
+import { tap } from './tap';
+
+const HEADER_HEIGHT = 56;
+
+type HeaderProps = {
+    title: string;
+    onBack: () => void;
+    right?: React.ReactNode;
+};
 
 /**
- * Header of every stack: same color as the page, no line, a short centered
- * title. It stays in place while the page scrolls.
+ * Header of every screen that opens on top of another: a round glass back
+ * button, the title in the middle and at most one button on the right. The
+ * page scrolls under it and fades out, so nothing is cut or doubled.
  */
-// Light blur: what scrolls under a bar stays recognisable, like iOS 26.
-const NAV_BLUR = 30;
+function GlassHeader({ title, onBack, right }: HeaderProps) {
+    const c = usePalette();
+    const insets = useSafeAreaInsets();
+    const page = c.dark ? '0,0,0' : '242,242,247';
 
-/** The thinnest blur material on iOS: clear glass that still hides text. */
-function clearTint(c: Palette) {
-    if (Platform.OS === 'ios') {
-        return c.dark
-            ? ('systemUltraThinMaterialDark' as const)
-            : ('systemUltraThinMaterialLight' as const);
-    }
-
-    // Android and web lay a tint over the blur; these are the thinnest.
-    return c.dark
-        ? ('systemUltraThinMaterialDark' as const)
-        : ('default' as const);
+    return (
+        <View
+            pointerEvents="box-none"
+            style={{ height: insets.top + HEADER_HEIGHT }}
+        >
+            <LinearGradient
+                pointerEvents="none"
+                colors={[
+                    `rgba(${page},0.96)`,
+                    `rgba(${page},0.86)`,
+                    `rgba(${page},0)`,
+                ]}
+                locations={[0, 0.62, 1]}
+                style={[StyleSheet.absoluteFill, { bottom: -space.md }]}
+            />
+            <View
+                pointerEvents="box-none"
+                style={{
+                    flex: 1,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    paddingTop: insets.top,
+                    paddingHorizontal: space.md,
+                }}
+            >
+                <View style={{ width: 52 }}>
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Kembali"
+                        onPress={() => {
+                            tap();
+                            onBack();
+                        }}
+                        style={({ pressed }) => ({
+                            width: 44,
+                            height: 44,
+                            borderRadius: 22,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            opacity: pressed ? 0.6 : 1,
+                            ...glassShadow(c),
+                        })}
+                    >
+                        <GlassPane radius={22} />
+                        <Ionicons
+                            name="chevron-back"
+                            size={23}
+                            color={c.text}
+                            style={{ marginLeft: -2 }}
+                        />
+                    </Pressable>
+                </View>
+                <Text
+                    accessibilityRole="header"
+                    numberOfLines={1}
+                    style={{
+                        flex: 1,
+                        ...sf.uiBold,
+                        fontSize: 17,
+                        letterSpacing: -0.4,
+                        textAlign: 'center',
+                        color: c.text,
+                    }}
+                >
+                    {title}
+                </Text>
+                <View style={{ width: 52, alignItems: 'flex-end' }}>
+                    {right}
+                </View>
+            </View>
+        </View>
+    );
 }
 
 export function headerOptions(
     c: Palette,
 ): ComponentProps<typeof Stack>['screenOptions'] {
     return {
-        headerTintColor: c.text,
-        headerTitle: ({ children }) => (
-            <Text
-                numberOfLines={1}
-                style={{
-                    ...sf.uiBold,
-                    fontSize: 16,
-                    color: c.text,
-                }}
-            >
-                {children}
-            </Text>
+        header: ({ options, back, navigation }) => (
+            <GlassHeader
+                title={options.title ?? ''}
+                onBack={() =>
+                    // Opened from a link: there is no page before this one.
+                    back ? navigation.goBack() : router.replace('/')
+                }
+                right={options.headerRight?.({
+                    canGoBack: !!back,
+                    tintColor: c.text,
+                } as never)}
+            />
         ),
-        // iOS 26: the header is clear glass over the page, which scrolls
-        // under it.
         headerTransparent: true,
-        headerBackground: () => (
-            <View style={StyleSheet.absoluteFill}>
-                <BlurView
-                    intensity={NAV_BLUR}
-                    tint={clearTint(c)}
-                    experimentalBlurMethod="dimezisBlurView"
-                    style={StyleSheet.absoluteFill}
-                />
-                <View
-                    style={[
-                        StyleSheet.absoluteFill,
-                        {
-                            backgroundColor: c.dark
-                                ? 'rgba(11,10,15,0.18)'
-                                : 'rgba(247,243,238,0.18)',
-                            borderBottomWidth: StyleSheet.hairlineWidth,
-                            borderBottomColor: c.glassRimLow,
-                        },
-                    ]}
-                />
-            </View>
-        ),
         headerShadowVisible: false,
-        headerBackButtonDisplayMode: 'minimal',
-        headerTitleAlign: 'center',
         contentStyle: { backgroundColor: c.background },
     };
 }
@@ -89,21 +135,20 @@ export type AppTab = {
     title: string;
     icon: Icon;
     iconActive: Icon;
-    /** Red count on the icon (unread notifications). */
-    badge?: number;
 };
 
 type TabBarProps = Parameters<
     NonNullable<ComponentProps<typeof Tabs>['tabBar']>
 >[0];
 
-const BAR_HEIGHT = 64;
-const BAR_GAP = 12; // space under the floating bar
+const BAR_HEIGHT = 62;
+const BAR_GAP = 10; // space under the floating bar
+const BAR_PADDING = 4;
 
 /**
- * Floating dark pill in the middle of the bottom edge, like the reference
- * app (and Instagram's glass bar): round icon buttons, the open tab sits
- * in a light circle. Frosted on phones that can blur.
+ * Floating glass capsule at the bottom, as on iOS 26: the page bends and
+ * shines through, the open tab sits in a quiet capsule. Icons have one
+ * colour; the open one is filled.
  */
 function GlassTabBar({
     state,
@@ -122,7 +167,7 @@ function GlassTabBar({
                 position: 'absolute',
                 left: 0,
                 right: 0,
-                bottom: insets.bottom + BAR_GAP,
+                bottom: Math.max(insets.bottom, space.sm) + BAR_GAP / 2,
                 alignItems: 'center',
             }}
         >
@@ -130,39 +175,20 @@ function GlassTabBar({
                 accessibilityRole="tablist"
                 style={{
                     flexDirection: 'row',
-                    alignItems: 'center',
-                    alignSelf: 'stretch',
-                    marginHorizontal: space.lg + 4,
+                    // Few tabs sit close together instead of being stretched.
+                    width: '100%',
+                    maxWidth: Math.min(tabs.length * 92, 430),
+                    paddingHorizontal: BAR_PADDING,
                     height: BAR_HEIGHT,
-                    paddingHorizontal: 6,
+                    alignItems: 'center',
                     borderRadius: BAR_HEIGHT / 2,
-                    overflow: 'hidden',
-                    shadowColor: c.glassShadow,
-                    shadowOpacity: c.dark ? 0.5 : 0.18,
-                    shadowRadius: 24,
-                    shadowOffset: { width: 0, height: 10 },
-                    elevation: 12,
+                    ...(tabs.length > 3
+                        ? { alignSelf: 'center', width: '92%' }
+                        : null),
+                    ...glassShadow(c),
                 }}
             >
-                {/* Clear, strongly blurred glass, like iOS Control Center. */}
-                <BlurView
-                    intensity={NAV_BLUR}
-                    tint={clearTint(c)}
-                    experimentalBlurMethod="dimezisBlurView"
-                    style={StyleSheet.absoluteFill}
-                />
-                <View
-                    style={[
-                        StyleSheet.absoluteFill,
-                        {
-                            // Neutral light grey glass, as on iOS 26 tab bars.
-                            backgroundColor: c.dark
-                                ? 'rgba(150,150,160,0.30)'
-                                : 'rgba(236,236,240,0.58)',
-                        },
-                    ]}
-                />
-                <GlassEdges radius={BAR_HEIGHT / 2} bevel={6} />
+                <GlassPane radius={BAR_HEIGHT / 2} />
                 {state.routes.map((route, index) => {
                     const tab = tabs.find((t) => t.name === route.name);
                     const focused = state.index === index;
@@ -175,11 +201,7 @@ function GlassTabBar({
                             key={route.key}
                             accessibilityRole="tab"
                             accessibilityState={{ selected: focused }}
-                            accessibilityLabel={
-                                tab.badge
-                                    ? `${tab.title}, ${tab.badge} belum dibaca`
-                                    : tab.title
-                            }
+                            accessibilityLabel={tab.title}
                             testID={options?.tabBarButtonTestID}
                             onPress={() => {
                                 tap();
@@ -195,66 +217,33 @@ function GlassTabBar({
                             }}
                             style={({ pressed }) => ({
                                 flex: 1,
-                                height: BAR_HEIGHT - 12,
-                                borderRadius: (BAR_HEIGHT - 12) / 2,
+                                height: BAR_HEIGHT - BAR_PADDING * 2,
+                                borderRadius: BAR_HEIGHT / 2 - BAR_PADDING,
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 gap: 2,
-                                overflow: 'hidden',
-                                // The open tab sits in a grey capsule.
                                 backgroundColor: focused
                                     ? c.dark
-                                        ? 'rgba(255,255,255,0.16)'
-                                        : 'rgba(0,0,0,0.08)'
+                                        ? 'rgba(255,255,255,0.13)'
+                                        : 'rgba(0,0,0,0.07)'
                                     : 'transparent',
-                                transform: [{ scale: pressed ? 0.92 : 1 }],
+                                opacity: pressed ? 0.6 : 1,
                             })}
                         >
-                            {focused ? (
-                                <GlassEdges
-                                    radius={(BAR_HEIGHT - 12) / 2}
-                                    bevel={4}
-                                />
-                            ) : null}
-                            <View>
-                                <Ionicons
-                                    name={focused ? tab.iconActive : tab.icon}
-                                    size={23}
-                                    color={focused ? c.flame : c.text}
-                                />
-                                {tab.badge ? (
-                                    <View
-                                        style={{
-                                            position: 'absolute',
-                                            top: -4,
-                                            right: -9,
-                                            minWidth: 17,
-                                            height: 17,
-                                            paddingHorizontal: 4,
-                                            borderRadius: 9,
-                                            backgroundColor: '#ff3b30',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                        }}
-                                    >
-                                        <Text
-                                            style={{
-                                                ...sf.uiBold,
-                                                fontSize: 10,
-                                                color: '#fff',
-                                            }}
-                                        >
-                                            {tab.badge > 99 ? '99+' : tab.badge}
-                                        </Text>
-                                    </View>
-                                ) : null}
-                            </View>
+                            <Ionicons
+                                name={focused ? tab.iconActive : tab.icon}
+                                size={22}
+                                color={c.text}
+                            />
                             <Text
                                 numberOfLines={1}
+                                adjustsFontSizeToFit
+                                minimumFontScale={0.8}
                                 style={{
-                                    ...sf.uiBold,
+                                    ...(focused ? sf.uiBold : sf.ui),
                                     fontSize: 10,
-                                    color: focused ? c.flame : c.text,
+                                    letterSpacing: -0.15,
+                                    color: c.text,
                                 }}
                             >
                                 {tab.title}
@@ -273,7 +262,7 @@ export function AppTabs({ tabs }: { tabs: AppTab[] }) {
 
     return (
         <TabBarInset.Provider
-            value={BAR_HEIGHT + BAR_GAP + insets.bottom + space.sm}
+            value={BAR_HEIGHT + BAR_GAP + Math.max(insets.bottom, space.sm) + 4}
         >
             <Tabs
                 tabBar={(props) => <GlassTabBar {...props} tabs={tabs} />}
@@ -295,14 +284,12 @@ export function AppTabs({ tabs }: { tabs: AppTab[] }) {
 }
 
 /**
- * Stack inside one tab. The tab's first screen draws its own TopBar (no
- * system header); screens opened from it get the slim header.
+ * Stack inside one tab. The tab's first screen shows its own large title;
+ * screens opened from it get the glass header.
  */
 export function TabStack({
     screen = 'index',
 }: {
-    /** Kept for older callers; the TopBar shows the title now. */
-    title?: string;
     /** File name of the tab's screen inside its group. */
     screen?: string;
 }) {

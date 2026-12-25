@@ -24,7 +24,7 @@ export function NavUser() {
                 <button
                     type="button"
                     data-test="sidebar-menu-button"
-                    className="flex h-12 items-center gap-3 rounded-md py-1 pr-2 pl-1 text-sm outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:bg-muted"
+                    className="flex h-11 items-center gap-3 rounded-full py-1 pr-3 pl-1 text-sm outline-none hover:bg-foreground/[0.06] focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:bg-foreground/[0.06]"
                 >
                     <Avatar className="size-9 overflow-hidden rounded-full">
                         <AvatarImage

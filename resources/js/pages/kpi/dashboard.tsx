@@ -120,7 +120,7 @@ export default function LeaderDashboard({ teams, ...nav }: Props) {
                             </div>
                             <div>
                                 <h3 className="mb-2 font-condensed text-xs tracking-[0.2em] text-muted-foreground uppercase">
-                                    Tukar jadwal 30 hari terakhir
+                                    Switch Schedule 30 hari terakhir
                                 </h3>
                                 {team.swaps.length === 0 ? (
                                     <p className="text-sm text-muted-foreground">
