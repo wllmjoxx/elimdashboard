@@ -3,6 +3,7 @@
 namespace App\Modules\Members\Policies;
 
 use App\Models\User;
+use App\Modules\Core\Enums\Role;
 use App\Modules\Core\Support\CurrentChurch;
 use App\Modules\Members\Models\Member;
 
@@ -38,9 +39,15 @@ class MemberPolicy
         return $user->can('members.approve') && $this->sameChurch($member);
     }
 
+    /**
+     * Superadmin accounts are managed only by a Superadmin.
+     */
     public function deactivate(User $user, Member $member): bool
     {
-        return $user->can('members.deactivate') && $this->sameChurch($member) && $user->isNot($member);
+        return $user->can('members.deactivate')
+            && $this->sameChurch($member)
+            && $user->isNot($member)
+            && ! $member->hasRole(Role::Superadmin->value);
     }
 
     private function sameChurch(Member $member): bool

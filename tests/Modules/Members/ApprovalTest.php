@@ -155,6 +155,21 @@ class ApprovalTest extends TestCase
         $this->actingAs($admin)->post(route('members.status', $admin->id), ['status' => 'inactive'])->assertForbidden();
     }
 
+    public function test_superadmin_accounts_are_managed_only_by_a_superadmin(): void
+    {
+        $target = $this->staff(Role::Superadmin, $this->elim);
+
+        $this->actingAs($this->staff(Role::Admin, $this->elim))
+            ->post(route('members.status', $target->id), ['status' => 'inactive'])
+            ->assertForbidden();
+        $this->assertSame(MemberStatus::Active, Member::query()->findOrFail($target->id)->status);
+
+        $this->actingAs($this->staff(Role::Superadmin, null))
+            ->post(route('members.status', $target->id), ['status' => 'inactive'])
+            ->assertRedirect();
+        $this->assertSame(MemberStatus::Inactive, Member::query()->findOrFail($target->id)->status);
+    }
+
     public function test_password_link_sets_the_password_signs_in_and_then_expires(): void
     {
         $member = $this->pending($this->elim);
