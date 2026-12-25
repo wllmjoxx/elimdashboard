@@ -1,13 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { EventCard } from '@/components/Cards';
 import {
-    MenuItem,
     Segmented,
-    MenuList,
     Empty,
     ErrorState,
     Loading,
@@ -60,15 +57,6 @@ export default function EventsScreen() {
                     empty={PERIODS.find((p) => p.value === period)?.empty}
                 />
             ) : null}
-            <MenuList>
-                <MenuItem
-                    icon="megaphone-outline"
-                    title="Pengumuman"
-                    detail="Kabar terbaru dari gereja"
-                    last
-                    onPress={() => router.push('/pengumuman')}
-                />
-            </MenuList>
         </Screen>
     );
 }

@@ -24,6 +24,12 @@ export default function TabsLayout() {
                     iconActive: 'calendar',
                 },
                 {
+                    name: '(pengumuman)',
+                    title: 'Pengumuman',
+                    icon: 'megaphone-outline',
+                    iconActive: 'megaphone',
+                },
+                {
                     name: '(doa)',
                     title: 'Doa',
                     icon: 'heart-outline',

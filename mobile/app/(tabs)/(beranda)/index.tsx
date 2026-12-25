@@ -374,34 +374,55 @@ export default function HomeScreen() {
                                                     gap: space.md,
                                                 }}
                                             >
+                                                {/* Same width for every time, so the names line up. */}
                                                 <View
                                                     style={{
+                                                        width: 64,
+                                                        alignItems: 'center',
                                                         backgroundColor:
                                                             c.flameSoft,
                                                         borderRadius:
                                                             radius.pill,
-                                                        paddingHorizontal: 10,
-                                                        paddingVertical: 4,
+                                                        paddingVertical: 5,
                                                     }}
                                                 >
                                                     <Text
                                                         style={{
                                                             ...sf.uiBold,
-                                                            fontSize: 12,
+                                                            fontSize: 13,
                                                             color: c.flameStrong,
+                                                            fontVariant: [
+                                                                'tabular-nums',
+                                                            ],
                                                         }}
                                                     >
                                                         {item.time}
                                                     </Text>
                                                 </View>
-                                                <View style={{ flex: 1 }}>
-                                                    <Body size={15}>
-                                                        {item.name}
-                                                    </Body>
-                                                </View>
-                                                <Body muted size={14}>
+                                                <Text
+                                                    numberOfLines={2}
+                                                    style={{
+                                                        ...sf.ui,
+                                                        flex: 1,
+                                                        fontSize: 15,
+                                                        lineHeight: 20,
+                                                        color: c.text,
+                                                    }}
+                                                >
+                                                    {item.name}
+                                                </Text>
+                                                <Text
+                                                    numberOfLines={1}
+                                                    style={{
+                                                        ...sf.ui,
+                                                        width: 64,
+                                                        textAlign: 'right',
+                                                        fontSize: 14,
+                                                        color: c.muted,
+                                                    }}
+                                                >
                                                     {item.day}
-                                                </Body>
+                                                </Text>
                                             </View>
                                         ))}
                                     </View>
@@ -506,12 +527,6 @@ const quick: {
     href: string;
     tone: 'flameSoft' | 'skySoft' | 'irisSoft' | 'successSoft';
 }[] = [
-    {
-        title: 'Pengumuman',
-        icon: 'megaphone-outline',
-        href: '/pengumuman',
-        tone: 'flameSoft',
-    },
     {
         title: 'Galeri',
         icon: 'images-outline',
