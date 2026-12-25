@@ -1,4 +1,4 @@
-import { requireNativeModule, requireNativeView } from 'expo';
+import { requireNativeView, requireOptionalNativeModule } from 'expo';
 import { Platform, type ViewProps } from 'react-native';
 import type { ComponentType } from 'react';
 
@@ -21,17 +21,20 @@ type GlassProps = ViewProps & {
     dark: boolean;
 };
 
-const android = Platform.OS === 'android';
+/**
+ * Only on Android; iPhone has its own material and the web its own blur.
+ * Null too when a build came out without the module: plain panels then,
+ * never an app that closes at the start.
+ */
+export const glassModule =
+    Platform.OS === 'android'
+        ? requireOptionalNativeModule<GlassModule>('LiquidGlass')
+        : null;
 
-/** Only on Android; iPhone has its own material and the web its own blur. */
-export const glassModule = android
-    ? requireNativeModule<GlassModule>('LiquidGlass')
-    : null;
-
-export const NativeGlassBackdrop: ComponentType<ViewProps> | null = android
+export const NativeGlassBackdrop: ComponentType<ViewProps> | null = glassModule
     ? requireNativeView<ViewProps>('LiquidGlass', 'GlassBackdropView')
     : null;
 
-export const NativeLiquidGlass: ComponentType<GlassProps> | null = android
+export const NativeLiquidGlass: ComponentType<GlassProps> | null = glassModule
     ? requireNativeView<GlassProps>('LiquidGlass', 'LiquidGlassView')
     : null;
