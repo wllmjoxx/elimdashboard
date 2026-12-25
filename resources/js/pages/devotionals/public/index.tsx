@@ -43,7 +43,7 @@ export default function DevotionalsPublicIndex({ latest, archive }: Props) {
                     <EmptyScene
                         icon={BookOpen}
                         title="Belum ada renungan"
-                        description="Renungan berikutnya terbit sebentar lagi. Silakan kembali besok."
+                        description="Renungan baru akan tampil di sini."
                     />
                 )
             )}

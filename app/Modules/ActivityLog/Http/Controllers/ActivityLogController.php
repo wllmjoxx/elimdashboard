@@ -6,13 +6,20 @@ use App\Http\Controllers\Controller;
 use App\Modules\ActivityLog\Support\Presenter;
 use App\Modules\Core\Models\AuditLog;
 use App\Modules\Core\Support\CurrentChurch;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ActivityLogController extends Controller
 {
+    private const ZONE = 'Asia/Jakarta';
+
+    /** Most entries one day shows. */
+    private const PER_DAY = 300;
+
     private const KINDS = ['all', 'login', 'change', 'security'];
 
     /**
@@ -37,19 +44,16 @@ class ActivityLogController extends Controller
                 ->where('church_id', $current->id())
                 ->orWhere(fn (Builder $query) => $query->whereNull('church_id')->where('action', 'like', 'security.%'))));
 
-        $logs = $visible()
-            ->with('user:id,name,email')
+        $matching = fn (): Builder => $visible()
             ->tap(fn (Builder $query) => $this->ofKind($query, $kind))
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $like = '%'.addcslashes($search, '%_\\').'%';
                 $query->where(fn (Builder $query) => $query
                     ->where('ip', $search)
                     ->orWhereHas('user', fn (Builder $user) => $user->where('name', 'like', $like)->orWhere('email', 'like', $like)));
-            })
-            ->latest('id')
-            ->paginate(30)
-            ->withQueryString()
-            ->through(fn (AuditLog $log) => $presenter->present($log));
+            });
+        $day = $this->dayExpression();
+        $date = $this->date($request);
 
         $since = now()->subDay();
         $count = fn (string $kind): int => $this->ofKind($visible()->where('created_at', '>=', $since), $kind)->count();
@@ -57,7 +61,30 @@ class ActivityLogController extends Controller
         return Inertia::render('activity-log/index', [
             'kind' => $kind,
             'search' => $search,
-            'logs' => $logs,
+            // One row per day; what happened on it only once it is opened.
+            'days' => fn () => $matching()
+                ->selectRaw("{$day} as day, count(*) as total")
+                ->selectRaw("sum(case when action like 'auth.%' then 1 else 0 end) as logins")
+                ->selectRaw("sum(case when action like 'security.%' then 1 else 0 end) as security")
+                ->groupByRaw($day)
+                ->orderByDesc('day')
+                ->toBase()
+                ->paginate(15)
+                ->withQueryString()
+                ->through(fn (object $row) => [
+                    'date' => (string) $row->day,
+                    'logins' => (int) $row->logins,
+                    'security' => (int) $row->security,
+                    'changes' => (int) $row->total - (int) $row->logins - (int) $row->security,
+                ]),
+            'date' => $date?->toDateString(),
+            'entries' => fn () => $date === null ? null : $matching()
+                ->with('user:id,name,email')
+                ->whereBetween('created_at', [$date->utc(), $date->addDay()->subSecond()->utc()])
+                ->latest('id')
+                ->limit(self::PER_DAY)
+                ->get()
+                ->map(fn (AuditLog $log) => $presenter->present($log)),
             'today' => [
                 'logins' => $visible()->where('created_at', '>=', $since)->where('action', 'auth.login')->count(),
                 'changes' => $count('change'),
@@ -76,8 +103,24 @@ class ActivityLogController extends Controller
                 ->get()
                 ->map(fn (AuditLog $row) => ['ip' => $row->ip, 'total' => (int) $row->getAttribute('total')])
                 ->values(),
-            'retentionDays' => (int) config('modules.activity-log.retention_days'),
         ]);
+    }
+
+    /** The day in Jakarta an entry belongs to; times are stored in UTC. */
+    private function dayExpression(): string
+    {
+        return DB::connection()->getDriverName() === 'sqlite'
+            ? "date(created_at, '+7 hours')"
+            : 'date(date_add(created_at, interval 7 hour))';
+    }
+
+    private function date(Request $request): ?CarbonImmutable
+    {
+        $text = $request->string('tanggal')->toString();
+
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $text) === 1 && checkdate((int) substr($text, 5, 2), (int) substr($text, 8), (int) substr($text, 0, 4))
+            ? CarbonImmutable::parse($text, self::ZONE)
+            : null;
     }
 
     /**

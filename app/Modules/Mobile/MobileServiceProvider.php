@@ -90,8 +90,15 @@ class MobileServiceProvider extends ModuleServiceProvider
         RateLimiter::for('mobile-api', fn (Request $request) => Limit::perMinute((int) $limits['per_minute'])
             ->by($request->user() ? 'mobile-user:'.$request->user()->getAuthIdentifier() : 'mobile-ip:'.$request->ip()));
 
-        RateLimiter::for('mobile-login', fn (Request $request) => Limit::perMinute((int) $limits['login_per_minute'])
-            ->by('mobile-login:'.Str::lower((string) $request->input('email')).'|'.$request->ip()));
+        RateLimiter::for('mobile-login', function (Request $request) use ($limits): array {
+            $email = Str::transliterate(Str::lower(is_string($request->input('email')) ? $request->input('email') : ''));
+
+            return [
+                Limit::perMinute((int) $limits['login_per_minute'])->by('mobile-login:'.$email.'|'.$request->ip()),
+                // Two-factor codes come without an email.
+                ...($email === '' ? [] : [Limit::perHour(30)->by('login-account:'.$email)]),
+            ];
+        });
 
         RateLimiter::for('mobile-devices', fn (Request $request) => Limit::perHour((int) $limits['devices_per_hour'])
             ->by('mobile-devices:'.$request->ip()));

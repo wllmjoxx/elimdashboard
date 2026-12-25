@@ -22,6 +22,10 @@ import type { NavItem } from '@/types';
 const itemClass =
     'h-11 gap-3.5 rounded-full px-3.5 text-[0.9375rem] font-normal text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground [&>svg]:size-[19px] [&>svg]:text-sidebar-foreground/60 hover:[&>svg]:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[active=true]:[&>svg]:text-sidebar-accent-foreground';
 
+// The same row as its neighbours; the text lines up with theirs.
+const subItemClass =
+    'h-11 translate-x-0 rounded-full pr-3.5 pl-[47px] text-[0.9375rem]! font-normal text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground';
+
 /** Menu addresses come both as paths and as full URLs. */
 function pathOf(url: string): string {
     return url.startsWith('http') ? new URL(url).pathname : url.split('?')[0];
@@ -75,7 +79,7 @@ export function NavMain({
                                     </SidebarMenuButton>
                                 </CollapsibleTrigger>
                                 <CollapsibleContent>
-                                    <SidebarMenuSub className="mr-0 ml-[1.375rem] border-sidebar-border py-1 pr-0">
+                                    <SidebarMenuSub className="mx-0 translate-x-0 gap-0.5 border-l-0 px-0 pt-0.5 pb-0">
                                         {item.items.map((sub) => (
                                             <SidebarMenuSubItem key={sub.title}>
                                                 <SidebarMenuSubButton
@@ -83,7 +87,7 @@ export function NavMain({
                                                     isActive={isCurrentUrl(
                                                         sub.href,
                                                     )}
-                                                    className="h-9 rounded-full px-3.5 text-sidebar-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground"
+                                                    className={subItemClass}
                                                 >
                                                     <Link
                                                         href={sub.href}

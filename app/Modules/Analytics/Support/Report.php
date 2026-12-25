@@ -145,8 +145,7 @@ class Report
     {
         $row = $this->visits($from, $to)
             ->selectRaw('count(distinct visitor) as visitors, count(*) as visits, coalesce(sum(views), 0) as views, coalesce(avg(seconds), 0) as seconds')
-            // Stayed ten seconds or opened a second page.
-            ->selectRaw('coalesce(sum(case when seconds >= 10 or views >= 2 then 1 else 0 end), 0) as engaged')
+            ->selectRaw('coalesce(sum(case when seconds > 10 then 1 else 0 end), 0) as engaged')
             ->first();
         $visits = (int) ($row->visits ?? 0);
 
@@ -155,7 +154,7 @@ class Report
             'visits' => $visits,
             'views' => (int) ($row->views ?? 0),
             'seconds' => (int) round((float) ($row->seconds ?? 0)),
-            // Percent of visits.
+            // Percent of visits longer than ten seconds.
             'engaged' => $visits > 0 ? (int) round((int) $row->engaged / $visits * 100) : 0,
             'perVisit' => $visits > 0 ? round((int) $row->views / $visits, 1) : 0.0,
         ];
@@ -190,6 +189,8 @@ class Report
     }
 
     /**
+     * Counted by device: someone who comes back three times counts once.
+     *
      * @return list<array{label: string, count: int}>
      */
     private function top(string $column, CarbonImmutable $from, CarbonImmutable $to): array
@@ -197,7 +198,7 @@ class Report
         return $this->visits($from, $to)
             ->whereNotNull($column)
             ->select($column.' as label')
-            ->selectRaw('count(*) as total')
+            ->selectRaw('count(distinct visitor) as total')
             ->groupBy($column)
             ->orderByDesc('total')
             ->orderBy('label')
@@ -215,7 +216,7 @@ class Report
         return $this->visits($from, $to)
             ->whereNotNull('country')
             ->select('country', 'region', 'city')
-            ->selectRaw('count(*) as total')
+            ->selectRaw('count(distinct visitor) as total')
             ->groupBy('country', 'region', 'city')
             ->orderByDesc('total')
             ->limit(8)

@@ -77,9 +77,9 @@ class ActivityLogModuleTest extends TestCase
         $user->removeRole(Role::Admin->value);
         $this->assertSame(['admin'], $this->last('access.role_removed')?->metadata['roles']);
 
-        $this->get(route('activity-log.index', ['kind' => 'change']))->assertInertia(fn (Assert $page) => $page
-            ->where('logs.data.0.action', 'Mencabut peran')
-            ->where('logs.data.0.user.name', 'Budi'));
+        $this->get(route('activity-log.index', ['kind' => 'change', 'tanggal' => now('Asia/Jakarta')->toDateString()]))->assertInertia(fn (Assert $page) => $page
+            ->where('entries.0.action', 'Mencabut peran')
+            ->where('entries.0.user.name', 'Budi'));
     }
 
     public function test_break_in_attempts_are_recorded_and_limited(): void
@@ -122,10 +122,28 @@ class ActivityLogModuleTest extends TestCase
         // A module that is hidden from branch admins stays hidden here too.
         AuditLog::query()->create(['church_id' => $a->id, 'action' => 'presenter.license.approved']);
 
-        $this->actingAs($admin)->get(route('activity-log.index'))
-            ->assertInertia(fn (Assert $page) => $page->has('logs.data', 2));
-        $this->actingAs($this->superadmin)->get(route('activity-log.index'))
-            ->assertInertia(fn (Assert $page) => $page->has('logs.data', 4));
+        $this->actingAs($admin)->get(route('activity-log.index', ['tanggal' => now('Asia/Jakarta')->toDateString()]))
+            ->assertInertia(fn (Assert $page) => $page->has('entries', 2));
+        $this->actingAs($this->superadmin)->get(route('activity-log.index', ['tanggal' => now('Asia/Jakarta')->toDateString()]))
+            ->assertInertia(fn (Assert $page) => $page->has('entries', 4));
+    }
+
+    public function test_days_follow_jakarta_and_hold_their_own_entries(): void
+    {
+        AuditLog::query()->delete();
+        // 23.30 and 00.30 WIB: two days, though one day in UTC.
+        foreach (['2026-12-24 16:30:00' => 'auth.login', '2026-12-24 17:30:00' => 'security.probe', '2026-12-24 18:00:00' => 'core.church.updated'] as $at => $action) {
+            AuditLog::query()->create(['action' => $action])->forceFill(['created_at' => $at])->save();
+        }
+
+        $this->actingAs($this->superadmin)->get(route('activity-log.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('entries', null)
+            ->has('days.data', 2)
+            ->where('days.data.0', ['date' => '2026-12-25', 'logins' => 0, 'security' => 1, 'changes' => 1])
+            ->where('days.data.1', ['date' => '2026-12-24', 'logins' => 1, 'security' => 0, 'changes' => 0]));
+        $this->get(route('activity-log.index', ['tanggal' => '2026-12-24']))->assertInertia(fn (Assert $page) => $page
+            ->has('entries', 1)->where('entries.0.action', 'Masuk'));
+        $this->get(route('activity-log.index', ['tanggal' => '2026-13-45']))->assertOk();
     }
 
     public function test_old_entries_are_removed(): void

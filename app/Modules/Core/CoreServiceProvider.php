@@ -8,6 +8,7 @@ use App\Modules\Core\Console\SyncPermissionsCommand;
 use App\Modules\Core\Database\Seeders\CoreSeeder;
 use App\Modules\Core\Enums\Role;
 use App\Modules\Core\Http\Middleware\LogOutIdleStaff;
+use App\Modules\Core\Http\Middleware\PlainQuery;
 use App\Modules\Core\Http\Middleware\ScopeToCurrentChurch;
 use App\Modules\Core\Models\Church;
 use App\Modules\Core\Models\LoginOtp;
@@ -24,6 +25,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Illuminate\View\View as ViewInstance;
@@ -87,6 +89,7 @@ class CoreServiceProvider extends ModuleServiceProvider
         // It must run before route model binding, or a URL could load a
         // record of another branch before the scope is switched on.
         $scope = fn (HttpKernel $kernel) => $kernel
+            ->pushMiddleware(PlainQuery::class)
             ->appendMiddlewareToGroup('web', ScopeToCurrentChurch::class)
             ->appendMiddlewareToGroup('web', LogOutIdleStaff::class)
             ->addToMiddlewarePriorityBefore(SubstituteBindings::class, ScopeToCurrentChurch::class);
@@ -98,6 +101,7 @@ class CoreServiceProvider extends ModuleServiceProvider
         }
 
         $this->configureOtpLimits();
+        $this->limitPasswordResets();
 
         // Whether the sign-in pages show "Masuk dengan Google".
         Inertia::share('googleSignIn', fn (): bool => GoogleSignIn::enabled());
@@ -119,12 +123,40 @@ class CoreServiceProvider extends ModuleServiceProvider
      * Rate limits for email sign-in codes (PRD 4.4, 4.13): per email and per
      * IP for sending, per IP for guessing.
      */
+    /**
+     * Fortify's own pages for a forgotten password have no limit: anyone
+     * could send emails to every member, or keep trying reset links.
+     */
+    private function limitPasswordResets(): void
+    {
+        $email = fn (Request $request): string => Str::lower(is_string($request->input('email')) ? $request->input('email') : '');
+
+        RateLimiter::for('password-mail', fn (Request $request) => [
+            Limit::perMinutes(10, 3)->by('password-mail:'.$email($request)),
+            Limit::perHour(10)->by('password-mail-ip:'.$request->ip()),
+        ]);
+        RateLimiter::for('password-reset', fn (Request $request) => [
+            Limit::perMinutes(10, 6)->by('password-reset:'.$email($request)),
+            Limit::perMinute(10)->by('password-reset-ip:'.$request->ip()),
+        ]);
+
+        $this->app->booted(function (): void {
+            if ($this->app->routesAreCached()) {
+                return; // The cached routes already have it.
+            }
+
+            Route::getRoutes()->refreshNameLookups();
+            Route::getRoutes()->getByName('password.email')?->middleware('throttle:password-mail');
+            Route::getRoutes()->getByName('password.update')?->middleware('throttle:password-reset');
+        });
+    }
+
     private function configureOtpLimits(): void
     {
         $config = config('modules.core.otp');
 
         RateLimiter::for('otp-send', fn (Request $request) => [
-            Limit::perMinutes(10, (int) $config['per_email_per_10_minutes'])->by('otp-email:'.Str::lower((string) $request->input('email'))),
+            Limit::perMinutes(10, (int) $config['per_email_per_10_minutes'])->by('otp-email:'.Str::lower(is_string($request->input('email')) ? $request->input('email') : '')),
             Limit::perHour((int) $config['per_ip_per_hour'])->by('otp-ip:'.$request->ip()),
         ]);
 

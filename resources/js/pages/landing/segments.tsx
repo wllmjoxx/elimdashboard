@@ -591,7 +591,6 @@ export default function LandingSegments({
                     back={{ href: '/admin/landing', label: 'Landing Page' }}
                     icon={Rows3}
                     title="Segmen Beranda"
-                    description="Atur tiga banner bergambar yang tampil di Beranda."
                 />
                 <UploadRules rules={imageRules} />
                 {segments.map((segment) => (

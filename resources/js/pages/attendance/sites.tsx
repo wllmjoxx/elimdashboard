@@ -33,7 +33,6 @@ export default function AttendanceSites({ sites, currentIp, flash }: Props) {
                 <PageHeader
                     icon={MapPin}
                     title="Lokasi Absen"
-                    description="Titik gereja dan WiFi yang dipakai untuk absen."
                     actions={sites.length > 0 && add}
                 />
                 {flash && (

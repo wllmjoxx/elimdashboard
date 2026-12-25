@@ -297,3 +297,7 @@ Database: impor lagi backup langkah 1 lewat phpMyAdmin. Website lama: hapus
 symlink lalu `mv public_html.old public_html`.
 
 Log error ada di `~/ggpelim/storage/logs/`.
+
+## Cadangan database dan penjaga file
+
+Lihat [BACKUP.md](BACKUP.md). Login Google: [GOOGLE.md](GOOGLE.md).

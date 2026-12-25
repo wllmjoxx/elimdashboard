@@ -61,11 +61,7 @@ export default function AnnouncementForm({ announcement, today }: Props) {
                         <ArrowLeft className="size-4" />
                         Semua pengumuman
                     </Link>
-                    <PageHeader
-                        icon={Megaphone}
-                        title={title}
-                        description="Tampil di situs dan app jemaat sesuai tanggal tayang."
-                    />
+                    <PageHeader icon={Megaphone} title={title} />
                 </div>
 
                 <form onSubmit={submit} className="grid max-w-3xl gap-6">

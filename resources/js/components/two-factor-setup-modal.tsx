@@ -274,7 +274,7 @@ export default function TwoFactorSetupModal({
                 title: 'Verifikasi kode autentikasi',
                 description:
                     'Masukkan 6 digit kode dari aplikasi autentikator Anda',
-                buttonText: 'Continue',
+                buttonText: 'Lanjut',
             };
         }
 
@@ -282,7 +282,7 @@ export default function TwoFactorSetupModal({
             title: 'Aktifkan autentikasi dua langkah',
             description:
                 'Untuk menyelesaikan, pindai kode QR atau masukkan kunci pengaturan di aplikasi autentikator Anda',
-            buttonText: 'Continue',
+            buttonText: 'Lanjut',
         };
     }, [twoFactorEnabled, showVerificationStep]);
 

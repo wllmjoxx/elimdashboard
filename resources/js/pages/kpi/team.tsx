@@ -446,7 +446,6 @@ function WeightsSummary({
         <section className="flex flex-col gap-4 panel p-5">
             <SectionHeader
                 title="Bobot KPI"
-                description="Poin yang dikurangi untuk setiap kejadian."
                 actions={
                     editable && (
                         <Button size="sm" variant="outline" onClick={onEdit}>
@@ -512,7 +511,6 @@ function WeightsDialog({
         <FormDialog
             onClose={onClose}
             title="Bobot KPI"
-            description="Poin yang dikurangi untuk setiap kejadian."
             onSubmit={() =>
                 form.put(url, { preserveScroll: true, onSuccess: onClose })
             }

@@ -59,8 +59,15 @@ router.on('httpException', (event) => {
         return;
     }
 
+    // The scripts of that page run under the rules of this one.
+    const nonce =
+        document.querySelector<HTMLScriptElement>('script[nonce]')?.nonce;
+    const html = nonce
+        ? response.data.replace(/(<script nonce=")[^"]*/g, `$1${nonce}`)
+        : response.data;
+
     document.open();
-    document.write(response.data);
+    document.write(html);
     document.close();
 });
 

@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Guard\Support\FileCheck;
+
 /*
  * Build an upload package for cPanel into deploy-folder/:
  * the committed code (HEAD), production vendor/ and the built front end.
@@ -152,6 +154,10 @@ if ($zip->open($target, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
     exit(1);
 }
 
+// The fingerprint of every file, for `php artisan guard:check` on the server.
+require_once $root.'/app/Modules/Guard/Support/FileCheck.php';
+$fingerprints = [];
+
 $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($app, FilesystemIterator::SKIP_DOTS));
 foreach ($files as $file) {
     // Symlinks to folders are not files.
@@ -166,7 +172,16 @@ foreach ($files as $file) {
     }
 
     $zip->addFile($file->getPathname(), $relative);
+    $path = substr($relative, strlen('ggpelim/'));
+
+    // The site writes in these itself.
+    if (! preg_match('~^(storage|bootstrap/cache)/~', $path)) {
+        $fingerprints[$path] = FileCheck::hash($file->getPathname());
+    }
 }
+
+ksort($fingerprints);
+$zip->addFromString('ggpelim/integrity.json', (string) json_encode($fingerprints, JSON_UNESCAPED_SLASHES));
 
 if (! $zip->close()) {
     fwrite(STDERR, 'Gagal menulis ZIP: '.$zip->getStatusString()."\n");

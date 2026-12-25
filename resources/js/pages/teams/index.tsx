@@ -88,7 +88,6 @@ export default function TeamsIndex({
                 <PageHeader
                     icon={UsersRound}
                     title="Tim Pelayan"
-                    description="Bidang, tim, dan pemimpinnya."
                     actions={
                         <>
                             <Button

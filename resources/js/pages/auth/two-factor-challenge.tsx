@@ -24,8 +24,7 @@ export default function TwoFactorChallenge() {
         if (showRecoveryInput) {
             return {
                 title: 'Kode pemulihan',
-                description:
-                    'Konfirmasi akses ke akun Anda dengan memasukkan salah satu kode pemulihan darurat.',
+                description: 'Masukkan salah satu kode pemulihan Anda.',
                 toggleText: 'masuk dengan kode autentikasi',
             };
         }

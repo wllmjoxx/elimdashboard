@@ -81,4 +81,10 @@ class CoreModuleTest extends TestCase
 
         return $user;
     }
+
+    public function test_lists_in_the_address_do_not_break_a_page(): void
+    {
+        $this->get('/kegiatan?page[]=1&status[a]=1')->assertOk();
+        $this->getJson('/api/v1/events?page[]=1')->assertOk();
+    }
 }

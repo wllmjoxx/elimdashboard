@@ -89,11 +89,7 @@ export default function LandingMedia({
             <Head title="Video & Live" />
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
                 <LandingAdminNav />
-                <PageHeader
-                    icon={Video}
-                    title="Video & Live"
-                    description="Bagian paling atas beranda. Saat live, siaran menggantikan video."
-                />
+                <PageHeader icon={Video} title="Video & Live" />
 
                 {flash && (
                     <p

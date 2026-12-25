@@ -68,8 +68,8 @@ export default function NotificationSettingsScreen() {
         <Screen>
             {!topics ? (
                 <Notice tone="error">
-                    Notifikasi belum diizinkan. Buka Pengaturan ponsel ›
-                    Aplikasi › GGP Elim › Notifikasi, lalu izinkan.
+                    Notifikasi belum diizinkan. Buka Pengaturan HP › Aplikasi ›
+                    GGP Elim › Notifikasi, lalu izinkan.
                 </Notice>
             ) : (
                 <MenuList

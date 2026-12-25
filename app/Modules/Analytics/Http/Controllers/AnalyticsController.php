@@ -28,7 +28,6 @@ class AnalyticsController extends Controller
             'online' => fn () => $report->online($channel),
             'report' => fn () => $report->period($period, $channel),
             'geoReady' => $geo->ready(),
-            'nameDays' => (int) config('modules.analytics.name_days'),
         ]);
     }
 
@@ -64,6 +63,10 @@ class AnalyticsController extends Controller
             'network' => ['nullable', 'string', 'max:20'],
             'model' => ['nullable', 'string', 'max:80'],
             'os' => ['nullable', 'string', 'max:40'],
+            'battery' => ['nullable', 'boolean'],
+            'device_id' => ['nullable', 'string', 'regex:/^[0-9a-f]{32}$/'],
+            'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
             'version' => ['nullable', 'string', 'regex:/^[0-9A-Za-z.\-]{1,20}$/'],
         ]);
     }

@@ -108,7 +108,7 @@ export default function DevotionalsAdmin() {
                 />
             ) : null}
             {list.data && list.data.devotionals.data.length === 0 ? (
-                <Empty>Belum ada apa-apa di sini.</Empty>
+                <Empty>Belum ada renungan.</Empty>
             ) : null}
             {list.data?.devotionals.data.map((item) => (
                 <Panel

@@ -155,4 +155,12 @@ class AuthTest extends MobileTestCase
 
         $this->assertSame(2, MobileToken::query()->count());
     }
+
+    public function test_odd_input_is_refused_cleanly_not_a_server_error(): void
+    {
+        foreach (['/api/v1/auth/login', '/api/v1/auth/two-factor', '/api/v1/auth/otp'] as $url) {
+            $this->postJson($url, ['email' => ['x'], 'password' => ['y'], 'challenge' => ['z']])->assertStatus(422);
+        }
+        $this->postJson('/api/v1/auth/otp', ['email' => ['a@b.test']])->assertStatus(422);
+    }
 }

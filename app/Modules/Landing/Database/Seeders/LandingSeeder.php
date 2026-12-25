@@ -209,7 +209,7 @@ class LandingSeeder extends Seeder
                     ],
                     [
                         'heading' => 'Statistik kunjungan',
-                        'body' => 'Kami mencatat halaman yang dibuka, lama kunjungan, jenis perangkat, dan perkiraan kota dari alamat IP untuk memperbaiki situs dan aplikasi. Alamat IP tidak disimpan dan tidak ada cookie pelacak. Bila Anda sedang masuk, nama akun Anda terhubung dengan kunjungan paling lama 30 hari. Anda dapat menolaknya dengan menyalakan "Do Not Track" atau "Global Privacy Control" di browser.',
+                        'body' => 'Kami mencatat halaman yang dibuka, lama kunjungan, jenis perangkat, dan perkiraan kota dari alamat IP untuk memperbaiki situs dan aplikasi. Alamat IP tidak disimpan dan tidak ada cookie pelacak. Bila Anda sedang masuk, nama akun Anda terhubung dengan kunjungan paling lama 30 hari. Anda dapat menolaknya dengan menyalakan "Do Not Track" atau "Global Privacy Control" di browser. Browser atau aplikasi menyimpan kode acak tanpa nama supaya satu perangkat tidak dihitung dua kali. Bila Anda mengizinkan akses lokasi, nama kota diambil dari lokasi perangkat supaya lebih tepat. Titik lokasinya dibulatkan sekitar satu kilometer sebelum dikirim dan tidak disimpan. Anda boleh menolak; hanya absen pelayan yang membutuhkannya.',
                     ],
                     [
                         'heading' => 'Penyimpanan dan keamanan',

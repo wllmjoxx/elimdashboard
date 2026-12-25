@@ -4,23 +4,40 @@ namespace App\Modules\Analytics\Support;
 
 use App\Models\User;
 use App\Modules\Core\Support\UserAgent;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\IpUtils;
 use Throwable;
 
 /**
- * Turns "I opened this page" and "I am still here" into visits. Nothing is
- * stored on the visitor's device, and their IP address is not kept: it only
- * goes into a one-way code that changes every month.
+ * Turns "I opened this page" and "I am still here" into visits. A device is
+ * known by a random number it made itself, kept here only as a one-way code;
+ * without one, by a code of its address that changes every month. The
+ * address itself is not kept. Of a position they
+ * agreed to share, only the town is kept.
  *
  * The query builder is used on purpose: visits are not "changes" for
  * Riwayat Aktivitas.
  */
 class Tracker
 {
+    /**
+     * Google's own servers and its cloud. They open pages with an ordinary
+     * browser to check or index them, and nobody at home has such an address.
+     */
+    private const GOOGLE = [
+        '34.64.0.0/10', '34.128.0.0/10', '35.184.0.0/13', '35.192.0.0/11', '35.224.0.0/12', '35.240.0.0/13',
+        '64.233.160.0/19', '66.102.0.0/20', '66.249.64.0/19', '72.14.192.0/18', '74.125.0.0/16', '104.196.0.0/14',
+        '108.177.0.0/17', '142.250.0.0/15', '172.217.0.0/16', '173.194.0.0/16', '209.85.128.0/17', '216.58.192.0/19',
+        '216.239.32.0/19', '2001:4860::/32',
+    ];
+
     /** Longest time one sign of life can add, in seconds. */
     private const STEP = 45;
 
@@ -37,7 +54,7 @@ class Tracker
      */
     public function record(Request $request, array $data, ?User $user, bool $app = false): void
     {
-        if (UserAgent::isBot($request->userAgent()) && ! $app) {
+        if (! $app && (UserAgent::isBot($request->userAgent()) || IpUtils::checkIp((string) $request->ip(), self::GOOGLE))) {
             return;
         }
 
@@ -47,21 +64,59 @@ class Tracker
             return;
         }
 
+        // Two tabs opening at once must not become two visits.
+        $lock = Cache::lock('analytics:'.$this->visitor($request, $data, $user), 5);
+
+        try {
+            $lock->block(3);
+        } catch (LockTimeoutException) {
+            return;
+        }
+
+        try {
+            $this->write($request, $data, $user, $app, $page);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array{0: string, 1: string|null}  $page
+     */
+    private function write(Request $request, array $data, ?User $user, bool $app, array $page): void
+    {
         [$path, $title] = $page;
         $now = now();
         $visitor = $this->visitor($request, $data, $user);
         $recent = fn (string $visitor) => DB::table('analytics_visits')
             ->where('visitor', $visitor)
             ->where('last_seen_at', '>=', $now->copy()->subMinutes((int) config('modules.analytics.visit_minutes')))
+            // Someone else signing in on the same device is another visit.
+            ->when($user !== null, fn (Builder $query) => $query->where(fn (Builder $query) => $query->whereNull('user_id')->orWhere('user_id', $user?->id)))
             ->orderByDesc('id');
+        $place = isset($data['latitude'], $data['longitude']) ? Places::nearest((float) $data['latitude'], (float) $data['longitude']) : null;
         // Someone who signs in goes on with the visit they started as a guest.
         $visit = $recent($visitor)->first()
             ?? ($user !== null ? $recent($this->visitor($request, $data, null))->whereNull('user_id')->first() : null);
+
+        // A battery seen once: this device is a laptop, then and from now on.
+        $laptop = ! $app && ! empty($data['battery']);
+
+        if ($laptop) {
+            DB::table('analytics_visits')->where('visitor', $visitor)->where('device', 'desktop')->update(['device' => 'laptop']);
+        }
 
         if ($visit === null) {
             // Enough for a full church on one WiFi, too few to flood the table.
             if (! RateLimiter::attempt('analytics:new:'.sha1((string) $request->ip()), self::NEW_PER_HOUR, fn () => true, 3600)) {
                 return;
+            }
+
+            $device = $this->device($request, $data, $app);
+
+            if ($device['device'] === 'desktop' && ($laptop || DB::table('analytics_visits')->where('visitor', $visitor)->where('device', 'laptop')->exists())) {
+                $device['device'] = 'laptop';
             }
 
             $visitId = DB::table('analytics_visits')->insertGetId([
@@ -73,8 +128,8 @@ class Tracker
                 'page' => $path,
                 'page_title' => $title,
                 'source' => $app ? 'Aplikasi HP' : $this->source($request, $data['referrer'] ?? null),
-                ...$this->device($request, $data, $app),
-                ...$this->geo->locate($request->ip()),
+                ...$device,
+                ...($place ?? $this->geo->locate($request->ip())),
             ]);
             $this->addView($visitId, $path, $title);
 
@@ -100,6 +155,8 @@ class Tracker
             'page' => $path,
             'page_title' => $title ?? ($path === $visit->page ? $visit->page_title : null),
             'views' => $visit->views + ($opened ? 1 : 0),
+            // Allowed after the visit began: better than the guess from the address.
+            ...($place ?? []),
         ]);
 
         if ($opened) {
@@ -117,6 +174,12 @@ class Tracker
      */
     private function visitor(Request $request, array $data, ?User $user): string
     {
+        // The same device stays one device: on another network, signed in or
+        // not, and next month.
+        if (filled($data['device_id'] ?? null)) {
+            return $this->code('device:'.$data['device_id']);
+        }
+
         $parts = [
             now()->format('Y-m'),
             $user !== null ? "user:{$user->id}" : $request->ip(),
@@ -127,7 +190,12 @@ class Tracker
             $data['model'] ?? '',
         ];
 
-        return substr(hash_hmac('sha256', implode('|', $parts), (string) config('app.key')), 0, 32);
+        return $this->code(implode('|', $parts));
+    }
+
+    private function code(string $of): string
+    {
+        return substr(hash_hmac('sha256', $of, (string) config('app.key')), 0, 32);
     }
 
     /**

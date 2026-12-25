@@ -58,7 +58,6 @@ export default function DevotionalsIndex({
                 <PageHeader
                     icon={BookOpen}
                     title="Renungan Harian"
-                    description="Pelayan menulis draf, Admin meninjau dan menerbitkan."
                     actions={
                         <>
                             {canCreate && (

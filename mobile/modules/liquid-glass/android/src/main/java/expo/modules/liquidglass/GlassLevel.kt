@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.PowerManager
+import android.util.Log
 import android.view.FrameMetrics
 import android.view.Window
 import androidx.annotation.RequiresApi
@@ -52,6 +53,14 @@ object GlassLevel {
     }
 
     current = level
+  }
+
+  /** The glass went wrong on this phone: plain panels from now on. */
+  fun giveUp(error: Throwable) {
+    Log.w("LiquidGlass", "Glass switched off", error)
+    if (current == SOLID) return
+    current = SOLID
+    runCatching { onChange?.invoke(SOLID) }
   }
 
   private fun supported(context: Context): Int {

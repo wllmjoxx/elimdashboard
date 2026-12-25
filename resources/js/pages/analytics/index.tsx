@@ -1,18 +1,19 @@
-import { Head, router, usePoll } from '@inertiajs/react';
+import { Head, router, usePage, usePoll } from '@inertiajs/react';
 import {
     ChartColumn,
     Laptop,
+    Monitor,
     MapPin,
     Smartphone,
     Tablet,
     Users,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { PageHeader, SectionHeader } from '@/components/page-header';
 import { SegmentedTabs } from '@/components/segmented-tabs';
 import { cn } from '@/lib/utils';
+import { modelName, pageName, sourceName } from '@/modules/analytics/names';
 import { index } from '@/routes/analytics';
 
 type Period = 'today' | 'daily' | 'weekly' | 'monthly';
@@ -31,7 +32,7 @@ type Visitor = {
     views: number;
     startedAt: string;
     source: string;
-    device: 'mobile' | 'tablet' | 'desktop';
+    device: 'mobile' | 'tablet' | 'laptop' | 'desktop';
     model: string | null;
     os: string;
     browser: string;
@@ -91,7 +92,6 @@ type Props = {
         channels: Top[];
     };
     geoReady: boolean;
-    nameDays: number;
 };
 
 const periods: { key: Period; title: string }[] = [
@@ -105,46 +105,12 @@ const channels: { key: Channel; title: string }[] = [
     { key: 'web', title: 'Website' },
     { key: 'app', title: 'Aplikasi' },
 ];
-/** App screens in words, by their place in the app. */
-const screens: Record<string, string> = {
-    '/': 'Beranda',
-    '/renungan': 'Renungan',
-    '/renungan/[slug]': 'Baca renungan',
-    '/kegiatan': 'Kegiatan',
-    '/kegiatan/[slug]': 'Detail kegiatan',
-    '/pengumuman': 'Pengumuman',
-    '/pengumuman/[slug]': 'Detail pengumuman',
-    '/doa': 'Pokok doa',
-    '/riwayat-doa': 'Riwayat doa',
-    '/galeri': 'Galeri',
-    '/galeri/[slug]': 'Album galeri',
-    '/kesaksian': 'Kesaksian',
-    '/halaman/[page]': 'Tentang dan kontak',
-    '/masuk': 'Masuk',
-    '/daftar': 'Daftar akun',
-    '/akses': 'Pilih akses',
-    '/pengaturan': 'Akun',
-    '/profil': 'Profil saya',
-    '/notifikasi': 'Atur notifikasi',
-    '/pelayan': 'Beranda pelayanan',
-    '/pelayan/jadwal': 'Jadwal saya',
-    '/pelayan/absen': 'Absen',
-    '/profil-pelayan': 'Profil pelayan',
-    '/riwayat-pelayanan': 'Riwayat pelayanan',
-    '/tim/[id]': 'Halaman tim',
-    '/jadwal-tim/[id]': 'Jadwal tim',
-    '/staf': 'Dasbor staf',
-};
-const spans: Record<Period, string> = {
-    today: 'Hari ini, per jam',
-    daily: '30 hari terakhir',
-    weekly: '12 minggu terakhir',
-    monthly: '12 bulan terakhir',
-};
 const devices = {
     mobile: { label: 'HP', icon: Smartphone },
     tablet: { label: 'Tablet', icon: Tablet },
-    desktop: { label: 'Komputer', icon: Laptop },
+    laptop: { label: 'Laptop', icon: Laptop },
+    // The browser does not say which of the two.
+    desktop: { label: 'Laptop/PC', icon: Monitor },
 } as const;
 
 const number = (value: number) => value.toLocaleString('id-ID');
@@ -171,30 +137,6 @@ const place = (of: {
         .filter(Boolean)
         .join(', ') || (of.country ? countries.of(of.country) : null);
 
-/** "/admin/members/{user}" and "app:/kegiatan" as words. */
-function pageName(page: string, title: string | null): string {
-    if (title) {
-        return title;
-    }
-
-    if (!page.startsWith('app:')) {
-        return page;
-    }
-
-    const path = page.slice(4).replace(/(.)\/(index)?$/, '$1') || '/';
-
-    return (
-        screens[path] ??
-        // "/kelola/jadwal/[team]" as "Kelola jadwal".
-        path
-            .split('/')
-            .filter((part) => part && !part.startsWith('['))
-            .join(' ')
-            .replaceAll('-', ' ')
-            .replace(/^./, (first) => first.toUpperCase())
-    );
-}
-
 /** Who is on the website and app right now, and how visits develop. */
 export default function AnalyticsIndex({
     period,
@@ -202,12 +144,12 @@ export default function AnalyticsIndex({
     online,
     report,
     geoReady,
-    nameDays,
 }: Props) {
     usePoll(10_000, {
-        only: ['online'],
+        only: ['online', 'report'],
         headers: { 'X-Background': '1' },
     });
+    const { navigation } = usePage().props;
     const { summary, previous } = report;
     const open = (periode: Period, kanal: Channel) =>
         router.get(
@@ -216,6 +158,61 @@ export default function AnalyticsIndex({
             { preserveScroll: true, preserveState: true, replace: true },
         );
 
+    const versions = { title: 'Versi aplikasi', items: report.versions };
+    const groups: { title: string; items: Item[] }[] = [
+        {
+            title: 'Lokasi',
+            items: report.places.map((p) => ({
+                label: place(p) ?? '-',
+                detail:
+                    p.country && p.country !== 'ID'
+                        ? countries.of(p.country)
+                        : undefined,
+                count: p.count,
+            })),
+        },
+        {
+            title: 'Jenis perangkat',
+            items: report.devices.map((d) => ({
+                ...d,
+                label:
+                    devices[d.label as keyof typeof devices]?.label ?? d.label,
+            })),
+        },
+        {
+            title: 'Tipe HP',
+            items: report.models.map((m) => ({
+                ...m,
+                label: modelName(m.label),
+            })),
+        },
+        { title: 'Sistem', items: report.systems },
+        ...(channel === 'app'
+            ? [versions]
+            : [
+                  { title: 'Browser', items: report.browsers },
+                  {
+                      title: 'Datang dari',
+                      items: report.sources.map((s) => ({
+                          ...s,
+                          label: sourceName(s.label),
+                      })),
+                  },
+              ]),
+        ...(channel === 'all'
+            ? [
+                  {
+                      title: 'Website dan aplikasi',
+                      items: report.channels.map((c) => ({
+                          ...c,
+                          label: c.label === 'app' ? 'Aplikasi' : 'Website',
+                      })),
+                  },
+                  versions,
+              ]
+            : []),
+    ].filter(({ items }) => items.length > 0);
+
     return (
         <>
             <Head title="Statistik Pengunjung" />
@@ -223,7 +220,6 @@ export default function AnalyticsIndex({
                 <PageHeader
                     icon={ChartColumn}
                     title="Statistik Pengunjung"
-                    description="Website dan aplikasi, tanpa cookie pelacak."
                     actions={
                         <SegmentedTabs
                             tabs={channels}
@@ -250,10 +246,9 @@ export default function AnalyticsIndex({
                                         )}
                                     />
                                 </span>
-                                {number(online.length)} orang sedang membuka
+                                {number(online.length)} orang sedang online
                             </span>
                         }
-                        description="Diperbarui otomatis tiap 10 detik."
                     />
                     {online.length === 0 ? (
                         <EmptyState
@@ -263,7 +258,15 @@ export default function AnalyticsIndex({
                     ) : (
                         <ul className="divide-y overflow-hidden panel p-0">
                             {online.map((visitor) => (
-                                <VisitorRow key={visitor.id} of={visitor} />
+                                <VisitorRow
+                                    key={visitor.id}
+                                    of={visitor}
+                                    page={pageName(
+                                        visitor.page,
+                                        visitor.title,
+                                        navigation,
+                                    )}
+                                />
                             ))}
                         </ul>
                     )}
@@ -278,8 +281,7 @@ export default function AnalyticsIndex({
 
                 <section className="flex flex-col gap-4">
                     <SectionHeader
-                        title="Lalu lintas"
-                        description={spans[period]}
+                        title="Grafik kunjungan"
                         actions={
                             <SegmentedTabs
                                 tabs={periods}
@@ -315,92 +317,52 @@ export default function AnalyticsIndex({
                             before={previous.seconds}
                         />
                         <Figure
-                            label="Keterlibatan"
+                            label="Kunjungan lebih dari 10 detik"
                             value={`${summary.engaged}%`}
                             now={summary.engaged}
                             before={previous.engaged}
                             points
-                            note="Lebih dari 10 detik atau 2 halaman"
                         />
                     </div>
                     <TrafficChart key={period} bars={report.series} />
                 </section>
 
-                <div className="grid items-start gap-4 lg:grid-cols-2">
-                    <TopList
-                        title={
-                            channel === 'app'
-                                ? 'Layar terpopuler'
-                                : 'Halaman terpopuler'
-                        }
-                        items={report.pages.map((p) => ({
-                            label: pageName(p.page, p.title),
-                            detail: duration(p.seconds),
-                            count: p.count,
-                        }))}
-                    />
-                    <div className="grid gap-4">
+                <section className="flex flex-col gap-4">
+                    <SectionHeader title="Halaman yang diakses" />
+                    <div className="panel p-4 sm:p-5">
                         <TopList
-                            title="Lokasi"
-                            items={report.places.map((p) => ({
-                                label: place(p) ?? '-',
-                                detail:
-                                    p.country && p.country !== 'ID'
-                                        ? countries.of(p.country)
-                                        : undefined,
+                            columns
+                            items={report.pages.map((p) => ({
+                                label: `${pageName(p.page, p.title, navigation)}${channel === 'all' && p.page.startsWith('app:') ? ' (aplikasi)' : ''}`,
+                                detail: duration(p.seconds),
                                 count: p.count,
                             }))}
                         />
-                        {channel !== 'app' && (
-                            <TopList
-                                title="Datang dari"
-                                items={report.sources}
-                            />
-                        )}
                     </div>
-                    <TopList
-                        title="Jenis perangkat"
-                        items={report.devices.map((d) => ({
-                            ...d,
-                            label:
-                                devices[d.label as keyof typeof devices]
-                                    ?.label ?? d.label,
-                        }))}
-                    />
-                    <TopList title="Tipe HP" items={report.models} />
-                    <TopList title="Sistem" items={report.systems} />
-                    {channel === 'app' ? (
-                        <TopList
-                            title="Versi aplikasi"
-                            items={report.versions}
-                        />
-                    ) : (
-                        <TopList title="Browser" items={report.browsers} />
-                    )}
-                    {channel === 'all' && (
-                        <>
-                            <TopList
-                                title="Website dan aplikasi"
-                                items={report.channels.map((c) => ({
-                                    ...c,
-                                    label:
-                                        c.label === 'app'
-                                            ? 'Aplikasi'
-                                            : 'Website',
-                                }))}
-                            />
-                            <TopList
-                                title="Versi aplikasi"
-                                items={report.versions}
-                            />
-                        </>
-                    )}
-                </div>
+                </section>
+
+                <section className="flex flex-col gap-4">
+                    <SectionHeader title="Detail pengguna" />
+                    {/* One panel with lines between, so short and long lists line up. */}
+                    <div className="overflow-hidden panel p-0">
+                        <div className="-mr-px -mb-px grid sm:grid-cols-2 xl:grid-cols-3">
+                            {groups.map(({ title, items }) => (
+                                <div
+                                    key={title}
+                                    className="border-r border-b p-4 sm:p-5"
+                                >
+                                    <h3 className="mb-3 text-sm font-medium text-muted-foreground">
+                                        {title}
+                                    </h3>
+                                    <TopList items={items} />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
 
                 <p className="text-sm text-muted-foreground">
-                    Lokasi adalah perkiraan kota dari jaringan internet, bukan
-                    titik GPS. Alamat IP tidak disimpan, nama akun dilepas
-                    setelah {nameDays} hari. Data kota:{' '}
+                    Data kota: GeoNames dan{' '}
                     <a
                         href="https://db-ip.com"
                         target="_blank"
@@ -420,7 +382,8 @@ AnalyticsIndex.layout = {
     breadcrumbs: [{ title: 'Statistik Pengunjung', href: index.url() }],
 };
 
-function VisitorRow({ of: visitor }: { of: Visitor }) {
+function VisitorRow({ of: visitor, page }: { of: Visitor; page: string }) {
+    const model = visitor.model && modelName(visitor.model);
     const { label, icon: Icon } = devices[visitor.device] ?? devices.desktop;
     const since = Math.max(
         0,
@@ -439,7 +402,7 @@ function VisitorRow({ of: visitor }: { of: Visitor }) {
                   : visitor.network.toUpperCase()),
         visitor.language,
         visitor.timezone,
-        visitor.channel === 'web' && `dari ${visitor.source}`,
+        visitor.channel === 'web' && `From: ${sourceName(visitor.source)}`,
     ].filter(Boolean);
 
     return (
@@ -456,11 +419,9 @@ function VisitorRow({ of: visitor }: { of: Visitor }) {
                         </span>
                     )}
                 </p>
-                <p className="truncate text-sm">
-                    {pageName(visitor.page, visitor.title)}
-                </p>
+                <p className="truncate text-sm">{page}</p>
                 <p className="mt-1 text-sm sm:hidden">
-                    {[visitor.model ?? label, place(visitor), duration(since)]
+                    {[model ?? label, place(visitor), duration(since)]
                         .filter(Boolean)
                         .join(' · ')}
                 </p>
@@ -469,7 +430,7 @@ function VisitorRow({ of: visitor }: { of: Visitor }) {
                 </p>
             </div>
             <div className="hidden shrink-0 text-right text-sm sm:block">
-                <p className="font-medium">{visitor.model ?? label}</p>
+                <p className="font-medium">{model ?? label}</p>
                 {place(visitor) && (
                     <p className="inline-flex items-center gap-1 text-muted-foreground">
                         <MapPin className="size-3.5" />
@@ -514,7 +475,7 @@ function Figure({
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
                 {change === null || (points && before === 0)
-                    ? 'Belum ada pembanding'
+                    ? 'Belum ada data sebelumnya'
                     : change === 0
                       ? 'Sama dengan sebelumnya'
                       : `${change > 0 ? 'Naik' : 'Turun'} ${Math.abs(change)}${points ? ' poin' : '%'}`}
@@ -704,54 +665,59 @@ function TrafficChart({ bars }: { bars: Bar[] }) {
     );
 }
 
+type Item = { label: string; detail?: string; count: number };
+
+/** Names with their count; the bar behind each shows its share. */
 function TopList({
-    title,
     items,
+    columns = false,
 }: {
-    title: string;
-    items: { label: ReactNode; detail?: string; count: number }[];
+    items: Item[];
+    /** Two columns side by side on a wide screen. */
+    columns?: boolean;
 }) {
     const most = Math.max(1, ...items.map((item) => item.count));
 
+    if (items.length === 0) {
+        return <p className="text-sm text-muted-foreground">Belum ada data.</p>;
+    }
+
     return (
-        <section className="panel p-4 sm:p-5">
-            <h2 className="font-medium">{title}</h2>
-            {items.length === 0 ? (
-                <p className="mt-3 text-sm text-muted-foreground">
-                    Belum ada data.
-                </p>
-            ) : (
-                <ol className="mt-3 flex flex-col gap-3">
-                    {items.map((item, i) => (
-                        <li key={i}>
-                            <div className="flex items-baseline gap-3 text-sm">
-                                <span className="min-w-0 flex-1 truncate">
-                                    {item.label}
-                                </span>
-                                {item.detail && (
-                                    <span className="shrink-0 text-muted-foreground tabular-nums">
-                                        {item.detail}
-                                    </span>
-                                )}
-                                <span className="w-12 shrink-0 text-right font-medium tabular-nums">
-                                    {number(item.count)}
-                                </span>
-                            </div>
-                            <span
-                                aria-hidden
-                                className="mt-1.5 block h-1.5 rounded-full bg-muted"
-                            >
-                                <span
-                                    className="block h-full rounded-full bg-primary"
-                                    style={{
-                                        width: `${(item.count / most) * 100}%`,
-                                    }}
-                                />
-                            </span>
-                        </li>
-                    ))}
-                </ol>
+        <ol
+            className={cn(
+                'flex flex-col gap-1.5',
+                columns && 'lg:block lg:columns-2 lg:gap-6',
             )}
-        </section>
+        >
+            {items.map((item, i) => (
+                <li
+                    key={i}
+                    className={cn(
+                        'relative flex h-9 items-center gap-3 overflow-hidden rounded-lg px-3 text-sm',
+                        columns && 'lg:mb-1.5 lg:break-inside-avoid',
+                    )}
+                >
+                    <span
+                        aria-hidden
+                        className="absolute inset-y-0 left-0 rounded-lg bg-primary/15"
+                        style={{ width: `${(item.count / most) * 100}%` }}
+                    />
+                    <span
+                        className="relative min-w-0 flex-1 truncate"
+                        title={item.label}
+                    >
+                        {item.label}
+                    </span>
+                    {item.detail && (
+                        <span className="relative shrink-0 text-muted-foreground tabular-nums">
+                            {item.detail}
+                        </span>
+                    )}
+                    <span className="relative min-w-8 shrink-0 text-right font-medium tabular-nums">
+                        {number(item.count)}
+                    </span>
+                </li>
+            ))}
+        </ol>
     );
 }

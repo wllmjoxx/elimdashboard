@@ -5,6 +5,10 @@
 
     RewriteEngine On
 
+    # Uploads are pictures and videos: nothing in there is ever a program or
+    # a page, whatever its name says.
+    RewriteRule ^storage/.*\.(php\d*|phtml|phar|pht|cgi|pl|py|sh|html?|xhtml|svg|js|htaccess)$ - [F,NC,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

@@ -264,11 +264,7 @@ export default function TestimoniesIndex({
         <>
             <Head title="Kesaksian" />
             <div className="flex flex-1 flex-col gap-6 p-6">
-                <PageHeader
-                    icon={MessageSquareQuote}
-                    title="Kesaksian"
-                    description={`Tinjau kesaksian anonim. Target moderasi ${moderationHours} jam. Pengirim tidak dapat diketahui.`}
-                />
+                <PageHeader icon={MessageSquareQuote} title="Kesaksian" />
 
                 {flash && (
                     <p
@@ -337,7 +333,7 @@ export default function TestimoniesIndex({
                                         {row.isFeatured && (
                                             <Badge>
                                                 <Star />
-                                                Tampil di Home
+                                                Tampil di Beranda
                                             </Badge>
                                         )}
                                     </div>
@@ -386,8 +382,8 @@ export default function TestimoniesIndex({
                                         >
                                             <Star />
                                             {row.isFeatured
-                                                ? 'Lepas dari Home'
-                                                : 'Tampilkan di Home'}
+                                                ? 'Lepas dari Beranda'
+                                                : 'Tampilkan di Beranda'}
                                         </Button>
                                     )}
                                     <Button

@@ -5,6 +5,7 @@ namespace App\Modules\ActivityLog;
 use App\Models\User;
 use App\Modules\ActivityLog\Console\PruneActivityLog;
 use App\Modules\ActivityLog\Http\Middleware\RecordThreats;
+use App\Modules\ActivityLog\Support\Alarm;
 use App\Modules\ActivityLog\Support\Recorder;
 use App\Support\Modules\ModuleServiceProvider;
 use Illuminate\Auth\Events\Failed;
@@ -127,6 +128,10 @@ class ActivityLogServiceProvider extends ModuleServiceProvider
                     'label' => $event->model->getAttribute('name'),
                     'roles' => $names->all(),
                 ]);
+
+                if ($action === 'access.role_added') {
+                    $this->app->make(Alarm::class)->access($actor, $event->model->getAttribute('name'), $names->all());
+                }
             }
         };
         Event::listen(fn (RoleAttachedEvent $event) => $role($event, 'access.role_added'));

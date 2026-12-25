@@ -29,7 +29,7 @@ const shortcuts = [
     { title: 'Kirim pokok doa', href: '/doa', icon: HandHeart },
     { title: 'Renungan hari ini', href: '/renungan', icon: BookOpen },
     { title: 'Bagikan kesaksian', href: '/kesaksian#bagikan', icon: Quote },
-    { title: 'Ke halaman Home', href: home.url(), icon: Home },
+    { title: 'Ke Beranda', href: home.url(), icon: Home },
 ];
 
 const number = new Intl.NumberFormat('id-ID');

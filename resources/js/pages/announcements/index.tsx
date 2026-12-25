@@ -38,7 +38,6 @@ export default function AnnouncementsIndex({ announcements, flash }: Props) {
                 <PageHeader
                     icon={Megaphone}
                     title="Pengumuman"
-                    description="Tampil di situs sesuai tanggal tayang. Yang disematkan selalu paling atas."
                     actions={
                         <>
                             <Button asChild>

@@ -373,7 +373,7 @@ export function PeopleStats({
                             </th>
                         ))}
                         <th className="px-3 py-2.5 font-medium">
-                            Posisi tersering, 6 bulan terakhir
+                            Posisi paling sering, 6 bulan terakhir
                         </th>
                     </tr>
                 </thead>

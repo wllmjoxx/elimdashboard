@@ -1,4 +1,5 @@
 import * as Crypto from 'expo-crypto';
+import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 
 import { API_URL } from './api';
@@ -43,12 +44,12 @@ export async function askGoogle(): Promise<{
 
     if (result.type !== 'success') return null;
 
-    const answer = new URL(result.url).searchParams;
-    const code = answer.get('google');
+    const answer = Linking.parse(result.url).queryParams ?? {};
+    const code = answer.google;
 
-    if (!code) {
+    if (typeof code !== 'string') {
         throw new Error(
-            MESSAGES[answer.get('gagal') ?? ''] ??
+            MESSAGES[String(answer.gagal ?? '')] ??
                 'Masuk dengan Google tidak selesai. Silakan coba lagi.',
         );
     }

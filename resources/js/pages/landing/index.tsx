@@ -93,7 +93,7 @@ export default function LandingLayout({ sections, flash }: Props) {
                 <PageHeader
                     icon={LayoutTemplate}
                     title="Tata letak & konten"
-                    description="Seret untuk mengubah urutan, sembunyikan bagian, atau ubah isinya. Perubahan langsung tampil di situs."
+                    description="Perubahan langsung tampil di situs."
                 />
 
                 {flash && (
