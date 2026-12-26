@@ -42,8 +42,21 @@ export function useLiquidLens<T extends HTMLElement>({
         }
 
         let timer: number | undefined;
-        const measure = () =>
-            setSize({ w: element.offsetWidth, h: element.offsetHeight });
+        const measure = () => {
+            // Taller for a moment: plain blur then (app.css), no new lens.
+            if (element.hasAttribute('data-stretched')) {
+                timer = window.setTimeout(measure, 300);
+
+                return;
+            }
+
+            setSize((last) => {
+                const w = element.offsetWidth;
+                const h = element.offsetHeight;
+
+                return last?.w === w && last.h === h ? last : { w, h };
+            });
+        };
         // A new lens is costly: only once the size has come to rest.
         const observer = new ResizeObserver(() => {
             window.clearTimeout(timer);

@@ -5,20 +5,16 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 
 import {
-    AnnouncementCard,
-    DevotionalCard,
-    EventCard,
-} from '@/components/Cards';
-import {
     Band,
-    Body,
     Button,
     ErrorState,
     Heading,
-    Label,
     Loading,
+    MenuItem,
+    MenuList,
     Panel,
     Screen,
     SectionTitle,
@@ -29,13 +25,14 @@ import { LivePlayer } from '@/components/live-player';
 import { UpcomingLive } from '@/components/upcoming-live';
 import { splitTitle } from '@/lib/youtube';
 import { api } from '@/lib/api';
-import type { Home } from '@/lib/types';
+import { type NextService, nextService } from '@/lib/next-service';
+import { useServiceHome } from '@/lib/portal';
+import type { ChurchEvent, Devotional, Home, MySchedule } from '@/lib/types';
 import { useSession } from '@/lib/session';
 import { sf, type Palette, radius, space, usePalette } from '@/theme';
 
 export default function HomeScreen() {
     const c = usePalette();
-    const [liveAuthor, setLiveAuthor] = useState<string | null>(null);
     const home = useQuery({
         queryKey: ['home'],
         queryFn: () => api<Home>('/home'),
@@ -46,6 +43,11 @@ export default function HomeScreen() {
     const { user } = useSession();
     const data = home.data;
     const slide = data?.hero.slides[0];
+    const event = data?.events[0];
+    // One that matters now; the rest is in its own tab.
+    const notice = data?.announcements.find((item) => item.isPinned);
+    const service = data ? nextService(data.schedule) : null;
+    const duty = useWeekDuty();
 
     return (
         <Screen
@@ -64,6 +66,8 @@ export default function HomeScreen() {
 
             {data ? (
                 <>
+                    <Greeting name={user?.name.split(' ')[0]} slide={slide} />
+
                     {!data.live.is_live && data.live.upcoming ? (
                         <Band>
                             <UpcomingLive
@@ -123,10 +127,7 @@ export default function HomeScreen() {
                                         overflow: 'hidden',
                                     }}
                                 >
-                                    <LivePlayer
-                                        src={data.live.embed_url}
-                                        onAuthor={setLiveAuthor}
-                                    />
+                                    <LivePlayer src={data.live.embed_url} />
                                 </View>
                             ) : null}
                             {(() => {
@@ -159,51 +160,6 @@ export default function HomeScreen() {
                                     </View>
                                 );
                             })()}
-                            <View
-                                style={{
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    gap: space.sm,
-                                }}
-                            >
-                                <View
-                                    style={{
-                                        width: 34,
-                                        height: 34,
-                                        borderRadius: 17,
-                                        overflow: 'hidden',
-                                        backgroundColor:
-                                            'rgba(255,255,255,0.12)',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                    }}
-                                >
-                                    {data.logoUrl ? (
-                                        <Image
-                                            source={data.logoUrl}
-                                            contentFit="contain"
-                                            style={{ width: 26, height: 26 }}
-                                        />
-                                    ) : (
-                                        <Ionicons
-                                            name="flame"
-                                            size={18}
-                                            color={c.flame}
-                                        />
-                                    )}
-                                </View>
-                                <Text
-                                    numberOfLines={1}
-                                    style={{
-                                        ...sf.uiBold,
-                                        flex: 1,
-                                        fontSize: 15,
-                                        color: c.bandText,
-                                    }}
-                                >
-                                    {liveAuthor ?? 'GGP Elim'}
-                                </Text>
-                            </View>
                             {data.live.url ? (
                                 data.live.embed_url ? (
                                     <Pressable
@@ -243,227 +199,364 @@ export default function HomeScreen() {
                                 )
                             ) : null}
                         </Band>
-                    ) : (
-                        <>
-                            <Band>
-                                <Text
-                                    accessibilityRole="header"
-                                    style={{
-                                        ...sf.black,
-                                        fontSize: 38,
-                                        lineHeight: 42,
-                                        letterSpacing: -1.2,
-                                        color: '#ffffff',
-                                    }}
-                                >
-                                    {user
-                                        ? `Shalom,\n${user.name.split(' ')[0]}`
-                                        : 'Selamat\ndatang'}
-                                </Text>
-                                <Text
-                                    style={{
-                                        ...sf.ui,
-                                        fontSize: 16,
-                                        lineHeight: 22,
-                                        color: 'rgba(255,255,255,0.82)',
-                                    }}
-                                >
-                                    GGP Elim Ciputat, Rumah Kasih Karunia
-                                </Text>
-                            </Band>
+                    ) : !data.live.upcoming && service ? (
+                        <ServiceCard
+                            service={service}
+                            cover={data.coverUrl ?? null}
+                        />
+                    ) : null}
 
-                            <Panel>
-                                <Label>
-                                    {slide?.eyebrow ??
-                                        data.hero.headline ??
-                                        'Tema'}
-                                </Label>
-                                <Heading size={22}>
-                                    {slide?.title ??
-                                        data.hero.subheadline ??
-                                        'GGP Elim Ciputat'}
-                                </Heading>
-                                {slide?.verse ? (
-                                    <Text
-                                        style={{
-                                            ...sf.body,
-                                            color: c.muted,
-                                            fontSize: 15,
-                                            lineHeight: 22,
-                                        }}
-                                    >
-                                        “{slide.verse}”{' '}
-                                        {slide.reference
-                                            ? `— ${slide.reference}`
-                                            : ''}
-                                    </Text>
-                                ) : null}
-                            </Panel>
-                        </>
-                    )}
+                    {duty || notice ? (
+                        <MenuList>
+                            {duty ? (
+                                <MenuItem
+                                    icon="hand-left-outline"
+                                    title={duty.position}
+                                    detail={`Tugas ${duty.dateLabel.split(',')[0]} · tiba ${duty.arriveBy.replace(':', '.')}`}
+                                    onPress={() =>
+                                        router.push('/pelayan/jadwal')
+                                    }
+                                />
+                            ) : null}
+                            {notice ? (
+                                <MenuItem
+                                    icon="megaphone-outline"
+                                    title={notice.title}
+                                    onPress={() =>
+                                        router.push(
+                                            `/pengumuman/${notice.slug}`,
+                                        )
+                                    }
+                                />
+                            ) : null}
+                        </MenuList>
+                    ) : null}
 
                     <QuickMenu c={c} />
 
-                    {data.announcements.length > 0 ? (
-                        <Section
-                            title="Pengumuman"
-                            more={() => router.push('/pengumuman')}
-                        >
-                            {data.announcements.map((item) => (
-                                <AnnouncementCard key={item.id} item={item} />
-                            ))}
-                        </Section>
-                    ) : null}
-
                     {data.devotional ? (
-                        <Section
-                            title="Renungan harian"
-                            more={() => router.push('/renungan')}
-                        >
-                            <DevotionalCard item={data.devotional} />
-                        </Section>
+                        <DevotionalTile item={data.devotional} />
                     ) : null}
 
-                    {data.events.length > 0 ? (
+                    {event ? (
                         <Section
                             title="Kegiatan"
                             more={() => router.push('/kegiatan')}
                         >
-                            {data.events.map((item) => (
-                                <EventCard key={item.id} item={item} />
-                            ))}
+                            <Poster event={event} />
                         </Section>
-                    ) : null}
-
-                    {data.schedule.length > 0 ? (
-                        <Section title="Jadwal ibadah">
-                            <Panel>
-                                {data.schedule.map((group, g) => (
-                                    <View
-                                        key={group.category}
-                                        style={{
-                                            gap: 2,
-                                            paddingTop: g ? space.md : 0,
-                                            marginTop: g ? space.sm : 0,
-                                            borderTopWidth: g
-                                                ? StyleSheet.hairlineWidth
-                                                : 0,
-                                            borderTopColor: c.border,
-                                        }}
-                                    >
-                                        <Label>{group.label}</Label>
-                                        {group.items.map((item) => (
-                                            <View
-                                                key={item.id}
-                                                style={{
-                                                    flexDirection: 'row',
-                                                    alignItems: 'center',
-                                                    gap: space.md,
-                                                    minHeight: 34,
-                                                }}
-                                            >
-                                                <Text
-                                                    style={{
-                                                        ...sf.uiBold,
-                                                        width: 50,
-                                                        fontSize: 16,
-                                                        fontVariant: [
-                                                            'tabular-nums',
-                                                        ],
-                                                        color: c.text,
-                                                    }}
-                                                >
-                                                    {item.time}
-                                                </Text>
-                                                <Text
-                                                    style={{
-                                                        ...sf.body,
-                                                        flex: 1,
-                                                        fontSize: 16,
-                                                        lineHeight: 21,
-                                                        color: c.text,
-                                                    }}
-                                                >
-                                                    {item.name}
-                                                </Text>
-                                                <Text
-                                                    style={{
-                                                        ...sf.body,
-                                                        fontSize: 15,
-                                                        color: c.muted,
-                                                    }}
-                                                >
-                                                    {item.day}
-                                                </Text>
-                                            </View>
-                                        ))}
-                                    </View>
-                                ))}
-                            </Panel>
-                        </Section>
-                    ) : null}
-
-                    {data.testimonies.length > 0 ? (
-                        <Section
-                            title="Kesaksian"
-                            more={() => router.push('/kesaksian')}
-                        >
-                            {data.testimonies.slice(0, 2).map((item) => (
-                                <Panel key={item.id}>
-                                    <Label>{item.category}</Label>
-                                    <Heading size={18}>{item.title}</Heading>
-                                    <Body muted size={14}>
-                                        {item.excerpt}
-                                    </Body>
-                                    <Body size={13}>— {item.name}</Body>
-                                </Panel>
-                            ))}
-                        </Section>
-                    ) : null}
-
-                    {data.contact ? (
-                        <Panel>
-                            <Label>{data.contact.title ?? 'Kontak'}</Label>
-                            {data.contact.address ? (
-                                <Body>{data.contact.address}</Body>
-                            ) : null}
-                            {data.contact.hours ? (
-                                <Body muted>{data.contact.hours}</Body>
-                            ) : null}
-                            <View
-                                style={{ flexDirection: 'row', gap: space.sm }}
-                            >
-                                {data.contact.whatsapp ? (
-                                    <View style={{ flex: 1 }}>
-                                        <Button
-                                            title="WhatsApp"
-                                            onPress={() =>
-                                                void Linking.openURL(
-                                                    `https://wa.me/${data.contact!.whatsapp!.replace(/\D/g, '').replace(/^0/, '62')}`,
-                                                )
-                                            }
-                                        />
-                                    </View>
-                                ) : null}
-                                {data.contact.maps_query ? (
-                                    <View style={{ flex: 1 }}>
-                                        <Button
-                                            title="Peta"
-                                            variant="outline"
-                                            onPress={() =>
-                                                void Linking.openURL(
-                                                    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(data.contact!.maps_query!)}`,
-                                                )
-                                            }
-                                        />
-                                    </View>
-                                ) : null}
-                            </View>
-                        </Panel>
                     ) : null}
                 </>
             ) : null}
         </Screen>
+    );
+}
+
+/** The person's own duty in the next seven days, if they serve. */
+function useWeekDuty() {
+    const { user } = useSession();
+    const access = useServiceHome();
+    const serves = !!access.data?.portals.some(
+        (portal) => portal.key === 'pelayanan',
+    );
+    const schedule = useQuery({
+        queryKey: ['my-schedule'],
+        queryFn: () => api<MySchedule>('/pelayanan/jadwal'),
+        enabled: !!user && serves,
+    });
+
+    return schedule.data?.duties.find((duty) => {
+        if (duty.status !== 'assigned' || !duty.date) return false;
+
+        const days =
+            (Date.parse(`${duty.date}T23:59:59+07:00`) - Date.now()) /
+            86_400_000;
+
+        return days >= 0 && days < 8;
+    });
+}
+
+/** Who is greeted and this year's theme; a tap opens its verse. */
+function Greeting({
+    name,
+    slide,
+}: {
+    name?: string;
+    slide?: Home['hero']['slides'][number];
+}) {
+    const c = usePalette();
+    const [open, setOpen] = useState(false);
+
+    return (
+        <View style={{ gap: 4 }}>
+            <Text
+                accessibilityRole="header"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+                style={{
+                    ...sf.display,
+                    fontSize: 32,
+                    lineHeight: 39,
+                    letterSpacing: -0.9,
+                    color: c.text,
+                }}
+            >
+                {name ? `Shalom, ${name}` : 'Selamat datang'}
+            </Text>
+            {slide?.title ? (
+                <Pressable
+                    disabled={!slide.verse}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: open }}
+                    hitSlop={8}
+                    onPress={() => {
+                        tap();
+                        setOpen(!open);
+                    }}
+                    style={{ gap: space.sm }}
+                >
+                    <View
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 4,
+                        }}
+                    >
+                        <Text
+                            numberOfLines={open ? 3 : 1}
+                            style={{
+                                ...sf.ui,
+                                flexShrink: 1,
+                                fontSize: 15,
+                                lineHeight: 21,
+                                color: c.muted,
+                            }}
+                        >
+                            {slide.title}
+                        </Text>
+                        {slide.verse ? (
+                            <Ionicons
+                                name={open ? 'chevron-up' : 'chevron-down'}
+                                size={15}
+                                color={c.muted}
+                            />
+                        ) : null}
+                    </View>
+                    {open ? (
+                        <Text
+                            style={{
+                                ...sf.body,
+                                fontSize: 15,
+                                lineHeight: 22,
+                                color: c.text,
+                            }}
+                        >
+                            {slide.verse}
+                            {slide.reference ? ` (${slide.reference})` : ''}
+                        </Text>
+                    ) : null}
+                </Pressable>
+            ) : null}
+        </View>
+    );
+}
+
+/** The next service, over the church's picture; opens the whole schedule. */
+function ServiceCard({
+    service,
+    cover,
+}: {
+    service: NextService;
+    cover: string | null;
+}) {
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Ibadah berikutnya: ${service.name}, ${service.when}. Buka jadwal`}
+            onPress={() => {
+                tap();
+                router.push('/halaman/schedule');
+            }}
+            style={({ pressed }) => ({
+                transform: [{ scale: pressed ? 0.985 : 1 }],
+            })}
+        >
+            <Band padding={0}>
+                <View
+                    style={{
+                        height: 210,
+                        justifyContent: 'flex-end',
+                        padding: space.xl,
+                    }}
+                >
+                    {cover ? (
+                        <>
+                            <Image
+                                source={cover}
+                                contentFit="cover"
+                                transition={250}
+                                style={StyleSheet.absoluteFill}
+                            />
+                            <LinearGradient
+                                colors={['rgba(0,0,0,0.1)', 'rgba(0,0,0,0.78)']}
+                                style={StyleSheet.absoluteFill}
+                            />
+                        </>
+                    ) : null}
+                    <View
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'flex-end',
+                            gap: space.md,
+                        }}
+                    >
+                        <View style={{ flex: 1, gap: 2 }}>
+                            <Text
+                                numberOfLines={1}
+                                style={{
+                                    ...sf.ui,
+                                    fontSize: 15,
+                                    color: 'rgba(255,255,255,0.82)',
+                                }}
+                            >
+                                {service.name}
+                            </Text>
+                            <Text
+                                numberOfLines={1}
+                                adjustsFontSizeToFit
+                                minimumFontScale={0.7}
+                                style={{
+                                    ...sf.black,
+                                    fontSize: 32,
+                                    lineHeight: 38,
+                                    letterSpacing: -0.9,
+                                    color: '#ffffff',
+                                }}
+                            >
+                                {service.when}
+                            </Text>
+                        </View>
+                        <View
+                            style={{
+                                width: 40,
+                                height: 40,
+                                borderRadius: 20,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                backgroundColor: 'rgba(255,255,255,0.18)',
+                            }}
+                        >
+                            <Ionicons
+                                name="arrow-forward"
+                                size={19}
+                                color="#ffffff"
+                            />
+                        </View>
+                    </View>
+                </View>
+            </Band>
+        </Pressable>
+    );
+}
+
+/** Today's reading: what it is called, nothing to read here yet. */
+function DevotionalTile({ item }: { item: Devotional }) {
+    const c = usePalette();
+
+    return (
+        <Panel onPress={() => router.push(`/renungan/${item.slug}`)}>
+            <View
+                style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: space.lg,
+                }}
+            >
+                <LinearGradient
+                    colors={['#fb923c', '#c2410c']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={{
+                        width: 60,
+                        height: 60,
+                        borderRadius: 17,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                    }}
+                >
+                    <Ionicons name="book" size={26} color="#ffffff" />
+                </LinearGradient>
+                <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={{ ...sf.ui, fontSize: 13, color: c.muted }}>
+                        Renungan
+                    </Text>
+                    <Text
+                        numberOfLines={2}
+                        style={{
+                            ...sf.uiBold,
+                            fontSize: 17,
+                            lineHeight: 22,
+                            letterSpacing: -0.3,
+                            color: c.text,
+                        }}
+                    >
+                        {item.title}
+                    </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={c.tertiary} />
+            </View>
+        </Panel>
+    );
+}
+
+/** The nearest event: its poster, name and day. */
+function Poster({ event }: { event: ChurchEvent }) {
+    const c = usePalette();
+
+    return (
+        <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+                tap();
+                router.push(`/kegiatan/${event.slug}`);
+            }}
+            style={({ pressed }) => ({
+                borderRadius: radius.card,
+                overflow: 'hidden',
+                backgroundColor: c.card,
+                transform: [{ scale: pressed ? 0.985 : 1 }],
+            })}
+        >
+            {event.imageUrl ? (
+                <Image
+                    source={event.imageUrl}
+                    contentFit="cover"
+                    transition={250}
+                    style={{ width: '100%', aspectRatio: 16 / 9 }}
+                />
+            ) : null}
+            <View style={{ padding: space.lg, gap: 2 }}>
+                <Text
+                    numberOfLines={2}
+                    style={{
+                        ...sf.uiBold,
+                        fontSize: 18,
+                        lineHeight: 23,
+                        letterSpacing: -0.3,
+                        color: c.text,
+                    }}
+                >
+                    {event.title}
+                </Text>
+                <Text
+                    numberOfLines={1}
+                    style={{ ...sf.body, fontSize: 15, color: c.muted }}
+                >
+                    {event.dateLabel}
+                </Text>
+            </View>
+        </Pressable>
     );
 }
 

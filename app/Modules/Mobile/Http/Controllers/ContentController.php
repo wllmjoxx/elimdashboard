@@ -72,7 +72,7 @@ class ContentController extends Controller
 
         $data = Cache::remember($key, (int) config('modules.mobile.home_cache_seconds'), function () use ($landing, $devotionals, $events, $testimonies) {
             $enabled = fn (string $module) => (bool) config("modules.{$module}.enabled", true);
-            $sections = collect($landing->sections(['hero', 'contact']))->keyBy('key');
+            $sections = collect($landing->sections(['hero', 'contact', 'schedule']))->keyBy('key');
             $hero = $sections['hero']['content'] ?? [];
 
             return [
@@ -90,6 +90,11 @@ class ContentController extends Controller
                 'schedule' => $landing->scheduleGroups(),
                 'testimonies' => $enabled('testimonies') ? array_slice($testimonies->forHome(), 0, 5) : [],
                 'contact' => $sections['contact']['content'] ?? null,
+                // Behind the next service on the app's Beranda.
+                'coverUrl' => $sections['schedule']['content']['background_url']
+                    ?? $hero['background_url']
+                    ?? collect($hero['videos'] ?? [])->firstWhere('poster')['poster']
+                    ?? null,
             ];
         });
 

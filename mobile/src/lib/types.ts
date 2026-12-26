@@ -139,6 +139,8 @@ export interface ScheduleGroup {
 export interface Home {
     /** Branch logo set by Admin; null = none uploaded. */
     logoUrl?: string | null;
+    /** Picture behind the next service; missing on an older server. */
+    coverUrl?: string | null;
     live: {
         is_live: boolean;
         title: string | null;

@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 
 import { BrandRow, EmberGround } from '@/components/ember';
 import { ErrorState, Loading, Screen, tap } from '@/components/ui';
+import { getToken } from '@/lib/api';
 import { usePortal, useServiceHome } from '@/lib/portal';
 import { useSession } from '@/lib/session';
 import type { Portal } from '@/lib/types';
@@ -39,7 +40,8 @@ export default function ChoosePortalScreen() {
         }
 
         if (!user) {
-            router.replace('/masuk');
+            // Signed in but offline: the pages still show what they kept.
+            router.replace(getToken() ? '/' : '/masuk');
         } else if (home.data && portals.length <= 1) {
             void choose(portals[0]?.key ?? 'jemaat');
         }

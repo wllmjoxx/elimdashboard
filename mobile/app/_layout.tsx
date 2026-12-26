@@ -17,17 +17,17 @@ import { DarkTheme, DefaultTheme } from 'expo-router/react-navigation';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
-import { Alert, AppState, Platform, View } from 'react-native';
+import { Alert, AppState, Platform, StyleSheet, View } from 'react-native';
 
 import { headerOptions } from '@/components/navigation';
 import { GlassLevelProvider } from '@/components/glass';
 import { Island, IslandNews } from '@/components/island';
 import { PortalHost } from '@/components/portal';
 import { UploadTray } from '@/components/upload-tray';
-import { Band, Body, Button, Heading, Label } from '@/components/ui';
+import { Band, Body, Button, FlameMark, Heading, Label } from '@/components/ui';
 import { isOlder } from '@/lib/api';
 import { useAppConfig } from '@/lib/config';
-import { PortalProvider } from '@/lib/portal';
+import { PortalProvider, usePortal } from '@/lib/portal';
 import { SessionProvider, useSession } from '@/lib/session';
 import { keepRunning } from '@/lib/keep-running';
 import { askPermissions } from '@/lib/permissions';
@@ -200,11 +200,16 @@ function Navigation() {
     useNotificationLinks();
     useVisits();
 
+    const { placed } = usePortal();
+
+    useEffect(() => keepRunning(), []);
+
     useEffect(() => {
-        keepRunning();
-        void SplashScreen.hideAsync();
-        void askPermissions();
-    }, []);
+        if (placed) {
+            void SplashScreen.hideAsync();
+            void askPermissions();
+        }
+    }, [placed]);
 
     return (
         <Stack screenOptions={headerOptions(c)}>
@@ -213,7 +218,11 @@ function Navigation() {
             <Stack.Screen name="pelayan" options={{ headerShown: false }} />
             <Stack.Screen
                 name="akses"
-                options={{ headerShown: false, animation: 'fade' }}
+                options={{
+                    headerShown: false,
+                    // At the start it is simply there.
+                    animation: placed ? 'fade' : 'none',
+                }}
             />
             <Stack.Screen name="tim/[id]" options={{ title: 'Tim' }} />
             <Stack.Screen
@@ -281,6 +290,27 @@ function Navigation() {
     );
 }
 
+/** Like the start screen: covers the pages until the first one is known. */
+function StartCover() {
+    const c = usePalette();
+    const { placed } = usePortal();
+
+    return placed ? null : (
+        <View
+            style={[
+                StyleSheet.absoluteFill,
+                {
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: c.background,
+                },
+            ]}
+        >
+            <FlameMark size={72} />
+        </View>
+    );
+}
+
 /** New personal notifications, on whatever page is open. */
 function Banners() {
     const { user } = useSession();
@@ -319,6 +349,7 @@ export default function RootLayout() {
                             <UpdateGate>
                                 <PortalProvider>
                                     <Navigation />
+                                    <StartCover />
                                     <UploadTray />
                                     <Banners />
                                     <PortalHost />

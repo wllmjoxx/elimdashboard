@@ -85,18 +85,27 @@ function fills(c: Palette, dense: boolean) {
         : { glass: 'rgba(255,255,255,0.2)', solid: 'rgba(252,252,253,0.96)' };
 }
 
+function dropFills(c: Palette) {
+    return c.dark
+        ? { glass: 'rgba(255,255,255,0.15)', solid: 'rgba(84,84,90,0.98)' }
+        : { glass: 'rgba(120,120,136,0.14)', solid: 'rgba(224,224,230,0.98)' };
+}
+
 /** Fills its parent with glass; the parent gives size and position. */
 export function GlassPane({
     radius,
     dense = false,
+    drop = false,
 }: {
     radius: number;
     /** For panes with a lot of text on them. */
     dense?: boolean;
+    /** A clear drop that lies on another pane: the open tab. */
+    drop?: boolean;
 }) {
     const c = usePalette();
     const level = useGlassLevel();
-    const fill = fills(c, dense);
+    const fill = drop ? dropFills(c) : fills(c, dense);
 
     if (NativeLiquidGlass) {
         return (
@@ -105,7 +114,7 @@ export function GlassPane({
                 pointerEvents="none"
                 style={StyleSheet.absoluteFill}
                 glassRadius={radius}
-                blurAmount={dense ? 16 : 3.5}
+                blurAmount={dense ? 16 : drop ? 1.5 : 3.5}
                 glassTint={processColor(fill.glass) as number}
                 solidTint={processColor(fill.solid) as number}
                 dark={c.dark}

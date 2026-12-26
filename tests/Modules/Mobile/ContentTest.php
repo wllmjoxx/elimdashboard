@@ -6,6 +6,9 @@ use App\Modules\Announcements\Models\Announcement;
 use App\Modules\Devotionals\Enums\DevotionalStatus;
 use App\Modules\Devotionals\Models\Devotional;
 use App\Modules\Events\Models\Event;
+use App\Modules\Landing\Database\Seeders\LandingSeeder;
+use App\Modules\Landing\Models\SiteSection;
+use Illuminate\Support\Facades\Cache;
 
 class ContentTest extends MobileTestCase
 {
@@ -69,6 +72,23 @@ class ContentTest extends MobileTestCase
             ->assertJsonPath('events.0.title', 'Retret')
             ->assertJsonPath('announcements.0.title', 'Info')
             ->assertHeader('ETag');
+    }
+
+    public function test_home_gives_the_picture_behind_the_next_service(): void
+    {
+        $this->seed(LandingSeeder::class);
+        Cache::flush();
+        $this->getJson('/api/v1/home')->assertOk()->assertJsonPath('coverUrl', null);
+
+        $hero = SiteSection::query()->where('key', 'hero')->firstOrFail();
+        $hero->update(['content' => [...$hero->content, 'background' => ['image' => 'latar/hero.jpg']]]);
+        Cache::flush();
+        $this->assertStringContainsString('latar/hero.jpg', $this->getJson('/api/v1/home')->json('coverUrl'));
+
+        $schedule = SiteSection::query()->where('key', 'schedule')->firstOrFail();
+        $schedule->update(['content' => [...$schedule->content, 'background' => ['image' => 'latar/jadwal.jpg']]]);
+        Cache::flush();
+        $this->assertStringContainsString('latar/jadwal.jpg', $this->getJson('/api/v1/home')->json('coverUrl'));
     }
 
     public function test_unchanged_content_answers_not_modified(): void
