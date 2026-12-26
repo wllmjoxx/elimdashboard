@@ -32,11 +32,17 @@ return [
         'max_per_user' => 10,
     ],
 
-    // Requests per minute per signed-in account (or per IP for guests).
+    // Requests per minute per signed-in account. Guests share an address: the
+    // church WiFi, or a phone network. Visit counts have their own limit, so
+    // they never use up what a page needs.
     'rate_limit' => [
-        'per_minute' => (int) env('MOBILE_RATE_LIMIT', 120),
+        'per_minute' => (int) env('MOBILE_RATE_LIMIT', 240),
+        'guests_per_minute' => 1200,
+        'visits_per_minute' => 1200,
         'login_per_minute' => 5,
-        'devices_per_hour' => 20,
+        // Google and two-factor sign-ins carry no email: per address.
+        'login_per_minute_per_ip' => 60,
+        'devices_per_hour' => 600,
     ],
 
     // Short server cache for the home screen, which every open app loads at

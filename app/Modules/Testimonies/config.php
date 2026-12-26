@@ -8,9 +8,11 @@ return [
     // registered (its migrations still run).
     'enabled' => (bool) env('MODULE_TESTIMONIES_ENABLED', true),
 
-    // Submissions per visitor per hour. The limiter keys on a hash of the IP
+    // Testimonies sent from one address per hour (a church WiFi is one
+    // address), and tries, also those with a mistake in them. The limiter keys on a hash of the IP
     // that expires with the window; no IP is ever stored (PRD 4.7).
-    'hourly_limit' => 3,
+    'hourly_limit' => 20,
+    'hourly_tries' => 100,
 
     // Moderation target (PRD 4 goals): older pending testimonies are flagged.
     'moderation_hours' => 48,

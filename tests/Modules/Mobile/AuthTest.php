@@ -4,6 +4,7 @@ namespace Tests\Modules\Mobile;
 
 use App\Modules\Core\Enums\Role;
 use App\Modules\Core\Notifications\LoginCode;
+use App\Modules\Mobile\MobileServiceProvider;
 use App\Modules\Mobile\Models\MobileToken;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -41,6 +42,38 @@ class AuthTest extends MobileTestCase
         $this->postJson('/api/v1/auth/login', ['email' => 'b@example.com', 'password' => 'rahasia-123'])
             ->assertUnprocessable()
             ->assertJsonPath('errors.email.0', 'Pendaftaran Anda masih menunggu persetujuan Admin. Kami akan mengabari lewat email.');
+    }
+
+    public function test_guessing_stays_limited_while_one_address_serves_many(): void
+    {
+        // One account from one address: five tries.
+        foreach (range(1, 5) as $try) {
+            $this->postJson('/api/v1/auth/login', ['email' => 'a@example.com', 'password' => 'salah'])->assertUnprocessable();
+        }
+        $this->postJson('/api/v1/auth/login', ['email' => 'a@example.com', 'password' => 'salah'])->assertTooManyRequests();
+        $this->postJson('/api/v1/auth/login', ['email' => 'b@example.com', 'password' => 'salah'])->assertUnprocessable();
+
+        // One two-factor sign-in: five codes, also with the right account.
+        $one = ['challenge' => str_repeat('a', 64), 'code' => '000000'];
+        foreach (range(1, 5) as $try) {
+            $this->postJson('/api/v1/auth/two-factor', $one)->assertUnprocessable();
+        }
+        $this->postJson('/api/v1/auth/two-factor', $one)->assertTooManyRequests();
+        $this->postJson('/api/v1/auth/two-factor', ['challenge' => str_repeat('b', 64), 'code' => '000000'])->assertUnprocessable();
+    }
+
+    public function test_visit_counts_do_not_use_up_the_pages(): void
+    {
+        config(['modules.mobile.rate_limit.guests_per_minute' => 2]);
+        app()->register(MobileServiceProvider::class, force: true);
+
+        foreach (range(1, 4) as $page) {
+            $this->postJson('/api/v1/kunjungan', ['event' => 'view', 'path' => '/'])->assertSuccessful();
+        }
+
+        $this->getJson('/api/v1/config')->assertOk();
+        $this->getJson('/api/v1/config')->assertOk();
+        $this->getJson('/api/v1/config')->assertTooManyRequests();
     }
 
     public function test_requests_without_a_valid_token_are_unauthorized(): void

@@ -87,16 +87,28 @@ class MobileServiceProvider extends ModuleServiceProvider
     {
         $limits = config('modules.mobile.rate_limit');
 
-        RateLimiter::for('mobile-api', fn (Request $request) => Limit::perMinute((int) $limits['per_minute'])
-            ->by($request->user() ? 'mobile-user:'.$request->user()->getAuthIdentifier() : 'mobile-ip:'.$request->ip()));
+        RateLimiter::for('mobile-api', fn (Request $request) => match (true) {
+            $request->routeIs('analytics.app-beat') => Limit::perMinute((int) $limits['visits_per_minute'])->by('mobile-visits:'.$request->ip()),
+            $request->user() !== null => Limit::perMinute((int) $limits['per_minute'])->by('mobile-user:'.$request->user()->getAuthIdentifier()),
+            default => Limit::perMinute((int) $limits['guests_per_minute'])->by('mobile-ip:'.$request->ip()),
+        });
 
         RateLimiter::for('mobile-login', function (Request $request) use ($limits): array {
             $email = Str::transliterate(Str::lower(is_string($request->input('email')) ? $request->input('email') : ''));
 
+            if ($email !== '') {
+                return [
+                    Limit::perMinute((int) $limits['login_per_minute'])->by('mobile-login:'.$email.'|'.$request->ip()),
+                    Limit::perHour(30)->by('login-account:'.$email),
+                ];
+            }
+
+            // One sign-in under way: its two-factor code cannot be guessed.
+            $challenge = is_string($request->input('challenge')) ? $request->input('challenge') : '';
+
             return [
-                Limit::perMinute((int) $limits['login_per_minute'])->by('mobile-login:'.$email.'|'.$request->ip()),
-                // Two-factor codes come without an email.
-                ...($email === '' ? [] : [Limit::perHour(30)->by('login-account:'.$email)]),
+                Limit::perMinute((int) $limits['login_per_minute_per_ip'])->by('mobile-login-ip:'.$request->ip()),
+                ...($challenge === '' ? [] : [Limit::perMinute((int) $limits['login_per_minute'])->by('mobile-login:'.sha1($challenge))]),
             ];
         });
 

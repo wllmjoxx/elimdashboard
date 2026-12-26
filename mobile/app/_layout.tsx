@@ -25,7 +25,7 @@ import { Island, IslandNews } from '@/components/island';
 import { PortalHost } from '@/components/portal';
 import { UploadTray } from '@/components/upload-tray';
 import { Band, Body, Button, FlameMark, Heading, Label } from '@/components/ui';
-import { isOlder } from '@/lib/api';
+import { ApiError, isOlder } from '@/lib/api';
 import { useAppConfig } from '@/lib/config';
 import { PortalProvider, usePortal } from '@/lib/portal';
 import { SessionProvider, useSession } from '@/lib/session';
@@ -38,7 +38,18 @@ import { space, usePalette } from '@/theme';
 // retry so a server under load is not hammered by hundreds of phones.
 const queryClient = new QueryClient({
     defaultOptions: {
-        queries: { staleTime: 60_000, gcTime: 30 * 60_000, retry: 1 },
+        queries: {
+            staleTime: 60_000,
+            gcTime: 30 * 60_000,
+            // Asking again does not change a refusal.
+            retry: (count, error) =>
+                count < 1 &&
+                !(
+                    error instanceof ApiError &&
+                    error.status >= 400 &&
+                    error.status < 500
+                ),
+        },
     },
 });
 

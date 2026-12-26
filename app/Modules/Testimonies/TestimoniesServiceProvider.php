@@ -3,6 +3,7 @@
 namespace App\Modules\Testimonies;
 
 use App\Modules\Core\Notifications\StaffAlert;
+use App\Modules\Core\Support\SentForms;
 use App\Modules\Core\Support\StaffAlerts;
 use App\Modules\Mobile\Support\MobileApi;
 use App\Modules\Testimonies\Database\Seeders\TestimoniesSeeder;
@@ -94,7 +95,13 @@ class TestimoniesServiceProvider extends ModuleServiceProvider
         // The limiter stores only a hash of the key in the cache, and it
         // expires with the window: a short-lived IP hash (PRD 4.7). The IP is
         // hashed here as well so even the cache key holds no plain address.
-        RateLimiter::for('testimony-form', fn (Request $request) => Limit::perHour((int) config('modules.testimonies.hourly_limit'))
-            ->by('testimony:'.hash_hmac('sha256', (string) $request->ip(), (string) config('app.key'))));
+        RateLimiter::for('testimony-form', function (Request $request): array {
+            $from = hash_hmac('sha256', (string) $request->ip(), (string) config('app.key'));
+
+            return [
+                SentForms::perHour((int) config('modules.testimonies.hourly_limit'), 'testimony:'.$from),
+                Limit::perHour((int) config('modules.testimonies.hourly_tries'))->by('testimony-tries:'.$from),
+            ];
+        });
     }
 }
