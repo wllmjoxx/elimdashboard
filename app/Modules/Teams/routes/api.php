@@ -12,6 +12,7 @@ Route::prefix('pelayanan')->middleware('throttle:service')->controller(ServiceAp
 
     Route::prefix('tim/{team}')->scopeBindings()->group(function () {
         Route::get('/', 'show')->name('show');
+        Route::get('/anggota/calon', 'candidates')->name('members.candidates');
         Route::post('/anggota/cek', 'checkEmails')->middleware('throttle:service-mail')->name('members.check');
         Route::post('/anggota', 'addMembers')->middleware('throttle:service-mail')->name('members.store');
         Route::put('/anggota/{member}', 'updateMember')->name('members.update');

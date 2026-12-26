@@ -52,6 +52,15 @@ class ServiceApiController extends Controller
         return response()->json(['team' => $this->presenter->detail($team, $request->user())]);
     }
 
+    /** Who can be added, for the picker. */
+    public function candidates(Request $request, Team $team): JsonResponse
+    {
+        $data = $request->validate(['cari' => ['nullable', 'string', 'max:100']]);
+
+        return response()->json($this->actions->candidates($team, $request->user(), $data['cari'] ?? null));
+    }
+
+    /** Apps up to 1.3.3, which ask for typed addresses. */
     public function checkEmails(Request $request, Team $team): JsonResponse
     {
         $data = $request->validate(['emails' => ['required']]);

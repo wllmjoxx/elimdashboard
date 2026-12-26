@@ -1365,6 +1365,7 @@ export function MenuItem({
     tone = 'flame',
     danger,
     accessory,
+    chevron = true,
     thumb,
 }: {
     /** Leave out for a text-only row (then pass `inset` to the list). */
@@ -1380,6 +1381,8 @@ export function MenuItem({
     onPress?: () => void;
     /** Small control before the chevron (e.g. an edit button). */
     accessory?: ReactNode;
+    /** No arrow: the row is ticked, it leads nowhere. */
+    chevron?: boolean;
     /** Picture in place of the icon (a poster or a cover). */
     thumb?: string | null;
     tone?: Exclude<Tone, 'plain'>;
@@ -1461,7 +1464,7 @@ export function MenuItem({
                 </Text>
             ) : null}
             {accessory}
-            {danger || !onPress ? null : (
+            {danger || !onPress || !chevron ? null : (
                 <Ionicons name="chevron-forward" size={18} color={c.tertiary} />
             )}
         </Pressable>

@@ -19,8 +19,11 @@ class AddMembersRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // Pasted text or a list: "a@x.com, b@y.com" / ["a@x.com"].
-            'emails' => ['required'],
+            // People chosen from the list, and addresses to invite: pasted
+            // text or a list ("a@x.com, b@y.com" / ["a@x.com"]).
+            'user_ids' => ['required_without:emails', 'array', 'max:50'],
+            'user_ids.*' => ['integer'],
+            'emails' => ['required_without:user_ids'],
             'level' => ['sometimes', Rule::enum(TeamLevel::class)],
             'team_role_id' => ['nullable', 'integer'],
         ];
@@ -28,6 +31,6 @@ class AddMembersRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['emails' => 'email', 'level' => 'tingkatan', 'team_role_id' => 'akses lanjutan'];
+        return ['user_ids' => 'anggota', 'emails' => 'email', 'level' => 'tingkatan', 'team_role_id' => 'akses lanjutan'];
     }
 }

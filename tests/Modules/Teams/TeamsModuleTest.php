@@ -3,6 +3,7 @@
 namespace Tests\Modules\Teams;
 
 use App\Modules\Core\Enums\Role;
+use App\Modules\Core\Models\Church;
 use App\Modules\Members\Enums\MemberStatus;
 use App\Modules\Members\Models\Member;
 use App\Modules\Teams\Enums\TeamLevel;
@@ -15,6 +16,7 @@ use App\Modules\Teams\Notifications\AddedToTeam;
 use App\Modules\Teams\Notifications\TeamInvitation;
 use App\Modules\Teams\Notifications\TeamRoleReviewed;
 use App\Modules\Teams\Notifications\TeamRoleSubmitted;
+use App\Modules\Teams\Support\TeamActions;
 use App\Support\Modules\ModuleRegistry;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
@@ -88,16 +90,54 @@ class TeamsModuleTest extends TeamsTestCase
         $rejected = $this->user(attributes: ['status' => MemberStatus::Rejected->value]);
         $already = $this->serving(TeamLevel::Member);
 
-        $this->actingAs($leader)
-            ->post(route('teams.members.check', $this->team), [
-                'emails' => "{$ready->email}, {$pending->email}\n{$rejected->email} {$already->email} belum@example.com salah-format",
-            ])
-            ->assertRedirect()
-            ->assertSessionHas('emailCheck', function (array $check) {
-                $statuses = collect($check['results'])->pluck('status', 'email')->values()->all();
+        $results = app(TeamActions::class)->check($this->team, $leader, "{$ready->email}, {$pending->email}\n{$rejected->email} {$already->email} belum@example.com salah-format");
 
-                return $statuses === ['ready', 'pending', 'blocked', 'already', 'unregistered', 'invalid'];
-            });
+        $this->assertSame(['ready', 'pending', 'blocked', 'already', 'unregistered', 'invalid'], array_column($results, 'status'));
+    }
+
+    public function test_the_picker_lists_who_can_still_be_added(): void
+    {
+        $admin = $this->user(Role::Admin, ['name' => 'Zz Admin']);
+        $this->user(attributes: ['name' => 'Budi Santoso', 'email' => 'budi.santoso@example.com']);
+        $this->user(attributes: ['name' => 'Ani Menunggu', 'status' => MemberStatus::Pending->value]);
+        $this->user(attributes: ['name' => 'Ditolak', 'status' => MemberStatus::Rejected->value]);
+        $this->serving(TeamLevel::Member, user: $this->user(attributes: ['name' => 'Sudah Anggota']));
+        $other = Church::query()->create(['name' => 'Cabang Lain', 'slug' => 'lain']);
+        $this->user(attributes: ['name' => 'Orang Cabang Lain', 'church_id' => $other->id]);
+        $url = fn (string $search = '') => route('teams.members.candidates', [$this->team, 'cari' => $search]);
+
+        $this->actingAs($admin)->getJson($url())->assertOk()
+            ->assertJsonPath('people.*.name', ['Ani Menunggu', 'Budi Santoso', 'Zz Admin'])
+            ->assertJsonPath('people.0.pending', true)
+            ->assertJsonPath('people.1.email', 'budi.santoso@example.com');
+        $this->getJson($url('santoso@ex'))->assertJsonPath('people.*.name', ['Budi Santoso']);
+        $this->getJson($url('%'))->assertJsonCount(0, 'people');
+        $this->getJson($url('baru@example.com'))->assertJsonPath('email.status', 'unregistered')->assertJsonPath('email.canAdd', true);
+    }
+
+    public function test_leaders_pick_by_name_and_never_see_whole_addresses(): void
+    {
+        Notification::fake();
+        $leader = $this->serving(TeamLevel::Leader);
+        $budi = $this->user(attributes: ['name' => 'Budi Santoso', 'email' => 'budi.santoso@example.com']);
+        $rejected = $this->user(attributes: ['status' => MemberStatus::Rejected->value]);
+        $url = fn (string $search) => route('teams.members.candidates', [$this->team, 'cari' => $search]);
+
+        $this->actingAs($leader)->getJson($url('budi'))->assertOk()
+            ->assertJsonPath('people.0.email', 'bu•••@example.com')
+            ->assertDontSee('budi.santoso@example.com');
+        // Guessing an address piece by piece finds nothing; the whole one does.
+        $this->getJson($url('santoso@example'))->assertJsonCount(0, 'people');
+        $this->getJson($url('budi.santoso@example.com'))->assertJsonPath('people.*.id', [$budi->id]);
+
+        $this->post(route('teams.members.store', $this->team), ['user_ids' => [$rejected->id]])->assertSessionHasErrors('emails');
+        $this->post(route('teams.members.store', $this->team), [])->assertSessionHasErrors('user_ids');
+        $this->post(route('teams.members.store', $this->team), ['user_ids' => [$budi->id], 'emails' => ['calon@example.com'], 'level' => 'member'])
+            ->assertSessionHas('status', '2 orang ditambahkan sebagai Anggota. 1 undangan pendaftaran dikirim.');
+        $this->assertDatabaseHas('team_members', ['user_id' => $budi->id, 'status' => 'active']);
+
+        $this->actingAs($this->serving(TeamLevel::Member))->getJson($url('a'))->assertForbidden();
+        $this->actingAs($this->user())->getJson($url('a'))->assertForbidden();
     }
 
     public function test_leader_adds_members_and_invites_unregistered_emails(): void
