@@ -124,6 +124,15 @@ class Leaves
         }
 
         $leave->forceFill(['status' => LeaveStatus::Cancelled])->save();
+
+        // They were asked to decide; now there is nothing left to do.
+        $team = $leave->team;
+        Notification::send(TeamPeople::except(TeamPeople::leaders($team), $by), new ScheduleNotification(
+            "Izin dibatalkan: {$by->name}",
+            "{$by->name} membatalkan pengajuan izin {$this->range($leave)}.",
+            route('schedules.leaves', $team),
+            "/jadwal-tim/{$team->id}/izin",
+        ));
     }
 
     public function range(Leave $leave): string

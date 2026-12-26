@@ -403,6 +403,17 @@ class SchedulesTest extends TeamsTestCase
         Notification::assertSentTo(Member::query()->findOrFail($this->leader->id), ScheduleNotification::class, fn ($n) => str_contains($n->subject, 'Switch Schedule'));
     }
 
+    public function test_a_colleague_hears_when_a_swap_is_taken_back(): void
+    {
+        [$a, $b] = [$this->serving(TeamLevel::Member), $this->serving(TeamLevel::Member)];
+        $assignment = $this->published($a);
+        $this->actingAs($a)->post(route('schedules.swaps.store'), ['assignment_id' => $assignment->id, 'target_user_id' => $b->id])->assertSessionHasNoErrors();
+
+        Notification::fake();
+        $this->post(route('schedules.swaps.cancel', Swap::query()->sole()))->assertSessionHasNoErrors();
+        Notification::assertSentTo($b, ScheduleNotification::class, fn (ScheduleNotification $n) => str_contains($n->subject, 'membatalkan'));
+    }
+
     public function test_only_teammates_who_are_free_that_day_can_be_asked(): void
     {
         [$a, $b, $free, $away] = [$this->serving(TeamLevel::Member), $this->serving(TeamLevel::Member), $this->serving(TeamLevel::Member), $this->serving(TeamLevel::Member)];
@@ -638,6 +649,11 @@ class SchedulesTest extends TeamsTestCase
         ])->assertSessionHasNoErrors();
         $leave = Leave::query()->latest('id')->firstOrFail();
         $this->actingAs($this->leader)->post(route('schedules.leaves.cancel', $leave))->assertForbidden();
+
+        // Taken back: those who were asked to decide hear of it.
+        Notification::fake();
+        $this->actingAs($member)->post(route('schedules.leaves.cancel', $leave))->assertSessionHasNoErrors();
+        Notification::assertSentTo(Member::query()->findOrFail($this->leader->id), ScheduleNotification::class, fn (ScheduleNotification $n) => str_starts_with($n->subject, 'Izin dibatalkan'));
 
         // Someone outside the team cannot ask izin for it.
         $outsider = $this->serving(TeamLevel::Member, $other);

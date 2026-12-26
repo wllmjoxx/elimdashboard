@@ -1,6 +1,6 @@
-import { Link, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import { ExternalLink } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { SegmentedTabs } from '@/components/segmented-tabs';
 import { home } from '@/routes';
 import { index } from '@/routes/landing';
 import { index as media } from '@/routes/landing/media';
@@ -19,35 +19,21 @@ export function LandingAdminNav() {
     const { url } = usePage();
     const path = url.split('?')[0];
 
-    return (
-        <nav
-            aria-label="Pengaturan landing page"
-            className="flex items-center gap-4 border-b pb-3"
-        >
-            <div className="-mx-1 flex min-w-0 flex-1 [scrollbar-width:none] gap-1 overflow-x-auto px-1 [&::-webkit-scrollbar]:hidden">
-                {items.map((item) => {
-                    const active =
-                        item.href === index.url()
-                            ? path === item.href ||
-                              path.startsWith(`${item.href}/sections`)
-                            : path.startsWith(item.href);
+    const current =
+        items.slice(1).find((item) => path.startsWith(item.href)) ?? items[0];
 
-                    return (
-                        <Link
-                            key={item.href}
-                            href={item.href}
-                            aria-current={active ? 'page' : undefined}
-                            className={cn(
-                                'shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition-colors',
-                                active
-                                    ? 'bg-primary text-primary-foreground'
-                                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                            )}
-                        >
-                            {item.label}
-                        </Link>
-                    );
-                })}
+    return (
+        <div className="flex items-center gap-4">
+            <div className="min-w-0 flex-1">
+                <SegmentedTabs
+                    aria-label="Pengaturan landing page"
+                    value={current.href}
+                    tabs={items.map((item) => ({
+                        key: item.href,
+                        title: item.label,
+                        href: item.href,
+                    }))}
+                />
             </div>
             <a
                 href={home.url()}
@@ -58,6 +44,6 @@ export function LandingAdminNav() {
                 <span className="max-sm:sr-only">Lihat situs</span>
                 <ExternalLink className="size-4" />
             </a>
-        </nav>
+        </div>
     );
 }

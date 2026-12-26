@@ -20,9 +20,9 @@ Route::middleware(['auth', 'verified', 'throttle:service'])->prefix('pelayanan')
             Route::get('/tukar', 'swaps')->name('swaps.mine');
             Route::post('/tukar', 'requestSwap')->middleware('throttle:service-mail')->name('swaps.store');
             Route::post('/tukar/{swap}/jawab', 'answerSwap')->middleware('throttle:service-mail')->name('swaps.answer');
-            Route::post('/tukar/{swap}/batal', 'cancelSwap')->name('swaps.cancel');
+            Route::post('/tukar/{swap}/batal', 'cancelSwap')->middleware('throttle:service-mail')->name('swaps.cancel');
             Route::post('/izin', 'requestLeave')->middleware('throttle:service-mail')->name('leaves.store');
-            Route::post('/izin/{leave}/batal', 'cancelLeave')->name('leaves.cancel');
+            Route::post('/izin/{leave}/batal', 'cancelLeave')->middleware('throttle:service-mail')->name('leaves.cancel');
         });
 
     // A team's month (?bulan=2027-01).

@@ -42,7 +42,7 @@ export function AppSidebarHeader({
                     <div className="island-yields-sm min-w-0 flex-1">
                         <Breadcrumbs breadcrumbs={breadcrumbs} />
                     </div>
-                    <div className="island-yields">
+                    <div className="island-yields max-lg:hidden">
                         <HeaderClock />
                     </div>
                     <div className="island-yields-sm flex items-center gap-2 sm:gap-3">

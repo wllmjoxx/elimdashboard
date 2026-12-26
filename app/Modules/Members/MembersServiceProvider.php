@@ -30,14 +30,14 @@ class MembersServiceProvider extends ModuleServiceProvider
 
     public function name(): string
     {
-        return 'Jemaat';
+        return 'Pengguna';
     }
 
     public function navigation(): array
     {
         return [
             ['title' => 'Profil Saya', 'route' => 'members.profile.edit', 'icon' => 'profile', 'group' => 'Akun', 'order' => 200],
-            ['title' => 'Jemaat', 'route' => 'members.index', 'icon' => 'index', 'permission' => 'members.view', 'group' => 'Administrasi', 'order' => 60],
+            ['title' => 'Pengguna', 'route' => 'members.index', 'icon' => 'index', 'permission' => 'members.view', 'group' => 'Administrasi', 'order' => 60],
         ];
     }
 
@@ -68,8 +68,8 @@ class MembersServiceProvider extends ModuleServiceProvider
             ],
             [
                 'key' => 'members.active',
-                'title' => 'Jemaat aktif',
-                'description' => 'Akun jemaat yang sudah disetujui',
+                'title' => 'Pengguna aktif',
+                'description' => 'Akun yang sudah disetujui',
                 'value' => fn () => Member::query()->inCurrentChurch()->withStatus(MemberStatus::Active)->count(),
                 'route' => 'members.index',
                 'query' => ['status' => MemberStatus::Active->value],

@@ -156,7 +156,7 @@ export default function MemberDetail() {
 
     return (
         <Screen>
-            <Stack.Screen options={{ title: 'Jemaat' }} />
+            <Stack.Screen options={{ title: 'Pengguna' }} />
             <Panel tone="gold" style={{ alignItems: 'center', gap: space.sm }}>
                 <Avatar
                     name={p.name}

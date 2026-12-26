@@ -8,6 +8,7 @@ use App\Modules\Teams\Enums\TeamLevel;
 use App\Modules\Teams\Models\TeamMember;
 use App\Modules\Teams\Notifications\TeamAccessChanged;
 use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia as Assert;
 
 class PeopleTest extends TeamsTestCase
 {
@@ -19,7 +20,7 @@ class PeopleTest extends TeamsTestCase
         $person = $this->user();
         $url = route('teams.people.store');
 
-        $this->actingAs($super)->getJson(route('teams.people.candidates', ['cari' => $person->email]))->assertJsonPath('people.0.id', $person->id);
+        $this->actingAs($super)->get(route('members.index', ['q' => $person->email]))->assertInertia(fn (Assert $page) => $page->has('members.data', 1)->where('members.data.0.positions', []));
         $this->post($url, ['user_id' => $person->id, 'role' => 'pastor'])->assertSessionHasNoErrors();
         $this->post($url, ['user_id' => $person->id, 'role' => 'head', 'target' => $this->division->id])->assertSessionHasNoErrors();
         $this->post($url, ['user_id' => $person->id, 'role' => 'member', 'target' => $this->team->id])->assertSessionHasNoErrors();
@@ -31,11 +32,15 @@ class PeopleTest extends TeamsTestCase
         $this->assertSame(TeamLevel::Leader, TeamMember::query()->sole()->level);
         Notification::assertSentToTimes($other, TeamAccessChanged::class, 3);
 
-        $this->getJson(route('teams.people.index'))->assertOk()
-            ->assertJsonPath('people.0.roles.0.label', 'Superadmin')
-            ->assertJsonPath('people.0.roles.0.canRemove', false)
-            ->assertJsonPath('people.2.id', $person->id)
-            ->assertJsonCount(3, 'people.2.roles');
+        $list = fn (array $filter) => $this->get(route('members.index', ['status' => 'active', ...$filter]));
+        $list(['role' => 'leader', 'team' => $this->team->id])->assertInertia(fn (Assert $page) => $page
+            ->has('members.data', 1)->where('members.data.0.id', $person->id)
+            ->has('members.data.0.positions', 3)->where('members.data.0.positions.0.label', 'Gembala')->where('members.data.0.positions.0.canRemove', true));
+        $list(['role' => 'head'])->assertInertia(fn (Assert $page) => $page->has('members.data', 1));
+        $list(['role' => 'none'])->assertInertia(fn (Assert $page) => $page->has('members.data', 0));
+        $list(['role' => 'coordinator'])->assertInertia(fn (Assert $page) => $page->has('members.data', 0));
+        $list(['role' => 'superadmin'])->assertInertia(fn (Assert $page) => $page->has('members.data', 2)->where('members.data.0.positions.0.canRemove', false));
+        $list(['role' => ['x'], 'team' => 'abc', 'q' => '%'])->assertOk();
 
         $this->delete($url, ['user_id' => $person->id, 'role' => 'pastor'])->assertSessionHasNoErrors();
         $this->delete($url, ['user_id' => $person->id, 'role' => 'head', 'target' => $this->division->id])->assertSessionHasNoErrors();
@@ -65,7 +70,7 @@ class PeopleTest extends TeamsTestCase
         $leader = $this->serving(TeamLevel::Leader);
         $this->actingAs($leader)->post(route('teams.roles.store', $this->team), ['name' => 'Penjadwal', 'abilities' => ['schedule']])->assertSessionHasNoErrors();
         Notification::assertSentTo($pastor, TeamAccessChanged::class);
-        $this->getJson(route('teams.people.index'))->assertForbidden();
+        $this->get(route('members.index'))->assertForbidden();
         $this->post($url, ['user_id' => $leader->id, 'role' => 'coordinator', 'target' => $this->team->id])->assertForbidden();
     }
 
@@ -76,6 +81,6 @@ class PeopleTest extends TeamsTestCase
         $far = $this->user(attributes: ['church_id' => $church->id]);
 
         $this->actingAs($pastor)->post(route('teams.people.store'), ['user_id' => $far->id, 'role' => 'head', 'target' => $this->division->id])->assertSessionHasErrors('user_id');
-        $this->getJson(route('teams.people.candidates', ['cari' => $far->email]))->assertJsonCount(0, 'people');
+        $this->get(route('members.index', ['q' => $far->email, 'church' => $church->id]))->assertInertia(fn (Assert $page) => $page->has('members.data', 0));
     }
 }

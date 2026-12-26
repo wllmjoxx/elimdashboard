@@ -1,7 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { SelectField } from '@/components/select-field';
 import {
-    ChevronRight,
+    ArrowRight,
     Layers,
     Pencil,
     Plus,
@@ -227,7 +227,6 @@ export default function TeamsIndex({ divisions: divisionList, teams }: Props) {
                                         <th className="hidden px-4 py-3 font-medium sm:table-cell">
                                             Anggota
                                         </th>
-                                        <th className="px-4 py-3" />
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y">
@@ -254,6 +253,28 @@ export default function TeamsIndex({ divisions: divisionList, teams }: Props) {
                                                         ? ` · Ketua: ${row.leaders.join(', ')}`
                                                         : ''}
                                                 </p>
+                                                <div className="mt-1 -ml-2 flex items-center gap-1">
+                                                    <Link
+                                                        href={show.url(row.id)}
+                                                        aria-label={`Buka ${row.name}`}
+                                                        className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-sm font-medium text-primary transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                                                    >
+                                                        Buka
+                                                        <ArrowRight className="size-4" />
+                                                    </Link>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        className="text-muted-foreground"
+                                                        aria-label={`Ubah ${row.name}`}
+                                                        onClick={() =>
+                                                            setTeam(row)
+                                                        }
+                                                    >
+                                                        <Pencil />
+                                                        Ubah
+                                                    </Button>
+                                                </div>
                                             </td>
                                             <td className="hidden px-4 py-3 sm:table-cell">
                                                 {row.coordinators.join(', ') ||
@@ -264,34 +285,6 @@ export default function TeamsIndex({ divisions: divisionList, teams }: Props) {
                                             </td>
                                             <td className="hidden px-4 py-3 sm:table-cell">
                                                 {row.members}
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <div className="flex items-center justify-end gap-1">
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        asChild
-                                                    >
-                                                        <Link
-                                                            href={show.url(
-                                                                row.id,
-                                                            )}
-                                                        >
-                                                            Buka
-                                                            <ChevronRight />
-                                                        </Link>
-                                                    </Button>
-                                                    <Button
-                                                        size="icon"
-                                                        variant="ghost"
-                                                        aria-label="Ubah tim"
-                                                        onClick={() =>
-                                                            setTeam(row)
-                                                        }
-                                                    >
-                                                        <Pencil />
-                                                    </Button>
-                                                </div>
                                             </td>
                                         </tr>
                                     ))}

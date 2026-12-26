@@ -202,6 +202,12 @@ class Swaps
         }
 
         $swap->forceFill(['status' => SwapStatus::Cancelled, 'responded_at' => now()])->save();
+
+        User::query()->find($swap->target_user_id)?->notify(new ScheduleNotification(
+            "{$by->name} membatalkan Request Switch Schedule",
+            "Anda tidak perlu lagi menggantikan {$this->describe($swap->assignment)}.",
+            route('schedules.mine'),
+        ));
     }
 
     public function describe(Assignment $assignment): string

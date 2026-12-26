@@ -40,14 +40,12 @@ Route::middleware(['auth', 'verified', 'throttle:service'])->group(function () {
             Route::delete('/bidang/{division}', 'destroyDivision')->name('divisions.destroy');
         });
 
-    // "Peran" on the Jemaat page.
+    // "Atur peran" on the Jemaat page.
     Route::middleware('can:teams.manage')
         ->prefix('admin/peran')
         ->name('teams.people.')
         ->controller(PeopleController::class)
         ->group(function () {
-            Route::get('/', 'index')->name('index');
-            Route::get('/calon', 'candidates')->name('candidates');
             Route::post('/', 'store')->middleware('throttle:service-mail')->name('store');
             Route::delete('/', 'destroy')->middleware('throttle:service-mail')->name('destroy');
         });

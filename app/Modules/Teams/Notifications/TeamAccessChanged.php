@@ -27,7 +27,7 @@ class TeamAccessChanged extends TeamNotification
 
     protected function url(): string
     {
-        return $this->team ? route('teams.show', $this->team) : route('members.index', ['status' => 'peran']);
+        return $this->team ? route('teams.show', $this->team) : route('members.index');
     }
 
     protected function screen(): ?string
@@ -37,6 +37,6 @@ class TeamAccessChanged extends TeamNotification
 
     protected function actionText(): string
     {
-        return $this->team ? 'Buka tim' : 'Buka peran';
+        return $this->team ? 'Buka tim' : 'Buka pengguna';
     }
 }

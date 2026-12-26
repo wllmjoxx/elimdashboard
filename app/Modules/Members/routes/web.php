@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Members\Http\Controllers\InviteController;
 use App\Modules\Members\Http\Controllers\MemberProfileController;
 use App\Modules\Members\Http\Controllers\MembersController;
 use App\Modules\Members\Http\Controllers\ProfileController;
@@ -45,6 +46,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/admin/members/{member}', [MemberProfileController::class, 'show'])->whereNumber('member')->name('members.show');
     Route::post('/admin/members/{member}/membership', [MemberProfileController::class, 'updateMembership'])->name('members.membership');
 });
+
+// Accounts made by Admin for people who find signing up hard.
+Route::middleware(['auth', 'verified', 'throttle:30,1'])
+    ->prefix('admin/members')
+    ->name('members.invite.')
+    ->controller(InviteController::class)
+    ->group(function () {
+        Route::post('/undang', 'store')->name('store');
+        Route::post('/{member}/undang-ulang', 'resend')->whereNumber('member')->name('resend');
+    });
 
 Route::middleware(['auth', 'verified'])
     ->prefix('admin/members')

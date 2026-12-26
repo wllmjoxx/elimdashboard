@@ -115,7 +115,7 @@ export function staffTiles(user: User | null): StaffTile[] {
         {
             key: 'jemaat',
             group: 'administrasi',
-            title: 'Jemaat',
+            title: 'Pengguna',
             hint: 'Pendaftar & data',
             icon: 'people-outline',
             href: '/kelola/jemaat',

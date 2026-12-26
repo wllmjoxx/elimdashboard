@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { BookOpen, Eye, Pencil, Plus, Send, Trash2, Undo2 } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
+import { SegmentedTabs } from '@/components/segmented-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -71,32 +72,16 @@ export default function DevotionalsIndex({
                     }
                 />
 
-                <nav
+                <SegmentedTabs
                     aria-label="Status renungan"
-                    className="flex flex-wrap gap-2"
-                >
-                    {tabs.map((item) => (
-                        <Link
-                            key={item.value}
-                            href={index.url({ query: { tab: item.value } })}
-                            preserveScroll
-                            aria-current={
-                                item.value === tab ? 'page' : undefined
-                            }
-                            className={cn(
-                                'inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
-                                item.value === tab
-                                    ? 'border-primary bg-primary text-primary-foreground'
-                                    : 'hover:bg-muted',
-                            )}
-                        >
-                            {item.label}
-                            <span className="tabular-nums opacity-80">
-                                {item.count}
-                            </span>
-                        </Link>
-                    ))}
-                </nav>
+                    value={tab}
+                    tabs={tabs.map((item) => ({
+                        key: item.value,
+                        title: item.label,
+                        count: item.count,
+                        href: index.url({ query: { tab: item.value } }),
+                    }))}
+                />
 
                 {devotionals.data.length === 0 ? (
                     <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
