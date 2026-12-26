@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { SegmentedTabs } from '@/components/segmented-tabs';
 import { PageHeader } from '@/components/page-header';
+import { DateTimeField } from '@/components/date-field';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -134,15 +135,11 @@ export default function EventForm({ event }: Props) {
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="grid gap-2">
                                     <Label htmlFor="starts_at">Mulai</Label>
-                                    <Input
+                                    <DateTimeField
                                         id="starts_at"
-                                        type="datetime-local"
                                         value={form.data.starts_at}
-                                        onChange={(e) =>
-                                            form.setData(
-                                                'starts_at',
-                                                e.target.value,
-                                            )
+                                        onChange={(value) =>
+                                            form.setData('starts_at', value)
                                         }
                                     />
                                     <InputError
@@ -154,16 +151,13 @@ export default function EventForm({ event }: Props) {
                                         Selesai
                                         <Optional />
                                     </Label>
-                                    <Input
+                                    <DateTimeField
                                         id="ends_at"
-                                        type="datetime-local"
                                         value={form.data.ends_at}
-                                        onChange={(e) =>
-                                            form.setData(
-                                                'ends_at',
-                                                e.target.value,
-                                            )
+                                        onChange={(value) =>
+                                            form.setData('ends_at', value)
                                         }
+                                        clearable
                                     />
                                     <InputError message={form.errors.ends_at} />
                                 </div>

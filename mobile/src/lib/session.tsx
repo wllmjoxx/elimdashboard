@@ -10,7 +10,8 @@ import {
     useState,
 } from 'react';
 
-import { api, setToken, setUnauthorizedHandler } from './api';
+import { api, getToken, setToken, setUnauthorizedHandler } from './api';
+import { showInIsland } from './island';
 import { registerForPush, currentPushToken } from './push';
 import type { User } from './types';
 
@@ -46,7 +47,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }, [queryClient]);
 
     useEffect(() => {
-        setUnauthorizedHandler(() => void forget());
+        // Several requests can hear it at once: say it one time.
+        setUnauthorizedHandler(() => {
+            if (!getToken()) return;
+
+            showInIsland('Sesi Anda berakhir. Masuk kembali.', 'error');
+            void forget();
+        });
 
         void (async () => {
             const saved = await storage.getItemAsync(TOKEN_KEY);

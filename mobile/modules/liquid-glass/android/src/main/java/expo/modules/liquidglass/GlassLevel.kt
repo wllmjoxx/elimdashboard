@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import android.view.FrameMetrics
 import android.view.Window
@@ -20,15 +21,19 @@ import androidx.annotation.RequiresApi
  * SOLID: a nearly opaque panel, no work for the GPU.
  *
  * The first choice comes from the phone itself. While the app runs, the time
- * the GPU really needs per frame is watched, and a phone that cannot keep up
- * goes one level down.
+ * the GPU really needs per frame is watched, and a phone that keeps being too
+ * slow goes one level down for a day.
  */
 object GlassLevel {
   const val SOLID = 0
   const val BLUR = 1
   const val LENS = 2
 
-  private const val PREFS = "liquid-glass"
+  private const val PREFS = "liquid-glass-2"
+  private const val LOWERED_AT = "lowered-at"
+  private const val DAY = 24 * 60 * 60 * 1000L
+  private const val SETTLE = 6_000L // ms after opening that say nothing
+  private const val IN_A_ROW = 3 // slow windows before stepping down
   private const val WINDOW = 180 // frames looked at together
   private const val SLOW_SHARE = 0.25 // share of slow frames that is too much
   private const val BUDGET = 0.75 // of a frame's time, for the GPU alone
@@ -39,21 +44,34 @@ object GlassLevel {
 
   var onChange: ((Int) -> Unit)? = null
 
+  private var best = SOLID
+
   private var watching: Window? = null
   private var listener: Window.OnFrameMetricsAvailableListener? = null
   private var thread: HandlerThread? = null
 
   fun prepare(context: Context) {
     val app = context.applicationContext
-    val saved = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(key(), LENS)
-    var level = minOf(supported(app), saved)
+    best = supported(app)
+    var level = best
 
+    // A slow moment counts for a day, not for good: the phone may have been
+    // busy with something else.
+    val memory = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    if (System.currentTimeMillis() - memory.getLong(LOWERED_AT, 0L) < DAY) {
+      level = minOf(level, floor())
+    }
+
+    // Saving power: no light bending, the blur stays.
     if ((app.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isPowerSaveMode == true) {
-      level = minOf(level, BLUR - 1)
+      level = minOf(level, BLUR)
     }
 
     current = level
   }
+
+  /** A phone made for the lens never goes below blur. */
+  private fun floor() = if (best == LENS) BLUR else SOLID
 
   /** The glass went wrong on this phone: plain panels from now on. */
   fun giveUp(error: Throwable) {
@@ -76,11 +94,8 @@ object GlassLevel {
     }
   }
 
-  /** A system update can make a phone faster, so the memory is per version. */
-  private fun key() = "level-${Build.VERSION.SDK_INT}"
-
   fun watch(activity: Activity) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || current == SOLID || watching === activity.window) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || current <= floor() || watching === activity.window) {
       return
     }
 
@@ -95,11 +110,16 @@ object GlassLevel {
     val budget = (1_000_000_000.0 / minOf(rate, 60f) * BUDGET).toLong()
     var frames = 0
     var slow = 0
+    var row = 0
+    val since = SystemClock.uptimeMillis()
     val context = activity.applicationContext
 
     val metrics = Window.OnFrameMetricsAvailableListener { _, frame, _ ->
       // The first drawing of a screen is always slow and says nothing.
       if (frame.getMetric(FrameMetrics.FIRST_DRAW_FRAME) == 1L) return@OnFrameMetricsAvailableListener
+
+      // Starting the app is heavy work of its own.
+      if (SystemClock.uptimeMillis() - since < SETTLE) return@OnFrameMetricsAvailableListener
 
       frames++
       if (frame.getMetric(FrameMetrics.GPU_DURATION) > budget) slow++
@@ -108,7 +128,11 @@ object GlassLevel {
         val tooSlow = slow > WINDOW * SLOW_SHARE
         frames = 0
         slow = 0
-        if (tooSlow) stepDown(context)
+        row = if (tooSlow) row + 1 else 0
+        if (row >= IN_A_ROW) {
+          row = 0
+          stepDown(context)
+        }
       }
     }
 
@@ -119,10 +143,11 @@ object GlassLevel {
   }
 
   private fun stepDown(context: Context) {
-    if (current == SOLID) return
+    if (current <= floor()) return
 
     current -= 1
-    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(key(), current).apply()
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+      .putLong(LOWERED_AT, System.currentTimeMillis()).apply()
     onChange?.invoke(current)
   }
 

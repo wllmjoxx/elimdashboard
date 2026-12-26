@@ -2,6 +2,7 @@ import { router, useForm } from '@inertiajs/react';
 import { ChevronDown, ChevronUp, Minus, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { FormDialog } from '@/components/form-dialog';
+import { DateField, TimeField } from '@/components/date-field';
 import InputError from '@/components/input-error';
 import { SegmentedTabs } from '@/components/segmented-tabs';
 import { SelectField } from '@/components/select-field';
@@ -238,12 +239,11 @@ export function PostsDialog({
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="post-time">Jam mulai</Label>
-                            <Input
+                            <TimeField
                                 id="post-time"
-                                type="time"
                                 value={service.time}
-                                onChange={(e) =>
-                                    change(tab, { time: e.target.value })
+                                onChange={(value) =>
+                                    change(tab, { time: value })
                                 }
                             />
                             <InputError
@@ -267,15 +267,14 @@ export function PostsDialog({
                         {service.week === ONE_DATE ? (
                             <div className="grid gap-2">
                                 <Label htmlFor="post-date">Tanggal</Label>
-                                <Input
+                                <DateField
                                     id="post-date"
-                                    type="date"
                                     value={service.date ?? ''}
                                     // The month on screen is the one that follows.
                                     min={inMonth ? `${month}-01` : undefined}
                                     max={inMonth ? lastDay : undefined}
-                                    onChange={(e) =>
-                                        change(tab, { date: e.target.value })
+                                    onChange={(value) =>
+                                        change(tab, { date: value })
                                     }
                                 />
                                 <InputError

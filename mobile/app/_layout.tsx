@@ -16,20 +16,25 @@ import {
 import { DarkTheme, DefaultTheme } from 'expo-router/react-navigation';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef } from 'react';
-import { Alert, AppState, Platform, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
 
+import { Alert } from '@/lib/alert';
 import { headerOptions } from '@/components/navigation';
 import { GlassLevelProvider } from '@/components/glass';
 import { Island, IslandNews } from '@/components/island';
+import { Dialogs } from '@/components/dialogs';
 import { PermissionSheet } from '@/components/permission-sheet';
 import { PortalHost } from '@/components/portal';
+import { SessionGuard } from '@/components/session-guard';
+import { StartCover } from '@/components/start-cover';
 import { UploadTray } from '@/components/upload-tray';
 import { Band, Body, Button, FlameMark, Heading, Label } from '@/components/ui';
 import { ApiError, isOlder } from '@/lib/api';
 import { useAppConfig } from '@/lib/config';
 import { PortalProvider, usePortal } from '@/lib/portal';
 import { SessionProvider, useSession } from '@/lib/session';
+import { reportError } from '@/lib/errors';
 import { keepRunning } from '@/lib/keep-running';
 import { useVisits } from '@/lib/visits';
 import { space, usePalette } from '@/theme';
@@ -107,8 +112,9 @@ function useNotificationLinks() {
 /**
  * A page that breaks shows this instead of closing the app.
  */
-export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
     const c = usePalette();
+    const [code] = useState(() => reportError(error));
 
     useEffect(() => {
         void SplashScreen.hideAsync();
@@ -125,11 +131,16 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
         >
             <Band>
                 <Heading color={c.bandText}>Halaman ini bermasalah</Heading>
-                <Body muted>
-                    Coba buka lagi. Bila tetap terjadi, tutup aplikasi lalu buka
-                    kembali.
-                </Body>
+                <Body muted>{`Sudah kami catat dengan kode ${code}.`}</Body>
                 <Button title="Coba lagi" onPress={() => void retry()} />
+                <Button
+                    title="Ke Beranda"
+                    variant="outline"
+                    onPress={() => {
+                        router.replace('/');
+                        void retry();
+                    }}
+                />
             </Band>
         </View>
     );
@@ -174,6 +185,11 @@ function UpdateGate({ children }: { children: React.ReactNode }) {
         );
     }, [app, store, required, version]);
 
+    // This page comes in place of everything, the start screen included.
+    useEffect(() => {
+        if (required) void SplashScreen.hideAsync();
+    }, [required]);
+
     if (app && required) {
         return (
             <View
@@ -214,12 +230,6 @@ function Navigation() {
     const { placed } = usePortal();
 
     useEffect(() => keepRunning(), []);
-
-    useEffect(() => {
-        if (placed) {
-            void SplashScreen.hideAsync();
-        }
-    }, [placed]);
 
     return (
         <Stack screenOptions={headerOptions(c)}>
@@ -300,27 +310,6 @@ function Navigation() {
     );
 }
 
-/** Like the start screen: covers the pages until the first one is known. */
-function StartCover() {
-    const c = usePalette();
-    const { placed } = usePortal();
-
-    return placed ? null : (
-        <View
-            style={[
-                StyleSheet.absoluteFill,
-                {
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: c.background,
-                },
-            ]}
-        >
-            <FlameMark size={72} />
-        </View>
-    );
-}
-
 /** New personal notifications, on whatever page is open. */
 function Banners() {
     const { user } = useSession();
@@ -359,12 +348,14 @@ export default function RootLayout() {
                             <UpdateGate>
                                 <PortalProvider>
                                     <Navigation />
-                                    <StartCover />
                                     <UploadTray />
                                     <Banners />
                                     <PermissionSheet />
+                                    <SessionGuard />
                                     <PortalHost />
+                                    <Dialogs />
                                     <Island />
+                                    <StartCover />
                                 </PortalProvider>
                             </UpdateGate>
                         </View>

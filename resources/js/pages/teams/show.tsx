@@ -21,6 +21,7 @@ import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { FormDialog } from '@/components/form-dialog';
+import { DateField } from '@/components/date-field';
 import InputError from '@/components/input-error';
 import { PageHeader, SectionHeader } from '@/components/page-header';
 import { SegmentedTabs } from '@/components/segmented-tabs';
@@ -96,7 +97,7 @@ export default function TeamShow({ team, tab }: Props) {
                         },
                         {
                             href: 'absensi',
-                            label: 'Absensi',
+                            label: 'Kehadiran',
                             icon: ClipboardCheck,
                             show: team.abilities.includes('attendance'),
                         },
@@ -492,11 +493,11 @@ function EditMemberDialog({
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="edit-joined">Tanggal bergabung</Label>
-                <Input
+                <DateField
                     id="edit-joined"
-                    type="date"
                     value={form.data.joined_at}
-                    onChange={(e) => form.setData('joined_at', e.target.value)}
+                    onChange={(value) => form.setData('joined_at', value)}
+                    clearable
                 />
                 <InputError message={form.errors.joined_at} />
             </div>

@@ -3,6 +3,7 @@ import { SelectField } from '@/components/select-field';
 import { UserRound } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { PageHeader } from '@/components/page-header';
+import { DateField } from '@/components/date-field';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,7 +15,6 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { MemberAvatar } from '@/modules/members/avatar';
 import type { MemberProfile, ProfileOptions } from '@/modules/members/types';
@@ -157,16 +157,13 @@ export default function MemberShow({ profile, options, can }: Props) {
                                     <Label htmlFor="joined_at">
                                         Tanggal bergabung
                                     </Label>
-                                    <Input
+                                    <DateField
                                         id="joined_at"
-                                        type="date"
                                         value={form.data.joined_at}
-                                        onChange={(e) =>
-                                            form.setData(
-                                                'joined_at',
-                                                e.target.value,
-                                            )
+                                        onChange={(value) =>
+                                            form.setData('joined_at', value)
                                         }
+                                        clearable
                                     />
                                     <InputError
                                         message={form.errors.joined_at}

@@ -39,7 +39,7 @@ class Portals
             $portals[] = [
                 'key' => self::SERVICE,
                 'title' => 'Pelayanan',
-                'description' => $teams !== '' ? "Jadwal, absensi, dan tim Anda: {$teams}." : 'Jadwal, absensi, dan tim pelayanan Anda.',
+                'description' => $teams !== '' ? "Jadwal, kehadiran, dan tim Anda: {$teams}." : 'Jadwal, kehadiran, dan tim pelayanan Anda.',
             ];
         }
 

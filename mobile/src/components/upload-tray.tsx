@@ -15,6 +15,8 @@ import {
 } from '@/lib/uploads';
 import { radius, sf, space, usePalette } from '@/theme';
 
+import { GlassPane, glassShadow } from './glass';
+
 function remaining(job: UploadJob): string {
     if (job.speed <= 0) return 'menghitung…';
 
@@ -56,17 +58,10 @@ export function UploadTray() {
             <View
                 style={{
                     borderRadius: radius.card,
-                    backgroundColor: c.dark
-                        ? 'rgba(44,44,48,0.96)'
-                        : 'rgba(255,255,255,0.97)',
-                    shadowColor: '#000',
-                    shadowOpacity: 0.22,
-                    shadowRadius: 18,
-                    shadowOffset: { width: 0, height: 8 },
-                    elevation: 10,
-                    overflow: 'hidden',
+                    ...glassShadow(c),
                 }}
             >
+                <GlassPane radius={radius.card} dense />
                 <Pressable
                     onPress={() => setOpen((value) => !value)}
                     style={{

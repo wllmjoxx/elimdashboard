@@ -10,6 +10,7 @@ import {
 import { useState } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { FormDialog } from '@/components/form-dialog';
+import { TimeField } from '@/components/date-field';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
 import { StatCard } from '@/components/stat-card';
@@ -61,7 +62,7 @@ export default function TeamAttendance({
 
     return (
         <>
-            <Head title={`Absensi ${team.name}`} />
+            <Head title={`Kehadiran ${team.name}`} />
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <PageHeader
                     back={{
@@ -69,7 +70,7 @@ export default function TeamAttendance({
                         label: team.name,
                     }}
                     icon={ClipboardCheck}
-                    title={`Absensi ${team.name}`}
+                    title={`Kehadiran ${team.name}`}
                     description={`Pengingat H-${reminders.reminder_days}, pukul ${reminders.reminder_time}`}
                     actions={
                         <>
@@ -241,7 +242,7 @@ function CorrectDialog({
     return (
         <FormDialog
             onClose={onClose}
-            title={`Koreksi absensi ${row.name}`}
+            title={`Koreksi kehadiran ${row.name}`}
             description={`${row.position} · ${row.event} ${row.dateLabel}. Petugas diberi tahu.`}
             onSubmit={submit}
             processing={form.processing}
@@ -318,13 +319,10 @@ function RemindersDialog({
             </div>
             <div className="grid gap-1">
                 <Label htmlFor="reminder-time">Jam kirim</Label>
-                <Input
+                <TimeField
                     id="reminder-time"
-                    type="time"
                     value={form.data.reminder_time}
-                    onChange={(e) =>
-                        form.setData('reminder_time', e.target.value)
-                    }
+                    onChange={(value) => form.setData('reminder_time', value)}
                 />
                 <InputError message={form.errors.reminder_time} />
             </div>

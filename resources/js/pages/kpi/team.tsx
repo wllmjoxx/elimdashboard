@@ -10,6 +10,7 @@ import {
 import { Fragment, useState } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { FormDialog } from '@/components/form-dialog';
+import { DateField } from '@/components/date-field';
 import InputError from '@/components/input-error';
 import { PageHeader, SectionHeader } from '@/components/page-header';
 import { StatCard } from '@/components/stat-card';
@@ -386,13 +387,10 @@ function NoteDialog({
                 </div>
                 <div className="grid gap-1">
                     <Label htmlFor="note-date">Tanggal</Label>
-                    <Input
+                    <DateField
                         id="note-date"
-                        type="date"
                         value={form.data.occurred_on}
-                        onChange={(e) =>
-                            form.setData('occurred_on', e.target.value)
-                        }
+                        onChange={(value) => form.setData('occurred_on', value)}
                     />
                     <InputError message={form.errors.occurred_on} />
                 </div>

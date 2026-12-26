@@ -153,7 +153,7 @@ class RosterSheet
 
                 return new FormulaCell(
                     "=IF(SUMPRODUCT((\${$start}\$4:\${$end}\$4={$column}\$4)*({$all}<>\"\")*(COUNTIF({$own},{$all})>0))>COUNTA({$own}),\"Jadwal bentrok\","
-                        ."IF(COUNTA({$own})<{$takes},({$takes}-COUNTA({$own}))&\" not assigned\",\"Lengkap\"))",
+                        ."IF(COUNTA({$own})<{$takes},({$takes}-COUNTA({$own}))&\" belum diassign\",\"Lengkap\"))",
                     $plain->setCellAlignment(CellAlignment::CENTER),
                 );
             })->all(),

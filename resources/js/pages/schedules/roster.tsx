@@ -20,6 +20,7 @@ import { showInIsland } from '@/lib/island';
 import { EmptyState } from '@/components/empty-state';
 import { FormDialog } from '@/components/form-dialog';
 import { SelectField } from '@/components/select-field';
+import { DateField, TimeField } from '@/components/date-field';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -621,7 +622,7 @@ export default function RosterPage(props: Props) {
                                                     {need.people.length ===
                                                         0 && (
                                                         <span className="text-sm text-muted-foreground">
-                                                            Not assigned
+                                                            Belum diassign
                                                         </span>
                                                     )}
                                                 </div>
@@ -783,11 +784,11 @@ function EventDialog({
     ) => (
         <div className="grid gap-2">
             <Label htmlFor={`ev-${key}`}>{label}</Label>
-            <Input
+            <TimeField
                 id={`ev-${key}`}
-                type="time"
                 value={form.data[key]}
-                onChange={(e) => form.setData(key, e.target.value)}
+                onChange={(value) => form.setData(key, value)}
+                clearable={key !== 'starts_at'}
             />
         </div>
     );
@@ -812,11 +813,10 @@ function EventDialog({
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="ev-date">Tanggal</Label>
-                    <Input
+                    <DateField
                         id="ev-date"
-                        type="date"
                         value={form.data.date}
-                        onChange={(e) => form.setData('date', e.target.value)}
+                        onChange={(value) => form.setData('date', value)}
                     />
                     <InputError message={form.errors.date} />
                 </div>

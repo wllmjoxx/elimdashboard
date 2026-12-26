@@ -4,6 +4,7 @@ import { CalendarClock, Eye, EyeOff, Plus, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { PageHeader } from '@/components/page-header';
+import { TimeField } from '@/components/date-field';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -103,11 +104,10 @@ function ScheduleFields({
                 <Label htmlFor={`${idPrefix}-time`} className="text-xs">
                     Jam (WIB)
                 </Label>
-                <Input
+                <TimeField
                     id={`${idPrefix}-time`}
-                    type="time"
                     value={data.start_time}
-                    onChange={(e) => setData('start_time', e.target.value)}
+                    onChange={(value) => setData('start_time', value)}
                 />
                 <InputError message={errors.start_time} />
             </div>

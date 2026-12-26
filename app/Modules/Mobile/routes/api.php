@@ -2,6 +2,7 @@
 
 use App\Modules\Mobile\Http\Controllers\AuthController;
 use App\Modules\Mobile\Http\Controllers\ContentController;
+use App\Modules\Mobile\Http\Controllers\CrashController;
 use App\Modules\Mobile\Http\Controllers\DeviceController;
 use App\Modules\Mobile\Http\Controllers\NotificationController;
 use App\Modules\Mobile\Http\Controllers\PrayerController;
@@ -68,6 +69,9 @@ Route::prefix('auth')->name('auth.')->controller(AuthController::class)->group(f
 
 // Push notifications: guests may register a phone too.
 Route::put('/device', [DeviceController::class, 'update'])->middleware('throttle:mobile-devices')->name('device.update');
+// A page of the app broke.
+Route::post('/galat', CrashController::class)->middleware('throttle:10,60')->name('crash');
+
 Route::delete('/device', [DeviceController::class, 'destroy'])->name('device.destroy');
 
 if ($enabled('testimonies')) {

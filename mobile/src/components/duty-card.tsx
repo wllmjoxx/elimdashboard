@@ -283,8 +283,8 @@ export function PostList({
                                 }}
                             >
                                 {post.names.length === 0
-                                    ? 'Not assigned'
-                                    : `${post.missing} not assigned`}
+                                    ? 'Belum diassign'
+                                    : `${post.missing} belum diassign`}
                             </Text>
                         ) : null}
                         {post.notes?.map((note) => (

@@ -163,8 +163,8 @@ class CheckIns
         AuditLog::record('attendance.corrected', $assignment, ['late_minutes' => $lateMinutes, 'note' => $note]);
 
         $assignment->user?->notify(new ScheduleNotification(
-            'Absensi Anda dikoreksi',
-            "{$by->name} mengoreksi absensi Anda: ".($lateMinutes === null ? 'tidak hadir' : ($lateMinutes > 0 ? "hadir, telat {$lateMinutes} menit" : 'hadir tepat waktu'))." ({$note}).",
+            'Kehadiran Anda dikoreksi',
+            "{$by->name} mengoreksi kehadiran Anda: ".($lateMinutes === null ? 'tidak hadir' : ($lateMinutes > 0 ? "hadir, telat {$lateMinutes} menit" : 'hadir tepat waktu'))." ({$note}).",
             route('attendance.mine'),
             '/pelayan/absen',
         ));

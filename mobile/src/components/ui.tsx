@@ -534,7 +534,8 @@ export function FlameMark({
     const logo = useAppConfig().data?.logoUrl;
     const forDark = ground.color !== '#ffffff';
     const tile = forDark !== (onDark || c.dark);
-    const inner = tile ? Math.round(size * 0.8) : size;
+    // Room around it, as on the launcher icon.
+    const inner = tile ? Math.round(size * 0.66) : size;
 
     return (
         <View
@@ -1401,7 +1402,11 @@ export function MenuItem({
                 minHeight: detail || eyebrow ? 66 : 54,
                 paddingHorizontal: space.lg,
                 paddingVertical: space.md - 1,
-                backgroundColor: pressed ? c.pressed : c.card,
+                backgroundColor: pressed
+                    ? c.pressed
+                    : grouped
+                      ? 'transparent'
+                      : c.card,
                 ...(grouped ? null : { borderRadius: radius.card }),
             })}
         >

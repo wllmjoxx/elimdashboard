@@ -106,7 +106,7 @@ export default function TeamRosterScreen() {
                     detail={`Mulai ${event.startsAt.replace(':', '.')} · tiba ${event.arriveBy.replace(':', '.')}`}
                     status={
                         shortBy(event)
-                            ? `${shortBy(event)} not assigned`
+                            ? `${shortBy(event)} belum diassign`
                             : undefined
                     }
                     statusTone="danger"
