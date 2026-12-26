@@ -181,31 +181,20 @@ export function PostsDialog({
             submitLabel="Simpan posisi"
             size="lg"
         >
-            <div className="flex flex-wrap gap-2" role="tablist">
-                {services.map((s, index) => (
-                    <button
-                        key={index}
-                        type="button"
-                        role="tab"
-                        aria-selected={index === tab}
-                        onClick={() => setTab(index)}
-                        className={cn(
-                            'rounded-full px-4 py-2 text-sm font-medium transition-colors',
-                            index === tab
-                                ? 'bg-primary text-primary-foreground'
-                                : 'bg-muted hover:bg-muted/70',
-                        )}
-                    >
-                        {s.name || 'Ibadah'}{' '}
-                        <span className="tabular-nums opacity-70">
-                            {postTotal(s)}
-                        </span>
-                    </button>
-                ))}
+            <div className="flex flex-wrap items-center gap-2">
+                <SegmentedTabs
+                    className="bg-muted shadow-none"
+                    value={String(tab)}
+                    onChange={(key) => setTab(Number(key))}
+                    tabs={services.map((s, index) => ({
+                        key: String(index),
+                        title: s.name || 'Ibadah',
+                        count: postTotal(s),
+                    }))}
+                />
                 <Button
                     type="button"
                     variant="outline"
-                    className="rounded-full"
                     onClick={() => {
                         form.setData('services', [
                             ...services,

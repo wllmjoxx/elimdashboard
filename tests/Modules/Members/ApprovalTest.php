@@ -9,6 +9,7 @@ use App\Modules\Core\Models\Church;
 use App\Modules\Members\Enums\MemberStatus;
 use App\Modules\Members\Http\Controllers\SetPasswordController;
 use App\Modules\Members\Models\Member;
+use App\Modules\Members\Notifications\AccountInvitation;
 use App\Modules\Members\Notifications\RegistrationApproved;
 use App\Modules\Members\Notifications\RegistrationNeedsInfo;
 use App\Modules\Members\Notifications\RegistrationRejected;
@@ -128,6 +129,46 @@ class ApprovalTest extends TestCase
         $this->actingAs($this->staff(Role::PrayerTeam, $this->elim))
             ->post(route('members.approve', $member))
             ->assertForbidden();
+    }
+
+    public function test_admin_invites_someone_who_only_chooses_a_password(): void
+    {
+        $admin = $this->staff(Role::Admin, $this->elim);
+        $data = ['name' => 'Oma Ruth', 'email' => 'Ruth@example.com', 'phone' => '0812 3456 7890', 'church_id' => $this->other->id];
+
+        $this->actingAs($admin)->post(route('members.invite.store'), $data)->assertSessionHasNoErrors();
+        $member = Member::query()->where('email', 'ruth@example.com')->sole();
+        // Always the Admin's own branch.
+        $this->assertSame([$this->elim->id, MemberStatus::Active, null], [$member->church_id, $member->status, $member->email_verified_at]);
+        $this->assertTrue($member->hasRole(Role::Member->value));
+
+        $link = null;
+        Notification::assertSentTo($member, AccountInvitation::class, function (AccountInvitation $notification) use ($member, &$link) {
+            return str_contains($link = $notification->toMail($member)->actionUrl, '/set-password/'.$member->id);
+        });
+
+        $this->post(route('members.invite.store'), $data)->assertSessionHasErrors(['email' => 'Email ini sudah terdaftar.']);
+        $this->post(route('members.invite.resend', $member))->assertSessionHasErrors('member');
+        $this->travel(6)->minutes();
+        $this->post(route('members.invite.resend', $member))->assertSessionHasNoErrors();
+        Notification::assertSentToTimes($member, AccountInvitation::class, 2);
+
+        auth()->logout();
+        $this->post($link, ['password' => 'Rahasia-123-abc', 'password_confirmation' => 'Rahasia-123-abc'])->assertRedirect(route('dashboard'));
+        $this->assertNotNull($member->fresh()->email_verified_at);
+        $this->actingAs($admin)->post(route('members.invite.resend', $member))->assertSessionHasErrors('member');
+    }
+
+    public function test_only_those_who_approve_may_invite(): void
+    {
+        $data = ['name' => 'Oma Ruth', 'email' => 'ruth@example.com'];
+        $this->post(route('members.invite.store'), $data)->assertRedirect(route('login'));
+        $this->actingAs($this->staff(Role::PrayerTeam, $this->elim))->post(route('members.invite.store'), $data)->assertForbidden();
+
+        $far = $this->pending($this->other);
+        $far->forceFill(['status' => MemberStatus::Active, 'email_verified_at' => null])->save();
+        $this->actingAs($this->staff(Role::Admin, $this->elim))->post(route('members.invite.resend', $far))->assertForbidden();
+        Notification::assertNothingSent();
     }
 
     public function test_only_pending_registrations_can_be_reviewed(): void

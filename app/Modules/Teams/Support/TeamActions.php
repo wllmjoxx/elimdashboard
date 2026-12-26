@@ -103,7 +103,7 @@ class TeamActions
 
         if ($before !== [$level, $member->team_role_id]) {
             $role = $member->team_role_id === null ? null : $team->roles()->find($member->team_role_id)?->name;
-            TeamOversight::tell($team, $team->church_id, $user, 'Peran diubah', "{$user->name} mengubah peran ".($member->user?->name ?? $member->email)." dari {$before[0]->label()} menjadi {$level->label()}".($role !== null ? " dengan akses lanjutan \"{$role}\"" : '').'.');
+            TeamOversight::tell($team, $team->church_id, $user, 'Role diubah', "{$user->name} mengubah role ".($member->user?->name ?? $member->email)." dari {$before[0]->label()} menjadi {$level->label()}".($role !== null ? " dengan akses lanjutan \"{$role}\"" : '').'.');
         }
 
         AuditLog::record('teams.member.updated', $member, ['level' => $level->value, 'team_role_id' => $member->team_role_id]);

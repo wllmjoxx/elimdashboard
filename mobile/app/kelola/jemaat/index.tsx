@@ -82,7 +82,7 @@ export default function MembersAdmin() {
             refreshing={list.isRefetching}
             onRefresh={() => void list.refetch()}
         >
-            <Stack.Screen options={{ title: 'Jemaat' }} />
+            <Stack.Screen options={{ title: 'Pengguna' }} />
             <Chips
                 options={(list.data?.statuses ?? []).map((s) => ({
                     value: s.value,

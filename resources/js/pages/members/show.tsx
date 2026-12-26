@@ -220,5 +220,5 @@ export default function MemberShow({ profile, options, can }: Props) {
 }
 
 MemberShow.layout = {
-    breadcrumbs: [{ title: 'Jemaat', href: '/admin/members' }],
+    breadcrumbs: [{ title: 'Pengguna', href: '/admin/members' }],
 };

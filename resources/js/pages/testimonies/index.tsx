@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
+import { SegmentedTabs } from '@/components/segmented-tabs';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -265,32 +266,16 @@ export default function TestimoniesIndex({
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <PageHeader icon={MessageSquareQuote} title="Kesaksian" />
 
-                <nav
+                <SegmentedTabs
                     aria-label="Status kesaksian"
-                    className="flex flex-wrap gap-2"
-                >
-                    {statuses.map((item) => (
-                        <Link
-                            key={item.value}
-                            href={index.url({ query: { status: item.value } })}
-                            preserveScroll
-                            aria-current={
-                                item.value === status ? 'page' : undefined
-                            }
-                            className={cn(
-                                'inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
-                                item.value === status
-                                    ? 'border-primary bg-primary text-primary-foreground'
-                                    : 'hover:bg-muted',
-                            )}
-                        >
-                            {item.label}
-                            <span className="tabular-nums opacity-80">
-                                {item.count}
-                            </span>
-                        </Link>
-                    ))}
-                </nav>
+                    value={status}
+                    tabs={statuses.map((item) => ({
+                        key: item.value,
+                        title: item.label,
+                        count: item.count,
+                        href: index.url({ query: { status: item.value } }),
+                    }))}
+                />
 
                 {testimonies.data.length === 0 ? (
                     <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">

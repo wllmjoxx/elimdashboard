@@ -10,9 +10,9 @@ Route::controller(ScheduleApiController::class)->prefix('pelayanan')->middleware
     Route::get('/jadwal', 'mine')->name('mine');
     Route::post('/jadwal/tukar', 'requestSwap')->middleware('throttle:service-mail')->name('swaps.store');
     Route::post('/jadwal/tukar/{swap}/jawab', 'answerSwap')->middleware('throttle:service-mail')->name('swaps.answer');
-    Route::post('/jadwal/tukar/{swap}/batal', 'cancelSwap')->name('swaps.cancel');
+    Route::post('/jadwal/tukar/{swap}/batal', 'cancelSwap')->middleware('throttle:service-mail')->name('swaps.cancel');
     Route::post('/jadwal/izin', 'requestLeave')->middleware('throttle:service-mail')->name('leaves.store');
-    Route::post('/jadwal/izin/{leave}/batal', 'cancelLeave')->name('leaves.cancel');
+    Route::post('/jadwal/izin/{leave}/batal', 'cancelLeave')->middleware('throttle:service-mail')->name('leaves.cancel');
 
     Route::get('/tim/{team}/jadwal', 'roster')->name('roster');
     Route::post('/tim/{team}/jadwal/setujui', 'approve')->middleware('throttle:service-mail')->name('approve');

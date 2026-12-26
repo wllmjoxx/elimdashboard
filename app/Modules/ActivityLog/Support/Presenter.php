@@ -48,6 +48,8 @@ class Presenter
         'schedules.leave.requested' => 'Mengajukan izin',
         'schedules.roster.approved' => 'Menyetujui jadwal',
         'schedules.roster.published' => 'Menerbitkan jadwal',
+        'members.invited' => 'Mengundang jemaat',
+        'members.invite_resent' => 'Mengirim ulang undangan jemaat',
         'schedules.roster.rejected' => 'Menolak jadwal',
         'schedules.roster.withdrawn' => 'Menarik jadwal yang sudah terbit',
         'schedules.roster.submitted' => 'Mengajukan jadwal',
