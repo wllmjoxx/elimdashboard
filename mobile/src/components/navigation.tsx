@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack } from 'expo-router';
 import { Tabs } from 'expo-router/tabs';
 import { type ComponentProps, useEffect, useRef, useState } from 'react';
@@ -9,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sf, space, usePalette, type Palette } from '@/theme';
 
 import { GlassPane, glassShadow } from './glass';
+import { TopVeil } from './top-veil';
 import { TabBarInset } from './tab-inset';
 import { tap } from './tap';
 
@@ -28,23 +28,13 @@ type HeaderProps = {
 function GlassHeader({ title, onBack, right }: HeaderProps) {
     const c = usePalette();
     const insets = useSafeAreaInsets();
-    const page = c.dark ? '0,0,0' : '242,242,247';
-
     return (
         <View
             pointerEvents="box-none"
             style={{ height: insets.top + HEADER_HEIGHT }}
         >
-            <LinearGradient
-                pointerEvents="none"
-                colors={[
-                    `rgb(${page})`,
-                    `rgba(${page},0.93)`,
-                    `rgba(${page},0)`,
-                ]}
-                locations={[0, 0.5, 1]}
-                style={[StyleSheet.absoluteFill, { bottom: -space.xl }]}
-            />
+            {/* Closed down to below the words of the title. */}
+            <TopVeil solid={insets.top + HEADER_HEIGHT / 2 + 15} />
             <View
                 pointerEvents="box-none"
                 style={{

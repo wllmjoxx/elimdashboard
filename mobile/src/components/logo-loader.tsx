@@ -25,7 +25,7 @@ const REST = 0.8;
  * sways, and starts again. The clear logo behind shows what will be filled.
  */
 export function LogoLoader() {
-    const { source, placeholder, tile } = useLogo();
+    const { source, placeholder, tile } = useLogo({ bare: true });
     const logo = tile ? Math.round(SIZE * 0.8) : Math.round(SIZE * 0.96);
     const seen = useSharedValue(0);
     const round = useSharedValue(0);

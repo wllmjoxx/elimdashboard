@@ -52,6 +52,7 @@ class ContentController extends Controller
             // The church's own logo, shown everywhere in the app.
             'logoUrl' => Branding::for(request()->user())['logoUrl'] ?? null,
             'logoIsLight' => Branding::logoIsLight(request()->user()),
+            'logoThemed' => Branding::themed(request()->user()),
             'googleSignIn' => GoogleSignIn::enabled(),
             'churches' => Church::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'defaultChurchId' => Church::default()?->id,

@@ -829,7 +829,6 @@ function AccessTab({ team }: { team: TeamDetail }) {
             <div>
                 <h2 className="font-semibold">Yang boleh dilakukan Pengurus</h2>
                 <p className="text-sm text-muted-foreground">
-                    Centang semua untuk menyamakan akses Pengurus dengan Ketua.
                     Hanya Ketua, Koordinator, dan Kepala Bidang yang dapat
                     mengubahnya.
                 </p>
@@ -844,18 +843,6 @@ function AccessTab({ team }: { team: TeamDetail }) {
                 <div className="flex gap-3">
                     <Button type="submit" disabled={form.processing}>
                         Simpan akses
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() =>
-                            form.setData(
-                                'abilities',
-                                team.allAbilities.map((option) => option.value),
-                            )
-                        }
-                    >
-                        Samakan dengan Ketua
                     </Button>
                 </div>
             )}
