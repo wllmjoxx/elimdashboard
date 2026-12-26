@@ -36,6 +36,8 @@ class TeamsApiTest extends TeamsTestCase
         $leader = $this->serving(TeamLevel::Leader);
         $headers = $this->tokenFor($leader);
 
+        $this->getJson("/api/v1/pelayanan/tim/{$this->team->id}/anggota/calon", $headers)->assertOk()->assertJsonStructure(['people', 'more', 'email']);
+
         $this->postJson("/api/v1/pelayanan/tim/{$this->team->id}/anggota/cek", ['emails' => 'x@example.com'], $headers)
             ->assertOk()
             ->assertJsonPath('results.0.status', 'unregistered')

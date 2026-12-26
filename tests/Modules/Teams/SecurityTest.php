@@ -184,9 +184,9 @@ class SecurityTest extends TeamsTestCase
         $this->actingAs($this->leader);
 
         for ($i = 0; $i < 10; $i++) {
-            $this->post(route('teams.members.check', $this->team), ['emails' => "a{$i}@example.com"])->assertStatus(302);
+            $this->post(route('teams.members.store', $this->team), ['emails' => "a{$i}@example.com"])->assertStatus(302);
         }
-        $this->post(route('teams.members.check', $this->team), ['emails' => 'b@example.com'])->assertTooManyRequests();
+        $this->post(route('teams.members.store', $this->team), ['emails' => 'b@example.com'])->assertTooManyRequests();
 
         $token = app(MobileTokens::class)->issue($this->servant, 'Tes')['token'];
         for ($i = 0; $i < 10; $i++) {

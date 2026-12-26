@@ -4,7 +4,6 @@ import {
     CalendarDays,
     CalendarOff,
     ChevronRight,
-    CircleAlert,
     CircleCheck,
     CircleX,
     ClipboardCheck,
@@ -32,7 +31,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import type {
-    EmailCheckResult,
     Option,
     TeamDetail,
     TeamMemberRow,
@@ -42,6 +40,11 @@ import { formatDate } from '@/modules/teams/types';
 import { officerAccess } from '@/routes/teams';
 import * as members from '@/routes/teams/members';
 import * as roles from '@/routes/teams/roles';
+import {
+    MemberPicker,
+    nobody,
+    type Picked,
+} from '@/modules/teams/member-picker';
 import { ask } from '@/lib/ask';
 import { showInIsland } from '@/lib/island';
 
@@ -50,7 +53,6 @@ type Tab = 'anggota' | 'peran' | 'akses';
 type Props = {
     team: TeamDetail;
     tab: Tab;
-    emailCheck: { emails: string; results: EmailCheckResult[] } | null;
 };
 
 const tabs: { key: Tab; title: string }[] = [
@@ -60,7 +62,7 @@ const tabs: { key: Tab; title: string }[] = [
 ];
 
 /** One team: members by email, custom roles, and what Pengurus may do. */
-export default function TeamShow({ team, tab, emailCheck }: Props) {
+export default function TeamShow({ team, tab }: Props) {
     const [current, setCurrent] = useState<Tab>(tab);
 
     return (
@@ -139,9 +141,7 @@ export default function TeamShow({ team, tab, emailCheck }: Props) {
                     onChange={setCurrent}
                 />
 
-                {current === 'anggota' && (
-                    <MembersTab team={team} emailCheck={emailCheck} />
-                )}
+                {current === 'anggota' && <MembersTab team={team} />}
                 {current === 'peran' && <RolesTab team={team} />}
                 {current === 'akses' && <AccessTab team={team} />}
             </div>
@@ -153,52 +153,36 @@ TeamShow.layout = {
     breadcrumbs: [{ title: 'Beranda Pelayanan', href: '/pelayanan' }],
 };
 
-const checkStyle: Record<
-    EmailCheckResult['status'],
-    { icon: typeof CircleCheck; className: string }
-> = {
-    ready: { icon: CircleCheck, className: 'text-foreground' },
-    pending: { icon: CircleAlert, className: 'text-foreground' },
-    unregistered: { icon: MailPlus, className: 'text-foreground' },
-    already: { icon: CircleAlert, className: 'text-muted-foreground' },
-    blocked: { icon: CircleX, className: 'text-destructive' },
-    invalid: { icon: CircleX, className: 'text-destructive' },
-};
-
-function MembersTab({
-    team,
-    emailCheck,
-}: {
-    team: TeamDetail;
-    emailCheck: Props['emailCheck'];
-}) {
+function MembersTab({ team }: { team: TeamDetail }) {
     const approvedRoles = team.roles.filter(
         (role) => role.status === 'approved',
     );
     const form = useForm({
-        emails: emailCheck?.emails ?? '',
+        user_ids: [] as number[],
+        emails: [] as string[],
         level: team.levels.at(-1)?.value ?? 'member',
         team_role_id: '',
     });
     const [editing, setEditing] = useState<TeamMemberRow | null>(null);
-    const [adding, setAdding] = useState(emailCheck !== null);
-    const results = emailCheck?.results ?? [];
-    const addable = results.filter((result) => result.canAdd).length;
-    const checkedCurrent = emailCheck?.emails === form.data.emails;
+    const [adding, setAdding] = useState(false);
+    const [picked, setPicked] = useState<Picked>(nobody);
+    const count = picked.people.length + picked.invites.length;
 
-    const check = () =>
-        form.post(members.check.url(team.id), {
-            preserveScroll: true,
-            preserveState: true,
-        });
+    const close = () => {
+        setAdding(false);
+        setPicked(nobody);
+        form.clearErrors();
+    };
 
     const add = () => {
+        form.transform((data) => ({
+            ...data,
+            user_ids: picked.people.map((person) => person.id),
+            emails: picked.invites,
+        }));
         form.post(members.store.url(team.id), {
             preserveScroll: true,
-            onSuccess: () => {
-                form.reset('emails');
-                setAdding(false);
-            },
+            onSuccess: close,
         });
     };
 
@@ -245,47 +229,28 @@ function MembersTab({
 
             {adding && (
                 <FormDialog
-                    onClose={() => setAdding(false)}
+                    onClose={close}
                     title="Tambah anggota"
-                    description="Pisahkan dengan koma atau baris baru, lalu cek dulu."
                     onSubmit={add}
                     processing={form.processing}
-                    canSubmit={checkedCurrent && addable > 0}
+                    canSubmit={count > 0}
                     submitLabel={
                         <>
                             <Plus />
-                            Tambahkan
-                            {checkedCurrent &&
-                                addable > 0 &&
-                                ` ${addable} orang`}
+                            Tambahkan{count > 0 && ` ${count} orang`}
                         </>
                     }
                     size="lg"
                 >
                     <div className="grid gap-2">
-                        <Label htmlFor="emails">Email</Label>
-                        <textarea
-                            id="emails"
-                            rows={3}
-                            value={form.data.emails}
-                            onChange={(e) =>
-                                form.setData('emails', e.target.value)
-                            }
-                            placeholder="nama@email.com, nama2@email.com"
-                            className="min-h-20 rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        <MemberPicker
+                            teamId={team.id}
+                            value={picked}
+                            onChange={setPicked}
                         />
-                        <InputError message={form.errors.emails} />
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="justify-self-start"
-                            onClick={check}
-                            disabled={
-                                form.processing || !form.data.emails.trim()
-                            }
-                        >
-                            Cek email
-                        </Button>
+                        <InputError
+                            message={form.errors.user_ids ?? form.errors.emails}
+                        />
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div className="grid gap-2">
@@ -326,43 +291,6 @@ function MembersTab({
                             />
                         </div>
                     </div>
-
-                    {checkedCurrent && results.length > 0 && (
-                        <ul className="flex flex-col divide-y rounded-lg border">
-                            {results.map((result) => {
-                                const style = checkStyle[result.status];
-                                const Icon = style.icon;
-
-                                return (
-                                    <li
-                                        key={result.email}
-                                        className="flex items-start gap-3 px-3 py-2 text-sm"
-                                    >
-                                        <Icon
-                                            className={cn(
-                                                'mt-0.5 size-4 shrink-0',
-                                                style.className,
-                                            )}
-                                        />
-                                        <div>
-                                            <span className="font-medium">
-                                                {result.email}
-                                            </span>
-                                            {result.name && (
-                                                <span className="text-muted-foreground">
-                                                    {' '}
-                                                    · {result.name}
-                                                </span>
-                                            )}
-                                            <p className="text-muted-foreground">
-                                                {result.message}
-                                            </p>
-                                        </div>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    )}
                 </FormDialog>
             )}
 

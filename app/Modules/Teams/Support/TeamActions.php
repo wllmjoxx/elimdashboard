@@ -24,6 +24,7 @@ class TeamActions
         private readonly TeamAccess $access,
         private readonly TeamInvites $invites,
         private readonly TeamRoles $roles,
+        private readonly TeamCandidates $candidates,
     ) {}
 
     public function authorize(bool $allowed): void
@@ -47,6 +48,16 @@ class TeamActions
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public function candidates(Team $team, User $user, ?string $search): array
+    {
+        $this->requireAbility($user, $team, TeamAbility::Members);
+
+        return $this->candidates->search($team, $user, (string) $search);
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array{message: string, results: list<array<string, mixed>>}
      */
@@ -56,7 +67,9 @@ class TeamActions
 
         $level = TeamLevel::tryFrom((string) ($data['level'] ?? '')) ?? TeamLevel::Member;
         $roleId = $this->roleId($team, $data['team_role_id'] ?? null);
-        $results = $this->invites->add($team, $this->emails($data['emails'] ?? ''), $level, $roleId, $user);
+        $chosen = $this->candidates->emails($team, $user, $data['user_ids'] ?? []);
+        $typed = $data['emails'] ?? [];
+        $results = $this->invites->add($team, $this->emails([...$chosen, ...(is_array($typed) ? $typed : $this->invites->parse((string) $typed))]), $level, $roleId, $user);
 
         $added = collect($results)->where('canAdd', true);
         $invited = $added->where('status', TeamInvites::UNREGISTERED)->count();

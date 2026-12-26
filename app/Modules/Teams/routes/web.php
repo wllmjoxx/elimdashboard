@@ -52,7 +52,7 @@ Route::middleware(['auth', 'verified', 'throttle:service'])->group(function () {
             ->scopeBindings()
             ->group(function () {
                 Route::get('/', 'show')->name('show');
-                Route::post('/anggota/cek', 'checkEmails')->middleware('throttle:service-mail')->name('members.check');
+                Route::get('/anggota/calon', 'candidates')->name('members.candidates');
                 Route::post('/anggota', 'addMembers')->middleware('throttle:service-mail')->name('members.store');
                 Route::put('/anggota/{member}', 'updateMember')->name('members.update');
                 Route::post('/anggota/{member}/undang-ulang', 'resendInvite')->middleware('throttle:service-mail')->name('members.resend');

@@ -12,6 +12,7 @@ use App\Modules\Teams\Models\TeamRole;
 use App\Modules\Teams\Support\TeamAccess;
 use App\Modules\Teams\Support\TeamActions;
 use App\Modules\Teams\Support\TeamPresenter;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -36,19 +37,16 @@ class TeamController extends Controller
         return Inertia::render('teams/show', [
             'team' => $this->presenter->detail($team, $request->user()),
             'tab' => in_array($request->query('tab'), ['anggota', 'peran', 'akses'], true) ? $request->query('tab') : 'anggota',
-            'emailCheck' => $request->session()->get('emailCheck'),
             'flash' => $request->session()->get('status'),
         ]);
     }
 
-    public function checkEmails(Request $request, Team $team): RedirectResponse
+    /** Who can be added, for the picker. */
+    public function candidates(Request $request, Team $team): JsonResponse
     {
-        $data = $request->validate(['emails' => ['required']]);
+        $data = $request->validate(['cari' => ['nullable', 'string', 'max:100']]);
 
-        return back()->with('emailCheck', [
-            'emails' => is_array($data['emails']) ? implode("\n", $data['emails']) : $data['emails'],
-            'results' => $this->actions->check($team, $request->user(), $data['emails']),
-        ]);
+        return response()->json($this->actions->candidates($team, $request->user(), $data['cari'] ?? null));
     }
 
     public function addMembers(AddMembersRequest $request, Team $team): RedirectResponse

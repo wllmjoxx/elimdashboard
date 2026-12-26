@@ -183,6 +183,7 @@ export default function SettingsScreen() {
                             key={key}
                             icon={looks[key].icon}
                             title={looks[key].label}
+                            chevron={false}
                             accessory={
                                 appearance === key ? (
                                     <Ionicons

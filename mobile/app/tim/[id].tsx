@@ -1,6 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import {
+    keepPreviousData,
+    useMutation,
+    useQuery,
+    useQueryClient,
+} from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import {
@@ -148,13 +154,11 @@ export default function TeamScreen() {
     );
 }
 
-const tone: Record<EmailCheckResult['status'], 'success' | 'info' | 'error'> = {
-    ready: 'success',
-    pending: 'info',
-    unregistered: 'info',
-    already: 'info',
-    blocked: 'error',
-    invalid: 'error',
+type Candidate = {
+    id: number;
+    name: string;
+    email: string;
+    pending: boolean;
 };
 
 function Members({
@@ -172,30 +176,53 @@ function Members({
         setManaging(null);
         run();
     };
-    const [emails, setEmails] = useState('');
+    const [search, setSearch] = useState('');
+    const [asked, setAsked] = useState('');
+    const [people, setPeople] = useState<Candidate[]>([]);
+    const [invites, setInvites] = useState<string[]>([]);
     const [level, setLevel] = useState(team.levels.at(-1)?.value ?? 'member');
-    const [results, setResults] = useState<{
-        emails: string;
-        items: EmailCheckResult[];
-    } | null>(null);
-    const check = useMutation({
-        mutationFn: () =>
-            api<{ results: EmailCheckResult[] }>(
-                `/pelayanan/tim/${team.id}/anggota/cek`,
-                { method: 'POST', body: { emails } },
+    const count = people.length + invites.length;
+
+    // Asks the server once the typing rests.
+    useEffect(() => {
+        const timer = setTimeout(() => setAsked(search.trim()), 300);
+
+        return () => clearTimeout(timer);
+    }, [search]);
+
+    const found = useQuery({
+        queryKey: ['candidates', team.id, asked],
+        queryFn: () =>
+            api<{
+                people: Candidate[];
+                more: boolean;
+                email: EmailCheckResult | null;
+            }>(
+                `/pelayanan/tim/${team.id}/anggota/calon?cari=${encodeURIComponent(asked)}`,
             ),
-        onSuccess: (data) => setResults({ emails, items: data.results }),
+        enabled: adding,
+        placeholderData: keepPreviousData,
+        staleTime: 0,
     });
+    const address = found.data?.email ?? null;
+    const stopAdding = () => {
+        setAdding(false);
+        setSearch('');
+        setPeople([]);
+        setInvites([]);
+    };
     const add = useMutation({
         mutationFn: () =>
             api<{ message: string }>(`/pelayanan/tim/${team.id}/anggota`, {
                 method: 'POST',
-                body: { emails, level },
+                body: {
+                    user_ids: people.map((person) => person.id),
+                    emails: invites,
+                    level,
+                },
             }),
         onSuccess: (data) => {
-            setEmails('');
-            setResults(null);
-            setAdding(false);
+            stopAdding();
             onDone(data.message);
         },
     });
@@ -240,16 +267,13 @@ function Members({
                 err instanceof ApiError ? err.message : 'Coba lagi nanti.',
             ),
     });
-    const fresh = results?.emails === emails;
-    const addable = fresh
-        ? results.items.filter((item) => item.canAdd).length
-        : 0;
-    const error =
-        check.error instanceof ApiError
-            ? check.error
-            : add.error instanceof ApiError
-              ? add.error
-              : null;
+    const tick = (chosen: boolean) => (
+        <Ionicons
+            name={chosen ? 'checkmark-circle' : 'ellipse-outline'}
+            size={24}
+            color={chosen ? c.flame : c.tertiary}
+        />
+    );
 
     return (
         <>
@@ -262,48 +286,116 @@ function Members({
             ) : null}
             <Sheet
                 open={adding}
-                onClose={() => setAdding(false)}
+                onClose={stopAdding}
                 title="Tambah anggota"
                 footer={
                     <Button
                         title={
-                            addable > 0
-                                ? `Tambahkan ${addable} orang`
-                                : 'Cek email'
+                            count > 0 ? `Tambahkan ${count} orang` : 'Tambahkan'
                         }
-                        disabled={!emails.trim()}
-                        loading={check.isPending || add.isPending}
-                        onPress={() =>
-                            addable > 0 ? add.mutate() : check.mutate()
-                        }
+                        disabled={count === 0}
+                        loading={add.isPending}
+                        onPress={() => add.mutate()}
                     />
                 }
             >
-                <Field
-                    label="Email"
-                    hint="Pisahkan dengan koma atau baris baru."
-                    value={emails}
-                    onChangeText={setEmails}
-                    multiline
-                    autoCapitalize="none"
-                    keyboardType="email-address"
-                    error={error?.field('emails') ?? error?.field('level')}
-                />
+                {add.error ? (
+                    <Notice tone="error" island>
+                        {add.error.message}
+                    </Notice>
+                ) : null}
                 <Select
                     label="Sebagai"
                     options={team.levels}
                     value={level}
                     onChange={setLevel}
                 />
-                {fresh
-                    ? results.items.map((item) => (
-                          <Notice key={item.email} tone={tone[item.status]}>
-                              {item.email}
-                              {item.name ? ` (${item.name})` : ''}:{' '}
-                              {item.message}
-                          </Notice>
-                      ))
-                    : null}
+                <Field
+                    label="Cari nama atau email"
+                    value={search}
+                    onChangeText={setSearch}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                />
+                {found.isPending ? <Loading /> : null}
+                {found.isError ? (
+                    <ErrorState
+                        error={found.error}
+                        onRetry={() => void found.refetch()}
+                    />
+                ) : null}
+                {address && !address.canAdd ? (
+                    <Notice>{address.message}</Notice>
+                ) : null}
+                {address?.canAdd ? (
+                    <MenuList inset={space.lg}>
+                        <MenuItem
+                            title={`Undang ${address.email}`}
+                            detail="Belum punya akun"
+                            chevron={false}
+                            accessory={tick(invites.includes(address.email))}
+                            onPress={() =>
+                                setInvites((all) =>
+                                    all.includes(address.email)
+                                        ? all.filter(
+                                              (one) => one !== address.email,
+                                          )
+                                        : [...all, address.email],
+                                )
+                            }
+                        />
+                    </MenuList>
+                ) : null}
+                {found.data && found.data.people.length > 0 ? (
+                    <MenuList inset={space.lg}>
+                        {/* The chosen ones stay in sight while searching. */}
+                        {[
+                            ...people.filter(
+                                (one) =>
+                                    !found.data.people.some(
+                                        (person) => person.id === one.id,
+                                    ),
+                            ),
+                            ...found.data.people,
+                        ].map((person) => {
+                            const chosen = people.some(
+                                (one) => one.id === person.id,
+                            );
+
+                            return (
+                                <MenuItem
+                                    key={person.id}
+                                    title={person.name}
+                                    detail={
+                                        person.pending
+                                            ? `${person.email} · menunggu persetujuan`
+                                            : person.email
+                                    }
+                                    chevron={false}
+                                    accessory={tick(chosen)}
+                                    onPress={() =>
+                                        setPeople((all) =>
+                                            chosen
+                                                ? all.filter(
+                                                      (one) =>
+                                                          one.id !== person.id,
+                                                  )
+                                                : [...all, person],
+                                        )
+                                    }
+                                />
+                            );
+                        })}
+                    </MenuList>
+                ) : null}
+                {found.data && !address && found.data.people.length === 0 ? (
+                    <Empty icon="search-outline">Tidak ada yang cocok</Empty>
+                ) : null}
+                {found.data?.more ? (
+                    <Body muted size={13}>
+                        Ketik nama untuk mencari yang lain
+                    </Body>
+                ) : null}
             </Sheet>
             <Sheet
                 open={!!managing}
