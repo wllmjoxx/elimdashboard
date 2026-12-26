@@ -29,6 +29,8 @@ export interface AppConfig {
     >;
     captchaSiteKey: string | null;
     logoUrl: string | null;
+    /** Mostly white: seen on dark only. */
+    logoIsLight?: boolean;
     /** The church set up "Masuk dengan Google". */
     googleSignIn?: boolean;
     churches: { id: number; name: string }[];

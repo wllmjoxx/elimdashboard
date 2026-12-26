@@ -19,7 +19,7 @@ final class Branding
      */
     public static function for(?User $user): array
     {
-        $church = ($user?->church_id ? Church::query()->find($user->church_id) : null) ?? Church::default();
+        $church = self::church($user);
 
         return [
             'logoUrl' => self::url($church, $church?->logo),
@@ -29,12 +29,12 @@ final class Branding
     }
 
     /**
-     * Is the default branch's logo mostly white? Then it needs a dark
-     * ground where the page cannot change its colours, as in emails.
+     * Is the logo mostly white? Then it needs a dark ground where the page
+     * cannot change its colours, as in emails and in the app.
      */
-    public static function logoIsLight(): bool
+    public static function logoIsLight(?User $user = null): bool
     {
-        $church = Church::default();
+        $church = self::church($user);
         $path = $church?->logo;
 
         if (blank($path)) {
@@ -65,6 +65,11 @@ final class Branding
 
             return $solid > 0 && $light / $solid > 0.5;
         }, false, false));
+    }
+
+    private static function church(?User $user): ?Church
+    {
+        return ($user?->church_id ? Church::query()->find($user->church_id) : null) ?? Church::default();
     }
 
     public static function url(?Church $church, ?string $path): ?string
