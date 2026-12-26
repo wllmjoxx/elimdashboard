@@ -54,9 +54,9 @@ class BranchLicenseTest extends PresenterTestCase
         $this->assertSame(RequestStatus::Pending, $license->refresh()->status);
     }
 
-    public function test_admins_and_members_do_not_see_the_menu(): void
+    public function test_admins_only_look_and_others_do_not_see_the_menu(): void
     {
-        foreach ([Role::Admin, Role::Member] as $role) {
+        foreach ([Role::Pastor, Role::Member] as $role) {
             $user = $this->person(null, $role);
 
             foreach (['index', 'branches.index', 'churches.index', 'plans.index', 'payments', 'settings.index'] as $name) {
@@ -64,9 +64,11 @@ class BranchLicenseTest extends PresenterTestCase
             }
         }
 
-        // Admins have every registered permission, so the menu must not be one.
-        $this->actingAs($this->person(null, Role::Admin))->get(route('landing.index'))->assertInertia(fn (Assert $page) => $page
-            ->where('navigation', fn ($items) => collect($items)->isNotEmpty() && collect($items)->where('module', 'presenter')->isEmpty()));
+        // Like a Superadmin: every page, no decision.
+        $admin = $this->person(null, Role::Admin);
+        $this->actingAs($admin)->get(route('presenter.branches.index'))->assertOk();
+        $this->post(route('presenter.branches.store'), $this->form())->assertForbidden();
+        $this->post(route('presenter.branches.level'), ['user_id' => $admin->id, 'level' => 'approver'])->assertForbidden();
     }
 
     public function test_request_and_approval_need_two_people_and_an_emailed_code(): void

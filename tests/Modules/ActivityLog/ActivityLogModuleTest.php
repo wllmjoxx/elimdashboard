@@ -119,11 +119,10 @@ class ActivityLogModuleTest extends TestCase
         AuditLog::query()->create(['church_id' => $b->id, 'action' => 'auth.login']);
         AuditLog::query()->create(['church_id' => null, 'action' => 'security.probe']);
         AuditLog::query()->create(['church_id' => $a->id, 'action' => 'auth.login']);
-        // A module that is hidden from branch admins stays hidden here too.
         AuditLog::query()->create(['church_id' => $a->id, 'action' => 'presenter.license.approved']);
 
         $this->actingAs($admin)->get(route('activity-log.index', ['tanggal' => now('Asia/Jakarta')->toDateString()]))
-            ->assertInertia(fn (Assert $page) => $page->has('entries', 2));
+            ->assertInertia(fn (Assert $page) => $page->has('entries', 3));
         $this->actingAs($this->superadmin)->get(route('activity-log.index', ['tanggal' => now('Asia/Jakarta')->toDateString()]))
             ->assertInertia(fn (Assert $page) => $page->has('entries', 4));
     }

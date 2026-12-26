@@ -181,7 +181,21 @@ class TeamAccess
 
     public function canManageMember(User $user, Team $team, TeamMember $member): bool
     {
-        return $member->user_id !== $user->id && $this->canAssign($user, $team, $member->level);
+        return $member->user_id !== $user->id
+            && $this->canAssign($user, $team, $member->level)
+            && (! in_array($member->user_id, $this->superadmins(), true) || $user->hasRole(Role::Superadmin->value));
+    }
+
+    /**
+     * Only a Superadmin changes what a Superadmin is, in teams too.
+     *
+     * @return list<int>
+     */
+    private function superadmins(): array
+    {
+        return $this->remember('superadmins', fn () => User::query()
+            ->whereHas('roles', fn ($role) => $role->where('name', Role::Superadmin->value))
+            ->pluck('id'))->map(fn ($id) => (int) $id)->all();
     }
 
     /**

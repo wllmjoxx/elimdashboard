@@ -32,17 +32,21 @@ class BackupSettingsTest extends TestCase
         config(['modules.core.google.client_id' => 'gereja', 'modules.core.google.client_secret' => 'rahasia', 'modules.backup.email' => 'arsip@gmail.com']);
     }
 
-    public function test_only_superadmins_and_only_after_google(): void
+    public function test_only_superadmins_and_admins_and_only_after_google(): void
     {
         $this->get('/settings/cadangan')->assertRedirect(route('login'));
+        $pastor = User::factory()->create();
+        $pastor->assignRole(Role::Pastor->value);
         $admin = User::factory()->create();
         $admin->assignRole(Role::Admin->value);
 
         foreach (['/settings/cadangan', '/settings/cek-keamanan'] as $page) {
-            $this->actingAs($admin)->get($page)->assertForbidden();
+            $this->actingAs($pastor)->get($page)->assertForbidden();
         }
 
         $this->post('/settings/cadangan')->assertForbidden();
+        $this->actingAs($admin)->get('/settings/cadangan')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('core/settings/google-confirm'));
         $this->actingAs($this->boss)->get('/settings/cadangan')->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('core/settings/google-confirm')->missing('history'));
         $this->post('/settings/cadangan')->assertRedirect();

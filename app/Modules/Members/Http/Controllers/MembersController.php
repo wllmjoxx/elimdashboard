@@ -70,7 +70,7 @@ class MembersController extends Controller
             'can' => [
                 'review' => $request->user()->can('review', $member),
                 'deactivate' => $request->user()->can('deactivate', $member),
-                'assign' => $positions !== null && $member->status === MemberStatus::Active && $member->email_verified_at !== null && $request->user()->can('teams.manage'),
+                'assign' => $positions !== null && $positions->canChange($request->user(), $member) && $member->status === MemberStatus::Active && $member->email_verified_at !== null && $request->user()->can('teams.manage'),
             ],
         ]);
 

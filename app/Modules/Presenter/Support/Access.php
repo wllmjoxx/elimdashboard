@@ -21,11 +21,11 @@ class Access
     }
 
     /**
-     * Open the pages: anyone on the list, and Superadmin (read only).
+     * Open the pages: anyone on the list, and Superadmin and Admin (read only).
      */
     public function canView(User $user): bool
     {
-        return $this->level($user) !== null || $user->hasRole(Role::Superadmin->value);
+        return $this->level($user) !== null || $user->hasAnyRole([Role::Superadmin->value, Role::Admin->value]);
     }
 
     public function isStaff(?User $user): bool
