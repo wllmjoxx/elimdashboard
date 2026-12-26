@@ -29,7 +29,7 @@ class GuardedIpController extends Controller
         if ($data['state'] === 'safe') {
             $this->guard->trust($data['ip'], $request->user(), $data['label'] ?? null);
 
-            return back()->with('status', 'IP masuk daftar aman.');
+            return back()->with('status', 'IP masuk Secure.');
         }
 
         if ($key === IpGuard::key($request->ip())) {
@@ -37,7 +37,7 @@ class GuardedIpController extends Controller
         }
 
         if (GuardedIp::query()->where('ip', $key)->where('state', 'safe')->exists()) {
-            throw ValidationException::withMessages(['ip' => 'IP ini ada di daftar aman. Hapus dulu dari sana.']);
+            throw ValidationException::withMessages(['ip' => 'IP ini ada di Secure. Hapus dulu dari sana.']);
         }
 
         $this->guard->block($data['ip'], $request->user(), $data['label'] ?? null);
@@ -49,6 +49,6 @@ class GuardedIpController extends Controller
     {
         $this->guard->release($ip);
 
-        return back()->with('status', $ip->state === 'safe' ? 'IP dihapus dari daftar aman.' : 'IP dilepas.');
+        return back()->with('status', $ip->state === 'safe' ? 'IP dihapus dari Secure.' : 'IP dilepas.');
     }
 }

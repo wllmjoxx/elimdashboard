@@ -37,7 +37,7 @@ class Presenter
         'core.church.updated' => 'Mengubah cabang',
         'guard.ip.blocked' => 'Memblokir IP',
         'guard.ip.released' => 'Melepas IP',
-        'guard.ip.trusted' => 'Menambah IP ke daftar aman',
+        'guard.ip.trusted' => 'Menambah IP ke Secure',
         'kpi.note.created' => 'Menambah catatan KPI',
         'kpi.note.deleted' => 'Menghapus catatan KPI',
         'kpi.weights.updated' => 'Mengubah bobot KPI',

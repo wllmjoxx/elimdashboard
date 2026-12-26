@@ -37,7 +37,7 @@ const states = {
         className: 'bg-destructive/12 text-destructive dark:text-red-400',
     },
     safe: {
-        label: 'Aman',
+        label: 'Secure',
         className: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300',
     },
 } as const;
@@ -143,7 +143,7 @@ export function IpPanel({ current, marked, safe }: IpPanelProps) {
         <div className="grid items-start gap-4 lg:grid-cols-2">
             <section className="panel p-4 sm:p-5">
                 <div className="flex items-center justify-between gap-3">
-                    <h2 className="font-semibold">IP yang ditandai</h2>
+                    <h2 className="font-semibold">Suspect</h2>
                     <Button
                         size="sm"
                         variant="outline"
@@ -153,11 +153,11 @@ export function IpPanel({ current, marked, safe }: IpPanelProps) {
                         Blokir IP
                     </Button>
                 </div>
-                {list(marked, 'Tidak ada IP yang ditandai.')}
+                {list(marked, 'Tidak ada suspect.')}
             </section>
             <section className="panel p-4 sm:p-5">
                 <div className="flex items-center justify-between gap-3">
-                    <h2 className="font-semibold">Daftar aman</h2>
+                    <h2 className="font-semibold">Secure</h2>
                     <Button
                         size="sm"
                         variant="outline"
@@ -169,7 +169,7 @@ export function IpPanel({ current, marked, safe }: IpPanelProps) {
                 </div>
                 {list(
                     safe,
-                    'Tambahkan WiFi gereja supaya tidak pernah ditandai.',
+                    'Tambahkan WiFi gereja supaya tidak pernah jadi suspect.',
                 )}
             </section>
             {adding && (
@@ -201,9 +201,7 @@ function AddDialog({
 
     return (
         <FormDialog
-            title={
-                data.state === 'safe' ? 'Tambah ke daftar aman' : 'Blokir IP'
-            }
+            title={data.state === 'safe' ? 'Tambah ke Secure' : 'Blokir IP'}
             onClose={onClose}
             onSubmit={() =>
                 form.post('/admin/pengaman-ip', {
@@ -219,7 +217,7 @@ function AddDialog({
             <SegmentedTabs
                 tabs={[
                     { key: 'blocked', title: 'Blokir' },
-                    { key: 'safe', title: 'Aman' },
+                    { key: 'safe', title: 'Secure' },
                 ]}
                 value={data.state}
                 onChange={(key) => setData('state', key as 'blocked' | 'safe')}
