@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * For people who find signing up hard: Admin fills in their details, they
@@ -63,9 +64,11 @@ class InviteController extends Controller
         });
 
         AuditLog::record('members.invited', $member);
-        $this->send($member, $request->user());
+        $sent = $this->send($member, $request->user());
 
-        return to_route('members.index', ['status' => MemberStatus::Active->value])->with('status', "Undangan dikirim ke {$member->email}.");
+        return to_route('members.index', ['status' => MemberStatus::Active->value])->with('status', $sent
+            ? "Undangan dikirim ke {$member->email}."
+            : "Akun {$member->name} dibuat, tetapi emailnya gagal dikirim. Coba Kirim ulang undangan.");
     }
 
     public function resend(Request $request, Member $member): RedirectResponse
@@ -84,15 +87,30 @@ class InviteController extends Controller
         }
 
         AuditLog::record('members.invite_resent', $member);
-        $this->send($member, $request->user());
+        if (! $this->send($member, $request->user())) {
+            throw ValidationException::withMessages(['member' => 'Email gagal dikirim. Periksa pengaturan email di server, lalu coba lagi.']);
+        }
 
         return back()->with('status', "Undangan dikirim ulang ke {$member->email}.");
     }
 
-    private function send(Member $member, User $by): void
+    /**
+     * At once, not through the queue: Admin should know now whether the
+     * email left, and a server without a queue cron would never send it.
+     */
+    private function send(Member $member, User $by): bool
     {
+        try {
+            $member->notifyNow(new AccountInvitation($by->name));
+        } catch (Throwable $error) {
+            report($error);
+
+            return false;
+        }
+
         RateLimiter::hit($this->key($member), self::RESEND_SECONDS);
-        $member->notify(new AccountInvitation($by->name));
+
+        return true;
     }
 
     private function key(Member $member): string

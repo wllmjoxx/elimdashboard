@@ -8,6 +8,7 @@ use App\Modules\Backup\Support\Plan;
 use App\Modules\Core\Enums\Role;
 use App\Modules\Core\Models\AuditLog;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 /** The security of the site in a few lines, each good or with what to do. */
 class Health
@@ -19,7 +20,7 @@ class Health
      */
     public function lines(): array
     {
-        return array_values(array_filter([$this->files(), $this->backup(), $this->cron(), $this->domain(), $this->twoFactor(), $this->attacks(), $this->server()]));
+        return array_values(array_filter([$this->files(), $this->backup(), $this->cron(), $this->queue(), $this->domain(), $this->twoFactor(), $this->attacks(), $this->server()]));
     }
 
     private function files(): array
@@ -67,6 +68,21 @@ class Health
             $every !== null && $every > 1 && $every !== 5 => $this->line('cron', 'Tugas otomatis', 'warn', "Berjalan tiap {$every} menit", 'Ubah cron schedule:run di cPanel menjadi setiap menit. Bila tidak bisa, pakai */5.'),
             default => $this->line('cron', 'Tugas otomatis', 'good', 'Berjalan, '.$this->ago($last)),
         };
+    }
+
+    /** Emails and notifications wait here until the queue cron takes them. */
+    private function queue(): ?array
+    {
+        if (config('queue.default') !== 'database') {
+            return null;
+        }
+
+        $waiting = DB::table((string) config('queue.connections.database.table', 'jobs'))->where('available_at', '<=', now()->subMinutes(10)->getTimestamp());
+        $count = (clone $waiting)->count();
+
+        return $count === 0
+            ? $this->line('queue', 'Pengiriman email', 'good', 'Lancar')
+            : $this->line('queue', 'Pengiriman email', 'bad', "{$count} email dan notifikasi tertahan sejak ".$this->ago((int) $waiting->min('available_at')), 'Pasang cron queue:work setiap menit di cPanel (deploy/CPANEL.md bagian 9).');
     }
 
     private function domain(): array
