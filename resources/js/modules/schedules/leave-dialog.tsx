@@ -1,9 +1,8 @@
 import { useForm } from '@inertiajs/react';
+import { Calendar, dayKey } from '@/components/calendar';
 import { SelectField } from '@/components/select-field';
 import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { TeamOption } from '@/modules/schedules/types';
 import { dateLabel } from '@/modules/schedules/types';
@@ -53,15 +52,14 @@ export function LeaveDialog({
     const team = teams.find((t) => String(t.id) === String(form.data.team_id));
     const to = form.data.ends_on || form.data.starts_on;
     const from = form.data.starts_on;
-    const covered =
-        team && from
-            ? team.myDuties.filter((d) => d.date >= from && d.date <= to)
-            : [];
-    // A month that is not out yet takes any day.
+    const duties = team?.myDuties ?? [];
+    const covered = from
+        ? duties.filter((d) => d.date >= from && d.date <= to)
+        : [];
     const months = from && to >= from ? monthsBetween(from, to) : [];
-    const free = months.some((m) => !team?.publishedMonths.includes(m));
-    const allowed = free || covered.length > 0;
-    const ready = !!from && allowed && form.data.reason.trim().length > 0;
+    const out = (day: string) =>
+        !!team?.publishedMonths.includes(day.slice(0, 7));
+    const ready = !!from && form.data.reason.trim().length > 0;
     const month = months.find((m) => !team?.publishedMonths.includes(m));
     const deadline = month && team?.leaveDeadlines[month];
 
@@ -87,7 +85,12 @@ export function LeaveDialog({
                         id="leave-team"
                         value={form.data.team_id}
                         onChange={(value) =>
-                            form.setData('team_id', Number(value))
+                            form.setData((data) => ({
+                                ...data,
+                                team_id: Number(value),
+                                starts_on: '',
+                                ends_on: '',
+                            }))
                         }
                         options={teams.map((t) => ({
                             value: String(t.id),
@@ -98,36 +101,43 @@ export function LeaveDialog({
             )}
 
             <>
-                <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="leave-from">Dari tanggal</Label>
-                        <Input
-                            id="leave-from"
-                            type="date"
-                            value={form.data.starts_on}
-                            onChange={(e) =>
-                                form.setData('starts_on', e.target.value)
+                <div className="grid gap-1.5">
+                    <div className="flex items-baseline justify-between gap-3">
+                        <Label>Tanggal</Label>
+                        <p className="text-sm font-medium" aria-live="polite">
+                            {!from
+                                ? null
+                                : to === from
+                                  ? dateLabel(from)
+                                  : `${dateLabel(from)} – ${dateLabel(to)}`}
+                        </p>
+                    </div>
+                    <div className="mx-auto w-full max-w-sm rounded-2xl bg-muted/50 p-3">
+                        <Calendar
+                            key={form.data.team_id}
+                            range
+                            from={form.data.starts_on || null}
+                            to={form.data.ends_on || null}
+                            min={dayKey(new Date())}
+                            marks={duties.map((d) => d.date)}
+                            allowed={(day) =>
+                                !out(day) || duties.some((d) => d.date === day)
+                            }
+                            onChange={(first, last) =>
+                                form.setData((data) => ({
+                                    ...data,
+                                    starts_on: first,
+                                    ends_on: last ?? '',
+                                }))
                             }
                         />
-                        <InputError message={form.errors.starts_on} />
                     </div>
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="leave-to">Sampai tanggal</Label>
-                        <Input
-                            id="leave-to"
-                            type="date"
-                            min={form.data.starts_on || undefined}
-                            value={form.data.ends_on}
-                            placeholder="Sama"
-                            onChange={(e) =>
-                                form.setData('ends_on', e.target.value)
-                            }
-                        />
-                        <InputError message={form.errors.ends_on} />
-                    </div>
+                    <InputError
+                        message={form.errors.starts_on ?? form.errors.ends_on}
+                    />
                 </div>
 
-                {covered.length > 0 ? (
+                {covered.length > 0 && (
                     <div className="rounded-md bg-muted px-3 py-2 text-sm">
                         <p className="mb-1 font-medium">
                             Tugas yang dilewatkan
@@ -138,40 +148,6 @@ export function LeaveDialog({
                             ))}
                         </ul>
                     </div>
-                ) : (
-                    from &&
-                    !allowed && (
-                        <div className="grid gap-2 rounded-md bg-muted px-3 py-2 text-sm">
-                            <p>
-                                Jadwal bulan ini sudah terbit. Pilih hari Anda
-                                bertugas.
-                            </p>
-                            <div className="flex flex-wrap gap-2">
-                                {team?.myDuties.map((d) => (
-                                    <Button
-                                        key={d.label}
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() =>
-                                            form.setData((data) => ({
-                                                ...data,
-                                                starts_on: d.date,
-                                                ends_on: '',
-                                            }))
-                                        }
-                                    >
-                                        {d.label}
-                                    </Button>
-                                ))}
-                            </div>
-                            {team?.myDuties.length === 0 && (
-                                <p className="text-muted-foreground">
-                                    Belum ada tugas untuk Anda.
-                                </p>
-                            )}
-                        </div>
-                    )
                 )}
                 {deadline && (
                     <p className="text-sm text-muted-foreground">

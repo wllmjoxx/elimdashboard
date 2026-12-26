@@ -40,6 +40,7 @@ class Presenter
         'kpi.weights.updated' => 'Mengubah bobot KPI',
         'landing.background.removed' => 'Menghapus latar beranda',
         'landing.background.updated' => 'Mengubah latar beranda',
+        'mobile.crashed' => 'Halaman aplikasi HP bermasalah',
         'prayer.deleted' => 'Menghapus pokok doa',
         'prayer.status.changed' => 'Mengubah status pokok doa',
         'prayer.week.exported' => 'Mengekspor pokok doa mingguan',

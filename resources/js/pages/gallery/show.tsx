@@ -14,6 +14,7 @@ import {
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { PageHeader } from '@/components/page-header';
+import { DateField } from '@/components/date-field';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -79,13 +80,13 @@ function AlbumForm({ album }: { album: Props['album'] }) {
                     </div>
                     <div className="grid gap-2">
                         <Label htmlFor="event_date">Tanggal kegiatan</Label>
-                        <Input
+                        <DateField
                             id="event_date"
-                            type="date"
                             value={form.data.event_date}
-                            onChange={(e) =>
-                                form.setData('event_date', e.target.value)
+                            onChange={(value) =>
+                                form.setData('event_date', value)
                             }
+                            clearable
                         />
                     </div>
                     <div className="grid gap-2 sm:col-span-2">

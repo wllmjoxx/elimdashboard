@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { PageHeader } from '@/components/page-header';
+import { DateField } from '@/components/date-field';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -68,13 +69,13 @@ function CreateAlbumDialog({
                     </div>
                     <div className="grid gap-2">
                         <Label htmlFor="album-date">Tanggal kegiatan</Label>
-                        <Input
+                        <DateField
                             id="album-date"
-                            type="date"
                             value={form.data.event_date}
-                            onChange={(e) =>
-                                form.setData('event_date', e.target.value)
+                            onChange={(value) =>
+                                form.setData('event_date', value)
                             }
+                            clearable
                         />
                         <InputError message={form.errors.event_date} />
                     </div>

@@ -56,7 +56,7 @@ class TeamAttendanceController extends Controller
     {
         $this->correctFrom($request, $team, $assignment);
 
-        return back()->with('status', 'Absensi dikoreksi.');
+        return back()->with('status', 'Kehadiran dikoreksi.');
     }
 
     /** Decides on a "lupa absen". */

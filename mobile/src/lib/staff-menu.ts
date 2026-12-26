@@ -85,7 +85,7 @@ export function staffTiles(user: User | null): StaffTile[] {
             key: 'tim',
             group: 'pelayanan',
             title: 'Tim & bidang',
-            hint: 'Jadwal, absensi, anggota',
+            hint: 'Jadwal, kehadiran, anggota',
             icon: 'people-circle-outline',
             href: '/kelola/tim',
             tone: 'success',

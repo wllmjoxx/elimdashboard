@@ -2,6 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { BookOpen } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { PageHeader } from '@/components/page-header';
+import { DateField } from '@/components/date-field';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -110,17 +111,12 @@ export default function DevotionalForm({
                                     <Label htmlFor="publish_date">
                                         Tanggal terbit
                                     </Label>
-                                    <Input
+                                    <DateField
                                         id="publish_date"
-                                        type="date"
                                         value={form.data.publish_date}
-                                        onChange={(e) =>
-                                            form.setData(
-                                                'publish_date',
-                                                e.target.value,
-                                            )
+                                        onChange={(value) =>
+                                            form.setData('publish_date', value)
                                         }
-                                        required
                                     />
                                     <p className="text-xs text-muted-foreground">
                                         Tanggal di masa depan membuat renungan

@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import {
     createContext,
     type ReactNode,
@@ -5,7 +6,13 @@ import {
     useEffect,
     useState,
 } from 'react';
-import { processColor, StyleSheet, View, type ViewStyle } from 'react-native';
+import {
+    Animated,
+    processColor,
+    StyleSheet,
+    View,
+    type ViewStyle,
+} from 'react-native';
 
 import {
     glassModule,
@@ -72,17 +79,17 @@ export function GlassBackdrop({
     return <View style={[{ flex: 1 }, style]}>{children}</View>;
 }
 
-/** Fills of the pane: nearly clear for bars, as in the web admin, denser under text (sheets). */
+/** Fills of the pane: nearly clear for bars, as in the web admin, about a third filled under text (sheets). */
 function fills(c: Palette, dense: boolean) {
     if (c.dark) {
         return dense
-            ? { glass: 'rgba(28,28,31,0.80)', solid: 'rgba(30,30,33,0.98)' }
-            : { glass: 'rgba(255,255,255,0.05)', solid: 'rgba(40,40,44,0.96)' };
+            ? { glass: 'rgba(30,30,36,0.42)', solid: 'rgba(30,30,33,0.95)' }
+            : { glass: 'rgba(255,255,255,0.05)', solid: 'rgba(40,40,44,0.88)' };
     }
 
     return dense
-        ? { glass: 'rgba(250,250,252,0.82)', solid: 'rgba(250,250,252,0.99)' }
-        : { glass: 'rgba(255,255,255,0.2)', solid: 'rgba(252,252,253,0.96)' };
+        ? { glass: 'rgba(248,248,251,0.38)', solid: 'rgba(250,250,252,0.95)' }
+        : { glass: 'rgba(255,255,255,0.2)', solid: 'rgba(252,252,253,0.88)' };
 }
 
 function dropFills(c: Palette) {
@@ -114,7 +121,7 @@ export function GlassPane({
                 pointerEvents="none"
                 style={StyleSheet.absoluteFill}
                 glassRadius={radius}
-                blurAmount={dense ? 16 : drop ? 1.5 : 3.5}
+                blurAmount={dense ? 9 : drop ? 1.5 : 3.5}
                 glassTint={processColor(fill.glass) as number}
                 solidTint={processColor(fill.solid) as number}
                 dark={c.dark}
@@ -154,4 +161,65 @@ export function glassShadow(c: Palette): ViewStyle {
             ? '0 8px 28px rgba(0,0,0,0.5)'
             : '0 8px 28px rgba(20,20,40,0.13), 0 0 1px rgba(20,20,40,0.22)',
     };
+}
+
+/**
+ * Light that runs over the glass as it moves: `move` is how far the pane
+ * still is from its place.
+ */
+export function GlassSheen({
+    radius,
+    move,
+    range,
+}: {
+    radius: number;
+    move: Animated.Value;
+    range: number;
+}) {
+    const c = usePalette();
+    const white = (alpha: number) =>
+        `rgba(255,255,255,${c.dark ? alpha * 0.3 : alpha})`;
+
+    return (
+        <View
+            pointerEvents="none"
+            style={[
+                StyleSheet.absoluteFill,
+                { borderRadius: radius, overflow: 'hidden' },
+            ]}
+        >
+            <LinearGradient
+                colors={[white(0.34), white(0.04), white(0), white(0.14)]}
+                locations={[0, 0.3, 0.7, 1]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 0.7, y: 1 }}
+                style={StyleSheet.absoluteFill}
+            />
+            <Animated.View
+                style={{
+                    position: 'absolute',
+                    top: -60,
+                    bottom: -60,
+                    width: 110,
+                    transform: [
+                        {
+                            translateX: move.interpolate({
+                                inputRange: [0, range],
+                                outputRange: [-190, 460],
+                                extrapolate: 'clamp',
+                            }),
+                        },
+                        { rotate: '18deg' },
+                    ],
+                }}
+            >
+                <LinearGradient
+                    colors={[white(0), white(0.5), white(0)]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={{ flex: 1 }}
+                />
+            </Animated.View>
+        </View>
+    );
 }

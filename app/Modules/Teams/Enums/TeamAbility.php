@@ -28,7 +28,7 @@ enum TeamAbility: string
             self::Schedule => 'Atur jadwal & posisi',
             self::Leave => 'Setujui izin',
             self::Swaps => 'Pantau tukar jadwal',
-            self::Attendance => 'Lihat & koreksi absensi',
+            self::Attendance => 'Lihat & koreksi kehadiran',
             self::Warnings => 'Beri teguran',
             self::Kpi => 'Lihat laporan KPI',
             self::KpiWeights => 'Atur bobot KPI',

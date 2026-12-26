@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react';
 import { Platform, type TextStyle } from 'react-native';
 
 import { useIsDark } from '@/lib/appearance';
@@ -72,8 +73,39 @@ const dark: typeof light = {
 
 export type Palette = typeof light;
 
+/**
+ * On a sheet or dialog of glass: cards let the page through as well,
+ * instead of lying on the glass as white boxes.
+ */
+const lightGlass: Palette = {
+    ...light,
+    card: 'rgba(255,255,255,0.36)',
+    muted: '#63636a',
+    pressed: 'rgba(118,118,128,0.18)',
+    flameSoft: 'rgba(249,115,22,0.18)',
+    crossSoft: 'rgba(220,38,38,0.12)',
+    successSoft: 'rgba(21,128,61,0.13)',
+};
+const darkGlass: Palette = {
+    ...dark,
+    card: 'rgba(255,255,255,0.08)',
+    muted: '#b4b4bb',
+    pressed: 'rgba(255,255,255,0.12)',
+};
+
+/** True inside a pane of glass (Sheet, Dialog). */
+export const OnGlass = createContext(false);
+
 export function usePalette(): Palette {
-    return useIsDark() ? dark : light;
+    const isDark = useIsDark();
+
+    return useContext(OnGlass)
+        ? isDark
+            ? darkGlass
+            : lightGlass
+        : isDark
+          ? dark
+          : light;
 }
 
 /**

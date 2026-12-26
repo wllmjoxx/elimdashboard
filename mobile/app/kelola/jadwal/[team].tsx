@@ -438,7 +438,9 @@ export default function RosterBuilder() {
                         dateLabel={event.dateLabel}
                         title={event.name}
                         detail={`Mulai ${clock(event.startsAt)} · tiba ${clock(event.arriveBy)}`}
-                        status={missing ? `${missing} not assigned` : 'Lengkap'}
+                        status={
+                            missing ? `${missing} belum diassign` : 'Lengkap'
+                        }
                         statusTone={missing ? 'muted' : 'success'}
                     >
                         <View style={{ gap: space.md }}>

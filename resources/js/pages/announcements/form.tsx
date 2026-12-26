@@ -2,6 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Megaphone } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { PageHeader } from '@/components/page-header';
+import { DateField } from '@/components/date-field';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -99,16 +100,13 @@ export default function AnnouncementForm({ announcement, today }: Props) {
                                     <Label htmlFor="published_on">
                                         Tayang mulai
                                     </Label>
-                                    <Input
+                                    <DateField
                                         id="published_on"
-                                        type="date"
                                         value={form.data.published_on}
-                                        onChange={(e) =>
-                                            form.setData(
-                                                'published_on',
-                                                e.target.value,
-                                            )
+                                        onChange={(value) =>
+                                            form.setData('published_on', value)
                                         }
+                                        clearable
                                     />
                                     <InputError
                                         message={form.errors.published_on}
@@ -121,16 +119,13 @@ export default function AnnouncementForm({ announcement, today }: Props) {
                                             (opsional)
                                         </span>
                                     </Label>
-                                    <Input
+                                    <DateField
                                         id="expires_on"
-                                        type="date"
                                         value={form.data.expires_on}
-                                        onChange={(e) =>
-                                            form.setData(
-                                                'expires_on',
-                                                e.target.value,
-                                            )
+                                        onChange={(value) =>
+                                            form.setData('expires_on', value)
                                         }
+                                        clearable
                                     />
                                     <InputError
                                         message={form.errors.expires_on}

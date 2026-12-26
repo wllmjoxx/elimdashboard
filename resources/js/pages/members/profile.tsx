@@ -5,6 +5,8 @@ import { ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { PageHeader } from '@/components/page-header';
+import { dayKey } from '@/components/calendar';
+import { DateField } from '@/components/date-field';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -236,17 +238,15 @@ export default function Profile({ profile, options, photoRules }: Props) {
                                     <Label htmlFor="birth_date">
                                         Tanggal lahir
                                     </Label>
-                                    <Input
+                                    <DateField
                                         id="birth_date"
-                                        type="date"
+                                        birthday
+                                        max={dayKey(new Date())}
                                         value={form.data.birth_date}
-                                        onChange={(e) =>
-                                            form.setData(
-                                                'birth_date',
-                                                e.target.value,
-                                            )
+                                        onChange={(value) =>
+                                            form.setData('birth_date', value)
                                         }
-                                        autoComplete="bday"
+                                        clearable
                                     />
                                     <InputError
                                         message={form.errors.birth_date}

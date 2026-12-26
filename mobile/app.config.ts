@@ -11,7 +11,7 @@ const config: ExpoConfig = {
     name: 'GGP Elim',
     slug: 'ggp-elim',
     scheme: 'ggpelim',
-    version: '1.3.7',
+    version: '1.3.8',
     orientation: 'portrait',
     userInterfaceStyle: 'automatic',
     backgroundColor: '#08080b',
@@ -63,7 +63,7 @@ const config: ExpoConfig = {
             'expo-splash-screen',
             {
                 image: './assets/splash-icon.png',
-                imageWidth: 120,
+                imageWidth: 150,
                 // The logo is made for this ground, in either theme.
                 backgroundColor: ground.color,
                 resizeMode: 'contain',

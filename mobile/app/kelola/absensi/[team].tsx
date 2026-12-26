@@ -63,7 +63,7 @@ const tone: Record<string, 'success' | 'flame' | 'danger' | 'sky' | 'muted'> = {
     excused: 'sky',
 };
 
-/** Kelola › Absensi tim: who came, corrections and reminder times. */
+/** Kelola › Kehadiran tim: who came, corrections and reminder times. */
 export default function TeamAttendance() {
     const c = usePalette();
     const { team } = useLocalSearchParams<{ team: string }>();
@@ -152,7 +152,7 @@ export default function TeamAttendance() {
             refreshing={query.isRefetching}
             onRefresh={() => void query.refetch()}
         >
-            <Stack.Screen options={{ title: `Absensi ${d.team.name}` }} />
+            <Stack.Screen options={{ title: `Kehadiran ${d.team.name}` }} />
             <MonthBar
                 label={d.label}
                 onPrevious={() => setMonth(d.previous)}

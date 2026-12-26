@@ -1,6 +1,7 @@
 import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { FormDialog } from '@/components/form-dialog';
+import { TimeField } from '@/components/date-field';
 import InputError from '@/components/input-error';
 import { SectionHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -38,11 +39,10 @@ export function ManualRequestDialog({
         >
             <div className="grid gap-1">
                 <Label htmlFor="arrived-at">Jam tiba</Label>
-                <Input
+                <TimeField
                     id="arrived-at"
-                    type="time"
                     value={form.data.arrived_at}
-                    onChange={(e) => form.setData('arrived_at', e.target.value)}
+                    onChange={(value) => form.setData('arrived_at', value)}
                 />
                 <InputError message={errors.arrived_at} />
             </div>

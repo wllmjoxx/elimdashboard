@@ -5,7 +5,7 @@ import { Platform, StyleSheet } from 'react-native';
 export function Material({ dense, dark }: { dense: boolean; dark: boolean }) {
     return (
         <BlurView
-            intensity={dense ? 80 : 18}
+            intensity={dense ? 32 : 18}
             tint={Platform.OS === 'ios' && dark ? 'dark' : 'default'}
             style={StyleSheet.absoluteFill}
         />

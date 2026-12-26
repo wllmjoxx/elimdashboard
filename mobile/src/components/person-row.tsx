@@ -46,7 +46,7 @@ export function PersonRow({
                 minHeight: 68,
                 paddingHorizontal: space.lg,
                 paddingVertical: space.md - 2,
-                backgroundColor: pressed ? c.pressed : c.card,
+                backgroundColor: pressed ? c.pressed : 'transparent',
             })}
         >
             <Avatar name={name} size={42} />

@@ -1,6 +1,6 @@
 import type { ImagePickerAsset } from 'expo-image-picker';
-import { Alert } from 'react-native';
 
+import { Alert } from '@/lib/alert';
 import { api, ApiError } from '@/lib/api';
 
 /**

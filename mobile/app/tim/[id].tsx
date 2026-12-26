@@ -7,8 +7,9 @@ import {
 } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Alert } from '@/lib/alert';
 import {
     Body,
     Button,
@@ -118,20 +119,20 @@ export default function TeamScreen() {
             <MenuList>
                 <MenuItem
                     icon="calendar-outline"
-                    title="Jadwal tim"
+                    title="Jadwal"
                     onPress={() => router.push(`/jadwal-tim/${team.id}`)}
                 />
                 {team.can.members ? (
                     <MenuItem
                         icon="create-outline"
-                        title="Susun jadwal"
+                        title="Buat Jadwal"
                         onPress={() => router.push(`/kelola/jadwal/${team.id}`)}
                     />
                 ) : null}
                 {team.can.members ? (
                     <MenuItem
                         icon="checkmark-done"
-                        title="Absensi"
+                        title="Kehadiran"
                         onPress={() =>
                             router.push(`/kelola/absensi/${team.id}`)
                         }

@@ -16,9 +16,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { sf, space, usePalette } from '@/theme';
+import { OnGlass, sf, space, usePalette } from '@/theme';
 
-import { GlassPane, glassShadow } from './glass';
+import { GlassPane, GlassSheen, glassShadow } from './glass';
 import { Portal } from './portal';
 
 const RADIUS = 34;
@@ -54,16 +54,18 @@ export function Sheet({
 
     return (
         <Portal>
-            <SheetBody
-                open={open}
-                onClose={onClose}
-                onGone={() => setShown(false)}
-                title={title}
-                detail={detail}
-                footer={footer}
-            >
-                {children}
-            </SheetBody>
+            <OnGlass.Provider value>
+                <SheetBody
+                    open={open}
+                    onClose={onClose}
+                    onGone={() => setShown(false)}
+                    title={title}
+                    detail={detail}
+                    footer={footer}
+                >
+                    {children}
+                </SheetBody>
+            </OnGlass.Provider>
         </Portal>
     );
 }
@@ -177,8 +179,8 @@ function SheetBody({
                     StyleSheet.absoluteFill,
                     {
                         backgroundColor: c.dark
-                            ? 'rgba(0,0,0,0.5)'
-                            : 'rgba(0,0,0,0.24)',
+                            ? 'rgba(0,0,0,0.32)'
+                            : 'rgba(20,20,40,0.12)',
                         opacity: shift.interpolate({
                             inputRange: [0, height * 0.6],
                             outputRange: [1, 0],
@@ -209,6 +211,7 @@ function SheetBody({
                 }}
             >
                 <GlassPane radius={RADIUS} dense />
+                <GlassSheen radius={RADIUS} move={shift} range={height * 0.5} />
                 <View {...drag.panHandlers}>
                     <View
                         style={{

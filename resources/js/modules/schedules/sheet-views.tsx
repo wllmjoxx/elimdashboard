@@ -67,8 +67,8 @@ function Names({
             {missing > 0 && (
                 <span className="text-xs text-muted-foreground">
                     {shown.length === 0
-                        ? 'Not assigned'
-                        : `${missing} not assigned`}
+                        ? 'Belum diassign'
+                        : `${missing} belum diassign`}
                 </span>
             )}
         </div>
@@ -286,7 +286,7 @@ export function KomisiPanel({
                                     <span>
                                         {names.length > 0
                                             ? names.join(', ')
-                                            : 'Not assigned'}
+                                            : 'Belum diassign'}
                                     </span>
                                 </button>
                             </li>

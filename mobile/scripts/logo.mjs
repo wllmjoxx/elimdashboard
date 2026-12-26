@@ -45,6 +45,68 @@ const mark = await Jimp.read(source).catch(() => {
 });
 mark.autocrop();
 
+/**
+ * A small logo gets soft when it is made bigger. Its edge is drawn again:
+ * colours run on past the edge, the picture grows, and the soft rim becomes
+ * a clean line.
+ */
+function sharpen(picture, side) {
+    const { width, height, data } = picture.bitmap;
+    const scale = side / Math.max(width, height);
+    if (scale < 1.5 || !data.some((v, i) => i % 4 === 3 && v < 250)) return;
+
+    for (let round = 0; round < 4; round++) {
+        const from = Buffer.from(picture.bitmap.data);
+        const to = picture.bitmap.data;
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                const i = (y * width + x) * 4;
+                if (from[i + 3] > (round ? 0 : 200)) continue;
+                let [r, g, b, n] = [0, 0, 0, 0];
+                for (let v = -1; v <= 1; v++) {
+                    for (let u = -1; u <= 1; u++) {
+                        const [p, q] = [x + u, y + v];
+                        if (p < 0 || q < 0 || p >= width || q >= height)
+                            continue;
+                        const j = (q * width + p) * 4;
+                        if (from[j + 3] <= (round ? 0 : 200)) continue;
+                        r += from[j];
+                        g += from[j + 1];
+                        b += from[j + 2];
+                        n++;
+                    }
+                }
+                if (!n) continue;
+                to[i] = r / n;
+                to[i + 1] = g / n;
+                to[i + 2] = b / n;
+                // Seen by the next round, cut away again below.
+                if (from[i + 3] === 0) to[i + 3] = 1;
+            }
+        }
+    }
+
+    picture.resize(
+        Math.round(width * scale),
+        Math.round(height * scale),
+        Jimp.RESIZE_BICUBIC,
+    );
+    const steep = Math.min(6, scale * 0.6);
+    const pixels = picture.bitmap.data;
+    for (let i = 3; i < pixels.length; i += 4) {
+        const alpha = (pixels[i] / 255 - 0.5) * steep + 0.5;
+        pixels[i] = Math.round(Math.min(1, Math.max(0, alpha)) * 255);
+    }
+}
+
+const small = Math.max(mark.bitmap.width, mark.bitmap.height) < 512;
+sharpen(mark, 1024);
+if (small) {
+    console.warn(
+        'Logo di Admin kecil. Hasil terbaik dengan PNG transparan minimal 1024 x 1024.',
+    );
+}
+
 // A light logo needs a dark ground, any other one a white ground.
 let light = 0;
 let solid = 0;
@@ -68,18 +130,18 @@ async function square(size, part, background) {
 }
 
 await mkdir(assets, { recursive: true });
-await (await square(1024, 0.72, ground)).writeAsync(join(assets, 'icon.png'));
-// Android cuts its icon into a circle or a rounded square: the middle 61%
-// is always seen.
+await (await square(1024, 0.62, ground)).writeAsync(join(assets, 'icon.png'));
+// Android shows the middle two thirds, cut into a circle or a rounded
+// square: the logo fills some 63% of what is seen.
 await (
-    await square(1024, 0.56, 0x00000000)
+    await square(1024, 0.42, 0x00000000)
 ).writeAsync(join(assets, 'adaptive-icon.png'));
 await (
     await square(512, 0.96, 0x00000000)
 ).writeAsync(join(assets, 'splash-icon.png'));
 // One flat shape for themed icons and the small notification icon.
 for (const [name, size, part] of [
-    ['monochrome-icon.png', 1024, 0.56],
+    ['monochrome-icon.png', 1024, 0.42],
     ['notification-icon.png', 96, 0.9],
 ]) {
     if (filled) break;

@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { AppState, Dimensions, Platform } from 'react-native';
 
 import { api } from '@/lib/api';
+import { onScreen } from '@/lib/errors';
 import { storage } from '@/lib/storage';
 
 const PING = 30_000;
@@ -87,6 +88,7 @@ export function useVisits() {
         .join('/')}`;
 
     useEffect(() => {
+        onScreen(path);
         const send = async (event: 'view' | 'ping') => {
             const device_id = await deviceId();
             const { width, height } = Dimensions.get('screen');

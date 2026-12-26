@@ -78,7 +78,19 @@ export function Calendar({
     onChange: (from: string, to: string) => void;
 }) {
     const c = usePalette();
-    const start = from ?? min ?? dayKey(new Date());
+    const [start] = useState(() => {
+        const first = from ?? min ?? dayKey(new Date());
+        if (from || !allowed) return first;
+
+        // Open where something can be chosen, not at a month that is full.
+        const day = new Date(`${first}T00:00:00`);
+        for (let i = 0; i < 366; i++) {
+            if (allowed(dayKey(day))) return dayKey(day);
+            day.setDate(day.getDate() + 1);
+        }
+
+        return first;
+    });
     const [year, setYear] = useState(Number(start.slice(0, 4)));
     const [month, setMonth] = useState(Number(start.slice(5, 7)) - 1);
     const [view, setView] = useState<'days' | 'months' | 'years'>('days');

@@ -174,7 +174,7 @@ class RosterImage
                         ->values()
                         ->all();
 
-                    return [$need->position->name, $names === [] ? 'Not assigned' : implode(', ', $names)];
+                    return [$need->position->name, $names === [] ? 'Belum diassign' : implode(', ', $names)];
                 })
                 ->values()
                 ->all();
