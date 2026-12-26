@@ -2,8 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack } from 'expo-router';
 import { Tabs } from 'expo-router/tabs';
-import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { type ComponentProps, useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { sf, space, usePalette, type Palette } from '@/theme';
@@ -144,10 +144,11 @@ type TabBarProps = Parameters<
 const BAR_HEIGHT = 62;
 const BAR_GAP = 10; // space under the floating bar
 const BAR_PADDING = 4;
+const TAB_PADDING = 9;
 
 /**
  * Floating glass capsule at the bottom, as on iOS 26: the page bends and
- * shines through, the open tab sits in a quiet capsule. Icons have one
+ * shines through, the open tab lies in a clear drop. Icons have one
  * colour; the open one is filled.
  */
 function GlassTabBar({
@@ -159,6 +160,30 @@ function GlassTabBar({
 }: TabBarProps & { tabs: AppTab[] }) {
     const c = usePalette();
     const insets = useSafeAreaInsets();
+    const [places, setPlaces] = useState<
+        Record<string, { x: number; width: number }>
+    >({});
+    const open = places[state.routes[state.index]?.key ?? ''];
+    const slide = useRef(new Animated.Value(0)).current;
+    const settled = useRef(false);
+
+    // The drop glides to the open tab; the first time it is simply there.
+    useEffect(() => {
+        if (!open) return;
+
+        if (settled.current) {
+            Animated.spring(slide, {
+                toValue: open.x,
+                damping: 22,
+                stiffness: 240,
+                mass: 0.9,
+                useNativeDriver: true,
+            }).start();
+        } else {
+            slide.setValue(open.x);
+            settled.current = true;
+        }
+    }, [open, slide]);
 
     return (
         <View
@@ -189,6 +214,25 @@ function GlassTabBar({
                 }}
             >
                 <GlassPane radius={BAR_HEIGHT / 2} />
+                {open ? (
+                    <Animated.View
+                        pointerEvents="none"
+                        style={{
+                            position: 'absolute',
+                            left: 0,
+                            top: BAR_PADDING,
+                            width: open.width,
+                            height: BAR_HEIGHT - BAR_PADDING * 2,
+                            borderRadius: BAR_HEIGHT / 2 - BAR_PADDING,
+                            transform: [{ translateX: slide }],
+                            boxShadow: c.dark
+                                ? '0 2px 10px rgba(0,0,0,0.28)'
+                                : '0 2px 10px rgba(20,20,40,0.10)',
+                        }}
+                    >
+                        <GlassPane radius={BAR_HEIGHT / 2 - BAR_PADDING} drop />
+                    </Animated.View>
+                ) : null}
                 {state.routes.map((route, index) => {
                     const tab = tabs.find((t) => t.name === route.name);
                     const focused = state.index === index;
@@ -203,6 +247,13 @@ function GlassTabBar({
                             accessibilityState={{ selected: focused }}
                             accessibilityLabel={tab.title}
                             testID={options?.tabBarButtonTestID}
+                            onLayout={(event) => {
+                                const { x, width } = event.nativeEvent.layout;
+                                setPlaces((all) => ({
+                                    ...all,
+                                    [route.key]: { x, width },
+                                }));
+                            }}
                             onPress={() => {
                                 tap();
                                 const event = emitter.emit({
@@ -216,17 +267,17 @@ function GlassTabBar({
                                 }
                             }}
                             style={({ pressed }) => ({
-                                flex: 1,
+                                // As wide as its word needs, the rest shared:
+                                // a long one keeps clear of the round ends.
+                                flexGrow: 1,
+                                flexShrink: 1,
+                                flexBasis: 'auto',
+                                paddingHorizontal: TAB_PADDING,
                                 height: BAR_HEIGHT - BAR_PADDING * 2,
                                 borderRadius: BAR_HEIGHT / 2 - BAR_PADDING,
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 gap: 2,
-                                backgroundColor: focused
-                                    ? c.dark
-                                        ? 'rgba(255,255,255,0.13)'
-                                        : 'rgba(0,0,0,0.07)'
-                                    : 'transparent',
                                 opacity: pressed ? 0.6 : 1,
                             })}
                         >
@@ -239,8 +290,9 @@ function GlassTabBar({
                                 numberOfLines={1}
                                 adjustsFontSizeToFit
                                 minimumFontScale={0.8}
+                                maxFontSizeMultiplier={1.15}
                                 style={{
-                                    ...(focused ? sf.uiBold : sf.ui),
+                                    ...sf.ui,
                                     fontSize: 10,
                                     letterSpacing: -0.15,
                                     color: c.text,
