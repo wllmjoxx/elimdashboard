@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
+import { playDrop } from './sound';
 import type { InboxItem } from './types';
 
 export type IslandKind = 'success' | 'error' | 'news';
@@ -37,6 +38,7 @@ function show(
     current = { ...message, id: ++count, leaving: false };
     later(hideIsland, stays);
     tell();
+    playDrop();
 }
 
 function next() {

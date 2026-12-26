@@ -24,6 +24,7 @@ import {
 } from '@/lib/appearance';
 import { useServiceHome } from '@/lib/portal';
 import { useSession } from '@/lib/session';
+import { setSound, useSound } from '@/lib/sound';
 import { space, usePalette } from '@/theme';
 
 const looks: Record<
@@ -46,6 +47,7 @@ export default function SettingsScreen() {
     const { user, signOut } = useSession();
     const home = useServiceHome();
     const appearance = useAppearanceChoice();
+    const sound = useSound();
     const [choosing, setChoosing] = useState(false);
     const c = usePalette();
     const serves = home.data?.portals.some((p) => p.key === 'pelayanan');
@@ -127,6 +129,15 @@ export default function SettingsScreen() {
                     icon="notifications-outline"
                     title="Notifikasi"
                     onPress={() => router.push('/notifikasi')}
+                />
+                <MenuItem
+                    icon={
+                        sound ? 'volume-medium-outline' : 'volume-mute-outline'
+                    }
+                    title="Suara notifikasi"
+                    value={sound ? 'Aktif' : 'Mati'}
+                    chevron={false}
+                    onPress={() => setSound(!sound)}
                 />
                 <MenuItem
                     icon="contrast-outline"
