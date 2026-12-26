@@ -49,6 +49,11 @@ class AttendanceApiController extends Controller
         ], 201);
     }
 
+    public function request(Request $request, Assignment $assignment, MyAttendanceController $web): JsonResponse
+    {
+        return response()->json(['message' => $web->requestFrom($request, $assignment)], 201);
+    }
+
     public function team(Request $request, Team $team, TeamAttendanceController $web): JsonResponse
     {
         $web->authorizeTeam($request, $team);

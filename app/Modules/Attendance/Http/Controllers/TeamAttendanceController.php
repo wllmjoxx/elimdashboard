@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Attendance\Support\AttendanceRules;
 use App\Modules\Attendance\Support\AttendanceView;
 use App\Modules\Attendance\Support\CheckIns;
+use App\Modules\Attendance\Support\ManualRequests;
 use App\Modules\Core\Models\AuditLog;
 use App\Modules\Schedules\Models\Assignment;
 use App\Modules\Schedules\Support\ScheduleSettings;
@@ -28,6 +29,7 @@ class TeamAttendanceController extends Controller
         private readonly TeamAccess $access,
         private readonly AttendanceView $view,
         private readonly CheckIns $checkIns,
+        private readonly ManualRequests $requests,
     ) {}
 
     public function index(Request $request, Team $team): Response
@@ -55,6 +57,24 @@ class TeamAttendanceController extends Controller
         $this->correctFrom($request, $team, $assignment);
 
         return back()->with('status', 'Absensi dikoreksi.');
+    }
+
+    /** Decides on a "lupa absen". */
+    public function review(Request $request, Team $team, Assignment $assignment): RedirectResponse
+    {
+        $this->authorizeTeam($request, $team);
+        $assignment->loadMissing('event');
+        abort_unless($assignment->event->team_id === $team->id, 404);
+
+        $data = $request->validate([
+            'decision' => ['required', 'in:approve,reject'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ], [], ['note' => 'catatan']);
+        $approve = $data['decision'] === 'approve';
+
+        $this->requests->review($assignment, $request->user(), $approve, $data['note'] ?? null);
+
+        return back()->with('status', $approve ? 'Absen manual disetujui.' : 'Absen manual ditolak.');
     }
 
     public function reminders(Request $request, Team $team): RedirectResponse

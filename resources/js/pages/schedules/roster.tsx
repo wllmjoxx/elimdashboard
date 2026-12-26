@@ -12,11 +12,14 @@ import {
     Share2,
     Trash2,
     UserPlus,
+    Undo2,
+    Users,
 } from 'lucide-react';
 import { useState } from 'react';
 import { showInIsland } from '@/lib/island';
 import { EmptyState } from '@/components/empty-state';
 import { FormDialog } from '@/components/form-dialog';
+import { SelectField } from '@/components/select-field';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -142,6 +145,11 @@ export default function RosterPage(props: Props) {
     // While a draft is open its own cards show the month.
     const grid = hasEvents && draft === null;
     const close = () => setDialog(null);
+    const withdraw = async () =>
+        (await ask(
+            `Tarik jadwal ${roster.label}? Jadwal kembali menjadi draf dan petugasnya diberi tahu.`,
+            'Tarik',
+        )) && post('/tarik');
     const startDraft = () =>
         router.put(
             teamUrl(team.id, '/draf', month),
@@ -241,14 +249,6 @@ export default function RosterPage(props: Props) {
                                             </Button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
-                                            {!making && (
-                                                <DropdownMenuItem
-                                                    onSelect={startDraft}
-                                                >
-                                                    <Pencil />
-                                                    Ubah banyak petugas
-                                                </DropdownMenuItem>
-                                            )}
                                             <DropdownMenuItem
                                                 onSelect={() =>
                                                     setDialog({
@@ -370,6 +370,15 @@ export default function RosterPage(props: Props) {
                                         Kembalikan
                                     </Button>
                                 )}
+                                {roster.can.withdraw && (
+                                    <Button
+                                        variant="outline"
+                                        onClick={withdraw}
+                                    >
+                                        <Undo2 />
+                                        Tarik jadwal
+                                    </Button>
+                                )}
                             </div>
                         </div>
                         {roster.rejectionNote && (
@@ -403,6 +412,28 @@ export default function RosterPage(props: Props) {
                                 <Pencil />
                                 Isi langsung di sini
                             </Button>
+                        )}
+                        {manage && !making && (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="outline">
+                                        <Pencil />
+                                        Ubah jadwal
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem onSelect={startDraft}>
+                                        <Users />
+                                        Petugas
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                        onSelect={() => setView('daftar')}
+                                    >
+                                        <CalendarDays />
+                                        Ibadah dan jam
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                         )}
                     </div>
                 )}
@@ -1106,6 +1137,16 @@ function AssignDialog({
     );
 }
 
+/** "Izin Februari paling lambat 24 Januari." */
+function leaveExample(days: number): string {
+    const now = new Date();
+    const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    last.setDate(last.getDate() - (days || 0));
+
+    return `Izin ${next.toLocaleDateString('id-ID', { month: 'long' })} paling lambat ${last.toLocaleDateString('id-ID', { day: 'numeric', month: 'long' })}.`;
+}
+
 function SettingsDialog({
     teamId,
     settings,
@@ -1117,6 +1158,7 @@ function SettingsDialog({
 }) {
     const { services: _, ...rules } = settings;
     const form = useForm(rules);
+    const early = form.data.publish_when === 'previous';
 
     const save = () =>
         form.put(`/pelayanan/tim/${teamId}/jadwal/pengaturan`, {
@@ -1125,7 +1167,7 @@ function SettingsDialog({
         });
 
     const numberField = (
-        key: Exclude<keyof Settings, 'services'>,
+        key: Exclude<keyof Settings, 'services' | 'publish_when'>,
         label: string,
         hint: string,
     ) => (
@@ -1152,15 +1194,40 @@ function SettingsDialog({
             size="lg"
         >
             <div className="grid gap-4 sm:grid-cols-2">
-                {numberField(
-                    'publish_day',
-                    'Tanggal jadwal terbit',
-                    'Tanggal di bulan sebelumnya.',
-                )}
+                <div className="grid content-start gap-1">
+                    <Label htmlFor="publish_when">Jadwal terbit</Label>
+                    <SelectField
+                        id="publish_when"
+                        value={form.data.publish_when}
+                        onChange={(value) =>
+                            form.setData(
+                                'publish_when',
+                                value as Settings['publish_when'],
+                            )
+                        }
+                        options={[
+                            { value: 'first', label: 'Tanggal 1' },
+                            {
+                                value: 'first_week',
+                                label: 'Minggu pertama (tanggal 1–7)',
+                            },
+                            { value: 'previous', label: 'Bulan sebelumnya' },
+                        ]}
+                    />
+                    <InputError message={form.errors.publish_when} />
+                </div>
+                {early &&
+                    numberField(
+                        'publish_day',
+                        'Tanggal terbit',
+                        'Di bulan sebelumnya.',
+                    )}
                 {numberField(
                     'leave_deadline_days',
                     'Batas izin (H-x)',
-                    'Hari sebelum jadwal terbit.',
+                    early
+                        ? 'Hari sebelum jadwal terbit.'
+                        : `Sebelum akhir bulan. ${leaveExample(form.data.leave_deadline_days)}`,
                 )}
                 {numberField(
                     'sudden_leave_hours',

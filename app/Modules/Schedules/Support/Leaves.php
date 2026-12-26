@@ -19,8 +19,8 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Izin. Sent before the team's deadline (H-x before the month's schedule
- * comes out) so the schedule can leave the person out; later ones are
+ * Izin. Sent before the team's deadline (H-x before the last day of the
+ * month before) so the schedule can leave the person out; later ones are
  * marked "terlambat", and those on the day of a duty "mendadak".
  */
 class Leaves

@@ -10,12 +10,16 @@ import {
     Notice,
     Panel,
     Screen,
+    Select,
 } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { errorText, kelola, type Saved } from '@/lib/kelola';
 
+type When = 'first' | 'first_week' | 'previous';
+
 type Data = {
     settings: {
+        publish_when?: When;
         publish_day: number;
         leave_deadline_days: number;
         sudden_leave_hours: number;
@@ -32,6 +36,7 @@ export default function RosterSettings() {
         queryKey: ['kelola', 'jadwal-pengaturan', team],
         queryFn: () => kelola<Data>(`/tim/${team}/jadwal`),
     });
+    const [when, setWhen] = useState<When>('previous');
     const [numbers, setNumbers] = useState<Record<string, string>>({});
     const [message, setMessage] = useState<string | null>(null);
     const [failure, setFailure] = useState<string | null>(null);
@@ -41,6 +46,7 @@ export default function RosterSettings() {
     useEffect(() => {
         const s = query.data?.settings;
         if (!s) return;
+        setWhen(s.publish_when ?? 'previous');
         setNumbers({
             publish_day: String(s.publish_day),
             leave_deadline_days: String(s.leave_deadline_days),
@@ -111,14 +117,31 @@ export default function RosterSettings() {
             ) : null}
 
             <Panel>
-                {num(
-                    'publish_day',
-                    'Jadwal terbit tiap tanggal',
-                    'Untuk bulan berikutnya.',
-                )}
+                <Select<When>
+                    label="Jadwal terbit"
+                    options={[
+                        { value: 'first', label: 'Tanggal 1' },
+                        {
+                            value: 'first_week',
+                            label: 'Minggu pertama (tanggal 1–7)',
+                        },
+                        { value: 'previous', label: 'Bulan sebelumnya' },
+                    ]}
+                    value={when}
+                    onChange={setWhen}
+                />
+                {when === 'previous'
+                    ? num(
+                          'publish_day',
+                          'Tanggal terbit',
+                          'Di bulan sebelumnya.',
+                      )
+                    : null}
                 {num(
                     'leave_deadline_days',
-                    'Izin paling lambat (hari sebelum terbit)',
+                    when === 'previous'
+                        ? 'Batas izin (hari sebelum terbit)'
+                        : 'Batas izin (hari sebelum akhir bulan)',
                 )}
                 {num('sudden_leave_hours', 'Izin mendadak (jam sebelum tugas)')}
                 {num(
@@ -135,6 +158,7 @@ export default function RosterSettings() {
                 loading={busy}
                 onPress={() =>
                     void run(`/tim/${team}/jadwal/pengaturan`, 'PUT', {
+                        publish_when: when,
                         ...Object.fromEntries(
                             Object.entries(numbers).map(([k, v]) => [
                                 k,

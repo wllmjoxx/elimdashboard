@@ -49,6 +49,7 @@ Route::middleware(['auth', 'verified', 'throttle:service'])->prefix('pelayanan')
             Route::post('/kirim', 'submit')->middleware('throttle:service-mail')->name('submit');
             Route::post('/setujui', 'approve')->middleware('throttle:service-mail')->name('approve');
             Route::post('/kembalikan', 'reject')->middleware('throttle:service-mail')->name('reject');
+            Route::post('/tarik', 'withdraw')->middleware('throttle:service-mail')->name('withdraw');
         });
 
         Route::get('/izin', [LeaveController::class, 'index'])->name('leaves');

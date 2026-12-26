@@ -1,10 +1,12 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { TimeField } from '@/components/date-picker';
+import { DateField, TimeField } from '@/components/date-picker';
 import { Stepper } from '@/components/steps';
+import { tap } from '@/components/tap';
 import {
     Body,
     Button,
@@ -40,6 +42,7 @@ const weeks = [
     'Minggu ke-3',
     'Minggu ke-4',
     'Minggu terakhir',
+    'Tanggal tertentu',
 ].map((label, value) => ({ value: String(value), label }));
 
 /** Step 2: each service of the team, and how many people a post takes. */
@@ -63,7 +66,25 @@ export default function PostsScreen() {
     const [failure, setFailure] = useState<string | null>(null);
     const [error, setError] = useState<ApiError | null>(null);
     const known = useRef<Set<number> | null>(null);
-    const positions = query.data?.positions ?? [];
+    // Top to bottom; one added meanwhile comes last.
+    const [order, setOrder] = useState<number[]>([]);
+    const rank = (id: number) => {
+        const at = order.indexOf(id);
+
+        return at < 0 ? order.length : at;
+    };
+    const positions = [...(query.data?.positions ?? [])].sort(
+        (a, b) => rank(a.id) - rank(b.id),
+    );
+    const move = (index: number, by: 1 | -1) => {
+        const ids = positions.map((p) => p.id);
+        const other = ids[index + by];
+        if (other === undefined) return;
+        ids[index + by] = ids[index]!;
+        ids[index] = other;
+        tap();
+        setOrder(ids);
+    };
     const service = services?.[tab];
 
     useEffect(() => {
@@ -72,6 +93,7 @@ export default function PostsScreen() {
 
         if (known.current === null) {
             known.current = new Set(data.positions.map((p) => p.id));
+            setOrder(data.positions.map((p) => p.id));
             // Never filled in yet: start from each position's usual number.
             setServices(
                 data.settings.services.map((s) => ({
@@ -168,6 +190,12 @@ export default function PostsScreen() {
             </Screen>
         );
 
+    // The month on screen is the one that follows the change.
+    const shown = query.data?.roster.month ?? '';
+    const inMonth =
+        !!shown && (!service?.date || service.date.startsWith(shown));
+    const [year, number] = shown.split('-').map(Number);
+    const lastDay = `${shown}-${new Date(year!, number!, 0).getDate()}`;
     const label = service?.name || 'ibadah ini';
     const postError = error?.field(`services.${tab}.positions`);
 
@@ -231,17 +259,30 @@ export default function PostsScreen() {
                         />
                     </View>
                     <Select
-                        label="Hari"
-                        value={String(service.weekday)}
-                        options={days}
-                        onChange={(value) => change({ weekday: Number(value) })}
-                    />
-                    <Select
                         label="Berapa kali"
                         value={String(service.week ?? 0)}
                         options={weeks}
                         onChange={(value) => change({ week: Number(value) })}
                     />
+                    {service.week === 6 ? (
+                        <DateField
+                            label="Tanggal"
+                            value={service.date ?? ''}
+                            onChangeText={(date) => change({ date })}
+                            min={inMonth ? `${shown}-01` : undefined}
+                            max={inMonth ? lastDay : undefined}
+                            error={error?.field(`services.${tab}.date`)}
+                        />
+                    ) : (
+                        <Select
+                            label="Hari"
+                            value={String(service.weekday)}
+                            options={days}
+                            onChange={(value) =>
+                                change({ weekday: Number(value) })
+                            }
+                        />
+                    )}
                     <TimeField
                         label="Jam mulai"
                         value={service.time}
@@ -273,7 +314,7 @@ export default function PostsScreen() {
                                             alignItems: 'center',
                                             gap: space.md,
                                             minHeight: 58,
-                                            marginLeft: space.lg,
+                                            marginLeft: space.sm,
                                             paddingRight: space.md,
                                             borderTopWidth: index
                                                 ? StyleSheet.hairlineWidth
@@ -281,6 +322,45 @@ export default function PostsScreen() {
                                             borderTopColor: c.border,
                                         }}
                                     >
+                                        <View>
+                                            {([-1, 1] as const).map((by) => {
+                                                const can =
+                                                    !!positions[index + by];
+
+                                                return (
+                                                    <Pressable
+                                                        key={by}
+                                                        accessibilityRole="button"
+                                                        accessibilityLabel={`${by < 0 ? 'Naikkan' : 'Turunkan'} ${p.name}`}
+                                                        disabled={!can}
+                                                        onPress={() =>
+                                                            move(index, by)
+                                                        }
+                                                        style={{
+                                                            width: 40,
+                                                            height: 29,
+                                                            alignItems:
+                                                                'center',
+                                                            justifyContent:
+                                                                'center',
+                                                            opacity: can
+                                                                ? 1
+                                                                : 0.25,
+                                                        }}
+                                                    >
+                                                        <Ionicons
+                                                            name={
+                                                                by < 0
+                                                                    ? 'chevron-up'
+                                                                    : 'chevron-down'
+                                                            }
+                                                            size={19}
+                                                            color={c.muted}
+                                                        />
+                                                    </Pressable>
+                                                );
+                                            })}
+                                        </View>
                                         <Text
                                             style={{
                                                 flex: 1,
@@ -363,7 +443,7 @@ export default function PostsScreen() {
                         await run(
                             `/tim/${team}/jadwal/ibadah-rutin${month}`,
                             'PUT',
-                            { services },
+                            { services, order: positions.map((p) => p.id) },
                         )
                     )
                         router.back();

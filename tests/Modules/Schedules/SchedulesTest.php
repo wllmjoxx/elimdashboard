@@ -17,6 +17,7 @@ use App\Modules\Schedules\Notifications\ScheduleNotification;
 use App\Modules\Schedules\Support\RosterImage;
 use App\Modules\Schedules\Support\Rosters;
 use App\Modules\Schedules\Support\RosterSheet;
+use App\Modules\Schedules\Support\ScheduleSettings;
 use App\Modules\Schedules\Support\ScheduleView;
 use App\Modules\Teams\Enums\TeamLevel;
 use App\Modules\Teams\Models\Team;
@@ -170,10 +171,14 @@ class SchedulesTest extends TeamsTestCase
 
         $file = $this->actingAs($this->leader)->get(route('schedules.template', $month))->assertOk()->baseResponse->getFile()->getPathname();
         $all = $this->readXlsx($file);
-        $this->assertSame(['Kode', 'Tanggal', 'Ibadah', 'Jenis', 'Jam', 'Harus tiba', 'Posisi', 'Butuh', 'Cek', 'Petugas 1', 'Petugas 2'], $all[0]);
-        $rows = array_slice($all, 0, 6);
+        // Services side by side, a line for each person a post takes.
+        $this->assertSame('JADWAL', $all[0][0]);
+        $this->assertCount(7, $all[0]);
+        $this->assertSame(["P{$this->slides->id}", "{$this->slides->name} 1"], array_slice($all[6], 0, 2));
+        $this->assertSame("{$this->slides->name} 2", $all[7][1]);
+        $rows = array_slice($all, 0, 8);
         // Second sheet: everyone to pick from, leaders too, namesakes apart.
-        $names = array_column(array_slice($all, 7), 0);
+        $names = array_column(array_slice($all, 9), 0);
         $this->assertContains('Andi', $names);
         $this->assertContains($this->leader->name, $names);
         $this->assertContains("Budi ({$b->email})", $names);
@@ -187,10 +192,10 @@ class SchedulesTest extends TeamsTestCase
         $zip->close();
 
         // By name, by label and by (old sheets) email; one name nobody has.
-        $rows[1][9] = 'andi';
-        $rows[1][10] = "Budi ({$b->email})";
-        $rows[2][9] = strtoupper($twin->email);
-        $rows[3][9] = 'Orang Luar';
+        $rows = array_map(fn (array $row) => array_pad($row, 7, ''), $rows);
+        $rows[6][2] = "andi, Budi ({$b->email})";
+        $rows[6][3] = strtoupper($twin->email);
+        $rows[7][4] = 'Orang Luar';
         $this->post(route('schedules.import', $month), ['file' => $this->xlsx($rows)])->assertSessionHasNoErrors();
         $this->assertSame(0, Assignment::query()->count());
 
@@ -204,7 +209,7 @@ class SchedulesTest extends TeamsTestCase
         $this->post(route('schedules.submit', $month))->assertSessionHasErrors('roster');
 
         // Fixed on the page: only that row is sent, the rest stays.
-        $this->put(route('schedules.draft.save', $month), ['rows' => [['code' => $rows[3][0], 'people' => [$a->email]]]])->assertSessionHasNoErrors();
+        $this->put(route('schedules.draft.save', $month), ['rows' => [['code' => "{$rows[0][4]}-{$rows[6][0]}", 'people' => [$a->email]]]])->assertSessionHasNoErrors();
         $this->post(route('schedules.draft.apply', $month))->assertSessionHasNoErrors();
         $this->assertEqualsCanonicalizing([$a->id, $b->id, $twin->id, $a->id], Assignment::query()->pluck('user_id')->all());
         $this->assertNull(Roster::query()->sole()->draft);
@@ -360,10 +365,10 @@ class SchedulesTest extends TeamsTestCase
     {
         $this->actingAs($this->leader)->put(route('schedules.posts', ['team' => $this->team, 'bulan' => '2027-02']), ['services' => [['name' => 'Ibadah Raya', 'weekday' => 0, 'time' => '08:00', 'positions' => [$this->slides->id => 2]]]])->assertSessionHasNoErrors();
         $response = $this->get(route('schedules.template', ['team' => $this->team, 'bulan' => '2027-01']))->assertOk();
-        $rows = array_values(array_filter($this->readXlsx($response->baseResponse->getFile()->getPathname()), fn ($row) => count($row) > 5));
+        $rows = $this->readXlsx($response->baseResponse->getFile()->getPathname());
 
-        $this->assertCount(6, $rows);
-        $this->assertMatchesRegularExpression('/^J\d+-P\d+$/', (string) $rows[1][0]);
+        $this->assertCount(7, $rows[0]);
+        $this->assertMatchesRegularExpression('/^J\d+$/', (string) $rows[0][2]);
     }
 
     public function test_an_excel_file_that_unpacks_too_big_is_refused(): void
@@ -442,8 +447,9 @@ class SchedulesTest extends TeamsTestCase
         $a = $this->serving(TeamLevel::Member);
         $assignment = $this->published($a);
 
-        // January comes out on 25 Dec; izin is on time until 18 Dec.
-        Carbon::setTestNow(Carbon::parse('2026-12-20 10:00', 'Asia/Jakarta'));
+        // January comes out on 1 Jan; izin is on time until 24 Dec, seven
+        // days before the last day of December.
+        Carbon::setTestNow(Carbon::parse('2026-12-25 10:00', 'Asia/Jakarta'));
         $this->actingAs($a)->post(route('schedules.leaves.store'), [
             'team_id' => $this->team->id, 'starts_on' => '2027-01-03', 'ends_on' => '2027-01-03', 'reason' => 'Ke luar kota',
         ])->assertSessionHasNoErrors();
@@ -473,6 +479,115 @@ class SchedulesTest extends TeamsTestCase
                 ->has('leaves', 2)
                 ->where('leaves.1.status', 'approved')
                 ->where('leaves.1.reviewer', $this->leader->name));
+    }
+
+    public function test_a_team_chooses_when_its_schedule_comes_out(): void
+    {
+        $january = Carbon::parse('2027-01-01', 'Asia/Jakarta');
+        $dates = fn (): array => [
+            ScheduleSettings::publishDate($this->team->fresh(), $january)->toDateString(),
+            ScheduleSettings::leaveDeadline($this->team->fresh(), $january)->toDateString(),
+        ];
+        $this->team->forceFill(['settings' => null])->save();
+        $this->assertSame(['2027-01-01', '2026-12-24'], $dates());
+
+        // Chosen before there was a choice: a day of the month before stays.
+        $this->team->forceFill(['settings' => ['schedules' => ['publish_day' => 25]]])->save();
+        $this->assertSame(['2026-12-25', '2026-12-18'], $dates());
+
+        $rules = ['leave_deadline_days' => 7, 'sudden_leave_hours' => 12, 'arrive_minutes_before_service' => 90, 'arrive_minutes_before_rehearsal' => 30];
+        $save = fn (array $data) => $this->actingAs($this->leader)->put(route('schedules.settings', $this->team), [...$rules, ...$data]);
+
+        // The day only matters for the month before.
+        $save(['publish_when' => 'first_week', 'publish_day' => 0])->assertSessionHasNoErrors();
+        $this->assertSame(['2027-01-07', '2026-12-24'], $dates());
+        $save(['publish_when' => 'previous', 'publish_day' => 0])->assertSessionHasErrors('publish_day');
+        $save(['publish_when' => 'previous', 'publish_day' => 20])->assertSessionHasNoErrors();
+        $this->assertSame(['2026-12-20', '2026-12-13'], $dates());
+
+        // Older apps send only the day.
+        $save(['publish_day' => 0])->assertSessionHasErrors('publish_day');
+        $save(['publish_day' => 22])->assertSessionHasNoErrors();
+        $this->assertSame('2026-12-22', $dates()[0]);
+        $save(['publish_when' => 'nanti'])->assertSessionHasErrors('publish_when');
+    }
+
+    public function test_a_service_on_one_date_and_older_sheets(): void
+    {
+        $month = ['team' => $this->team, 'bulan' => '2027-01'];
+        $weekly = ['name' => 'Ibadah Raya', 'weekday' => 0, 'time' => '08:00', 'positions' => [$this->slides->id => 1]];
+        $once = ['name' => 'Ibadah Awal Tahun', 'weekday' => 0, 'week' => 6, 'time' => '17:00', 'positions' => [$this->slides->id => 2]];
+
+        $this->actingAs($this->leader)->put(route('schedules.posts', $month), ['services' => [$once]])
+            ->assertSessionHasErrors(['services.0.date' => 'Pilih tanggal ibadahnya.']);
+        $this->put(route('schedules.posts', $month), ['services' => [$weekly, [...$once, 'date' => '2027-01-01']]])->assertSessionHasNoErrors();
+
+        $event = ScheduleEvent::query()->where('name', 'Ibadah Awal Tahun')->sole();
+        $this->assertSame('2027-01-01 17:00', $event->local('starts_at')->format('Y-m-d H:i'));
+        $this->assertSame(5, ScheduleEvent::query()->where('name', 'Ibadah Raya')->count());
+
+        // Another date moves it, and only it.
+        $this->put(route('schedules.posts', $month), ['services' => [$weekly, [...$once, 'date' => '2027-01-02']]])->assertSessionHasNoErrors();
+        $event = ScheduleEvent::query()->where('name', 'Ibadah Awal Tahun')->sole();
+        $this->assertSame('2027-01-02', $event->local('starts_at')->toDateString());
+
+        // Sheets downloaded before the new layout still work.
+        $a = $this->serving(TeamLevel::Member);
+        $code = "J{$event->id}-P{$this->slides->id}";
+        $this->post(route('schedules.import', $month), ['file' => $this->xlsx([
+            ['Kode', 'Tanggal', 'Ibadah', 'Jenis', 'Jam', 'Harus tiba', 'Posisi', 'Butuh', 'Cek', 'Petugas 1', 'Petugas 2'],
+            [$code, '', '', '', '', '', '', 2, '', $a->email, ''],
+        ])])->assertSessionHasNoErrors();
+        $this->assertSame([$a->email], Roster::query()->sole()->draft[$code]);
+    }
+
+    public function test_a_published_month_can_be_withdrawn_until_it_starts(): void
+    {
+        Notification::fake();
+        $roster = $this->generate();
+        $a = $this->serving(TeamLevel::Member);
+        $event = $roster->events()->firstOrFail();
+        $event->assignments()->create(['position_id' => $this->slides->id, 'user_id' => $a->id]);
+        $roster->forceFill(['status' => RosterStatus::Published, 'published_at' => now()])->save();
+        $url = route('schedules.withdraw', ['team' => $this->team, 'bulan' => '2027-01']);
+
+        $this->travelTo($event->starts_at->copy()->subDay());
+        $this->actingAs($a)->post($url)->assertForbidden();
+        $this->actingAs($this->leader)->post($url)->assertSessionHasNoErrors();
+        $roster->refresh();
+        $this->assertSame([RosterStatus::Draft, null], [$roster->status, $roster->published_at]);
+        $this->assertSame(1, $event->assignments()->count());
+        Notification::assertSentTo($a, ScheduleNotification::class);
+        $this->post($url)->assertSessionHasErrors('roster');
+
+        // A duty is behind us: attendance counts, so no way back.
+        $roster->forceFill(['status' => RosterStatus::Published])->save();
+        $this->travelTo($event->starts_at->copy()->addHour());
+        $this->post($url)->assertSessionHasErrors('roster');
+        $this->assertTrue($roster->refresh()->isPublished());
+    }
+
+    public function test_posts_are_put_in_order(): void
+    {
+        $make = function (string $name, int $sort, ?Team $team = null): Position {
+            $position = new Position(['name' => $name, 'sort' => $sort]);
+            $position->team_id = ($team ?? $this->team)->id;
+            $position->save();
+
+            return $position;
+        };
+        Position::query()->where('team_id', $this->team->id)->delete();
+        [$a, $b, $c] = [$make('Lirik', 0), $make('Streaming', 1), $make('Lighting', 2)];
+        $other = Team::query()->create(['name' => 'Usher', 'church_id' => $this->elim->id]);
+        $foreign = $make('Pintu', 9, $other);
+        $service = ['name' => 'Ibadah Raya', 'weekday' => 0, 'time' => '08:00', 'positions' => [$a->id => 1]];
+
+        $this->actingAs($this->leader)->put(route('schedules.posts', $this->team), ['services' => [$service], 'order' => [$c->id, $foreign->id, $a->id, $b->id]])->assertSessionHasNoErrors();
+
+        $this->get(route('schedules.roster', $this->team))->assertInertia(fn (Assert $page) => $page
+            ->where('positions.0.name', 'Lighting')->where('positions.1.name', 'Lirik')->where('positions.2.name', 'Streaming'));
+        // Another team's position is left alone.
+        $this->assertSame(9, $foreign->fresh()->sort);
     }
 
     public function test_izin_needs_a_service_on_those_dates(): void

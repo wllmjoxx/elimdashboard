@@ -56,11 +56,16 @@ class RosterController extends Controller
         $this->manage($request, $team);
 
         $data = $request->validate([
-            'publish_day' => ['required', 'integer', 'between:1,28'],
+            // Apps up to 1.3.5 only know the day.
+            'publish_when' => ['sometimes', 'in:first,first_week,previous'],
+            'publish_day' => ['exclude_unless:publish_when,null,previous', 'required', 'integer', 'between:1,28'],
             'leave_deadline_days' => ['required', 'integer', 'between:0,60'],
             'sudden_leave_hours' => ['required', 'integer', 'between:0,168'],
             'arrive_minutes_before_service' => ['required', 'integer', 'between:0,300'],
             'arrive_minutes_before_rehearsal' => ['required', 'integer', 'between:0,300'],
+        ], [], [
+            'publish_when' => 'waktu terbit', 'publish_day' => 'tanggal terbit', 'leave_deadline_days' => 'batas izin', 'sudden_leave_hours' => 'izin mendadak',
+            'arrive_minutes_before_service' => 'tiba sebelum ibadah', 'arrive_minutes_before_rehearsal' => 'tiba sebelum latihan',
         ]);
 
         ScheduleSettings::save($team, $data);
@@ -80,17 +85,23 @@ class RosterController extends Controller
             'services' => ['required', 'array', 'min:1', 'max:20'],
             'services.*.name' => ['required', 'string', 'max:80'],
             'services.*.weekday' => ['required', 'integer', 'between:0,6'],
-            // Every week, only the 1st to 4th of the month, or the last (5).
-            'services.*.week' => ['nullable', 'integer', 'between:0,5'],
+            // Every week, only the 1st to 4th of the month, the last (5),
+            // or one date (6).
+            'services.*.week' => ['nullable', 'integer', 'between:0,6'],
+            'services.*.date' => ['nullable', 'required_if:services.*.week,6', 'date_format:Y-m-d'],
             'services.*.time' => ['required', 'date_format:H:i'],
             // Ibadah Raya and komisi are counted apart.
             'services.*.kind' => ['nullable', 'in:raya,komisi'],
             // Position id => people.
             'services.*.positions' => ['required', 'array', 'max:60'],
             'services.*.positions.*' => ['integer', 'between:0,20'],
+            // Position ids from top to bottom, as every list shows them.
+            'order' => ['sometimes', 'array', 'max:60'],
+            'order.*' => ['integer', 'distinct'],
         ], [
             'services.required' => 'Tambahkan minimal satu ibadah.',
             'services.*.positions.required' => 'Isi posisi petugasnya dulu.',
+            'services.*.date.required_if' => 'Pilih tanggal ibadahnya.',
         ], ['services.*.name' => 'nama ibadah', 'services.*.time' => 'jam ibadah']);
 
         $own = Position::query()->where('team_id', $team->id)->pluck('id')->map(fn ($id) => (string) $id)->all();
@@ -106,10 +117,12 @@ class RosterController extends Controller
                 throw ValidationException::withMessages(["services.{$i}.positions" => "Isi minimal satu posisi di {$service['name']}."]);
             }
 
+            $date = (int) ($service['week'] ?? 0) === ScheduleSettings::ONE_DATE ? $service['date'] : null;
             $services[] = [
                 'name' => trim($service['name']),
-                'weekday' => (int) $service['weekday'],
+                'weekday' => $date !== null ? Carbon::parse($date)->dayOfWeek : (int) $service['weekday'],
                 'week' => (int) ($service['week'] ?? 0),
+                'date' => $date,
                 'time' => $service['time'],
                 'kind' => $service['kind'] ?? ScheduleEvent::RAYA,
                 'positions' => $positions->all(),
@@ -119,6 +132,11 @@ class RosterController extends Controller
         $before = array_values((array) ScheduleSettings::get($team, 'services'));
         $roster = $this->roster($request, $team);
         ScheduleSettings::save($team, ['services' => $services]);
+
+        foreach (array_values($data['order'] ?? []) as $sort => $id) {
+            Position::query()->where('team_id', $team->id)->whereKey($id)->update(['sort' => $sort]);
+        }
+
         $this->rosters->sync($roster, $before);
         AuditLog::record('schedules.settings.updated', $team);
 
@@ -363,6 +381,13 @@ class RosterController extends Controller
         $this->rosters->reject($this->roster($request, $team), $request->user(), $note);
 
         return back()->with('status', 'Jadwal dikembalikan untuk diperbaiki.');
+    }
+
+    public function withdraw(Request $request, Team $team): RedirectResponse
+    {
+        $this->rosters->withdraw($this->roster($request, $team), $request->user());
+
+        return back()->with('status', 'Jadwal ditarik dan kembali menjadi draf.');
     }
 
     private function roster(Request $request, Team $team): Roster

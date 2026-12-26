@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { TimeField } from '@/components/date-picker';
 import { DutyCard, TimeCells } from '@/components/duty-card';
 import { Sheet } from '@/components/sheet';
 import { PageTop } from '@/components/top-bar';
@@ -10,12 +11,13 @@ import {
     Button,
     Empty,
     ErrorState,
+    Field,
     Loading,
     Notice,
     Screen,
     SectionTitle,
 } from '@/components/ui';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { whereAmI } from '@/lib/check-in';
 import type { AttendanceDuty, CheckInCheck } from '@/lib/types';
 import { sf, space, usePalette } from '@/theme';
@@ -29,6 +31,7 @@ const clock = (time: string) => time.replace(':', '.');
 export default function AttendanceScreen() {
     const [message, setMessage] = useState<string | null>(null);
     const [checking, setChecking] = useState<AttendanceDuty | null>(null);
+    const [asking, setAsking] = useState<AttendanceDuty | null>(null);
     const query = useQuery({
         queryKey: ['my-attendance'],
         queryFn: () => api<{ duties: AttendanceDuty[] }>('/pelayanan/absen'),
@@ -36,7 +39,13 @@ export default function AttendanceScreen() {
     });
     const duties = query.data?.duties ?? [];
     const open = duties.filter((duty) => duty.canCheckIn);
-    const others = duties.filter((duty) => !duty.canCheckIn);
+    // Missed, but maybe only forgotten: asked for afterwards.
+    const missed = duties.filter(
+        (duty) => duty.canRequest || (duty.request && !duty.checkin),
+    );
+    const others = duties.filter(
+        (duty) => !duty.canCheckIn && !missed.includes(duty),
+    );
 
     return (
         <Screen
@@ -79,6 +88,38 @@ export default function AttendanceScreen() {
                 </DutyCard>
             ))}
 
+            {missed.length > 0 ? (
+                <SectionTitle>Belum absen</SectionTitle>
+            ) : null}
+            {missed.map((duty) => (
+                <DutyCard
+                    key={duty.assignmentId}
+                    dateLabel={duty.dateLabel}
+                    title={duty.position}
+                    detail={`${duty.team ?? ''} · ${duty.event}`}
+                    status={
+                        duty.request?.status === 'rejected'
+                            ? `Ditolak: ${duty.request.note ?? ''}`
+                            : duty.statusLabel
+                    }
+                    statusTone={
+                        duty.request?.status === 'pending' ? 'flame' : 'danger'
+                    }
+                >
+                    {duty.canRequest ? (
+                        <Button
+                            title="Ajukan absen manual"
+                            variant="outline"
+                            icon="create-outline"
+                            onPress={() => {
+                                setMessage(null);
+                                setAsking(duty);
+                            }}
+                        />
+                    ) : null}
+                </DutyCard>
+            ))}
+
             {others.length > 0 ? (
                 <SectionTitle>
                     {open.length > 0 ? 'Tugas lain' : 'Tugas terdekat'}
@@ -118,6 +159,15 @@ export default function AttendanceScreen() {
                 </DutyCard>
             ))}
 
+            <ManualSheet
+                key={asking?.assignmentId}
+                duty={asking}
+                onClose={() => setAsking(null)}
+                onDone={(text) => {
+                    setMessage(text);
+                    setAsking(null);
+                }}
+            />
             <CheckInSheet
                 duty={checking}
                 onClose={() => setChecking(null)}
@@ -127,6 +177,72 @@ export default function AttendanceScreen() {
                 }}
             />
         </Screen>
+    );
+}
+
+/** "Lupa absen": a leader decides whether this duty counts after all. */
+function ManualSheet({
+    duty,
+    onClose,
+    onDone,
+}: {
+    duty: AttendanceDuty | null;
+    onClose: () => void;
+    onDone: (message: string) => void;
+}) {
+    const queryClient = useQueryClient();
+    const [arrived, setArrived] = useState(duty?.arriveBy ?? '');
+    const [reason, setReason] = useState('');
+    const send = useMutation({
+        mutationFn: () =>
+            api<{ message: string }>(
+                `/pelayanan/absen/${duty!.assignmentId}/manual`,
+                {
+                    method: 'POST',
+                    body: { arrived_at: arrived, reason },
+                },
+            ),
+        onSuccess: (data) => {
+            void queryClient.invalidateQueries({ queryKey: ['my-attendance'] });
+            onDone(data.message);
+        },
+    });
+    const error = send.error instanceof ApiError ? send.error : null;
+
+    return (
+        <Sheet
+            open={!!duty}
+            onClose={onClose}
+            title="Absen manual"
+            detail={duty ? `${duty.position}, ${duty.dateLabel}` : undefined}
+            footer={
+                <Button
+                    title="Kirim"
+                    disabled={!arrived || reason.trim().length < 5}
+                    loading={send.isPending}
+                    onPress={() => send.mutate()}
+                />
+            }
+        >
+            <TimeField
+                label="Jam tiba"
+                value={arrived}
+                onChangeText={setArrived}
+                error={error?.field('arrived_at')}
+            />
+            <Field
+                label="Alasan"
+                hint="Contoh: HP habis baterai"
+                value={reason}
+                onChangeText={setReason}
+                error={error?.field('reason') ?? error?.field('assignment')}
+            />
+            {error && !Object.keys(error.errors).length ? (
+                <Notice tone="error" island>
+                    {error.message}
+                </Notice>
+            ) : null}
+        </Sheet>
     );
 }
 

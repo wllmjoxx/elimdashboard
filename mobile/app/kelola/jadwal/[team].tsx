@@ -336,7 +336,13 @@ export default function RosterBuilder() {
                 {r.can.manage && r.events.length > 0 && !(making && draft) ? (
                     <MenuItem
                         icon="create-outline"
-                        title={draft ? 'Lanjutkan draf' : 'Isi tanpa Excel'}
+                        title={
+                            draft
+                                ? 'Lanjutkan draf'
+                                : making
+                                  ? 'Isi tanpa Excel'
+                                  : 'Ubah petugas'
+                        }
                         value={busy === 'hand' ? 'Membuka…' : undefined}
                         onPress={() => void byHand()}
                     />
@@ -374,6 +380,21 @@ export default function RosterBuilder() {
                                     `jadwal-${team}-${m}.jpg`,
                                     `Jadwal ${data.team.name} ${r.label}`,
                                 ),
+                            )
+                        }
+                    />
+                ) : null}
+                {r.can.withdraw ? (
+                    <MenuItem
+                        icon="arrow-undo-outline"
+                        title="Tarik jadwal"
+                        value={busy === 'withdraw' ? 'Menarik…' : undefined}
+                        onPress={() =>
+                            confirm(
+                                'Tarik jadwal?',
+                                `Jadwal ${r.label} kembali menjadi draf dan petugasnya diberi tahu.`,
+                                'Tarik',
+                                () => void run('withdraw', '/tarik', 'POST'),
                             )
                         }
                     />

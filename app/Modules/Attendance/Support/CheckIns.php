@@ -21,6 +21,8 @@ use Symfony\Component\HttpFoundation\IpUtils;
  */
 class CheckIns
 {
+    public function __construct(private readonly ManualRequests $requests) {}
+
     /**
      * @param  array{latitude?: float|null, longitude?: float|null, accuracy?: float|null, mocked?: bool|null, wifi_mac?: string|null}  $location
      */
@@ -45,7 +47,7 @@ class CheckIns
         }
 
         if ($now->gt(AttendanceRules::closesAt($event))) {
-            throw ValidationException::withMessages(['assignment' => 'Waktu absen sudah lewat. Hubungi Ketua tim jika Anda hadir.']);
+            throw ValidationException::withMessages(['assignment' => 'Waktu absen sudah lewat. Ajukan absen manual jika Anda hadir.']);
         }
 
         $site = $this->site($assignment);
@@ -106,7 +108,7 @@ class CheckIns
         $schedule = ['ok' => $open, 'message' => match ($status) {
             AttendanceRules::OPEN => 'Absen dibuka sampai '.$time(AttendanceRules::closesAt($event)).'.',
             AttendanceRules::UPCOMING => 'Belum dibuka. Absen mulai '.$event->local('starts_at')->translatedFormat('l, j F').' pukul '.$time(AttendanceRules::opensAt($event)).'.',
-            AttendanceRules::ABSENT => 'Waktu absen sudah lewat. Hubungi Ketua tim jika Anda hadir.',
+            AttendanceRules::ABSENT => 'Waktu absen sudah lewat. Ajukan absen manual jika Anda hadir.',
             AttendanceRules::EXCUSED => 'Anda izin untuk tugas ini.',
             default => 'Anda sudah absen untuk tugas ini.',
         }];
@@ -155,6 +157,8 @@ class CheckIns
                 'correction_note' => $note,
             ])->save();
         }
+
+        $this->requests->settle($assignment, $by, $lateMinutes !== null, $note);
 
         AuditLog::record('attendance.corrected', $assignment, ['late_minutes' => $lateMinutes, 'note' => $note]);
 

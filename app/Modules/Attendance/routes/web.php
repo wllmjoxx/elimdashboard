@@ -22,12 +22,14 @@ Route::middleware(['auth', 'verified', 'throttle:service'])->name('attendance.')
     Route::middleware(RequireServiceAccess::class)->prefix('pelayanan/absen')->controller(MyAttendanceController::class)->group(function () {
         Route::get('/', 'index')->name('mine');
         Route::post('/{assignment}/siap', 'confirm')->name('confirm');
+        Route::post('/{assignment}/manual', 'request')->middleware('throttle:service-mail')->name('request');
         Route::post('/{assignment}', 'checkIn')->middleware('throttle:10,1')->name('checkin');
     });
 
     Route::prefix('pelayanan/tim/{team}/absensi')->controller(TeamAttendanceController::class)->group(function () {
         Route::get('/', 'index')->name('team');
         Route::post('/{assignment}/koreksi', 'correct')->middleware('throttle:service-mail')->name('correct');
+        Route::post('/{assignment}/tinjau', 'review')->middleware('throttle:service-mail')->name('review');
         Route::put('/pengingat', 'reminders')->name('reminders');
     });
 

@@ -109,6 +109,7 @@ export type RosterData = {
         submitPublishes: boolean;
         approve: boolean;
         reject: boolean;
+        withdraw: boolean;
     };
     events: EventRow[];
     weeks: Week[];
@@ -126,8 +127,9 @@ export type PositionRow = {
 export type Service = {
     name: string;
     weekday: number;
-    /** 0 every week, 1-4 only that week of the month, 5 the last one. */
+    /** 0 every week, 1-4 only that week of the month, 5 the last one, 6 one date. */
     week?: number;
+    date?: string | null;
     time: string;
     kind?: 'raya' | 'komisi';
     /** Master posts: position id => people (0 = not at this service). */
@@ -135,6 +137,7 @@ export type Service = {
 };
 
 export type Settings = {
+    publish_when: 'first' | 'first_week' | 'previous';
     publish_day: number;
     leave_deadline_days: number;
     sudden_leave_hours: number;
