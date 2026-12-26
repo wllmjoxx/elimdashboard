@@ -1127,11 +1127,6 @@ export default function LandingSectionEditor({ section }: Props) {
                         <Button type="submit" disabled={form.processing}>
                             {form.processing ? 'Menyimpan…' : 'Simpan'}
                         </Button>
-                        {form.recentlySuccessful && (
-                            <p className="text-sm text-muted-foreground">
-                                Tersimpan.
-                            </p>
-                        )}
                     </div>
                 </form>
             </div>

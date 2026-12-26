@@ -1,5 +1,13 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, HandHeart, Pause, Play, Radio } from 'lucide-react';
+import {
+    BookOpen,
+    ChevronLeft,
+    ChevronRight,
+    HandHeart,
+    Pause,
+    Play,
+    Radio,
+} from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { publicButton } from '@/layouts/public-layout';
@@ -32,8 +40,9 @@ function prefersReducedMotion(): boolean {
  * Admin picks how the uploaded videos show: in a wide frame under the
  * welcome ("frame") or full width behind it, softly blurred
  * ("background"). A live stream always plays in the frame, in front. One
- * button pauses all motion (WCAG 2.2.2); visitors who ask for reduced
- * motion start paused.
+ * button pauses all motion (WCAG 2.2.2), the arrows beside it go through the
+ * slides and videos by hand; visitors who ask for reduced motion start
+ * paused.
  */
 export function HeroSection({ content }: { content: HeroContent }) {
     const slides = content.slides ?? [];
@@ -47,6 +56,20 @@ export function HeroSection({ content }: { content: HeroContent }) {
 
     const [playing, setPlaying] = useState(true);
     const [slide, setSlide] = useState(0);
+    const [video, setVideo] = useState(0);
+    const step = useCallback(
+        (by: 1 | -1) => {
+            const turn = (count: number) => (current: number) =>
+                count > 0 ? (current + by + count) % count : 0;
+            setSlide(turn(slides.length));
+            setVideo(turn(videos.length));
+        },
+        [slides.length, videos.length],
+    );
+    const nextVideo = useCallback(
+        () => setVideo((current) => (current + 1) % videos.length),
+        [videos.length],
+    );
 
     useEffect(() => {
         if (prefersReducedMotion()) {
@@ -69,21 +92,48 @@ export function HeroSection({ content }: { content: HeroContent }) {
 
     const theme = slides[slide];
     const hasMotion = videos.length > 0 || slides.length > 1;
-    const pauseButton = hasMotion ? (
-        <button
-            type="button"
-            onClick={() => setPlaying((value) => !value)}
-            aria-label={
-                playing ? 'Hentikan video dan slide' : 'Putar video dan slide'
-            }
-            className="flex size-12 shrink-0 items-center justify-center rounded-full glass-float text-band-fg transition-colors hover:bg-band-fg/10"
-        >
-            {playing ? (
-                <Pause className="size-4" />
-            ) : (
-                <Play className="size-4" />
+    const hasMany = slides.length > 1 || videos.length > 1;
+    const round =
+        'flex size-12 shrink-0 items-center justify-center rounded-full glass-float text-band-fg transition-colors hover:bg-band-fg/10';
+    const controls = hasMotion ? (
+        <div className="flex shrink-0 items-center gap-2">
+            {hasMany && (
+                <button
+                    type="button"
+                    onClick={() => step(-1)}
+                    aria-label="Sebelumnya"
+                    className={round}
+                >
+                    <ChevronLeft className="size-5" />
+                </button>
             )}
-        </button>
+            <button
+                type="button"
+                onClick={() => setPlaying((value) => !value)}
+                aria-label={
+                    playing
+                        ? 'Hentikan video dan slide'
+                        : 'Putar video dan slide'
+                }
+                className={round}
+            >
+                {playing ? (
+                    <Pause className="size-4" />
+                ) : (
+                    <Play className="size-4" />
+                )}
+            </button>
+            {hasMany && (
+                <button
+                    type="button"
+                    onClick={() => step(1)}
+                    aria-label="Berikutnya"
+                    className={round}
+                >
+                    <ChevronRight className="size-5" />
+                </button>
+            )}
+        </div>
     ) : null;
 
     const ctas = (
@@ -117,7 +167,12 @@ export function HeroSection({ content }: { content: HeroContent }) {
             )}
         >
             {background && (
-                <BackgroundVideo videos={videos} playing={playing} />
+                <BackgroundVideo
+                    videos={videos}
+                    index={video}
+                    onEnd={nextVideo}
+                    playing={playing}
+                />
             )}
 
             {/* Corner ornament; the live caption takes that spot. */}
@@ -152,14 +207,16 @@ export function HeroSection({ content }: { content: HeroContent }) {
                         upcoming={upcoming}
                         onLiveInfo={setLiveInfo}
                         videos={background ? [] : videos}
+                        index={video}
+                        onEnd={nextVideo}
                         playing={playing}
                     >
                         {!onAir && (
                             <div className="absolute inset-x-0 bottom-0 flex flex-col gap-4 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-6">
                                 {theme && <ThemeCard slide={theme} />}
-                                <div className="flex flex-wrap items-center gap-3">
+                                <div className="flex flex-wrap items-center gap-3 sm:justify-end">
                                     {ctas}
-                                    {pauseButton}
+                                    {controls}
                                 </div>
                             </div>
                         )}
@@ -191,7 +248,7 @@ export function HeroSection({ content }: { content: HeroContent }) {
             {background && !onAir && (
                 <div className="relative mx-auto mt-auto flex w-full max-w-7xl flex-col gap-4 pt-16 sm:flex-row sm:items-end sm:justify-between">
                     {theme ? <ThemeCard slide={theme} /> : <span />}
-                    {pauseButton}
+                    {controls}
                 </div>
             )}
 
@@ -227,6 +284,8 @@ function MediaFrame({
     upcoming = null,
     onLiveInfo,
     videos,
+    index,
+    onEnd,
     playing,
     children,
 }: {
@@ -234,6 +293,8 @@ function MediaFrame({
     upcoming?: HeroUpcoming | null;
     onLiveInfo?: (info: LiveInfo) => void;
     videos: HeroVideo[];
+    index: number;
+    onEnd: () => void;
     playing: boolean;
     children?: ReactNode;
 }) {
@@ -275,6 +336,8 @@ function MediaFrame({
                 videos.length > 0 && (
                     <VideoPlaylist
                         videos={videos}
+                        index={index}
+                        onEnd={onEnd}
                         playing={playing}
                         className="absolute inset-0 size-full object-cover"
                     />
@@ -291,15 +354,21 @@ function MediaFrame({
 /** Full-width video behind the welcome, softly blurred and tinted. */
 function BackgroundVideo({
     videos,
+    index,
+    onEnd,
     playing,
 }: {
     videos: HeroVideo[];
+    index: number;
+    onEnd: () => void;
     playing: boolean;
 }) {
     return (
         <div aria-hidden="true" className="absolute inset-0 -z-10">
             <VideoPlaylist
                 videos={videos}
+                index={index}
+                onEnd={onEnd}
                 playing={playing}
                 className="absolute inset-0 size-full scale-110 object-cover blur-[6px]"
             />
@@ -339,14 +408,17 @@ function ThemeCard({ slide }: { slide: HeroSlide }) {
  */
 function VideoPlaylist({
     videos,
+    index,
+    onEnd,
     playing,
     className,
 }: {
     videos: HeroVideo[];
+    index: number;
+    onEnd: () => void;
     playing: boolean;
     className?: string;
 }) {
-    const [index, setIndex] = useState(0);
     const ref = useRef<HTMLVideoElement>(null);
     const video = videos[index % videos.length];
 
@@ -365,11 +437,6 @@ function VideoPlaylist({
         }
     }, [playing, index]);
 
-    const next = useCallback(
-        () => setIndex((current) => (current + 1) % videos.length),
-        [videos.length],
-    );
-
     return (
         <video
             key={video.id}
@@ -382,7 +449,7 @@ function VideoPlaylist({
             preload="metadata"
             autoPlay={playing}
             loop={videos.length === 1}
-            onEnded={next}
+            onEnded={onEnd}
             aria-label={video.title ?? 'Video suasana ibadah GGP Elim'}
         />
     );

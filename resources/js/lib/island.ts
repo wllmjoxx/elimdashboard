@@ -31,7 +31,6 @@ let waiting: News[] = [];
 let held = false;
 let timer: number | undefined;
 let count = 0;
-let places = 0;
 let onArrive: (count: number, landed: boolean) => void = () => undefined;
 const listeners = new Set<() => void>();
 
@@ -97,26 +96,17 @@ function leave() {
     tell();
 }
 
-/**
- * Feedback ("Tersimpan.") in the top bar, at once. False when this page has
- * no top bar; the caller then shows it another way.
- */
+/** Feedback ("Tersimpan.") at the top of every page, at once. */
 export function showInIsland(
     text: string,
     kind: Exclude<IslandKind, 'news'> = 'success',
-): boolean {
-    if (places === 0) {
-        return false;
-    }
-
+) {
     show(
         { text, kind, news: [] },
         // Long enough to read it, longer when something went wrong.
         Math.min(8000, 2000 + text.length * 45) +
             (kind === 'error' || kind === 'warning' ? 1500 : 0),
     );
-
-    return true;
 }
 
 /** New notifications join the ones being shown, or wait for feedback to go. */
@@ -178,12 +168,8 @@ export const hideIsland = () => {
 
 function subscribe(listener: () => void) {
     listeners.add(listener);
-    places++;
 
-    return () => {
-        listeners.delete(listener);
-        places--;
-    };
+    return () => void listeners.delete(listener);
 }
 
 export const useIsland = () =>

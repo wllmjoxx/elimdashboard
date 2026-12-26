@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { RosterData, Settings } from '@/modules/schedules/types';
 import { teamUrl } from '@/modules/schedules/types';
+import { ask } from '@/lib/ask';
 
 /** People a service needs in total. */
 export const postTotal = (service: Settings['services'][number]) =>
@@ -214,12 +215,13 @@ export function ScheduleFlow({
                 <Button
                     variant="outline"
                     disabled={!ready || busy}
-                    onClick={() => {
+                    onClick={async () => {
                         if (
                             !hasDraft ||
-                            window.confirm(
+                            (await ask(
                                 'Draf sekarang akan diganti isi berkas baru. Lanjutkan?',
-                            )
+                                'Lanjutkan',
+                            ))
                         ) {
                             input.current?.click();
                         }

@@ -18,10 +18,8 @@ type PageProps = {
 
 export default function Profile({
     mustVerifyEmail,
-    status,
 }: {
     mustVerifyEmail: boolean;
-    status?: string;
 }) {
     const { auth } = usePage<PageProps>().props;
     const getInitials = useInitials();
@@ -127,14 +125,6 @@ export default function Profile({
                                                 Kirim ulang email verifikasi.
                                             </Link>
                                         </p>
-
-                                        {status ===
-                                            'verification-link-sent' && (
-                                            <div className="mt-2 text-sm font-medium">
-                                                Tautan verifikasi baru sudah
-                                                dikirim ke email Anda.
-                                            </div>
-                                        )}
                                     </div>
                                 )}
 

@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { PeopleStats } from '@/modules/schedules/sheet-views';
 import type { Draft, DraftRow, RosterData } from '@/modules/schedules/types';
 import { stamp, teamUrl } from '@/modules/schedules/types';
+import { ask } from '@/lib/ask';
 
 type Member = { userId: number; name: string; level: string; email?: string };
 
@@ -123,13 +124,15 @@ export function DraftReview({
     );
     const settled = state === 'saved';
 
-    const apply = (send: boolean) => {
+    const apply = async (send: boolean) => {
         if (
             send &&
             draft.clashes > 0 &&
-            !window.confirm(
+            !(await ask(
                 `${draft.clashes} orang memiliki jadwal yang bentrok pada hari yang sama. Tetap kirim?`,
-            )
+                'Tetap kirim',
+                false,
+            ))
         ) {
             return;
         }
@@ -375,10 +378,11 @@ export function DraftReview({
                 <Button
                     variant="ghost"
                     disabled={busy}
-                    onClick={() =>
-                        window.confirm(
+                    onClick={async () =>
+                        (await ask(
                             'Buang draf ini? Jadwal yang sudah tersimpan tidak berubah.',
-                        ) &&
+                            'Buang',
+                        )) &&
                         router.delete(teamUrl(teamId, '/draf', roster.month), {
                             preserveScroll: true,
                         })

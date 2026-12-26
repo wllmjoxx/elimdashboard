@@ -184,9 +184,13 @@ export default function AlbumAdmin() {
         >
             <Stack.Screen options={{ title: data.album.title }} />
             {message ? <Notice tone="success">{message}</Notice> : null}
-            {failure ? <Notice tone="error">{failure}</Notice> : null}
+            {failure ? (
+                <Notice tone="error" island>
+                    {failure}
+                </Notice>
+            ) : null}
             {error ? (
-                <Notice tone="error">
+                <Notice tone="error" island>
                     {Object.values(error.errors)[0]?.[0] ?? error.message}
                 </Notice>
             ) : null}

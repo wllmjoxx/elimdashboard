@@ -50,7 +50,11 @@ class HandleInertiaRequests extends Middleware
             'notice' => Inertia::always(function () use ($request): ?array {
                 $text = $request->hasSession() ? $request->session()->get('status') : null;
 
-                // "verification-link-sent" and the like are codes, not text.
+                if ($text === 'verification-link-sent') {
+                    $text = 'Tautan verifikasi baru sudah dikirim ke email Anda.';
+                }
+
+                // Other codes ("two-factor-authentication-enabled") are not text.
                 return is_string($text) && str_contains(trim($text), ' ') || $text === 'Tersimpan.'
                     ? ['id' => Str::random(12), 'text' => $text]
                     : null;

@@ -10,6 +10,7 @@ import { EventCalendar } from '@/modules/events/calendar';
 import type { CalendarView } from '@/modules/events/calendar';
 import type { PublicEvent } from '@/modules/events/types';
 import { create, destroy, edit } from '@/routes/events';
+import { ask } from '@/lib/ask';
 
 type Row = PublicEvent & { isPublished: boolean };
 
@@ -130,9 +131,9 @@ export default function EventsIndex({ events }: Props) {
                                         size="icon"
                                         variant="ghost"
                                         aria-label={`Hapus ${event.title}`}
-                                        onClick={() => {
+                                        onClick={async () => {
                                             if (
-                                                window.confirm(
+                                                await ask(
                                                     `Hapus kegiatan "${event.title}"?`,
                                                 )
                                             ) {

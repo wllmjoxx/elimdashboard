@@ -96,7 +96,11 @@ export function GallerySourcePanel({ source }: { source: GallerySource }) {
             {error?.field('source') ? (
                 <Notice tone="error">{error.field('source')}</Notice>
             ) : null}
-            {failure ? <Notice tone="error">{failure}</Notice> : null}
+            {failure ? (
+                <Notice tone="error" island>
+                    {failure}
+                </Notice>
+            ) : null}
             {message ? <Notice tone="success">{message}</Notice> : null}
             <Actions>
                 <Button

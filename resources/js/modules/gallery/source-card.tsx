@@ -13,6 +13,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { disconnect, update } from '@/routes/gallery/source';
+import { ask } from '@/lib/ask';
 
 export type GallerySource = {
     mode: 'manual' | 'instagram' | 'both';
@@ -154,10 +155,11 @@ export function GallerySourceCard({ source }: { source: GallerySource }) {
                             <Button
                                 type="button"
                                 variant="outline"
-                                onClick={() => {
+                                onClick={async () => {
                                     if (
-                                        window.confirm(
+                                        await ask(
                                             'Putuskan akun Instagram? Galeri kembali memakai album.',
+                                            'Putuskan',
                                         )
                                     ) {
                                         router.delete(disconnect.url(), {

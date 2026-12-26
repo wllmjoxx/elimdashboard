@@ -22,6 +22,7 @@ import { Label } from '@/components/ui/label';
 import { show, store, update } from '@/routes/teams';
 import { cn } from '@/lib/utils';
 import * as divisions from '@/routes/teams/divisions';
+import { ask } from '@/lib/ask';
 
 type Division = {
     id: number;
@@ -64,9 +65,9 @@ export default function TeamsIndex({ divisions: divisionList, teams }: Props) {
         current ? row.divisionId === current.id : !row.divisionId,
     );
 
-    const removeDivision = (item: Division) => {
+    const removeDivision = async (item: Division) => {
         if (
-            window.confirm(
+            await ask(
                 `Hapus bidang ${item.name}? Timnya tetap ada tanpa bidang.`,
             )
         ) {

@@ -2,7 +2,15 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { Captcha } from '@/components/Captcha';
-import { Body, Button, Field, Notice, Screen, Select } from '@/components/ui';
+import {
+    Body,
+    Button,
+    Empty,
+    Field,
+    Notice,
+    Screen,
+    Select,
+} from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useAppConfig } from '@/lib/config';
 
@@ -33,9 +41,9 @@ export default function SendTestimonyScreen() {
     if (send.isSuccess) {
         return (
             <Screen>
-                <Notice tone="success" stay>
+                <Empty icon="checkmark-circle-outline">
                     {send.data.message}
-                </Notice>
+                </Empty>
             </Screen>
         );
     }
@@ -83,7 +91,9 @@ export default function SendTestimonyScreen() {
                 <Notice tone="error">{error.field('captcha_token')}</Notice>
             ) : null}
             {error && !Object.keys(error.errors).length ? (
-                <Notice tone="error">{error.message}</Notice>
+                <Notice tone="error" island>
+                    {error.message}
+                </Notice>
             ) : null}
             <Button
                 title="Kirim kesaksian"

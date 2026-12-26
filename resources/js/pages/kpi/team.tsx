@@ -24,6 +24,7 @@ import type {
     KpiWeights,
     MonthNav,
 } from '@/modules/kpi/types';
+import { ask } from '@/lib/ask';
 
 type Option = { value: string; label: string };
 
@@ -271,10 +272,10 @@ export default function TeamKpi({
                                                 size="icon"
                                                 variant="ghost"
                                                 aria-label="Hapus catatan"
-                                                onClick={() =>
-                                                    window.confirm(
+                                                onClick={async () =>
+                                                    (await ask(
                                                         'Hapus catatan ini?',
-                                                    ) &&
+                                                    )) &&
                                                     router.delete(
                                                         `${base}/catatan/${note.id}`,
                                                         {

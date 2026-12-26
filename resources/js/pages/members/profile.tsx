@@ -23,6 +23,7 @@ import type { MemberProfile, ProfileOptions } from '@/modules/members/types';
 import { fieldClass, formatDate } from '@/modules/members/types';
 import { deletion, update } from '@/routes/members/profile';
 import { edit as accountSettings } from '@/routes/profile';
+import { ask } from '@/lib/ask';
 
 type Props = {
     profile: MemberProfile;
@@ -398,10 +399,11 @@ export default function Profile({ profile, options, photoRules }: Props) {
                         ) : (
                             <Button
                                 variant="destructive"
-                                onClick={() => {
+                                onClick={async () => {
                                     if (
-                                        window.confirm(
+                                        await ask(
                                             'Kirim permintaan penghapusan akun ke Admin?',
+                                            'Kirim',
                                         )
                                     ) {
                                         router.post(

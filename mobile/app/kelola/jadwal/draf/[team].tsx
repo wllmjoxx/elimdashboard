@@ -148,7 +148,11 @@ export default function DraftScreen() {
                     ? 'Menyimpan…'
                     : `Tersimpan otomatis ${time}${draft.savedBy ? ` oleh ${draft.savedBy}` : ''}. Ketuk posisi untuk mengganti nama.`}
             </Body>
-            {failure ? <Notice tone="error">{failure}</Notice> : null}
+            {failure ? (
+                <Notice tone="error" island>
+                    {failure}
+                </Notice>
+            ) : null}
             {events.length === 0 ? (
                 <Empty icon="checkmark-circle-outline">
                     {show === 'check'

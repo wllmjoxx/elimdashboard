@@ -979,87 +979,6 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
     background-color: rgb(0 0 0 / 0.18);
 }
 
-/* Notices: a clear glass capsule card that glides in from the right. The
-   text stays full black or white, so it reads over anything. */
-[data-sonner-toaster] {
-    --width: 23rem;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
-    gap: 0.75rem;
-    padding: 0.875rem 1.125rem 0.875rem 0.875rem;
-    border: 0;
-    border-radius: 1.5rem;
-    background: rgb(255 255 255 / 0.58);
-    color: #0b0b0d;
-    font-family: inherit;
-    font-size: 0.9375rem;
-    line-height: 1.4;
-    box-shadow:
-        inset 0 1.5px 1px rgb(255 255 255 / 0.95),
-        inset 0 0 0 1px rgb(255 255 255 / 0.5),
-        inset 5px 6px 12px -8px rgb(255 255 255 / 0.7),
-        0 18px 50px -14px rgb(20 20 40 / 0.35),
-        0 0 1px rgb(20 20 40 / 0.35);
-    -webkit-backdrop-filter: blur(18px) saturate(190%);
-    backdrop-filter: blur(18px) saturate(190%);
-    transition:
-        transform 550ms cubic-bezier(0.22, 1.1, 0.36, 1),
-        opacity 350ms ease,
-        height 400ms ease;
-}
-
-.dark [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
-    background: rgb(44 44 50 / 0.6);
-    color: #ffffff;
-    box-shadow:
-        inset 0 1.5px 1px rgb(255 255 255 / 0.34),
-        inset 0 0 0 1px rgb(255 255 255 / 0.13),
-        0 18px 50px -14px rgb(0 0 0 / 0.75);
-}
-
-[data-sonner-toaster][data-x-position='right']
-    [data-sonner-toast][data-styled='true'][data-mounted='false'] {
-    --y: translateX(110%) scale(0.94);
-}
-
-[data-sonner-toaster] [data-sonner-toast] [data-title] {
-    font-weight: 600;
-    text-wrap: pretty;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-icon] {
-    display: grid;
-    width: 2.25rem;
-    height: 2.25rem;
-    margin: 0;
-    flex-shrink: 0;
-    place-content: center;
-    place-items: center;
-    border-radius: 999px;
-    background: linear-gradient(135deg, #fb923c, #ea580c);
-    color: #ffffff;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-icon] svg {
-    margin: 0;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-type='success'] [data-icon] {
-    background: linear-gradient(135deg, #34d399, #059669);
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-type='error'] [data-icon] {
-    background: linear-gradient(135deg, #f87171, #dc2626);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-    [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
-        background: var(--popover);
-        color: var(--popover-foreground);
-    }
-}
-
 /* Empty pages of the public site (empty-scene.tsx). Everything that moves
    does so by transform and opacity alone: no blur or shadow is redrawn. */
 .empty-scene .empty-card {
@@ -1379,22 +1298,30 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
     }
 }
 
-/* The public header is 72px high from here on: still in its very middle. */
-@media (width >= 40rem) {
-    [data-public-site] .island-place {
-        top: 10px;
-    }
+/*
+ * On the public site it hangs outside, right under the lower line of the
+ * header (at the edge of the screen where there is none): straight on top,
+ * blunt below, so nothing of the menu is covered.
+ */
+[data-island-hangs] .island-place {
+    top: 100%;
+    /* As far as the header's line is straight. */
+    inset-inline: 2rem;
 }
 
-/* On the public site the menu lies in the middle. */
-[data-public-site] [data-island-room] > :not(.island-place) {
-    transition: opacity 500ms ease;
+[data-island-hangs] .island-bar {
+    width: 5rem;
+    border-radius: 0 0 5px 5px;
 }
 
-@media (width < 40rem) {
-    [data-public-site] [data-island] > :not(.island-place) {
-        opacity: 0.12;
-    }
+[data-island-hangs] .island-body,
+[data-island-hangs] .island-halo {
+    border-radius: 0 0 24px 24px;
+}
+
+[data-island-hangs] .island-aura {
+    top: 0;
+    border-radius: 0 0 25.5px 25.5px;
 }
 
 /*

@@ -8,6 +8,7 @@ import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { destroy, store, update } from '@/routes/core/churches';
+import { ask } from '@/lib/ask';
 
 export type ChurchRow = {
     id: number;
@@ -64,12 +65,12 @@ export function ChurchDialog({
         }
     };
 
-    const remove = () => {
+    const remove = async () => {
         if (
             church &&
-            window.confirm(
+            (await ask(
                 `Hapus cabang ${church.name}? Ini tidak bisa dibatalkan.`,
-            )
+            ))
         ) {
             router.delete(destroy.url(church.id), {
                 preserveScroll: true,

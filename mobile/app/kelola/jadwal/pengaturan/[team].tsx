@@ -104,7 +104,11 @@ export default function RosterSettings() {
         <Screen>
             <Stack.Screen options={{ title: 'Aturan jadwal' }} />
             {message ? <Notice tone="success">{message}</Notice> : null}
-            {failure ? <Notice tone="error">{failure}</Notice> : null}
+            {failure ? (
+                <Notice tone="error" island>
+                    {failure}
+                </Notice>
+            ) : null}
 
             <Panel>
                 {num(

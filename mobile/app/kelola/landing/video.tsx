@@ -148,7 +148,11 @@ export default function MediaAdmin() {
             onRefresh={() => void query.refetch()}
         >
             <Stack.Screen options={{ title: 'Video & live' }} />
-            {failure ? <Notice tone="error">{failure}</Notice> : null}
+            {failure ? (
+                <Notice tone="error" island>
+                    {failure}
+                </Notice>
+            ) : null}
             {message ? <Notice tone="success">{message}</Notice> : null}
 
             <Panel>

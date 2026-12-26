@@ -12,6 +12,7 @@ import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { create, destroy, edit } from '@/routes/announcements';
+import { ask } from '@/lib/ask';
 
 type Row = {
     id: number;
@@ -132,9 +133,9 @@ export default function AnnouncementsIndex({ announcements }: Props) {
                                         size="icon"
                                         variant="ghost"
                                         aria-label={`Hapus ${item.title}`}
-                                        onClick={() => {
+                                        onClick={async () => {
                                             if (
-                                                window.confirm(
+                                                await ask(
                                                     `Hapus pengumuman "${item.title}"?`,
                                                 )
                                             ) {

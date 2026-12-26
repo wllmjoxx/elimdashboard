@@ -22,7 +22,6 @@ import {
 } from '@/components/ui/sheet';
 import { Island } from '@/components/island';
 import { useLiquidLens } from '@/components/liquid-lens';
-import { useIsland } from '@/lib/island';
 import { cn } from '@/lib/utils';
 import { dashboard, home, login, register } from '@/routes';
 
@@ -165,10 +164,7 @@ function FittingNav({ nav }: { nav: PublicNavItem[] }) {
     );
 
     return (
-        <div
-            ref={box}
-            className="island-yields relative hidden min-w-0 flex-1 xl:block"
-        >
+        <div ref={box} className="relative hidden min-w-0 flex-1 xl:block">
             {/* Invisible copy used only to measure the items. */}
             <div
                 ref={measure}
@@ -324,7 +320,6 @@ export default function PublicLayout({
     // The layout stays mounted between pages, so close the mobile menu
     // after a link is chosen.
     const [menuOpen, setMenuOpen] = useState(false);
-    const island = useIsland();
     const lens = useLiquidLens<HTMLElement>({
         radius: 40,
         edge: 18,
@@ -357,9 +352,7 @@ export default function PublicLayout({
                 <header
                     ref={lens.ref}
                     data-island-room
-                    data-island={
-                        island && island.left === null ? '' : undefined
-                    }
+                    data-island-hangs
                     style={lens.style}
                     className="pointer-events-auto relative mx-auto flex h-16 items-center gap-4 rounded-full glass-nav px-3 pr-3 text-band-fg sm:h-[72px] sm:px-6 sm:pr-4 lg:max-w-[calc(80rem+2.5rem)]"
                 >

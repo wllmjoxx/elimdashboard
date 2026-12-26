@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 import type { Album, Photo } from '@/modules/gallery/types';
 import { destroy, update } from '@/routes/gallery';
 import photosRoutes from '@/routes/gallery/photos';
+import { ask } from '@/lib/ask';
 
 type PhotoRow = Photo & { isActive: boolean; canEdit: boolean };
 
@@ -111,9 +112,9 @@ function AlbumForm({ album }: { album: Props['album'] }) {
                         <Button
                             type="button"
                             variant="ghost"
-                            onClick={() => {
+                            onClick={async () => {
                                 if (
-                                    window.confirm(
+                                    await ask(
                                         `Hapus album "${album.title}" beserta semua fotonya?`,
                                     )
                                 ) {
@@ -349,8 +350,8 @@ function PhotoCard({
                                 size="icon"
                                 variant="ghost"
                                 className="ml-auto"
-                                onClick={() => {
-                                    if (window.confirm('Hapus foto ini?')) {
+                                onClick={async () => {
+                                    if (await ask('Hapus foto ini?')) {
                                         router.delete(
                                             photosRoutes.destroy.url([
                                                 album.id,

@@ -246,7 +246,11 @@ function SegmentForm({
                         setValues((v) => ({ ...v, is_active }))
                     }
                 />
-                {failure ? <Notice tone="error">{failure}</Notice> : null}
+                {failure ? (
+                    <Notice tone="error" island>
+                        {failure}
+                    </Notice>
+                ) : null}
                 {message ? <Notice tone="success">{message}</Notice> : null}
                 <Button
                     title="Simpan"
@@ -291,7 +295,11 @@ function GalleryForm({ gallery }: { gallery: Data['gallery'] }) {
                 value={layout}
                 onChange={setLayout}
             />
-            {failure ? <Notice tone="error">{failure}</Notice> : null}
+            {failure ? (
+                <Notice tone="error" island>
+                    {failure}
+                </Notice>
+            ) : null}
             {message ? <Notice tone="success">{message}</Notice> : null}
             <Button
                 title="Simpan galeri"

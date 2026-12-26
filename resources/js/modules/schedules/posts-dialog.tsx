@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import type { PositionRow, Settings } from '@/modules/schedules/types';
 import { teamUrl, weekdays } from '@/modules/schedules/types';
 import { postTotal } from './flow';
+import { ask } from '@/lib/ask';
 
 type Service = Settings['services'][number];
 
@@ -121,10 +122,10 @@ export function PostsDialog({
                 onSuccess: () => setNewPosition(''),
             },
         );
-    const removePosition = (p: PositionRow) =>
-        window.confirm(
+    const removePosition = async (p: PositionRow) =>
+        (await ask(
             `Hapus posisi ${p.name} dari semua ibadah? Petugasnya ikut terhapus.`,
-        ) &&
+        )) &&
         router.delete(`/pelayanan/tim/${teamId}/jadwal/posisi/${p.id}`, {
             preserveScroll: true,
             preserveState: true,

@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import AppLogoIcon from '@/components/app-logo-icon';
+import { Island } from '@/components/island';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
 
@@ -33,6 +34,14 @@ export default function AuthSimpleLayout({
 }: AuthLayoutProps) {
     return (
         <div className="grain relative isolate flex min-h-svh overflow-hidden bg-ember">
+            {/* No top bar here: the island hangs at the edge by itself. */}
+            <div
+                data-island-room
+                data-island-hangs
+                className="pointer-events-none fixed inset-x-0 top-0 z-50 h-0"
+            >
+                <Island />
+            </div>
             <div
                 aria-hidden="true"
                 className="absolute bottom-8 left-6 hidden h-28 w-52 border-r border-b border-band-line bg-[linear-gradient(var(--band-line)_1px,transparent_1px),linear-gradient(90deg,var(--band-line)_1px,transparent_1px)] bg-[size:22px_20px] lg:block"

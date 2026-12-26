@@ -182,11 +182,6 @@ function GalleryHomeForm({ gallery }: { gallery: GallerySettings }) {
                             <Button type="submit" disabled={form.processing}>
                                 Simpan
                             </Button>
-                            {form.recentlySuccessful && (
-                                <p className="text-sm text-muted-foreground">
-                                    Tersimpan.
-                                </p>
-                            )}
                         </div>
                     </div>
 
@@ -565,11 +560,6 @@ function SegmentForm({
                         >
                             {form.processing ? 'Menyimpan…' : 'Simpan'}
                         </Button>
-                        {form.recentlySuccessful && (
-                            <p className="text-sm text-muted-foreground">
-                                Tersimpan.
-                            </p>
-                        )}
                     </div>
                 </form>
             </CardContent>

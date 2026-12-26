@@ -15,6 +15,7 @@ import {
     unpublish,
 } from '@/routes/devotionals';
 import { show as publicShow } from '@/routes/devotionals/public';
+import { ask } from '@/lib/ask';
 
 type Row = DevotionalSummary & {
     can: { update: boolean; publish: boolean; delete: boolean };
@@ -43,8 +44,8 @@ export default function DevotionalsIndex({
     const post = (url: string) =>
         router.post(url, {}, { preserveScroll: true });
 
-    const remove = (row: Row) => {
-        if (window.confirm(`Hapus renungan "${row.title}"?`)) {
+    const remove = async (row: Row) => {
+        if (await ask(`Hapus renungan "${row.title}"?`)) {
             router.delete(destroy.url(row.id), { preserveScroll: true });
         }
     };
