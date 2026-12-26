@@ -1,18 +1,19 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
+import { Sheet } from '@/components/sheet';
 import {
     Avatar,
     Body,
     Button,
     Heading,
-    Label,
     MenuItem,
     MenuList,
     Panel,
     Screen,
-    Segmented,
 } from '@/components/ui';
 import { API_URL } from '@/lib/api';
 import {
@@ -22,7 +23,19 @@ import {
 } from '@/lib/appearance';
 import { useServiceHome } from '@/lib/portal';
 import { useSession } from '@/lib/session';
-import { space } from '@/theme';
+import { space, usePalette } from '@/theme';
+
+const looks: Record<
+    AppearanceChoice,
+    { label: string; icon: keyof typeof Ionicons.glyphMap }
+> = {
+    auto: {
+        label: 'Otomatis',
+        icon: 'phone-portrait-outline',
+    },
+    light: { label: 'Terang', icon: 'sunny-outline' },
+    dark: { label: 'Gelap', icon: 'moon-outline' },
+};
 
 /**
  * Akun, opened from the person button at the top of every page: profile,
@@ -32,6 +45,8 @@ export default function SettingsScreen() {
     const { user, signOut } = useSession();
     const home = useServiceHome();
     const appearance = useAppearanceChoice();
+    const [choosing, setChoosing] = useState(false);
+    const c = usePalette();
     const serves = home.data?.portals.some((p) => p.key === 'pelayanan');
 
     const leave = () =>
@@ -106,24 +121,17 @@ export default function SettingsScreen() {
                 </MenuList>
             ) : null}
 
-            <Panel style={{ gap: space.md }}>
-                <Label>Tampilan</Label>
-                <Segmented<AppearanceChoice>
-                    options={[
-                        { value: 'auto', label: 'Otomatis' },
-                        { value: 'light', label: 'Terang' },
-                        { value: 'dark', label: 'Gelap' },
-                    ]}
-                    value={appearance}
-                    onChange={chooseAppearance}
-                />
-            </Panel>
-
             <MenuList title="Aplikasi">
                 <MenuItem
                     icon="notifications-outline"
-                    title="Atur notifikasi"
+                    title="Notifikasi"
                     onPress={() => router.push('/notifikasi')}
+                />
+                <MenuItem
+                    icon="contrast-outline"
+                    title="Tampilan"
+                    value={looks[appearance].label}
+                    onPress={() => setChoosing(true)}
                 />
                 <MenuItem
                     icon="information-circle-outline"
@@ -164,6 +172,34 @@ export default function SettingsScreen() {
                     </View>
                 ) : null}
             </View>
+            <Sheet
+                open={choosing}
+                onClose={() => setChoosing(false)}
+                title="Tampilan"
+            >
+                <MenuList>
+                    {(Object.keys(looks) as AppearanceChoice[]).map((key) => (
+                        <MenuItem
+                            key={key}
+                            icon={looks[key].icon}
+                            title={looks[key].label}
+                            accessory={
+                                appearance === key ? (
+                                    <Ionicons
+                                        name="checkmark-circle"
+                                        size={24}
+                                        color={c.flame}
+                                    />
+                                ) : undefined
+                            }
+                            onPress={() => {
+                                chooseAppearance(key);
+                                setChoosing(false);
+                            }}
+                        />
+                    ))}
+                </MenuList>
+            </Sheet>
         </Screen>
     );
 }
