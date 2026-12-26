@@ -75,7 +75,9 @@ export default function TestimoniesScreen() {
                 }
                 ListEmptyComponent={
                     list.isError ? undefined : (
-                        <Empty>Belum ada kesaksian.</Empty>
+                        <Empty icon="chatbubble-ellipses-outline">
+                            Belum ada kesaksian
+                        </Empty>
                     )
                 }
                 renderItem={({ item }) => (

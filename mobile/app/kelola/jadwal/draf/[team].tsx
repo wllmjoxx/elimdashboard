@@ -180,7 +180,7 @@ export default function DraftScreen() {
                             wrong
                                 ? `${wrong} perlu diperiksa`
                                 : missing
-                                  ? `Kurang ${missing} orang`
+                                  ? `${missing} not assigned`
                                   : 'Lengkap'
                         }
                         statusTone={

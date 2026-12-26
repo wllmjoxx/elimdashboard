@@ -289,7 +289,7 @@ export default function MediaAdmin() {
                 />
             </View>
             {data.videos.length === 0 && !adding ? (
-                <Empty>Belum ada video.</Empty>
+                <Empty icon="videocam-outline">Belum ada video</Empty>
             ) : null}
             {data.videos.length > 0 ? (
                 <MenuList

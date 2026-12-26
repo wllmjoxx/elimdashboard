@@ -304,9 +304,7 @@ function DayList<T extends CalendarEvent>({
                 ) : null}
             </View>
             {events.length === 0 && !compact ? (
-                <Empty icon="calendar-clear-outline">
-                    Tidak ada kegiatan di hari ini.
-                </Empty>
+                <Empty small>Tidak ada kegiatan di hari ini.</Empty>
             ) : null}
             {events.length > 0 ? (
                 <View

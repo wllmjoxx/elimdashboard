@@ -78,7 +78,7 @@ export function SwitchSheet({
             }
         >
             {people.length === 0 ? (
-                <Empty icon="people-outline">
+                <Empty small>
                     Tidak ada rekan yang kosong di hari itu. Hubungi Ketua tim.
                 </Empty>
             ) : (

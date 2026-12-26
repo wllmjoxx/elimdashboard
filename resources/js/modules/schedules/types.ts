@@ -84,8 +84,11 @@ export type TeamOption = {
     name: string;
     members: { userId: number; name: string }[];
     duties: { assignmentId: number; userId: number; label: string }[];
-    services: { date: string; label: string }[];
-    leaveDeadline: string;
+    /** "2027-01": izin there only on one's own duties. */
+    publishedMonths: string[];
+    myDuties: { date: string; label: string }[];
+    /** By month, for the coming half year. */
+    leaveDeadlines: Record<string, string>;
 };
 
 export type RosterData = {

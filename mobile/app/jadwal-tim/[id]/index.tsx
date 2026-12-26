@@ -94,7 +94,7 @@ export default function TeamRosterScreen() {
             {act.isError ? <ErrorState error={act.error} /> : null}
             {roster.events.length === 0 ? (
                 <Empty icon="calendar-clear-outline">
-                    Belum ada ibadah di bulan ini.
+                    Belum ada ibadah bulan ini
                 </Empty>
             ) : null}
             {roster.events.map((event) => (
@@ -106,7 +106,7 @@ export default function TeamRosterScreen() {
                     detail={`Mulai ${event.startsAt.replace(':', '.')} · tiba ${event.arriveBy.replace(':', '.')}`}
                     status={
                         shortBy(event)
-                            ? `Kurang ${shortBy(event)} orang`
+                            ? `${shortBy(event)} not assigned`
                             : undefined
                     }
                     statusTone="danger"

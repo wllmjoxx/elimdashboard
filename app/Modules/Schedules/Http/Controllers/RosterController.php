@@ -222,7 +222,7 @@ class RosterController extends Controller
     public function destroyEvent(Request $request, Team $team, ScheduleEvent $event): RedirectResponse
     {
         $this->manageEvent($request, $team, $event);
-        $event->delete();
+        $this->rosters->removeEvent($event, $request->user());
 
         return back()->with('status', "{$event->name} dihapus.");
     }

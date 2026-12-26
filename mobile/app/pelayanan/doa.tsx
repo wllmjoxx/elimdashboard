@@ -110,7 +110,7 @@ export default function PrayerTeamScreen() {
             ) : null}
             {mark.isError ? <ErrorState error={mark.error} /> : null}
             {data && data.requests.length === 0 ? (
-                <Empty>Tidak ada pokok doa untuk filter ini.</Empty>
+                <Empty icon="heart-outline">Tidak ada pokok doa</Empty>
             ) : null}
             {data?.requests.map((item) => (
                 <Panel key={item.id}>

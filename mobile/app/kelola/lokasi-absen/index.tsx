@@ -82,9 +82,7 @@ export default function SitesAdmin() {
                 />
             ) : null}
             {list.data?.sites.length === 0 ? (
-                <Empty>
-                    Belum ada lokasi. Tambah dulu supaya pelayan bisa absen.
-                </Empty>
+                <Empty icon="location-outline">Belum ada lokasi absen</Empty>
             ) : null}
             {list.data && list.data.sites.length > 0 ? (
                 <MenuList>

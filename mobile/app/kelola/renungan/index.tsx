@@ -112,7 +112,7 @@ export default function DevotionalsAdmin() {
                 />
             ) : null}
             {list.data && list.data.devotionals.data.length === 0 ? (
-                <Empty>Belum ada renungan.</Empty>
+                <Empty icon="book-outline">Belum ada renungan</Empty>
             ) : null}
             {list.data?.devotionals.data.map((item) => (
                 <Panel

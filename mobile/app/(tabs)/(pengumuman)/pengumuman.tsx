@@ -35,7 +35,7 @@ export default function AnnouncementsScreen() {
                 />
             ) : null}
             {list.isSuccess && items.length === 0 ? (
-                <Empty>Belum ada pengumuman.</Empty>
+                <Empty icon="megaphone-outline">Belum ada pengumuman</Empty>
             ) : null}
             {items.map((item) => (
                 <AnnouncementCard key={item.id} item={item} />

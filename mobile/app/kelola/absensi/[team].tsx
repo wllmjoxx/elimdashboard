@@ -283,7 +283,7 @@ export default function TeamAttendance() {
             ) : null}
 
             {d.events.length === 0 ? (
-                <Empty>Belum ada tugas bulan ini.</Empty>
+                <Empty icon="location-outline">Belum ada tugas bulan ini</Empty>
             ) : null}
             {d.events.map((event) => (
                 <Panel key={event.id}>

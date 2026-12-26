@@ -421,7 +421,7 @@ export default function RosterBuilder() {
                 <SectionTitle>{`Ibadah ${r.label}`}</SectionTitle>
             ) : making ? null : (
                 <Empty icon="calendar-clear-outline">
-                    Belum ada ibadah di bulan ini.
+                    Belum ada ibadah bulan ini
                 </Empty>
             )}
             {r.events.map((event) => {
@@ -438,7 +438,7 @@ export default function RosterBuilder() {
                         dateLabel={event.dateLabel}
                         title={event.name}
                         detail={`Mulai ${clock(event.startsAt)} · tiba ${clock(event.arriveBy)}`}
-                        status={missing ? `Kurang ${missing} orang` : 'Lengkap'}
+                        status={missing ? `${missing} not assigned` : 'Lengkap'}
                         statusTone={missing ? 'muted' : 'success'}
                     >
                         <View style={{ gap: space.md }}>

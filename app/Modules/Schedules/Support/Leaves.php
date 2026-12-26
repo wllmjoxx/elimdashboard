@@ -6,9 +6,10 @@ use App\Models\User;
 use App\Modules\Core\Models\AuditLog;
 use App\Modules\Schedules\Enums\AssignmentStatus;
 use App\Modules\Schedules\Enums\LeaveStatus;
+use App\Modules\Schedules\Enums\RosterStatus;
 use App\Modules\Schedules\Models\Assignment;
 use App\Modules\Schedules\Models\Leave;
-use App\Modules\Schedules\Models\ScheduleEvent;
+use App\Modules\Schedules\Models\Roster;
 use App\Modules\Schedules\Notifications\ScheduleNotification;
 use App\Modules\Teams\Enums\TeamMemberStatus;
 use App\Modules\Teams\Models\Team;
@@ -48,17 +49,10 @@ class Leaves
             throw ValidationException::withMessages(['starts_on' => 'Tanggal izin sudah lewat.']);
         }
 
-        // Izin only makes sense on dates the team serves.
-        $services = ScheduleEvent::query()
-            ->where('team_id', $team->id)
-            ->whereBetween('starts_at', [
-                Carbon::parse($from->toDateString(), $tz)->startOfDay()->utc(),
-                Carbon::parse($to->toDateString(), $tz)->endOfDay()->utc(),
-            ])
-            ->exists();
-
-        if (! $services) {
-            throw ValidationException::withMessages(['starts_on' => 'Tidak ada jadwal pelayanan di tanggal itu.']);
+        // Before a month is out any day may be asked for, so its maker can
+        // leave the person out; after that, only days they serve.
+        if ($this->allPublished($team, $from, $to) && $this->duties($team, $by->id, $from, $to)->isEmpty()) {
+            throw ValidationException::withMessages(['starts_on' => 'Jadwal bulan itu sudah terbit dan Anda tidak bertugas di tanggal itu.']);
         }
 
         $leave = new Leave(['starts_on' => $from->toDateString(), 'ends_on' => $to->toDateString(), 'reason' => $reason]);
@@ -142,6 +136,36 @@ class Leaves
         return $leave->starts_on->isSameDay($leave->ends_on)
             ? $from
             : $from.' – '.$leave->ends_on->locale('id')->translatedFormat('j F Y');
+    }
+
+    /** Every month between two dates has a published schedule. */
+    private function allPublished(Team $team, CarbonInterface $from, CarbonInterface $to): bool
+    {
+        $published = $this->publishedMonths($team, $from);
+
+        for ($month = Carbon::parse($from->toDateString())->startOfMonth(); $month->lte($to); $month->addMonth()) {
+            if (! in_array($month->format('Y-m'), $published, true)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @return list<string> "2027-01", from this month on
+     */
+    public function publishedMonths(Team $team, CarbonInterface $from): array
+    {
+        return Roster::query()
+            ->where('team_id', $team->id)
+            ->where('status', RosterStatus::Published->value)
+            ->whereDate('month', '>=', Carbon::parse($from->toDateString())->startOfMonth()->toDateString())
+            ->orderBy('month')
+            ->get()
+            ->map(fn (Roster $roster) => $roster->month->format('Y-m'))
+            ->values()
+            ->all();
     }
 
     /**

@@ -100,9 +100,7 @@ export function InboxSheet({
                 />
             ) : null}
             {list.data && items.length === 0 ? (
-                <Empty icon="notifications-outline">
-                    Belum ada notifikasi.
-                </Empty>
+                <Empty icon="notifications-outline">Belum ada notifikasi</Empty>
             ) : null}
             {items.length > 0 ? (
                 <View

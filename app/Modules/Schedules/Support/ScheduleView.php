@@ -208,8 +208,9 @@ class ScheduleView
         $swapQuery = fn () => Swap::query()->with(['assignment.event', 'assignment.position', 'targetAssignment.event', 'targetAssignment.position', 'requester:id,name', 'target:id,name']);
 
         // Teammates and their coming duties, to pick whom to swap with.
-        $teams = $memberships->map(function (TeamMember $membership) use ($user) {
+        $teams = $memberships->map(function (TeamMember $membership) use ($user, $duties) {
             $team = $membership->team;
+            $today = now(ScheduleSettings::timezone());
 
             return [
                 'id' => $team->id,
@@ -224,7 +225,21 @@ class ScheduleView
                     ->get()
                     ->map(fn (Assignment $a) => ['assignmentId' => $a->id, 'userId' => $a->user_id, 'label' => $this->swaps->describe($a)])
                     ->values(),
-                // Coming services of the team, to ask izin only on real dates.
+                // Izin: any day of a month that is not out yet, else only the
+                // days this person serves.
+                'publishedMonths' => $this->leaves->publishedMonths($team, $today),
+                'myDuties' => $duties->filter(fn (Assignment $a) => $a->event->team_id === $team->id && $a->status === AssignmentStatus::Assigned)
+                    ->map(fn (Assignment $a) => [
+                        'date' => $a->event->local('starts_at')->toDateString(),
+                        'label' => $a->event->local('starts_at')->translatedFormat('D, j M')." · {$a->event->name}, {$a->position->name}",
+                    ])
+                    ->values(),
+                'leaveDeadlines' => collect(range(0, 6))->mapWithKeys(function (int $i) use ($team, $today) {
+                    $month = $today->copy()->startOfMonth()->addMonths($i);
+
+                    return [$month->format('Y-m') => ScheduleSettings::leaveDeadline($team, $month)->toDateString()];
+                }),
+                // For app versions up to 1.3.6: services of the team.
                 'services' => ScheduleEvent::query()
                     ->where('team_id', $team->id)
                     ->where('starts_at', '>=', now()->startOfDay())

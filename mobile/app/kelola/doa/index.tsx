@@ -128,7 +128,9 @@ export default function PrayerAdmin() {
                 />
             ) : null}
             {list.data?.requests.length === 0 ? (
-                <Empty>Belum ada pokok doa minggu ini.</Empty>
+                <Empty icon="heart-outline">
+                    Belum ada pokok doa minggu ini
+                </Empty>
             ) : null}
 
             {list.data?.requests.map((p) => (

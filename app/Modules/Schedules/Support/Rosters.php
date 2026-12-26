@@ -232,6 +232,51 @@ class Rosters
         return $event;
     }
 
+    /**
+     * Takes a service away. Whoever was told to serve there hears of it, and
+     * a month without services is a draft again, not "Terbit".
+     */
+    public function removeEvent(ScheduleEvent $event, User $by): void
+    {
+        $this->ensureEditable($event->roster);
+        $roster = $event->roster;
+        $people = $roster->isPublished() && $event->starts_at->isFuture()
+            ? User::query()->whereIn('id', $event->assignments()->where('status', AssignmentStatus::Assigned->value)->select('user_id'))->get()
+            : collect();
+        $when = "{$event->name}, {$event->local('starts_at')->translatedFormat('l j F, H.i')}";
+
+        DB::transaction(function () use ($event, $roster) {
+            $event->delete();
+
+            if ($roster->status !== RosterStatus::Draft && ! $roster->events()->exists()) {
+                $this->backToDraft($roster);
+            }
+        });
+
+        AuditLog::record('schedules.event.deleted', $roster, ['label' => $when]);
+        Notification::send(TeamPeople::except($people, $by), new ScheduleNotification(
+            "Tugas dibatalkan: {$event->name}",
+            "{$by->name} menghapus {$when} dari jadwal. Anda tidak lagi bertugas di sini.",
+            route('schedules.mine'),
+        ));
+    }
+
+    /** Status, approvals and dates of a month that is not decided yet. */
+    private function backToDraft(Roster $roster): void
+    {
+        $roster->forceFill([
+            'status' => RosterStatus::Draft,
+            'published_at' => null,
+            'submitted_at' => null,
+            'leader_approved_by' => null,
+            'leader_approved_at' => null,
+            'coordinator_approved_by' => null,
+            'coordinator_approved_at' => null,
+            'rejected_by' => null,
+            'rejection_note' => null,
+        ])->save();
+    }
+
     public function setNeed(ScheduleEvent $event, Position $position, int $needed): void
     {
         $this->ensureEditable($event->roster);
@@ -402,6 +447,7 @@ class Rosters
     {
         return $roster->isPublished()
             && $this->access->rank($user, $roster->team) >= TeamLevel::Leader->rank()
+            && $roster->events()->exists()
             && ! $this->started($roster);
     }
 
@@ -417,15 +463,7 @@ class Rosters
             throw ValidationException::withMessages(['roster' => 'Jadwal ini sudah berjalan, jadi tidak bisa ditarik. Ubah petugas atau ibadahnya langsung.']);
         }
 
-        $roster->forceFill([
-            'status' => RosterStatus::Draft,
-            'published_at' => null,
-            'submitted_at' => null,
-            'leader_approved_by' => null,
-            'leader_approved_at' => null,
-            'coordinator_approved_by' => null,
-            'coordinator_approved_at' => null,
-        ])->save();
+        $this->backToDraft($roster);
         AuditLog::record('schedules.roster.withdrawn', $roster);
 
         $servants = User::query()

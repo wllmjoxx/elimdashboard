@@ -106,7 +106,7 @@ export default function MembersAdmin() {
                 />
             ) : null}
             {list.data?.members.data.length === 0 ? (
-                <Empty>Belum ada akun dengan status ini.</Empty>
+                <Empty icon="people-outline">Belum ada akun</Empty>
             ) : null}
 
             {list.data?.members.data.map((m) => (

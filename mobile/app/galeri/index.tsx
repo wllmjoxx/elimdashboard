@@ -147,7 +147,9 @@ export default function GalleryScreen() {
                         />
                     ) : undefined
                 }
-                ListEmptyComponent={<Empty>Belum ada album.</Empty>}
+                ListEmptyComponent={
+                    <Empty icon="images-outline">Belum ada album</Empty>
+                }
                 renderItem={({ item }) => (
                     <Pressable
                         onPress={() => router.push(`/galeri/${item.slug}`)}
