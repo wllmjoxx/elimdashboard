@@ -96,8 +96,12 @@ const darkGlass: Palette = {
 /** True inside a pane of glass (Sheet, Dialog). */
 export const OnGlass = createContext(false);
 
+/** True over a page that is dark in either theme (Masuk, pilihan akses). */
+export const OnDarkPage = createContext(false);
+
 export function usePalette(): Palette {
-    const isDark = useIsDark();
+    const onDarkPage = useContext(OnDarkPage);
+    const isDark = useIsDark() || onDarkPage;
 
     return useContext(OnGlass)
         ? isDark
