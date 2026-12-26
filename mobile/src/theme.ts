@@ -1,9 +1,12 @@
-import { Platform, type TextStyle, useColorScheme } from 'react-native';
+import { Platform, type TextStyle } from 'react-native';
+
+import { useIsDark } from '@/lib/appearance';
 
 /**
  * App look, the same as the website's admin pages: grey page with a faint
  * warm light, plain white cards, capsule buttons, one accent colour. Glass
- * only for what floats over the page. Light and dark follow the phone.
+ * only for what floats over the page. Light and dark follow the phone,
+ * unless Akun › Tampilan says otherwise.
  */
 const light = {
     // iOS grouped colours: grey page, white groups, hairline separators.
@@ -70,7 +73,7 @@ const dark: typeof light = {
 export type Palette = typeof light;
 
 export function usePalette(): Palette {
-    return useColorScheme() === 'dark' ? dark : light;
+    return useIsDark() ? dark : light;
 }
 
 /**
