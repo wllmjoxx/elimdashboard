@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Attendance\Models\Confirmation;
 use App\Modules\Attendance\Support\AttendanceView;
 use App\Modules\Attendance\Support\CheckIns;
+use App\Modules\Attendance\Support\ManualRequests;
 use App\Modules\Schedules\Models\Assignment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ class MyAttendanceController extends Controller
     public function __construct(
         private readonly AttendanceView $view,
         private readonly CheckIns $checkIns,
+        private readonly ManualRequests $requests,
     ) {}
 
     public function index(Request $request): Response
@@ -43,6 +45,24 @@ class MyAttendanceController extends Controller
         $checkin = $this->checkIns->checkIn($assignment, $request->user(), $this->location($request), $request->ip());
 
         return back()->with('status', $checkin->late_minutes > 0 ? "Absen tercatat, telat {$checkin->late_minutes} menit." : 'Absen tercatat, tepat waktu.');
+    }
+
+    /** "Lupa absen": asks a leader to count this duty after all. */
+    public function request(Request $request, Assignment $assignment): RedirectResponse
+    {
+        return back()->with('status', $this->requestFrom($request, $assignment));
+    }
+
+    public function requestFrom(Request $request, Assignment $assignment): string
+    {
+        $data = $request->validate([
+            'arrived_at' => ['required', 'date_format:H:i'],
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ], [], ['arrived_at' => 'jam tiba', 'reason' => 'alasan']);
+
+        $this->requests->request($assignment, $request->user(), $data['arrived_at'], $data['reason']);
+
+        return 'Absen manual terkirim. Menunggu ditinjau pengurus tim.';
     }
 
     /**

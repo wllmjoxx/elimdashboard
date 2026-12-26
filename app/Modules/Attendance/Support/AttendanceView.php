@@ -5,6 +5,7 @@ namespace App\Modules\Attendance\Support;
 use App\Models\User;
 use App\Modules\Attendance\Models\Checkin;
 use App\Modules\Attendance\Models\Confirmation;
+use App\Modules\Attendance\Models\ManualRequest;
 use App\Modules\Schedules\Enums\AssignmentStatus;
 use App\Modules\Schedules\Enums\RosterStatus;
 use App\Modules\Schedules\Models\Assignment;
@@ -20,7 +21,9 @@ use Illuminate\Support\Collection;
 class AttendanceView
 {
     /**
-     * The servant's duties from a few hours ago to two weeks ahead.
+     * The servant's duties from a few hours ago to two weeks ahead, and
+     * those of the past days that were missed: they may have been there and
+     * forgot to check in.
      *
      * @return list<array<string, mixed>>
      */
@@ -31,13 +34,18 @@ class AttendanceView
             ->where('user_id', $user->id)
             ->whereIn('status', [AssignmentStatus::Assigned->value, AssignmentStatus::Excused->value])
             ->whereHas('event', fn ($query) => $query
-                ->whereBetween('starts_at', [now()->subHours(6), now()->addDays(14)])
+                ->whereBetween('starts_at', [now()->subDays((int) config('modules.attendance.request_days') + 1), now()->addDays(14)])
                 ->whereHas('roster', fn ($query) => $query->where('status', RosterStatus::Published->value)))
             ->get()
             ->sortBy(fn (Assignment $a) => $a->event->starts_at)
             ->values();
 
-        return $this->rows($assignments)->all();
+        $recent = $assignments->filter(fn (Assignment $a) => $a->event->starts_at->gte(now()->subHours(6)))->pluck('id');
+
+        return $this->rows($assignments)
+            ->filter(fn (array $row) => $recent->contains($row['assignmentId']) || $row['canRequest'] || $row['request'] !== null)
+            ->values()
+            ->all();
     }
 
     /**
@@ -81,13 +89,16 @@ class AttendanceView
     {
         $ids = $assignments->pluck('id');
         $checkins = Checkin::query()->whereIn('assignment_id', $ids)->get()->keyBy('assignment_id');
+        $requests = ManualRequest::query()->whereIn('assignment_id', $ids)->get()->keyBy('assignment_id');
         $confirmed = Confirmation::query()->whereIn('assignment_id', $ids)->pluck('confirmed_at', 'assignment_id');
         $tz = ScheduleSettings::timezone();
 
-        return $assignments->map(function (Assignment $a) use ($checkins, $confirmed, $tz) {
+        return $assignments->map(function (Assignment $a) use ($checkins, $confirmed, $requests, $tz) {
             $event = $a->event;
             $checkin = $checkins->get($a->id);
             $status = AttendanceRules::status($a, $checkin);
+            $request = $requests->get($a->id);
+            $waits = $status === AttendanceRules::ABSENT && $request?->status === ManualRequest::PENDING;
 
             return [
                 'assignmentId' => $a->id,
@@ -101,10 +112,19 @@ class AttendanceView
                 'opensAt' => AttendanceRules::opensAt($event)->setTimezone($tz)->format('H:i'),
                 'position' => $a->position->name,
                 'status' => $status,
-                'statusLabel' => AttendanceRules::label($status, $checkin),
+                'statusLabel' => $waits ? 'Menunggu ditinjau' : AttendanceRules::label($status, $checkin),
                 'confirmed' => $confirmed->has($a->id),
                 'canConfirm' => ! $confirmed->has($a->id) && $a->status === AssignmentStatus::Assigned && $event->starts_at->isFuture(),
                 'canCheckIn' => $status === AttendanceRules::OPEN,
+                'canRequest' => $request === null && ManualRequests::open($a, $status),
+                // "Lupa absen", asked for afterwards.
+                'request' => $request ? [
+                    'status' => $request->status,
+                    'arrivedAt' => $request->arrived_at->copy()->setTimezone($tz)->format('H:i'),
+                    'lateMinutes' => ManualRequests::late($a, $request),
+                    'reason' => $request->reason,
+                    'note' => $request->review_note,
+                ] : null,
                 'checkin' => $checkin ? [
                     'time' => $checkin->checked_in_at->copy()->setTimezone($tz)->format('H:i'),
                     'lateMinutes' => $checkin->late_minutes,

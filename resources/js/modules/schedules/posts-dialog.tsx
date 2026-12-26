@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { Minus, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Minus, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
@@ -23,7 +23,11 @@ export const weeks = [
     'Minggu ke-3',
     'Minggu ke-4',
     'Minggu terakhir',
+    'Tanggal tertentu',
 ];
+
+/** Held once, on its own date. */
+const ONE_DATE = 6;
 
 /** Ibadah Raya or komisi: how often people serve is counted apart. */
 export function KindField({
@@ -75,11 +79,27 @@ export function PostsDialog({
                 ),
         })) as Service[],
     });
+    // Top to bottom; one added meanwhile comes last.
+    const [order, setOrder] = useState(() => positions.map((p) => p.id));
+    const rank = (id: number) => {
+        const at = order.indexOf(id);
+
+        return at < 0 ? order.length : at;
+    };
+    const sorted = [...positions].sort((a, b) => rank(a.id) - rank(b.id));
+    const move = (index: number, by: 1 | -1) => {
+        const ids = sorted.map((p) => p.id);
+        [ids[index], ids[index + by]] = [ids[index + by], ids[index]];
+        setOrder(ids);
+    };
     const [tab, setTab] = useState(0);
     const [newPosition, setNewPosition] = useState('');
     const services = form.data.services;
     const service = services[tab];
     const errors = form.errors as Record<string, string | undefined>;
+    const inMonth = !service?.date || service.date.startsWith(month);
+    const [year, number] = month.split('-').map(Number);
+    const lastDay = `${month}-${new Date(year, number, 0).getDate()}`;
 
     const change = (index: number, patch: Partial<Service>) =>
         form.setData((data) => ({
@@ -131,7 +151,11 @@ export function PostsDialog({
             preserveState: true,
         });
 
-    const save = () =>
+    const save = () => {
+        form.transform((data) => ({
+            ...data,
+            order: sorted.map((p) => p.id),
+        }));
         form.put(teamUrl(teamId, '/ibadah-rutin', month), {
             preserveScroll: true,
             onSuccess: onClose,
@@ -145,6 +169,7 @@ export function PostsDialog({
                 }
             },
         });
+    };
 
     return (
         <FormDialog
@@ -237,20 +262,6 @@ export function PostsDialog({
                             />
                         </div>
                         <div className="grid gap-2">
-                            <Label>Hari</Label>
-                            <SelectField
-                                value={service.weekday}
-                                aria-label="Hari"
-                                options={weekdays.map((day, i) => ({
-                                    value: String(i),
-                                    label: day,
-                                }))}
-                                onChange={(value) =>
-                                    change(tab, { weekday: Number(value) })
-                                }
-                            />
-                        </div>
-                        <div className="grid gap-2">
                             <Label>Berapa kali</Label>
                             <SelectField
                                 value={service.week ?? 0}
@@ -264,6 +275,40 @@ export function PostsDialog({
                                 }
                             />
                         </div>
+                        {service.week === ONE_DATE ? (
+                            <div className="grid gap-2">
+                                <Label htmlFor="post-date">Tanggal</Label>
+                                <Input
+                                    id="post-date"
+                                    type="date"
+                                    value={service.date ?? ''}
+                                    // The month on screen is the one that follows.
+                                    min={inMonth ? `${month}-01` : undefined}
+                                    max={inMonth ? lastDay : undefined}
+                                    onChange={(e) =>
+                                        change(tab, { date: e.target.value })
+                                    }
+                                />
+                                <InputError
+                                    message={errors[`services.${tab}.date`]}
+                                />
+                            </div>
+                        ) : (
+                            <div className="grid gap-2">
+                                <Label>Hari</Label>
+                                <SelectField
+                                    value={service.weekday}
+                                    aria-label="Hari"
+                                    options={weekdays.map((day, i) => ({
+                                        value: String(i),
+                                        label: day,
+                                    }))}
+                                    onChange={(value) =>
+                                        change(tab, { weekday: Number(value) })
+                                    }
+                                />
+                            </div>
+                        )}
                     </div>
 
                     <div className="grid gap-2">
@@ -273,15 +318,41 @@ export function PostsDialog({
                         />
                         {positions.length > 0 && (
                             <ul className="divide-y overflow-hidden rounded-xl bg-muted">
-                                {positions.map((p) => {
+                                {sorted.map((p, index) => {
                                     const count =
                                         service.positions?.[String(p.id)] ?? 0;
 
                                     return (
                                         <li
                                             key={p.id}
-                                            className="flex items-center gap-2 py-2 pr-2 pl-4"
+                                            className="flex items-center gap-1 py-2 pr-2 pl-2 sm:gap-2"
                                         >
+                                            <span className="flex flex-col">
+                                                {([-1, 1] as const).map(
+                                                    (by) => (
+                                                        <button
+                                                            key={by}
+                                                            type="button"
+                                                            aria-label={`${by < 0 ? 'Naikkan' : 'Turunkan'} ${p.name}`}
+                                                            disabled={
+                                                                !sorted[
+                                                                    index + by
+                                                                ]
+                                                            }
+                                                            onClick={() =>
+                                                                move(index, by)
+                                                            }
+                                                            className="grid h-5 w-8 place-items-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-25"
+                                                        >
+                                                            {by < 0 ? (
+                                                                <ChevronUp className="size-4" />
+                                                            ) : (
+                                                                <ChevronDown className="size-4" />
+                                                            )}
+                                                        </button>
+                                                    ),
+                                                )}
+                                            </span>
                                             <span
                                                 className={cn(
                                                     'flex-1 text-sm',

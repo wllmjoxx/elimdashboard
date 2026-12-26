@@ -22,5 +22,6 @@ Route::middleware('can:attendance.manage')
 Route::prefix('tim/{team}/absensi')->controller(TeamAttendanceController::class)->group(function () {
     Route::get('/', 'index')->name('team');
     Route::post('/{assignment}/koreksi', 'correct')->middleware('throttle:service-mail')->name('correct');
+    Route::post('/{assignment}/tinjau', 'review')->middleware('throttle:service-mail')->name('review');
     Route::put('/pengingat', 'reminders')->name('reminders');
 });

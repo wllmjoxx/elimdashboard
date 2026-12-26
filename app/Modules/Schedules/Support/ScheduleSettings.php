@@ -10,7 +10,20 @@ use Carbon\CarbonInterface;
  */
 class ScheduleSettings
 {
+    /** The month's schedule comes out on its first day. */
+    /** "week" of a service held once, on its "date". */
+    public const ONE_DATE = 6;
+
+    public const FIRST = 'first';
+
+    /** ...or in its first week, on the 7th at the latest. */
+    public const FIRST_WEEK = 'first_week';
+
+    /** ...or already in the month before, on publish_day. */
+    public const PREVIOUS = 'previous';
+
     public const KEYS = [
+        'publish_when',
         'publish_day',
         'leave_deadline_days',
         'sudden_leave_hours',
@@ -29,7 +42,7 @@ class ScheduleSettings
      */
     public static function all(Team $team): array
     {
-        return collect(self::KEYS)->mapWithKeys(fn (string $key) => [$key => self::get($team, $key)])->all();
+        return [...collect(self::KEYS)->mapWithKeys(fn (string $key) => [$key => self::get($team, $key)])->all(), 'publish_when' => self::publishWhen($team)];
     }
 
     /**
@@ -45,12 +58,16 @@ class ScheduleSettings
 
     /**
      * Does a regular service fall on this day? "week" limits it to the 1st
-     * to 4th such day of the month, or the last one (5).
+     * to 4th such day of the month, the last one (5), or one date (6).
      *
      * @param  array<string, mixed>  $service
      */
     public static function fallsOn(array $service, CarbonInterface $day): bool
     {
+        if ((int) ($service['week'] ?? 0) === self::ONE_DATE) {
+            return ($service['date'] ?? null) === $day->toDateString();
+        }
+
         if ((int) ($service['weekday'] ?? -1) !== $day->dayOfWeek) {
             return false;
         }
@@ -79,22 +96,44 @@ class ScheduleSettings
     }
 
     /**
-     * When the schedule of $month comes out: publish_day of the month before.
+     * Teams that chose a day in the month before, when that was the only
+     * way, keep it.
+     */
+    public static function publishWhen(Team $team): string
+    {
+        return data_get($team->settings ?? [], 'schedules.publish_when')
+            ?? (data_get($team->settings ?? [], 'schedules.publish_day') !== null ? self::PREVIOUS : (string) config('modules.schedules.defaults.publish_when'));
+    }
+
+    /**
+     * When the schedule of $month comes out.
      */
     public static function publishDate(Team $team, CarbonInterface $month): CarbonInterface
     {
-        $previous = $month->copy()->startOfMonth()->subMonthNoOverflow();
+        $first = $month->copy()->startOfMonth();
+
+        if (self::publishWhen($team) !== self::PREVIOUS) {
+            return self::publishWhen($team) === self::FIRST_WEEK ? $first->setDay(7) : $first;
+        }
+
+        $previous = $first->subMonthNoOverflow();
         $day = min(max(1, (int) self::get($team, 'publish_day')), $previous->daysInMonth);
 
         return $previous->setDay($day)->startOfDay();
     }
 
     /**
-     * Last day to send izin for $month without it counting as late.
+     * Last day to send izin for $month without it counting as late: so many
+     * days before the last day of the month before, or before the schedule
+     * comes out when that is earlier.
      */
     public static function leaveDeadline(Team $team, CarbonInterface $month): CarbonInterface
     {
-        return self::publishDate($team, $month)->subDays((int) self::get($team, 'leave_deadline_days'))->endOfDay();
+        $from = self::publishWhen($team) === self::PREVIOUS
+            ? self::publishDate($team, $month)
+            : $month->copy()->startOfMonth()->subDay();
+
+        return $from->subDays((int) self::get($team, 'leave_deadline_days'))->endOfDay();
     }
 
     /**

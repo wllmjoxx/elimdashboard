@@ -12,6 +12,9 @@ return [
     // ...and closes this many minutes after the service starts.
     'close_minutes_after_start' => 120,
 
+    // "Lupa absen" can be asked for this many days after check-in closed.
+    'request_days' => 7,
+
     // Defaults for a church site (Admin sets the real one in the panel).
     'site' => [
         'radius_m' => 50,

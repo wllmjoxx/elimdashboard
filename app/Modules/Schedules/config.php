@@ -10,10 +10,13 @@ return [
     'timezone' => 'Asia/Jakarta',
 
     'defaults' => [
-        // The month's schedule is published on this day of the month before.
+        // When the month's schedule comes out (ScheduleSettings): 'first' day
+        // of the month, 'first_week', or 'previous': on publish_day of the
+        // month before.
+        'publish_when' => 'first',
         'publish_day' => 25,
-        // Izin for a month must be sent this many days before publish_day;
-        // later ones are marked "terlambat".
+        // Izin for a month must be sent this many days before the last day of
+        // the month before; later ones are marked "terlambat".
         'leave_deadline_days' => 7,
         // Izin sent less than this many hours before arrive_by is "mendadak".
         'sudden_leave_hours' => 12,

@@ -124,7 +124,7 @@ class Rosters
         $after = array_values((array) ScheduleSettings::get($roster->team, 'services'));
         $before = array_values($before);
         $same = fn (array $a, array $b, array $keys): bool => collect($keys)->every(fn ($key) => (string) ($a[$key] ?? '') === (string) ($b[$key] ?? ''));
-        $all = ['name', 'weekday', 'time', 'week'];
+        $all = ['name', 'weekday', 'time', 'week', 'date'];
         $first = Carbon::parse($roster->month->toDateString(), $tz)->startOfMonth();
         $days = collect(range(0, $first->daysInMonth - 1))->map(fn (int $i) => $first->copy()->addDays($i));
         $events = $roster->events()->with(['needs', 'assignments'])->get();
@@ -139,7 +139,7 @@ class Rosters
                 $match = collect($after)->search(fn (array $new) => $same($old, $new, $all));
 
                 // Only its name or time changed: the same service, renamed.
-                if ($match === false && isset($after[$i]) && $same($old, $after[$i], ['weekday', 'week'])
+                if ($match === false && isset($after[$i]) && $same($old, $after[$i], ['weekday', 'week', 'date'])
                     && ! collect($before)->contains(fn (array $other) => $same($other, $after[$i], $all))) {
                     $match = $i;
                 }
@@ -394,8 +394,59 @@ class Rosters
     }
 
     /**
-     * Which approval this person can give now: 'leader', 'coordinator' or null.
+     * A published month goes back to draft, with its services and people:
+     * for Ketua and up, until the first duty has started. After that single
+     * duties are changed instead, so attendance stays right.
      */
+    public function canWithdraw(Roster $roster, User $user): bool
+    {
+        return $roster->isPublished()
+            && $this->access->rank($user, $roster->team) >= TeamLevel::Leader->rank()
+            && ! $this->started($roster);
+    }
+
+    public function withdraw(Roster $roster, User $by): void
+    {
+        $this->ensureApprover($roster, $by);
+
+        if (! $roster->isPublished()) {
+            throw ValidationException::withMessages(['roster' => 'Jadwal ini belum terbit.']);
+        }
+
+        if ($this->started($roster)) {
+            throw ValidationException::withMessages(['roster' => 'Jadwal ini sudah berjalan, jadi tidak bisa ditarik. Ubah petugas atau ibadahnya langsung.']);
+        }
+
+        $roster->forceFill([
+            'status' => RosterStatus::Draft,
+            'published_at' => null,
+            'submitted_at' => null,
+            'leader_approved_by' => null,
+            'leader_approved_at' => null,
+            'coordinator_approved_by' => null,
+            'coordinator_approved_at' => null,
+        ])->save();
+        AuditLog::record('schedules.roster.withdrawn', $roster);
+
+        $servants = User::query()
+            ->whereIn('id', Assignment::query()
+                ->select('user_id')
+                ->whereHas('event', fn ($query) => $query->where('roster_id', $roster->id))
+                ->where('status', AssignmentStatus::Assigned->value))
+            ->get();
+        Notification::send(TeamPeople::except($servants->all(), $by), new ScheduleNotification(
+            "Jadwal {$roster->team->name} {$roster->label()} ditarik",
+            "{$by->name} menarik jadwal {$roster->label()} untuk diperbaiki. Tunggu jadwal barunya terbit.",
+            route('schedules.mine'),
+        ));
+    }
+
+    /** Someone's duty of this month is already behind us. */
+    private function started(Roster $roster): bool
+    {
+        return $roster->events()->where('starts_at', '<=', now()->utc())->whereHas('assignments')->exists();
+    }
+
     /**
      * Sending counts as the sender's own approval; in a team without a
      * Ketua a Koordinator (or above) approves for both, so the month is
@@ -407,6 +458,9 @@ class Rosters
             && ! $this->hasLevel($roster->team, TeamLevel::Leader);
     }
 
+    /**
+     * Which approval this person can give now: 'leader', 'coordinator' or null.
+     */
     public function approvalSlot(Roster $roster, User $user): ?string
     {
         if ($roster->status !== RosterStatus::Submitted) {

@@ -38,6 +38,12 @@ type Row = {
         method: string;
         note: string | null;
     } | null;
+    request?: {
+        status: 'pending' | 'approved' | 'rejected';
+        arrivedAt: string;
+        lateMinutes: number;
+        reason: string;
+    } | null;
 };
 type Data = {
     team: { name: string };
@@ -63,6 +69,8 @@ export default function TeamAttendance() {
     const { team } = useLocalSearchParams<{ team: string }>();
     const queryClient = useQueryClient();
     const [month, setMonth] = useState<string | null>(null);
+    const [refusing, setRefusing] = useState<number | null>(null);
+    const [why, setWhy] = useState('');
     const [fixing, setFixing] = useState<Row | null>(null);
     const [present, setPresent] = useState(true);
     const [late, setLate] = useState('0');
@@ -124,6 +132,20 @@ export default function TeamAttendance() {
             </Screen>
         );
     const d = query.data;
+    const asked = d.events.flatMap((event) =>
+        event.rows
+            .filter((row) => row.request?.status === 'pending')
+            .map((row) => ({
+                row,
+                request: row.request!,
+                service: event.label,
+            })),
+    );
+    const decide = (row: Row, decision: 'approve' | 'reject', why?: string) =>
+        run(`/tim/${team}/absensi/${row.assignmentId}/tinjau`, 'POST', {
+            decision,
+            note: why,
+        });
 
     return (
         <Screen
@@ -152,6 +174,58 @@ export default function TeamAttendance() {
                     {failure}
                 </Notice>
             ) : null}
+
+            {asked.length > 0 ? (
+                <SectionTitle>{`Absen manual (${asked.length})`}</SectionTitle>
+            ) : null}
+            {asked.map(({ row, request, service }) => (
+                <Panel key={row.assignmentId}>
+                    <Heading size={17}>{row.name ?? '–'}</Heading>
+                    <Body muted size={14}>
+                        {row.position} · {service}
+                    </Body>
+                    <Body size={15}>
+                        Tiba {request.arrivedAt.replace(':', '.')}
+                        {request.lateMinutes > 0
+                            ? `, telat ${request.lateMinutes} menit`
+                            : ''}
+                        . {request.reason}
+                    </Body>
+                    {refusing === row.assignmentId ? (
+                        <Field
+                            label="Alasan penolakan"
+                            hint="Contoh: tidak hadir"
+                            value={why}
+                            onChangeText={setWhy}
+                            error={error?.field('note')}
+                        />
+                    ) : null}
+                    <Actions>
+                        <Button
+                            size="sm"
+                            title="Setujui"
+                            loading={busy}
+                            onPress={() => void decide(row, 'approve')}
+                        />
+                        <Button
+                            size="sm"
+                            variant="danger"
+                            title="Tolak"
+                            disabled={
+                                refusing === row.assignmentId && !why.trim()
+                            }
+                            onPress={async () => {
+                                if (refusing !== row.assignmentId) {
+                                    setWhy('');
+                                    setRefusing(row.assignmentId);
+                                } else if (await decide(row, 'reject', why)) {
+                                    setRefusing(null);
+                                }
+                            }}
+                        />
+                    </Actions>
+                </Panel>
+            ))}
 
             {fixing ? (
                 <Panel tone="sky">

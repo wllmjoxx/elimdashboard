@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import type { AttendanceRow } from '@/modules/attendance/types';
+import { ManualRequestList } from '@/modules/attendance/manual-requests';
 import { statusClass } from '@/modules/attendance/types';
 
 type Props = {
@@ -118,6 +119,15 @@ export default function TeamAttendance({
                         />
                     ))}
                 </div>
+
+                <ManualRequestList
+                    base={base}
+                    rows={events.flatMap((event) =>
+                        event.rows
+                            .filter((row) => row.request?.status === 'pending')
+                            .map((row) => ({ ...row, service: event.label })),
+                    )}
+                />
 
                 {events.length === 0 && (
                     <EmptyState

@@ -14,6 +14,15 @@ export type AttendanceRow = {
     confirmed: boolean;
     canConfirm: boolean;
     canCheckIn: boolean;
+    /** "Lupa absen" may be asked for. */
+    canRequest: boolean;
+    request: {
+        status: 'pending' | 'approved' | 'rejected';
+        arrivedAt: string;
+        lateMinutes: number;
+        reason: string;
+        note: string | null;
+    } | null;
     checkin: {
         time: string;
         lateMinutes: number;

@@ -18,6 +18,7 @@ use App\Modules\Schedules\Models\ScheduleEvent;
 use App\Modules\Schedules\Notifications\ScheduleNotification;
 use App\Modules\Schedules\Support\Rosters;
 use App\Modules\Teams\Enums\TeamLevel;
+use App\Modules\Teams\Models\Team;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -180,6 +181,80 @@ class AttendanceTest extends TeamsTestCase
         $checkin = Checkin::query()->where('assignment_id', $this->assignment->id)->firstOrFail();
         $this->assertSame('manual', $checkin->method);
         $this->assertSame($this->leader->id, $checkin->corrected_by);
+    }
+
+    public function test_someone_who_forgot_to_check_in_asks_a_leader(): void
+    {
+        Notification::fake();
+        $ask = fn (array $data = []) => $this->actingAs($this->servant)
+            ->post(route('attendance.request', $this->assignment), ['arrived_at' => '06:45', 'reason' => 'HP habis baterai', ...$data]);
+
+        // Check-in is still open: no need to ask.
+        $this->at('09:30');
+        $ask()->assertSessionHasErrors('assignment');
+
+        $this->at('10:30');
+        $this->get(route('attendance.mine'))->assertInertia(fn (Assert $page) => $page->where('duties.0.canRequest', true));
+        $ask(['arrived_at' => '11:00'])->assertSessionHasErrors('arrived_at');
+        $ask(['reason' => ''])->assertSessionHasErrors('reason');
+        $this->actingAs($this->leader)->post(route('attendance.request', $this->assignment), ['arrived_at' => '06:45', 'reason' => 'bukan saya'])->assertForbidden();
+
+        $ask()->assertSessionHasNoErrors();
+        $ask()->assertSessionHasErrors('assignment');
+        Notification::assertSentTo(Member::query()->findOrFail($this->leader->id), ScheduleNotification::class, fn ($n) => str_contains($n->subject, 'Absen manual'));
+        // It counts only once someone agreed.
+        $this->assertDatabaseCount('attendance_checkins', 0);
+        $this->get(route('attendance.mine'))->assertInertia(fn (Assert $page) => $page->where('duties.0.statusLabel', 'Menunggu ditinjau')->where('duties.0.canRequest', false));
+
+        $review = fn (User $by, array $data) => $this->actingAs($by)->post(route('attendance.review', [$this->team, $this->assignment]), $data);
+        $review($this->servant, ['decision' => 'approve'])->assertForbidden();
+        $review($this->leader, ['decision' => 'approve'])->assertSessionHasNoErrors();
+        $review($this->leader, ['decision' => 'reject', 'note' => 'x'])->assertSessionHasErrors('note');
+
+        $checkin = Checkin::query()->firstOrFail();
+        $this->assertSame(['manual', 15, $this->leader->id], [$checkin->method, $checkin->late_minutes, $checkin->corrected_by]);
+    }
+
+    public function test_who_was_not_there_is_refused_and_nobody_decides_their_own(): void
+    {
+        Notification::fake();
+        $this->at('10:30');
+        $this->actingAs($this->servant)->post(route('attendance.request', $this->assignment), ['arrived_at' => '06:30', 'reason' => 'Lupa absen']);
+
+        $review = fn (Assignment $duty, array $data) => $this->actingAs($this->leader)->post(route('attendance.review', [$this->team, $duty]), $data);
+        $review($this->assignment, ['decision' => 'reject'])->assertSessionHasErrors('note');
+        $review($this->assignment, ['decision' => 'reject', 'note' => 'Tidak hadir'])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('attendance_checkins', 0);
+        $this->actingAs($this->servant)->get(route('attendance.mine'))->assertInertia(fn (Assert $page) => $page
+            ->where('duties.0.status', 'absent')->where('duties.0.request.status', 'rejected')->where('duties.0.request.note', 'Tidak hadir'));
+
+        $own = $this->duty($this->leader, '2027-01-03');
+        $this->actingAs($this->leader)->post(route('attendance.request', $own), ['arrived_at' => '06:30', 'reason' => 'Lupa absen'])->assertSessionHasNoErrors();
+        $review($own, ['decision' => 'approve'])->assertForbidden();
+
+        // A team only decides on its own duties.
+        $other = Team::query()->create(['name' => 'Usher', 'church_id' => $this->elim->id]);
+        $this->actingAs($this->serving(TeamLevel::Leader, $other))->post(route('attendance.review', [$other, $own]), ['decision' => 'approve'])->assertNotFound();
+
+        // Correcting by hand also settles what was asked.
+        $this->actingAs($this->serving(TeamLevel::Coordinator))->post(route('attendance.correct', [$this->team, $own]), ['present' => true, 'late_minutes' => 0, 'note' => 'Saya lihat hadir'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('attendance_requests', ['assignment_id' => $own->id, 'status' => 'approved']);
+
+        // A week later it is too late to ask.
+        $late = $this->duty($this->serving(TeamLevel::Member), '2027-01-03');
+        Carbon::setTestNow(Carbon::parse('2027-01-10 10:30', 'Asia/Jakarta'));
+        $this->actingAs($late->user)->post(route('attendance.request', $late), ['arrived_at' => '06:30', 'reason' => 'Lupa absen'])->assertSessionHasErrors('assignment');
+    }
+
+    public function test_the_app_asks_and_leaders_decide_there_too(): void
+    {
+        Notification::fake();
+        $this->at('10:30');
+        $as = fn (User $user) => ['Authorization' => 'Bearer '.app(MobileTokens::class)->issue($user, 'Tes')['token']];
+
+        $this->postJson("/api/v1/pelayanan/absen/{$this->assignment->id}/manual", ['arrived_at' => '06:20', 'reason' => 'Lupa absen'], $as($this->servant))->assertCreated();
+        $this->postJson("/api/v1/kelola/tim/{$this->team->id}/absensi/{$this->assignment->id}/tinjau", ['decision' => 'approve'], $as($this->leader))->assertOk();
+        $this->getJson('/api/v1/pelayanan/absen', $as($this->servant))->assertOk()->assertJsonPath('duties.0.status', 'present')->assertJsonPath('duties.0.request.status', 'approved');
     }
 
     public function test_admin_manages_sites(): void

@@ -19,9 +19,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use OpenSpout\Common\Entity\Cell\EmptyCell;
 use OpenSpout\Common\Entity\Cell\FormulaCell;
-use OpenSpout\Common\Entity\Cell\NumericCell;
 use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
+use OpenSpout\Common\Entity\Style\Border;
+use OpenSpout\Common\Entity\Style\BorderPart;
+use OpenSpout\Common\Entity\Style\CellAlignment;
 use OpenSpout\Common\Entity\Style\Color;
 use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Reader\XLSX\Reader;
@@ -37,7 +39,16 @@ use Throwable;
  */
 class RosterSheet
 {
-    private const FIXED = ['Kode', 'Tanggal', 'Ibadah', 'Jenis', 'Jam', 'Harus tiba', 'Posisi', 'Butuh', 'Cek'];
+    /** First cell of a sheet with the services side by side. */
+    private const MARK = 'JADWAL';
+
+    /** Code, kind, name, date, time and check of each service. */
+    private const HEAD_ROWS = 6;
+
+    /** Columns before the names in the older sheet, one line per post. */
+    private const OLD_COLUMNS = 9;
+
+    private const COLORS = ['D9EAD3', 'D0E0E3', 'FFE7CC', 'EAD9F2', 'FFF2CC', 'F8D7DA'];
 
     public function __construct(
         private readonly Rosters $rosters,
@@ -70,65 +81,102 @@ class RosterSheet
             throw ValidationException::withMessages(['roster' => "Belum ada ibadah di {$roster->label()}."]);
         }
 
-        $width = max(1, (int) $needs->max('needed'));
-        $last = $needs->count() + 1;
-        $from = count(self::FIXED);
-        [$start, $end] = [$this->column($from), $this->column($from + $width - 1)];
+        // Services side by side, posts below each other; a post that takes
+        // more people somewhere has a line for each.
+        $events = $needs->pluck('event')->unique('id')->values();
+        $needed = $needs->mapWithKeys(fn (EventPosition $need) => [$this->code($need->event_id, $need->position_id) => $need->needed]);
+        $lines = $needs->groupBy('position_id')
+            ->sortBy(fn (Collection $posts) => [$posts->first()->position->sort, $posts->first()->position->name])
+            ->flatMap(fn (Collection $posts) => array_map(fn (int $slot) => [
+                'position' => $posts->first()->position,
+                'slot' => $slot,
+                'slots' => (int) $posts->max('needed'),
+            ], range(0, max(1, (int) $posts->max('needed')) - 1)))
+            ->values();
+
+        $first = self::HEAD_ROWS + 1;
+        $last = self::HEAD_ROWS + $lines->count();
+        [$start, $end] = [$this->column(2), $this->column($events->count() + 1)];
         $path = tempnam(sys_get_temp_dir(), 'jadwal').'.xlsx';
 
         $writer = new Writer;
         $writer->openToFile($path);
         $sheet = $writer->getCurrentSheet();
         $sheet->setName('Jadwal');
-        $sheet->setSheetView((new SheetView)->setFreezeRow(2));
-
-        foreach ([1 => 10, 2 => 17, 3 => 22, 4 => 14, 5 => 8, 6 => 11, 7 => 20, 8 => 7, 9 => 18] as $column => $size) {
-            $sheet->setColumnWidth($size, $column);
-        }
-
-        $sheet->setColumnWidthForRange(24, $from + 1, $from + $width);
+        $sheet->setSheetView((new SheetView)->setFreezeRow($first)->setFreezeColumn('C'));
+        $sheet->setColumnWidth(10, 1);
+        $sheet->setColumnWidth(30, 2);
+        $sheet->setColumnWidthForRange(24, 3, $events->count() + 2);
 
         // Explicit colours: Excel's dark mode paints cells without a fill
         // black, which hid the (black) text of the downloaded template.
-        $style = fn (string $fill) => (new Style)->setFontColor(Color::BLACK)->setBackgroundColor($fill);
-        $head = $style('FFE7CC')->setFontBold();
+        $line = new Border(...array_map(fn (string $side) => new BorderPart($side, 'BFBFBF', Border::WIDTH_THIN), [Border::TOP, Border::BOTTOM, Border::LEFT, Border::RIGHT]));
+        $style = fn (string $fill) => (new Style)->setFontColor(Color::BLACK)->setBackgroundColor($fill)->setBorder($line);
         $plain = $style(Color::WHITE);
-        $fill = $style('FFF7EE');
-        $shut = $style('E5E5EA');
+        $post = $style('B7E1CD')->setFontBold();
+        // Not at this service: nothing to fill in.
+        $shut = $style(Color::BLACK);
+
+        // Every service its own colour, the same one each week.
+        $colors = $events->pluck('name')->unique()->values()->flip()->map(fn (int $i) => self::COLORS[$i % count(self::COLORS)]);
+        $regular = $this->stats->regularNames($roster->team);
+        $assigned = $this->assigned($roster);
 
         // Text cells on purpose: a name like "=1+1" must never be a formula.
-        $writer->addRow(new Row(array_map(
-            fn (string $text) => new StringCell($text, $head),
-            [...self::FIXED, ...array_map(fn (int $i) => "Petugas {$i}", range(1, $width))],
-        )));
+        $header = function (string $code, string $title, callable $text, bool $bold = false) use ($events, $colors, $style, $post): Row {
+            return new Row([
+                new StringCell($code, $post),
+                new StringCell($title, $post),
+                ...$events->map(function (ScheduleEvent $event) use ($text, $colors, $style, $bold) {
+                    $look = $style($colors[$event->name])->setCellAlignment(CellAlignment::CENTER);
 
-        $assigned = $this->assigned($roster);
-        $regular = $this->stats->regularNames($roster->team);
+                    return new StringCell($text($event), $bold ? $look->setFontBold() : $look);
+                })->all(),
+            ]);
+        };
+        $writer->addRow($header(self::MARK, 'Kode', fn (ScheduleEvent $event) => "J{$event->id}"));
+        $writer->addRow($header('', 'Jenis', fn (ScheduleEvent $event) => $this->stats->isRegular($event, $regular) ? 'Ibadah Raya' : 'Komisi'));
+        $writer->addRow($header('', 'Ibadah', fn (ScheduleEvent $event) => $event->name, true));
+        $writer->addRow($header('', 'Tanggal', fn (ScheduleEvent $event) => $event->local('starts_at')->translatedFormat('D, j M Y'), true));
+        $writer->addRow($header('', 'Jam', fn (ScheduleEvent $event) => $event->local('starts_at')->format('H.i').', tiba '.$event->local('arrive_by')->format('H.i')));
 
-        foreach ($needs as $index => $need) {
-            $event = $need->event;
-            $row = $index + 2;
-            $names = array_values(array_map(fn (int $id) => $labels[$id] ?? '', $assigned[$this->code($need->event_id, $need->position_id)] ?? []));
+        // Says at once how many are missing, or that a name is used twice on
+        // one day.
+        $all = "\${$start}\${$first}:\${$end}\${$last}";
+        $writer->addRow(new Row([
+            new StringCell('', $post),
+            new StringCell('Cek', $post),
+            ...$events->map(function (ScheduleEvent $event, int $index) use ($needs, $first, $last, $start, $end, $all, $plain) {
+                $column = $this->column($index + 2);
+                $own = "{$column}{$first}:{$column}{$last}";
+                $takes = (int) $needs->where('event_id', $event->id)->sum('needed');
+
+                return new FormulaCell(
+                    "=IF(SUMPRODUCT((\${$start}\$4:\${$end}\$4={$column}\$4)*({$all}<>\"\")*(COUNTIF({$own},{$all})>0))>COUNTA({$own}),\"Jadwal bentrok\","
+                        ."IF(COUNTA({$own})<{$takes},\"Kurang \"&({$takes}-COUNTA({$own})),\"Lengkap\"))",
+                    $plain->setCellAlignment(CellAlignment::CENTER),
+                );
+            })->all(),
+        ]));
+
+        foreach ($lines as $item) {
+            $position = $item['position'];
             $cells = [
-                new StringCell($this->code($event->id, $need->position_id), $plain),
-                new StringCell($event->local('starts_at')->translatedFormat('D, j M Y'), $plain),
-                new StringCell($event->name, $plain),
-                new StringCell($this->stats->isRegular($event, $regular) ? 'Ibadah Raya' : 'Komisi', $plain),
-                new StringCell($event->local('starts_at')->format('H.i'), $plain),
-                new StringCell($event->local('arrive_by')->format('H.i'), $plain),
-                new StringCell($need->position->name, $plain),
-                new NumericCell($need->needed, $plain),
-                // Says at once when a name is used twice on one day.
-                new FormulaCell(
-                    "=IF(SUMPRODUCT((\$B\$2:\$B\${$last}=\$B{$row})*(\${$start}\$2:\${$end}\${$last}<>\"\")*(COUNTIF(\${$start}{$row}:\${$end}{$row},\${$start}\$2:\${$end}\${$last})>0))>COUNTA(\${$start}{$row}:\${$end}{$row}),\"Jadwal bentrok\","
-                    ."IF(COUNTA(\${$start}{$row}:\${$end}{$row})<\$H{$row},\"Kurang \"&(\$H{$row}-COUNTA(\${$start}{$row}:\${$end}{$row}))&\" orang\",\"Lengkap\"))",
-                    $plain,
-                ),
+                new StringCell("P{$position->id}", $post),
+                new StringCell($position->name.($item['slots'] > 1 ? ' '.($item['slot'] + 1) : ''), $post),
             ];
 
-            for ($i = 0; $i < $width; $i++) {
-                $style = $i < $need->needed ? $fill : $shut;
-                $cells[] = ($names[$i] ?? '') !== '' ? new StringCell($names[$i], $style) : new EmptyCell(null, $style);
+            foreach ($events as $event) {
+                $code = $this->code($event->id, $position->id);
+
+                if ($item['slot'] >= ($needed[$code] ?? 0)) {
+                    $cells[] = new EmptyCell(null, $shut);
+
+                    continue;
+                }
+
+                $name = $labels[$assigned[$code][$item['slot']] ?? 0] ?? '';
+                $cells[] = $name !== '' ? new StringCell($name, $plain) : new EmptyCell(null, $plain);
             }
 
             $writer->addRow(new Row($cells));
@@ -137,12 +185,12 @@ class RosterSheet
         $writer->addNewSheetAndMakeItCurrent()->setName('Anggota');
         $writer->getCurrentSheet()->setColumnWidth(32, 1);
         $writer->getCurrentSheet()->setColumnWidthForRange(14, 2, 3);
-        $writer->addRow(new Row(array_map(fn (string $text) => new StringCell($text, $head), ['Nama anggota', 'Ibadah Raya', 'Komisi'])));
+        $writer->addRow(new Row(array_map(fn (string $text) => new StringCell($text, $post), ['Nama anggota', 'Ibadah Raya', 'Komisi'])));
 
         // Counts along while the schedule is being filled in.
         foreach (array_values($labels) as $index => $label) {
             $count = fn (string $kind) => new FormulaCell(
-                '=SUMPRODUCT((Jadwal!$'.$start.'$2:$'.$end.'$'.$last.'=$A'.($index + 2).')*(Jadwal!$D$2:$D$'.$last.'="'.$kind.'"))',
+                '=SUMPRODUCT((Jadwal!'.$all.'=$A'.($index + 2).')*(Jadwal!$'.$start.'$2:$'.$end.'$2="'.$kind.'"))',
                 $plain,
             );
             $writer->addRow(new Row([new StringCell($label, $plain), $count('Ibadah Raya'), $count('Komisi')]));
@@ -151,7 +199,12 @@ class RosterSheet
         // Opens on the schedule, not on the list of names.
         $writer->setCurrentSheet($sheet);
         $writer->close();
-        $this->addPickers($path, $needs, $start, $end, $from, count($labels) + 1);
+
+        // Only the cells a post really has take a name.
+        $open = $lines->flatMap(fn (array $item, int $row) => $events
+            ->map(fn (ScheduleEvent $event, int $index) => $item['slot'] < ($needed[$this->code($event->id, $item['position']->id)] ?? 0) ? $this->column($index + 2).($first + $row) : null)
+            ->filter());
+        $this->addPickers($path, $open->implode(' '), [$start, $end, $first, $last], count($labels) + 1);
 
         return $path;
     }
@@ -166,6 +219,11 @@ class RosterSheet
         $this->rosters->ensureEditable($roster);
 
         $lines = $this->read($file);
+
+        if (trim((string) ($lines[0][0] ?? '')) === self::MARK) {
+            $lines = $this->unfold($roster, $lines);
+        }
+
         // Names start after the last fixed column (older sheets had no "Cek").
         $from = collect($lines[0] ?? [])->search(fn ($title) => preg_match('/^(petugas|email) 1$/i', trim((string) $title)) === 1);
         $known = $this->needs($roster)->map(fn (EventPosition $need) => $this->code($need->event_id, $need->position_id))->flip();
@@ -185,7 +243,7 @@ class RosterSheet
                 continue;
             }
 
-            $draft[$code] = $this->clean(array_slice($cells, $from === false ? count(self::FIXED) : (int) $from));
+            $draft[$code] = $this->clean(array_slice($cells, $from === false ? self::OLD_COLUMNS : (int) $from));
         }
 
         if ($draft === []) {
@@ -197,6 +255,51 @@ class RosterSheet
         $this->store($roster, $draft, $by);
 
         return ['rows' => count($draft), 'skipped' => $skipped];
+    }
+
+    /**
+     * The sheet with services side by side, as one line per post: code, then
+     * the names.
+     *
+     * @param  list<list<mixed>>  $lines
+     * @return list<list<mixed>>
+     */
+    private function unfold(Roster $roster, array $lines): array
+    {
+        $services = array_slice($lines[0], 2, null, true);
+        $names = $this->directory(TeamMember::query()
+            ->with('user:id,name,email')
+            ->where('team_id', $roster->team_id)
+            ->where('status', '!=', TeamMemberStatus::Left->value)
+            ->get());
+        $needs = $this->needs($roster)->mapWithKeys(fn (EventPosition $need) => [$this->code($need->event_id, $need->position_id) => true]);
+        $posts = [];
+
+        foreach (array_slice($lines, 1) as $cells) {
+            $position = trim((string) ($cells[0] ?? ''));
+
+            if (preg_match('/^P\d+$/', $position) !== 1) {
+                continue;
+            }
+
+            foreach ($services as $column => $service) {
+                $code = trim((string) $service)."-{$position}";
+                $value = is_scalar($cells[$column] ?? null) ? trim((string) $cells[$column]) : '';
+
+                // A blocked cell counts only when someone wrote in it.
+                if ($value === '' && ! $needs->has($code)) {
+                    continue;
+                }
+
+                // Several names in one cell, unless that is how one is called.
+                $posts[$code] = [
+                    ...($posts[$code] ?? []),
+                    ...(isset($names[mb_strtolower($value)]) ? [$value] : (preg_split('/[,;\n]+/', $value) ?: [])),
+                ];
+            }
+        }
+
+        return [['Kode', 'Petugas 1'], ...array_map(fn (string $code, array $people) => [$code, ...$people], array_keys($posts), $posts)];
     }
 
     /**
@@ -536,23 +639,25 @@ class RosterSheet
      * The writer has no drop-down lists: add them (and the red mark for a
      * name used twice on one day) to the finished file.
      *
-     * @param  Collection<int, EventPosition>  $needs
+     * @param  string  $cells  cells that take a name
+     * @param  array{0: string, 1: string, 2: int, 3: int}  $area
      */
-    private function addPickers(string $path, Collection $needs, string $start, string $end, int $from, int $lastMember): void
+    private function addPickers(string $path, string $cells, array $area, int $lastMember): void
     {
-        $last = $needs->count() + 1;
-        // Only the cells a post really has take a name.
-        $ranges = $needs->map(fn (EventPosition $need, int $i) => $start.($i + 2).($need->needed > 1 ? ':'.$this->column($from + $need->needed - 1).($i + 2) : ''))->implode(' ');
-        $double = htmlspecialchars("AND({$start}2<>\"\",SUMPRODUCT((\$B\$2:\$B\${$last}=\$B2)*(\${$start}\$2:\${$end}\${$last}={$start}2))>1)", ENT_XML1);
+        [$start, $end, $first, $last] = $area;
+        $double = htmlspecialchars("AND({$start}{$first}<>\"\",SUMPRODUCT((\${$start}\$4:\${$end}\$4={$start}\$4)*(\${$start}\${$first}:\${$end}\${$last}={$start}{$first}))>1)", ENT_XML1);
 
-        $rules = '<conditionalFormatting sqref="'."{$start}2:{$end}{$last}".'"><cfRule type="expression" dxfId="0" priority="1"><formula>'.$double.'</formula></cfRule></conditionalFormatting>'
-            .'<dataValidations count="1"><dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" errorTitle="Nama tidak ada" error="Pilih nama dari daftar anggota tim." sqref="'.$ranges.'"><formula1>Anggota!$A$2:$A$'.$lastMember.'</formula1></dataValidation></dataValidations>';
+        $rules = '<conditionalFormatting sqref="'."{$start}{$first}:{$end}{$last}".'"><cfRule type="expression" dxfId="0" priority="1"><formula>'.$double.'</formula></cfRule></conditionalFormatting>'
+            // A warning, not a stop: several names in one cell are fine too.
+            .'<dataValidations count="1"><dataValidation type="list" errorStyle="warning" allowBlank="1" showInputMessage="1" showErrorMessage="1" errorTitle="Nama tidak ada di daftar" error="Pilih nama anggota tim. Bila lebih dari satu, pisahkan dengan koma." sqref="'.$cells.'"><formula1>Anggota!$A$2:$A$'.$lastMember.'</formula1></dataValidation></dataValidations>';
         $look = '<dxfs count="1"><dxf><font><b/><color rgb="FFB42318"/></font><fill><patternFill patternType="solid"><fgColor rgb="FFFFD5D0"/><bgColor rgb="FFFFD5D0"/></patternFill></fill></dxf></dxfs>';
 
         $zip = new \ZipArchive;
         $zip->open($path);
         $sheet = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
-        // The row codes are for reading the file back, not for people.
+        // The codes and kinds are for reading the file back and counting,
+        // not for people.
+        $sheet = (string) preg_replace('/<row r="([12])" /', '<row r="$1" hidden="1" ', $sheet, 2);
         $sheet = (string) preg_replace('/<col min="1" max="1" /', '<col min="1" max="1" hidden="1" ', $sheet, 1);
         $zip->addFromString('xl/worksheets/sheet1.xml', (string) preg_replace('#</sheetData>(<autoFilter[^>]*/>)?(<mergeCells.*?</mergeCells>)?#s', '$0'.addcslashes($rules, '\\$'), $sheet, 1));
         $styles = (string) $zip->getFromName('xl/styles.xml');

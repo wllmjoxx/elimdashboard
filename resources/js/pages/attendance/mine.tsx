@@ -1,11 +1,12 @@
 import { Head, router } from '@inertiajs/react';
-import { CheckCircle2, MapPinCheck } from 'lucide-react';
+import { CheckCircle2, ClipboardPen, MapPinCheck } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { AttendanceRow } from '@/modules/attendance/types';
+import { ManualRequestDialog } from '@/modules/attendance/manual-requests';
 import { statusClass } from '@/modules/attendance/types';
 
 type Props = { duties: AttendanceRow[] };
@@ -17,6 +18,7 @@ type Props = { duties: AttendanceRow[] };
 export default function MyAttendance({ duties }: Props) {
     const [busy, setBusy] = useState<number | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [asking, setAsking] = useState<AttendanceRow | null>(null);
 
     const checkIn = (duty: AttendanceRow) => {
         setBusy(duty.assignmentId);
@@ -114,6 +116,11 @@ export default function MyAttendance({ duties }: Props) {
                                 {duty.checkin &&
                                     ` · absen ${duty.checkin.time} (${duty.checkin.method === 'wifi' ? 'WiFi' : duty.checkin.method === 'gps' ? 'GPS' : 'manual'})`}
                             </p>
+                            {duty.request?.status === 'rejected' && (
+                                <p className="text-sm text-muted-foreground">
+                                    Absen manual ditolak: {duty.request.note}
+                                </p>
+                            )}
                             <div className="flex flex-wrap gap-2">
                                 {duty.canConfirm ? (
                                     <Button
@@ -136,6 +143,15 @@ export default function MyAttendance({ duties }: Props) {
                                         </span>
                                     )
                                 )}
+                                {duty.canRequest && (
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => setAsking(duty)}
+                                    >
+                                        <ClipboardPen />
+                                        Ajukan absen manual
+                                    </Button>
+                                )}
                                 {duty.canCheckIn && (
                                     <Button
                                         disabled={busy === duty.assignmentId}
@@ -151,6 +167,12 @@ export default function MyAttendance({ duties }: Props) {
                         </li>
                     ))}
                 </ul>
+                {asking && (
+                    <ManualRequestDialog
+                        duty={asking}
+                        onClose={() => setAsking(null)}
+                    />
+                )}
             </div>
         </>
     );
