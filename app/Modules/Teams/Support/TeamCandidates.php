@@ -12,8 +12,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * People with an account who can still be added to a team, for the picker.
- * Admin sees whole addresses. Team leaders choose by name: they get the
- * address half hidden and cannot search through addresses piece by piece.
+ * Everyone who may add members sees names and addresses, of the team's own
+ * branch only.
  */
 class TeamCandidates
 {
@@ -30,17 +30,12 @@ class TeamCandidates
     public function search(Team $team, User $by, string $search): array
     {
         $search = trim($search);
-        $admin = $this->access->isAdmin($by);
         $like = '%'.addcslashes($search, '%_\\').'%';
 
         $people = $this->query($team, $by)
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $any) => $any
                 ->whereRaw("name like ? escape '\\'", [$like])
-                ->when(
-                    $admin,
-                    fn (Builder $q) => $q->orWhereRaw("email like ? escape '\\'", [$like]),
-                    fn (Builder $q) => $q->orWhere('email', mb_strtolower($search)),
-                )))
+                ->orWhereRaw("email like ? escape '\\'", [$like])))
             ->orderBy('name')
             ->orderBy('id')
             ->limit(self::LIMIT + 1)
@@ -55,7 +50,7 @@ class TeamCandidates
             'people' => $people->take(self::LIMIT)->map(fn (Member $member) => [
                 'id' => $member->id,
                 'name' => $member->name,
-                'email' => $admin ? $member->email : self::mask($member->email),
+                'email' => $member->email,
                 'pending' => $member->status === MemberStatus::Pending,
             ])->values()->all(),
             'more' => $people->count() > self::LIMIT,
@@ -92,13 +87,5 @@ class TeamCandidates
             ->whereIn('status', [MemberStatus::Active, MemberStatus::Pending])
             ->when($church !== null, fn (Builder $query) => $query->where(fn (Builder $any) => $any->where('church_id', $church)->orWhereNull('church_id')))
             ->whereNotIn('email', $team->members()->where('status', '!=', TeamMemberStatus::Left)->select('email'));
-    }
-
-    /** jonathan@gmail.com → jo•••@gmail.com */
-    private static function mask(string $email): string
-    {
-        [$name, $domain] = explode('@', $email, 2) + [1 => ''];
-
-        return mb_substr($name, 0, mb_strlen($name) > 3 ? 2 : 1).'•••@'.$domain;
     }
 }
