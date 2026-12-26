@@ -33,7 +33,9 @@ export default function SendTestimonyScreen() {
     if (send.isSuccess) {
         return (
             <Screen>
-                <Notice tone="success">{send.data.message}</Notice>
+                <Notice tone="success" stay>
+                    {send.data.message}
+                </Notice>
             </Screen>
         );
     }

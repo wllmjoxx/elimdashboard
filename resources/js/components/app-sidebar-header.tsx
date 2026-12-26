@@ -27,27 +27,29 @@ export function AppSidebarHeader({
     });
 
     return (
-        <header className="sticky top-0 z-20 shrink-0 px-3 pt-3 md:px-6">
+        <header className="sticky top-0 z-20 h-19 shrink-0 px-3 pt-3 md:px-6">
             {lens.filter}
             <div
                 ref={lens.ref}
                 data-island-room
-                data-island={island && !island.leaving ? '' : undefined}
+                data-island={island && island.left === null ? '' : undefined}
                 style={lens.style}
-                className="relative flex h-16 items-center gap-2 rounded-full glass-nav px-3 sm:gap-3"
+                className="island-room relative rounded-[2rem] glass-nav px-3"
             >
                 <Island />
-                <SidebarToggle />
-                <div className="island-yields-sm min-w-0 flex-1">
-                    <Breadcrumbs breadcrumbs={breadcrumbs} />
-                </div>
-                <div className="island-yields">
-                    <HeaderClock />
-                </div>
-                <div className="island-yields-sm flex items-center gap-2 sm:gap-3">
-                    <NotificationBell />
-                    <ThemeToggle />
-                    <NavUser />
+                <div className="flex h-16 items-center gap-2 sm:gap-3">
+                    <SidebarToggle />
+                    <div className="island-yields-sm min-w-0 flex-1">
+                        <Breadcrumbs breadcrumbs={breadcrumbs} />
+                    </div>
+                    <div className="island-yields">
+                        <HeaderClock />
+                    </div>
+                    <div className="island-yields-sm flex items-center gap-2 sm:gap-3">
+                        <NotificationBell />
+                        <ThemeToggle />
+                        <NavUser />
+                    </div>
                 </div>
             </div>
         </header>

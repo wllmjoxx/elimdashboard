@@ -17,6 +17,10 @@ import type { Option } from '@/modules/prayer/types';
 import { login } from '@/routes';
 import { history, store } from '@/routes/prayer';
 
+/** The form was longer than the answer in its place. */
+const keepInSight = (panel: HTMLElement | null) =>
+    panel?.scrollIntoView({ block: 'center' });
+
 type Props = {
     intro: { title: string; text: string; verse: string; reference: string };
     categories: Option[];
@@ -102,6 +106,7 @@ export default function PrayerForm({
                         <Panel className="p-6 sm:p-10">
                             {showConfirmation ? (
                                 <div
+                                    ref={keepInSight}
                                     role="status"
                                     className="flex flex-col items-start gap-4 py-6"
                                 >
@@ -112,13 +117,25 @@ export default function PrayerForm({
                                     <p className="text-muted-foreground">
                                         {confirmation}
                                     </p>
-                                    <Button
-                                        variant="outline"
-                                        className="rounded-none tracking-[0.12em] uppercase"
-                                        onClick={() => setSentAgain(true)}
-                                    >
-                                        Kirim pokok doa lain
-                                    </Button>
+                                    <div className="flex flex-wrap gap-3">
+                                        {auth.user && (
+                                            <Button
+                                                asChild
+                                                className="rounded-none tracking-[0.12em] uppercase"
+                                            >
+                                                <Link href={history()}>
+                                                    Riwayat doa
+                                                </Link>
+                                            </Button>
+                                        )}
+                                        <Button
+                                            variant="outline"
+                                            className="rounded-none tracking-[0.12em] uppercase"
+                                            onClick={() => setSentAgain(true)}
+                                        >
+                                            Kirim pokok doa lain
+                                        </Button>
+                                    </div>
                                 </div>
                             ) : limitReached ? (
                                 <div className="space-y-4 py-6">

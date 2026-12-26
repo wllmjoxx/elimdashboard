@@ -37,8 +37,8 @@ this repo; follow CONTRIBUTING.md (Bahasa Indonesia) to avoid merge conflicts.
   sidebar sub-menus via `'parent' => 'Title'` in a module's `navigation()`.
 - Feedback after an action on admin pages ("Tersimpan.") is
   `->with('status', '...')` in the controller, or `showInIsland()` from
-  `resources/js/lib/island.ts`: it shows in the top bar (`Island`). Do not
-  add banners to pages.
+  `resources/js/lib/island.ts`: it shows in the top bar (`Island`), on
+  admin and public pages. Do not add banners to pages.
 - After a sizeable feature (routes, permissions, forms, uploads, API,
   personal data) run the `security-check` skill, or ask the user whether
   to. Merging and the zip follow the `release` skill; here the zip is

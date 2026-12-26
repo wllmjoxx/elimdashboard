@@ -21,7 +21,7 @@ import { Alert, AppState, Platform, View } from 'react-native';
 
 import { headerOptions } from '@/components/navigation';
 import { GlassLevelProvider } from '@/components/glass';
-import { NotificationFlyer } from '@/components/notification-flyer';
+import { Island, IslandNews } from '@/components/island';
 import { PortalHost } from '@/components/portal';
 import { UploadTray } from '@/components/upload-tray';
 import { Band, Body, Button, Heading, Label } from '@/components/ui';
@@ -285,7 +285,7 @@ function Navigation() {
 function Banners() {
     const { user } = useSession();
 
-    return user ? <NotificationFlyer key={user.id} /> : null;
+    return user ? <IslandNews key={user.id} /> : null;
 }
 
 // The first page takes over from the splash screen without a white flash.
@@ -322,6 +322,7 @@ export default function RootLayout() {
                                     <UploadTray />
                                     <Banners />
                                     <PortalHost />
+                                    <Island />
                                 </PortalProvider>
                             </UpdateGate>
                         </View>

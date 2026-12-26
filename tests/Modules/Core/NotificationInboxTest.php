@@ -53,4 +53,16 @@ class NotificationInboxTest extends TestCase
     {
         $this->getJson('/notifikasi')->assertUnauthorized();
     }
+
+    public function test_reading_all_touches_only_ones_own(): void
+    {
+        [$user, $other] = [User::factory()->create(), User::factory()->create()];
+        $this->notify($user, '/a');
+        $this->notify($user, '/b');
+        $this->notify($other, '/c');
+
+        $this->postJson('/notifikasi/baca')->assertUnauthorized();
+        $this->actingAs($user)->postJson('/notifikasi/baca')->assertOk()->assertJsonPath('unread', 0);
+        $this->assertSame([0, 1], [$user->unreadNotifications()->count(), $other->unreadNotifications()->count()]);
+    }
 }

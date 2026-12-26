@@ -17,6 +17,10 @@ import { SiteFooter } from '@/modules/landing/site-footer';
 import type { TestimonyItem } from '@/modules/landing/types';
 import { store } from '@/routes/testimonies/public';
 
+/** The form was longer than the answer in its place. */
+const keepInSight = (panel: HTMLElement | null) =>
+    panel?.scrollIntoView({ block: 'center' });
+
 type Props = {
     testimonies: {
         data: TestimonyItem[];
@@ -172,6 +176,7 @@ export default function TestimoniesPublic({
                     <Panel className="p-6 sm:p-10 lg:col-span-3">
                         {confirmation && !writeAgain ? (
                             <div
+                                ref={keepInSight}
                                 role="status"
                                 className="flex flex-col items-start gap-4 py-6"
                             >

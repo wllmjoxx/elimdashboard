@@ -45,6 +45,7 @@ class PublicTestimonyController extends Controller
         Testimony::query()->create($request->safe()->only(['title', 'body', 'category', 'display_name']));
 
         return to_route('testimonies.public.index')
+            ->with('status', 'Kesaksian terkirim. Terima kasih!')
             ->with('testimony_sent', 'Terima kasih sudah berbagi. Kesaksian Anda akan tampil setelah ditinjau Admin.');
     }
 }

@@ -1,7 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
     ChevronDown,
-    ChevronRight,
     History,
     LogIn,
     PencilLine,
@@ -16,12 +15,6 @@ import { PageHeader } from '@/components/page-header';
 import { SegmentedTabs } from '@/components/segmented-tabs';
 import { StatCard } from '@/components/stat-card';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
@@ -93,7 +86,7 @@ const longDay = (date: string) =>
 
 type Group = { log: Log; logs: Log[] };
 
-/** The same thing done again by the same person becomes one line. */
+/** The same thing done again by the same person becomes one line, also from another address. */
 function together(logs: Log[]): Group[] {
     const groups: Group[] = [];
 
@@ -104,8 +97,7 @@ function together(logs: Log[]): Group[] {
             last &&
             last.log.action === log.action &&
             last.log.user?.email === log.user?.email &&
-            last.log.email === log.email &&
-            last.log.ip === log.ip
+            last.log.email === log.email
         ) {
             last.logs.push(log);
         } else {
@@ -117,6 +109,16 @@ function together(logs: Log[]): Group[] {
 }
 
 const time = (log: Log) => timeFormat.format(new Date(log.at));
+
+/** Each different value on its own line, at most eight. */
+function all(logs: Log[], of: (log: Log) => string | null): string {
+    const values = [...new Set(logs.map(of).filter(Boolean))];
+
+    return [
+        ...values.slice(0, 8),
+        ...(values.length > 8 ? [`+${values.length - 8} lainnya`] : []),
+    ].join('\n');
+}
 
 const nameOf = (log: Log) =>
     log.user?.name ??
@@ -144,9 +146,7 @@ function byPerson(logs: Log[]): { name: string; groups: Group[] }[] {
 function GroupRow({ group: { log, logs } }: { group: Group }) {
     const [open, setOpen] = useState(false);
     const Icon = icons[log.kind];
-    const details = [
-        ...new Set(logs.map((item) => item.detail).filter(Boolean)),
-    ].join('\n');
+    const details = all(logs, (item) => item.detail);
     const facts = [
         ['Rincian', details],
         [
@@ -156,8 +156,8 @@ function GroupRow({ group: { log, logs } }: { group: Group }) {
                 : null,
         ],
         ['Akun', log.user?.email ?? log.email],
-        ['Perangkat', log.device],
-        ['IP', log.ip],
+        ['Perangkat', all(logs, (item) => item.device)],
+        ['IP', all(logs, (item) => item.ip)],
     ].filter(([, value]) => value);
 
     return (
@@ -209,6 +209,60 @@ function GroupRow({ group: { log, logs } }: { group: Group }) {
                 </dl>
             )}
         </li>
+    );
+}
+
+/** Lines a day shows at first. */
+const FIRST = 12;
+
+/** What happened on a day, unfolded right under its date. */
+function DayEntries({ entries }: { entries: Log[] | null }) {
+    const [whole, setWhole] = useState(false);
+
+    if (!entries) {
+        return (
+            <div className="grid h-24 place-items-center">
+                <Spinner />
+            </div>
+        );
+    }
+
+    let left = whole ? Infinity : FIRST;
+    const people = byPerson(entries);
+    const total = people.reduce((sum, { groups }) => sum + groups.length, 0);
+    const shown = people
+        .map((person) => {
+            const groups = person.groups.slice(0, Math.max(0, left));
+            left -= groups.length;
+
+            return { ...person, groups };
+        })
+        .filter(({ groups }) => groups.length > 0);
+
+    return (
+        <div className="fold-open flex flex-col gap-4 bg-foreground/[0.03] px-3 pt-3 pb-4 sm:px-5">
+            {shown.map((person) => (
+                <section key={person.groups[0].log.id} aria-label={person.name}>
+                    <h3 className="truncate px-4 pb-1.5 text-xs font-medium text-muted-foreground">
+                        {person.name}
+                    </h3>
+                    <ul className="divide-y divide-foreground/[0.07] overflow-hidden rounded-xl bg-card ring-1 ring-foreground/[0.06]">
+                        {person.groups.map((group) => (
+                            <GroupRow key={group.log.id} group={group} />
+                        ))}
+                    </ul>
+                </section>
+            ))}
+            {!whole && total > FIRST && (
+                <Button
+                    variant="outline"
+                    className="self-center"
+                    onClick={() => setWhole(true)}
+                >
+                    Tampilkan {total - FIRST} lagi
+                </Button>
+            )}
+        </div>
     );
 }
 
@@ -362,7 +416,12 @@ export default function ActivityLogIndex({
                             <li key={item.date}>
                                 <button
                                     type="button"
-                                    onClick={() => show(item.date)}
+                                    aria-expanded={day === item.date}
+                                    onClick={() =>
+                                        day === item.date
+                                            ? hide()
+                                            : show(item.date)
+                                    }
                                     className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-foreground/5 focus-visible:bg-foreground/5 focus-visible:outline-none sm:px-5"
                                 >
                                     <span className="min-w-0 flex-1 sm:flex sm:items-center sm:justify-between sm:gap-4">
@@ -388,59 +447,23 @@ export default function ActivityLogIndex({
                                             )}
                                         </span>
                                     </span>
-                                    <ChevronRight
+                                    <ChevronDown
                                         aria-hidden
-                                        className="size-4 shrink-0 text-muted-foreground"
+                                        className={cn(
+                                            'size-4 shrink-0 text-muted-foreground transition-transform duration-300',
+                                            day === item.date && 'rotate-180',
+                                        )}
                                     />
                                 </button>
+                                {day === item.date && (
+                                    <DayEntries
+                                        entries={day === date ? entries : null}
+                                    />
+                                )}
                             </li>
                         ))}
                     </ul>
                 )}
-
-                <Dialog
-                    open={day !== null}
-                    onOpenChange={(next) => !next && hide()}
-                >
-                    <DialogContent
-                        aria-describedby={undefined}
-                        className="flex max-h-[calc(100svh-4rem)] flex-col gap-0 p-0 sm:max-w-xl"
-                    >
-                        <DialogHeader className="flex h-15 shrink-0 flex-row items-center px-5 pr-14 text-left">
-                            <DialogTitle className="text-base">
-                                {day && longDay(day)}
-                            </DialogTitle>
-                        </DialogHeader>
-                        <div className="min-h-32 flex-1 overflow-y-auto px-3 pb-3 sm:px-4 sm:pb-4">
-                            {day !== date || !entries ? (
-                                <div className="grid h-32 place-items-center">
-                                    <Spinner />
-                                </div>
-                            ) : (
-                                <div className="flex flex-col gap-4">
-                                    {byPerson(entries).map((person) => (
-                                        <section
-                                            key={person.groups[0].log.id}
-                                            aria-label={person.name}
-                                        >
-                                            <h3 className="truncate px-4 pb-1.5 text-xs font-medium text-muted-foreground">
-                                                {person.name}
-                                            </h3>
-                                            <ul className="divide-y divide-foreground/[0.07] overflow-hidden rounded-xl bg-card/70 ring-1 ring-foreground/[0.06]">
-                                                {person.groups.map((group) => (
-                                                    <GroupRow
-                                                        key={group.log.id}
-                                                        group={group}
-                                                    />
-                                                ))}
-                                            </ul>
-                                        </section>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    </DialogContent>
-                </Dialog>
 
                 {days.last_page > 1 && (
                     <nav

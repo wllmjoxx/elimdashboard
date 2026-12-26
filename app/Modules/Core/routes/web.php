@@ -41,6 +41,7 @@ Route::middleware(['auth', 'throttle:60,1'])
     ->controller(NotificationInboxController::class)
     ->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::post('/baca', 'readAll')->name('read-all');
         Route::post('/{notification}/baca', 'read')->whereUuid('notification')->name('read');
     });
 

@@ -54,9 +54,7 @@ class PrayerFormController extends Controller
 
         $message = 'Terima kasih. Pokok doa Anda sudah kami terima dan akan didoakan oleh Tim Doa GGP Elim minggu ini.';
 
-        return $request->user()
-            ? to_route('prayer.history')->with('status', $message)
-            : to_route('landing.prayer')->with('prayer_sent', $message);
+        return to_route('landing.prayer')->with('status', 'Pokok doa terkirim. Terima kasih!')->with('prayer_sent', $message);
     }
 
     public function history(Request $request): Response
