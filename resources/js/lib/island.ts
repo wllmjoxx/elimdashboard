@@ -2,54 +2,88 @@ import { useSyncExternalStore } from 'react';
 
 export type IslandKind = 'success' | 'info' | 'warning' | 'error' | 'news';
 
+export type News = {
+    id: string;
+    title: string;
+    text: string;
+    onOpen: () => void;
+    onRead: () => void;
+};
+
 export type IslandMessage = {
     id: number;
     text: string;
-    title?: string;
     kind: IslandKind;
+    /** Notifications, newest first: they share the island. */
+    news: News[];
     /** When it came up, so a new page goes on where the last one was. */
     since: number;
-    /** Milliseconds until its words go; news then flies into the bell. */
-    stays: number;
-    leaving: boolean;
-    onOpen?: () => void;
-    /** News has reached the bell, or was cut short. */
-    onArrive?: () => void;
+    /** When its words went; news then flies into the bell. */
+    left: number | null;
 };
 
-/** Words gone, drop shrunk back into the bar. */
-export const LEAVING = { feedback: 800, news: 1500 };
+/** From the words going until the drop is back in the bar. */
+const LEAVING = { feedback: 850, news: 1500 };
+const NEWS_STAYS = 4200;
 
 let current: IslandMessage | null = null;
-const waiting: IslandMessage[] = [];
+let waiting: News[] = [];
+let held = false;
 let timer: number | undefined;
 let count = 0;
 let places = 0;
+let onArrive: (count: number, landed: boolean) => void = () => undefined;
 const listeners = new Set<() => void>();
 
 const tell = () => listeners.forEach((listener) => listener());
 
-function arrive(message: IslandMessage | null) {
-    const done = message?.onArrive;
+function later(action: () => void, delay: number) {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(action, delay);
+}
 
-    if (message && done) {
-        message.onArrive = undefined;
-        done();
+/** Counts what the island showed; only once, whoever says it first. */
+function settle(landed: boolean) {
+    if (current && current.news.length > 0) {
+        const { length } = current.news;
+        current = { ...current, news: [] };
+        onArrive(length, landed);
     }
 }
 
-/** The bell got it (or there is no bell to fly to). */
-export const newsArrived = () => arrive(current);
+export const newsLanded = () => settle(true);
 
-function show(message: IslandMessage | null) {
-    window.clearTimeout(timer);
-    arrive(current);
-    current = message && { ...message, since: Date.now() };
+export function whenNewsArrives(
+    listener: (count: number, landed: boolean) => void,
+) {
+    onArrive = listener;
+}
 
-    if (current) {
-        timer = window.setTimeout(leave, current.stays);
+function next() {
+    settle(false);
+    held = false;
+    current = null;
+
+    if (waiting.length > 0) {
+        const news = waiting;
+        waiting = [];
+        show({ text: '', kind: 'news', news }, NEWS_STAYS);
+
+        return;
     }
 
+    window.clearTimeout(timer);
+    tell();
+}
+
+function show(
+    message: Pick<IslandMessage, 'text' | 'kind' | 'news'>,
+    stays: number,
+) {
+    settle(false);
+    held = false;
+    current = { ...message, id: ++count, since: Date.now(), left: null };
+    later(leave, stays);
     tell();
 }
 
@@ -58,11 +92,8 @@ function leave() {
         return;
     }
 
-    current = { ...current, leaving: true };
-    timer = window.setTimeout(
-        () => show(waiting.shift() ?? null),
-        current.kind === 'news' ? LEAVING.news : LEAVING.feedback,
-    );
+    current = { ...current, left: Date.now() };
+    later(next, current.kind === 'news' ? LEAVING.news : LEAVING.feedback);
     tell();
 }
 
@@ -78,43 +109,72 @@ export function showInIsland(
         return false;
     }
 
-    show({
-        id: ++count,
-        text,
-        kind,
-        since: 0,
+    show(
+        { text, kind, news: [] },
         // Long enough to read it, longer when something went wrong.
-        stays:
-            Math.min(8000, 2000 + text.length * 45) +
+        Math.min(8000, 2000 + text.length * 45) +
             (kind === 'error' || kind === 'warning' ? 1500 : 0),
-        leaving: false,
-    });
+    );
 
     return true;
 }
 
-/** New notifications wait for their turn, one after the other. */
-export function newsInIsland(
-    news: Pick<IslandMessage, 'title' | 'text' | 'onOpen' | 'onArrive'>,
-) {
-    waiting.push({
-        ...news,
-        id: ++count,
-        kind: 'news',
-        since: 0,
-        stays: 3800,
-        leaving: false,
-    });
-
+/** New notifications join the ones being shown, or wait for feedback to go. */
+export function newsInIsland(news: News[]) {
     if (!current) {
-        show(waiting.shift() ?? null);
+        show({ text: '', kind: 'news', news }, NEWS_STAYS);
+    } else if (current.kind === 'news' && current.left === null) {
+        current = { ...current, news: [...news, ...current.news] };
+
+        if (!held) {
+            later(leave, NEWS_STAYS);
+        }
+
+        tell();
+    } else {
+        waiting = [...news, ...waiting];
     }
 }
 
-/** Puts it away early; what waits comes next. */
-export function hideIsland() {
-    show(waiting.shift() ?? null);
+/** Read or opened from the island itself. */
+export function dropNews(id: string) {
+    if (!current?.news.some((item) => item.id === id)) {
+        return;
+    }
+
+    current = {
+        ...current,
+        news: current.news.filter((item) => item.id !== id),
+    };
+    onArrive(1, false);
+
+    if (current.news.length === 0) {
+        leave();
+    } else {
+        tell();
+    }
 }
+
+/** Stays while someone looks at it. */
+export function holdIsland() {
+    if (current && current.left === null) {
+        held = true;
+        window.clearTimeout(timer);
+    }
+}
+
+export function releaseIsland(delay = 1400) {
+    if (held && current && current.left === null) {
+        held = false;
+        later(leave, delay);
+    }
+}
+
+export const hideIsland = () => {
+    if (current?.left === null) {
+        leave();
+    }
+};
 
 function subscribe(listener: () => void) {
     listeners.add(listener);

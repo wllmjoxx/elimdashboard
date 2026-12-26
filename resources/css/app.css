@@ -1310,6 +1310,30 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
     );
 }
 
+/* The header grows with the island; it hangs over the page meanwhile. */
+.island-room {
+    height: calc(4rem + var(--island-grow, 0px));
+    transition: height 640ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Without the lens, but as light as before. */
+.island-room[data-grown] {
+    background-color: color-mix(in oklab, var(--background) 95%, transparent);
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+.island {
+    transition: height 640ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.island-clip {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 26px;
+}
+
 .island-bar {
     position: absolute;
     top: 0;
@@ -1329,19 +1353,14 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
 .island-glass {
     position: absolute;
     inset: 0;
-    overflow: hidden;
-    border-radius: 9999px;
-    background: linear-gradient(180deg, #000, #131316);
-    box-shadow:
-        inset 0 -1px 0 rgb(255 255 255 / 0.14),
-        inset 0 0 0 1px rgb(255 255 255 / 0.07),
-        0 12px 32px -10px rgb(0 0 0 / 0.5);
     transform-origin: top center;
     will-change: transform;
-    animation:
-        island-in 1000ms var(--island-in) var(--island-spring) backwards,
-        island-out 800ms var(--island-out) cubic-bezier(0.65, 0, 0.35, 1)
-            forwards;
+    animation: island-in 1000ms var(--island-in) var(--island-spring) backwards;
+}
+
+.island[data-leaving] .island-glass {
+    animation: island-out 800ms var(--island-out) cubic-bezier(0.65, 0, 0.35, 1)
+        both;
 }
 
 /* What lies under the drop makes room for it: the clock, on a phone all. */
@@ -1360,55 +1379,199 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
     }
 }
 
-/* Light running through the drop as it swells. */
-.island-sheen {
+/* The public header is 72px high from here on: still in its very middle. */
+@media (width >= 40rem) {
+    [data-public-site] .island-place {
+        top: 10px;
+    }
+}
+
+/* On the public site the menu lies in the middle. */
+[data-public-site] [data-island-room] > :not(.island-place) {
+    transition: opacity 500ms ease;
+}
+
+@media (width < 40rem) {
+    [data-public-site] [data-island] > :not(.island-place) {
+        opacity: 0.12;
+    }
+}
+
+/*
+ * Living light, as around Siri: a ring of colours that runs round the drop,
+ * a halo that breathes, and slow waves inside. Every layer is painted once
+ * and then only turned, moved or faded.
+ */
+.island-body {
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-        105deg,
-        transparent 35%,
-        rgb(255 170 90 / 0.14) 48%,
-        rgb(255 255 255 / 0.2) 52%,
-        transparent 65%
+    overflow: hidden;
+    border-radius: 26px;
+    background: linear-gradient(180deg, #000, #0d0d12);
+}
+
+.island-aura {
+    position: absolute;
+    inset: -1.5px;
+    overflow: hidden;
+    border-radius: 27.5px;
+    animation: island-light 900ms calc(var(--island-in) + 180ms) ease-out
+        backwards;
+}
+
+.island-aura::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 120%;
+    aspect-ratio: 1;
+    margin: -60% 0 0 -60%;
+    background: conic-gradient(
+        #e9a184,
+        #d592b4,
+        #a79bd8,
+        #8fb0dc,
+        #9ccbd3,
+        #a79bd8,
+        #d592b4,
+        #e8c08d,
+        #e9a184
     );
     will-change: transform;
-    animation: island-sheen 1700ms calc(var(--island-in) + 250ms)
-        cubic-bezier(0.4, 0, 0.3, 1) both;
+    animation: island-turn 7s linear infinite;
+}
+
+.island-halo {
+    position: absolute;
+    inset: 0;
+    border-radius: 26px;
+    box-shadow:
+        0 0 18px -2px rgb(167 155 216 / 0.42),
+        0 6px 24px -6px rgb(143 176 220 / 0.4);
+    will-change: opacity;
+    animation:
+        island-light 900ms calc(var(--island-in) + 180ms) ease-out backwards,
+        island-breath 3.4s calc(var(--island-in) + 1080ms) ease-in-out infinite
+            alternate;
+}
+
+.island-wave {
+    position: absolute;
+    bottom: -46px;
+    left: 0;
+    width: 62%;
+    height: 78px;
+    border-radius: 50%;
+    opacity: 0.38;
+    will-change: transform;
+}
+
+.island-wave:nth-child(1) {
+    background: radial-gradient(closest-side, #c987a8, transparent);
+    animation: island-wave-a 5.2s ease-in-out infinite alternate;
+}
+
+.island-wave:nth-child(2) {
+    background: radial-gradient(closest-side, #7f9fce, transparent);
+    animation: island-wave-b 6.1s ease-in-out infinite alternate;
+}
+
+.island-wave:nth-child(3) {
+    background: radial-gradient(closest-side, #9489c8, transparent);
+    animation: island-wave-c 4.6s ease-in-out infinite alternate;
+}
+
+.island[data-leaving] .island-halo,
+.island[data-leaving] .island-aura {
+    opacity: 0;
+    transition: opacity 420ms var(--island-out) ease-out;
 }
 
 .island-text {
     position: relative;
     will-change: transform, opacity;
-    animation:
-        island-text-in 620ms calc(var(--island-in) + 260ms)
-            cubic-bezier(0.22, 1, 0.36, 1) both,
-        island-text-out 320ms var(--island-words) ease-in-out forwards;
+    animation: island-text-in 620ms calc(var(--island-in) + 260ms)
+        cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.island:focus-visible .island-glass {
+.island[data-leaving] .island-text {
+    animation: island-text-out 320ms var(--island-words) ease-in-out both;
+}
+
+/* One that joins the others, and the button under the pointer. */
+.island-row,
+.island-read {
+    animation: island-row 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.island-row + .island-row {
+    border-top: 1px solid rgb(255 255 255 / 0.09);
+}
+
+.island:focus-visible .island-body {
     outline: 3px solid var(--ring);
     outline-offset: 2px;
 }
 
-/* 5px of the 52px: the waiting bar. */
+/* As flat as the waiting bar (island.tsx). */
 @keyframes island-in {
     from {
-        transform: scale(var(--island-from, 0.4), 0.096);
+        transform: scale(var(--island-from, 0.4), var(--island-flat, 0.096));
     }
 }
 
 @keyframes island-out {
     to {
-        transform: scale(var(--island-from, 0.4), 0.096);
+        transform: scale(var(--island-from, 0.4), var(--island-flat, 0.096));
     }
 }
 
-@keyframes island-sheen {
+@keyframes island-light {
     from {
-        transform: translateX(-110%);
+        opacity: 0;
+    }
+}
+
+@keyframes island-turn {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+@keyframes island-breath {
+    from {
+        opacity: 1;
     }
     to {
-        transform: translateX(110%);
+        opacity: 0.45;
+    }
+}
+
+@keyframes island-wave-a {
+    from {
+        transform: translateX(-24%) scaleY(0.8);
+    }
+    to {
+        transform: translateX(46%) scaleY(1.25);
+    }
+}
+
+@keyframes island-wave-b {
+    from {
+        transform: translateX(84%) scaleY(1.2);
+    }
+    to {
+        transform: translateX(14%) scaleY(0.75);
+    }
+}
+
+@keyframes island-wave-c {
+    from {
+        transform: translateX(20%) scaleY(0.7);
+    }
+    to {
+        transform: translateX(62%) scaleY(1.35);
     }
 }
 
@@ -1462,6 +1625,13 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
 
 .bell-count {
     animation: bell-count 560ms 120ms cubic-bezier(0.3, 0, 0.3, 1) backwards;
+}
+
+@keyframes island-row {
+    from {
+        transform: translateY(-8px) scale(0.98);
+        opacity: 0;
+    }
 }
 
 @keyframes island-news {
@@ -1529,11 +1699,12 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
         animation-name: island-fade-in, island-fade-out;
     }
 
-    .island-sheen,
+    .island-wave,
     .bell-ripple {
         display: none;
     }
 
+    .island-aura::before,
     .island-news,
     .bell-rings,
     .bell-count {
@@ -1549,6 +1720,25 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
 
 @keyframes island-fade-out {
     to {
+        opacity: 0;
+    }
+}
+
+/* Thin scrollbars without arrows in the admin pages. */
+.admin * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(120 120 128 / 0.4) transparent;
+}
+
+/* A list that unfolds under its row. */
+.fold-open {
+    transform-origin: top;
+    animation: fold-open 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes fold-open {
+    from {
+        transform: translateY(-6px);
         opacity: 0;
     }
 }

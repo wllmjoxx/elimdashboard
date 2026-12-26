@@ -41,13 +41,21 @@ export function useLiquidLens<T extends HTMLElement>({
             return;
         }
 
+        let timer: number | undefined;
         const measure = () =>
             setSize({ w: element.offsetWidth, h: element.offsetHeight });
-        const observer = new ResizeObserver(measure);
+        // A new lens is costly: only once the size has come to rest.
+        const observer = new ResizeObserver(() => {
+            window.clearTimeout(timer);
+            timer = window.setTimeout(measure, 90);
+        });
         observer.observe(element);
         measure();
 
-        return () => observer.disconnect();
+        return () => {
+            window.clearTimeout(timer);
+            observer.disconnect();
+        };
     }, [supported]);
 
     if (!supported || !size || size.w === 0) {

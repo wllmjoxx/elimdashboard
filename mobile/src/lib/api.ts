@@ -1,5 +1,7 @@
 import Constants from 'expo-constants';
 
+import { showInIsland } from './island';
+
 // One small fetch wrapper for /api/v1: base URL, bearer token, JSON, and
 // Laravel's validation errors turned into a typed error.
 
@@ -94,6 +96,16 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
             response.status,
             data.errors ?? {},
         );
+    }
+
+    // "Tersimpan." and the like come up at the top of the screen.
+    if (
+        options.method &&
+        options.method !== 'GET' &&
+        !options.background &&
+        data.message
+    ) {
+        showInIsland(data.message);
     }
 
     return data as T;

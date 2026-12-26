@@ -2,16 +2,21 @@ import { usePage } from '@inertiajs/react';
 import { Bell, Check, Info, TriangleAlert, X } from 'lucide-react';
 import {
     type CSSProperties,
+    type PointerEvent,
     useEffect,
     useLayoutEffect,
     useRef,
     useState,
 } from 'react';
 import {
+    dropNews,
     hideIsland,
-    newsArrived,
+    holdIsland,
     type IslandKind,
     type IslandMessage,
+    type News,
+    newsLanded,
+    releaseIsland,
     showInIsland,
     useIsland,
 } from '@/lib/island';
@@ -30,8 +35,8 @@ let lastNotice: string | null = null;
 
 /**
  * A thin black bar that waits at the top of the header, like the Dynamic
- * Island. Feedback grows out of it and shrinks back into it. Only transform
- * and opacity move (app.css, "Island"), so it stays smooth on slow phones.
+ * Island. Feedback and new notifications grow out of it and shrink back into
+ * it; with more of them, or under the pointer, it and the header grow too.
  */
 export function Island() {
     const message = useIsland();
@@ -55,7 +60,7 @@ export function Island() {
         <div
             role="status"
             aria-live="polite"
-            className="pointer-events-none absolute inset-x-2 top-1.5 z-10 flex justify-center"
+            className="island-place pointer-events-none absolute inset-x-2 top-1.5 z-10 flex justify-center"
         >
             <span aria-hidden className="island-bar" />
             {message && <Drop key={message.id} message={message} />}
@@ -80,7 +85,7 @@ function swim(from: Element | null, bar: Element | null) {
         !bar ||
         matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
-        newsArrived();
+        newsLanded();
 
         return;
     }
@@ -138,105 +143,291 @@ function swim(from: Element | null, bar: Element | null) {
         return flight;
     });
 
-    drops[0].addEventListener('finish', newsArrived);
+    drops[0].addEventListener('finish', newsLanded);
 }
+
+/** Height of the island with one line, in px. */
+const LINE = 52;
+/** Most notifications in it: as it comes up, and while it is looked at. */
+const ROWS = { small: 3, large: 6 };
 
 function Drop({ message }: { message: IslandMessage }) {
     // Every page draws the bar anew: go on where the last one was.
     const [elapsed] = useState(() => Date.now() - message.since);
-    const news = message.kind === 'news';
-    const { icon: Icon, className } = looks[message.kind];
-    const box = useRef<HTMLButtonElement>(null);
-    const badge = useRef<HTMLSpanElement>(null);
+    const [gone] = useState(() =>
+        message.left === null ? 0 : Date.now() - message.left,
+    );
+    const [large, setLarge] = useState(false);
+    const [height, setHeight] = useState(LINE);
     const [overBell, setOverBell] = useState(false);
-    // The words go first. News then flies off, and only after that the drop
-    // shrinks; where it lies over the bell it makes room at once.
-    const shrinks = message.stays + (news && !overBell ? 660 : 40);
+    const box = useRef<HTMLDivElement>(null);
+    const words = useRef<HTMLDivElement>(null);
+    const settled = useRef<number | undefined>(undefined);
+    const leaving = message.left !== null;
+    const isNews = message.kind === 'news';
+    // Kept while it leaves: the list is emptied when the bell has it.
+    const [news, setNews] = useState(message.news);
 
-    // Starts and ends exactly as wide as the waiting bar.
+    if (!leaving && news !== message.news) {
+        setNews(message.news);
+    }
+
+    // As tall as its words, and the header with it.
+    useLayoutEffect(() => {
+        const content = words.current;
+        const room = box.current?.closest<HTMLElement>('[data-island-room]');
+
+        if (!content || !room) {
+            return;
+        }
+
+        const fit = () => {
+            const tall = leaving ? LINE : Math.max(LINE, content.scrollHeight);
+            setHeight(tall);
+            room.style.setProperty('--island-grow', `${tall - LINE}px`);
+            window.clearTimeout(settled.current);
+
+            // Plain while it is tall: a lens of that size is too much work.
+            if (tall > LINE) {
+                room.dataset.grown = '';
+            } else {
+                settled.current = window.setTimeout(
+                    () => delete room.dataset.grown,
+                    660,
+                );
+            }
+        };
+        const observer = new ResizeObserver(fit);
+        observer.observe(content);
+        fit();
+
+        return () => {
+            observer.disconnect();
+            room.style.setProperty('--island-grow', '0px');
+        };
+    }, [leaving]);
+
+    // Starts and ends exactly as large as the waiting bar.
     useLayoutEffect(() => {
         const drop = box.current;
+        const bar = drop?.parentElement?.querySelector('.island-bar');
+        const bell = document
+            .getElementById('notification-bell')
+            ?.getBoundingClientRect();
+        const parent = drop?.offsetParent?.getBoundingClientRect();
 
-        if (drop) {
-            const bar = drop.parentElement?.querySelector('.island-bar');
-            const bell = document
-                .getElementById('notification-bell')
-                ?.getBoundingClientRect();
-            // Its place at full size, whatever the animation does just now.
-            const middle = drop.offsetParent?.getBoundingClientRect();
-            const right = middle
-                ? middle.left + drop.offsetLeft + drop.offsetWidth
-                : 0;
-            setOverBell(!!bell && right > bell.left - 4);
+        if (drop && bar && parent) {
             drop.style.setProperty(
                 '--island-from',
-                String(
-                    (bar?.getBoundingClientRect().width ?? 96) /
-                        drop.offsetWidth,
-                ),
+                String(bar.getBoundingClientRect().width / drop.offsetWidth),
+            );
+            setOverBell(
+                !!bell &&
+                    parent.left + drop.offsetLeft + drop.offsetWidth >
+                        bell.left - 4,
             );
         }
     }, []);
 
-    const flies = news && message.leaving && message.onArrive !== undefined;
+    const flies = isNews && leaving && message.news.length > 0;
 
     useEffect(() => {
         if (flies) {
             swim(
-                badge.current,
+                words.current?.querySelector('.island-news') ?? null,
                 box.current?.closest('[data-island-room]') ?? null,
             );
         }
     }, [flies]);
 
+    const look = () => {
+        setLarge(true);
+        holdIsland();
+    };
+    const lookAway = () => {
+        setLarge(false);
+        releaseIsland();
+    };
+    const mouse = (action: () => void) => (event: PointerEvent) => {
+        if (event.pointerType === 'mouse') {
+            action();
+        }
+    };
+    const rows = news.slice(0, large ? ROWS.large : ROWS.small);
+    const more = news.length - rows.length;
+
     return (
-        <button
+        <div
             ref={box}
-            type="button"
-            onClick={() => {
-                message.onOpen?.();
-                hideIsland();
+            data-leaving={leaving ? '' : undefined}
+            onPointerEnter={mouse(look)}
+            onPointerLeave={mouse(lookAway)}
+            onFocus={look}
+            onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) {
+                    lookAway();
+                }
             }}
-            title={message.onOpen ? 'Buka' : 'Tutup'}
-            className="island pointer-events-auto relative flex h-13 max-w-full min-w-44 items-center text-white outline-none sm:max-w-md lg:max-w-lg"
+            className={cn(
+                'island pointer-events-auto relative max-w-full text-white',
+                isNews ? 'w-lg' : 'min-w-44 sm:max-w-md lg:max-w-lg',
+            )}
             style={
                 {
+                    height,
+                    '--island-flat': 5 / height,
                     '--island-in': `${-elapsed}ms`,
-                    '--island-words': `${message.stays - elapsed}ms`,
-                    '--island-out': `${shrinks - elapsed}ms`,
+                    '--island-words': `${-gone}ms`,
+                    // News flies off first and then the drop shrinks; where
+                    // it lies over the bell it makes room at once.
+                    '--island-out': `${(isNews && !overBell ? 660 : 40) - gone}ms`,
                 } as CSSProperties
             }
         >
-            <span aria-hidden className="island-glass">
-                <span className="island-sheen" />
-            </span>
-            <span className="island-text flex min-w-0 items-center gap-3 pr-5 pl-3">
-                <span
-                    ref={badge}
-                    className={cn(
-                        'grid size-7 shrink-0 place-items-center rounded-full',
-                        className,
-                        news && 'island-news',
-                        news && message.leaving && 'invisible',
-                    )}
-                >
-                    <Icon className="size-4" strokeWidth={2.5} />
+            <span aria-hidden className="island-glass" data-kind={message.kind}>
+                <span className="island-halo" />
+                <span className="island-aura" />
+                <span className="island-body">
+                    <span className="island-wave" />
+                    <span className="island-wave" />
+                    <span className="island-wave" />
                 </span>
-                {message.title ? (
-                    <span className="min-w-0 text-left leading-tight">
-                        <span className="block truncate text-sm font-semibold">
-                            {message.title}
-                        </span>
-                        <span className="block truncate text-xs text-white/65">
-                            {message.text}
-                        </span>
-                    </span>
-                ) : (
-                    <span className="line-clamp-2 text-left text-sm leading-snug font-medium">
-                        {message.text}
-                    </span>
+            </span>
+            <div className="island-clip">
+                <div ref={words} className="island-text">
+                    {isNews ? (
+                        <>
+                            {rows.map((item, index) => (
+                                <NewsRow
+                                    key={item.id}
+                                    item={item}
+                                    large={large}
+                                    single={news.length === 1}
+                                    hidden={leaving && index === 0}
+                                    onLook={look}
+                                />
+                            ))}
+                            {more > 0 && (
+                                <p className="pr-5 pb-3 pl-[3.25rem] text-xs text-white/65">
+                                    +{more} lainnya
+                                </p>
+                            )}
+                        </>
+                    ) : (
+                        <Feedback message={message} large={large} />
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function Feedback({
+    message,
+    large,
+}: {
+    message: IslandMessage;
+    large: boolean;
+}) {
+    const { icon: Icon, className } = looks[message.kind];
+
+    return (
+        <button
+            type="button"
+            onClick={hideIsland}
+            title="Tutup"
+            className="flex min-h-13 w-full items-center justify-center gap-3 px-4 py-2 text-left outline-none"
+        >
+            <span
+                className={cn(
+                    'grid size-7 shrink-0 place-items-center rounded-full',
+                    className,
                 )}
+            >
+                <Icon className="size-4" strokeWidth={2.5} />
+            </span>
+            <span
+                className={cn(
+                    'text-sm leading-snug font-medium',
+                    !large && 'line-clamp-2',
+                )}
+            >
+                {message.text}
             </span>
         </button>
+    );
+}
+
+function NewsRow({
+    item,
+    large,
+    single,
+    hidden,
+    onLook,
+}: {
+    item: News;
+    large: boolean;
+    single: boolean;
+    hidden: boolean;
+    onLook: () => void;
+}) {
+    const { icon: Icon, className } = looks.news;
+
+    return (
+        <div className="island-row flex min-h-13 items-center gap-3 py-2 pr-3 pl-3">
+            <span
+                className={cn(
+                    'island-news grid size-7 shrink-0 place-items-center self-start rounded-full',
+                    'mt-1',
+                    className,
+                    hidden && 'invisible',
+                )}
+            >
+                <Icon className="size-4" strokeWidth={2.5} />
+            </span>
+            <button
+                type="button"
+                onClick={() => {
+                    // A finger has no hover: the first tap shows it all.
+                    if (!large) {
+                        onLook();
+
+                        return;
+                    }
+
+                    dropNews(item.id);
+                    item.onOpen();
+                }}
+                className="min-w-0 flex-1 rounded-md text-left leading-tight outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            >
+                <span className="block truncate text-sm font-semibold">
+                    {item.title}
+                </span>
+                <span
+                    className={cn(
+                        'mt-0.5 block text-xs leading-snug text-white/65',
+                        large
+                            ? single
+                                ? 'line-clamp-5'
+                                : 'line-clamp-2'
+                            : 'truncate',
+                    )}
+                >
+                    {item.text}
+                </span>
+            </button>
+            {large && (
+                <button
+                    type="button"
+                    onClick={() => {
+                        dropNews(item.id);
+                        item.onRead();
+                    }}
+                    className="island-read shrink-0 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold transition-colors outline-none hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-white/60"
+                >
+                    Read
+                </button>
+            )}
+        </div>
     );
 }

@@ -182,7 +182,11 @@ export default function SignInScreen() {
                 title="Periksa email Anda"
                 detail={`Kode dikirim ke ${email}.`}
             >
-                {notice ? <Notice tone="success">{notice}</Notice> : null}
+                {notice ? (
+                    <Notice tone="success" stay>
+                        {notice}
+                    </Notice>
+                ) : null}
                 <CodeField
                     label="Kode 6 angka"
                     value={code}

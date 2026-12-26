@@ -7,7 +7,7 @@ import {
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { newsInIsland } from '@/lib/island';
+import { newsInIsland, whenNewsArrives } from '@/lib/island';
 import { cn } from '@/lib/utils';
 
 type Item = {
@@ -189,33 +189,45 @@ function open(item: Item) {
     }
 }
 
-/** Up to three one by one; more than that in one line. */
+/** They come up in the island; the bell counts them once they land. */
 function announce(fresh: Item[]) {
-    const arrive = (count: number) => () =>
-        setState({
-            flying: Math.max(0, state.flying - count),
-            rings: state.rings + 1,
-        });
-
     setState({ flying: state.flying + fresh.length });
-
-    if (fresh.length > 3) {
-        newsInIsland({
-            title: `${fresh.length} notifikasi baru`,
-            text: fresh[0].title,
-            onArrive: arrive(fresh.length),
-        });
-
-        return;
-    }
-
-    for (const item of fresh) {
-        newsInIsland({
+    newsInIsland(
+        fresh.map((item) => ({
+            id: item.id,
             title: item.title,
             text: item.body,
             onOpen: () => open(item),
-            onArrive: arrive(1),
+            onRead: () => void markRead(item.id),
+        })),
+    );
+}
+
+whenNewsArrives((count, landed) =>
+    setState({
+        flying: Math.max(0, state.flying - count),
+        rings: state.rings + (landed ? 1 : 0),
+    }),
+);
+
+async function markAllRead() {
+    setState({
+        items: state.items.map((entry) => ({ ...entry, read: true })),
+        unread: 0,
+    });
+
+    try {
+        await fetch('/notifikasi/baca', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'X-XSRF-TOKEN': csrf(),
+                'X-Requested-With': 'XMLHttpRequest',
+            },
         });
+    } catch {
+        // The next refresh brings the true count.
     }
 }
 
@@ -309,12 +321,23 @@ export function NotificationBell() {
                     sideOffset={8}
                     className="w-[min(24rem,calc(100vw-2rem))] p-0"
                 >
-                    <div className="flex items-baseline justify-between px-4 pt-3 pb-2">
-                        <p className="text-sm font-semibold">Notifikasi</p>
+                    <div className="flex min-h-12 items-center justify-between gap-3 px-4 pt-2 pb-1">
+                        <p className="text-sm font-semibold">
+                            Notifikasi
+                            {inbox.unread > 0 && (
+                                <span className="ml-2 font-normal text-muted-foreground tabular-nums">
+                                    {inbox.unread}
+                                </span>
+                            )}
+                        </p>
                         {inbox.unread > 0 && (
-                            <p className="text-xs text-muted-foreground">
-                                {inbox.unread} belum dibaca
-                            </p>
+                            <button
+                                type="button"
+                                onClick={() => void markAllRead()}
+                                className="rounded-full px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-foreground/[0.06] focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                            >
+                                Read all
+                            </button>
                         )}
                     </div>
                     {inbox.items.length === 0 ? (
@@ -325,11 +348,14 @@ export function NotificationBell() {
                     ) : (
                         <ul className="max-h-[min(28rem,70vh)] overflow-y-auto p-1.5 pt-0">
                             {inbox.items.map((item) => (
-                                <li key={item.id}>
+                                <li
+                                    key={item.id}
+                                    className="flex items-center rounded-xl transition-colors focus-within:bg-foreground/[0.06] hover:bg-foreground/[0.06]"
+                                >
                                     <button
                                         type="button"
                                         onClick={() => open(item)}
-                                        className="flex w-full gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors hover:bg-foreground/[0.06] focus-visible:bg-foreground/[0.06] focus-visible:outline-none"
+                                        className="flex min-w-0 flex-1 gap-3 px-2.5 py-2.5 text-left focus-visible:outline-none"
                                     >
                                         <span
                                             aria-hidden
@@ -358,11 +384,20 @@ export function NotificationBell() {
                                             )}
                                             <span className="mt-1 block text-[11px] text-muted-foreground/80">
                                                 {ago(item.createdAt)}
-                                                {!item.read &&
-                                                    ' · Belum dibaca'}
                                             </span>
                                         </span>
                                     </button>
+                                    {!item.read && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                void markRead(item.id)
+                                            }
+                                            className="mr-2.5 shrink-0 rounded-full bg-foreground/[0.07] px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-foreground/[0.13] focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                                        >
+                                            Read
+                                        </button>
+                                    )}
                                 </li>
                             ))}
                         </ul>

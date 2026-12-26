@@ -39,6 +39,13 @@ class NotificationInboxController extends Controller
         return response()->json(['unread' => $request->user()->unreadNotifications()->count()]);
     }
 
+    public function readAll(Request $request): JsonResponse
+    {
+        $request->user()->unreadNotifications()->update(['read_at' => now()]);
+
+        return response()->json(['unread' => 0]);
+    }
+
     /**
      * Path of a link on this site ("/pelayanan/tim/2?bulan=2027-01"); links
      * to anywhere else are dropped so a notification cannot send people

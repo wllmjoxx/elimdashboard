@@ -115,7 +115,11 @@ export default function PrayerScreen() {
                 minggu. Isi pokok doa dijaga kerahasiaannya.
             </Body>
 
-            {sent ? <Notice tone="success">{sent}</Notice> : null}
+            {sent ? (
+                <Notice tone="success" stay>
+                    {sent}
+                </Notice>
+            ) : null}
             {user &&
             form.data?.remaining !== null &&
             form.data?.remaining !== undefined ? (

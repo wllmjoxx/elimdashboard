@@ -137,7 +137,9 @@ class PrayerFormTest extends TestCase
 
         $this->actingAs($member)
             ->post('/doa', $this->payload())
-            ->assertRedirect(route('prayer.history'));
+            ->assertRedirect(route('landing.prayer'))
+            ->assertSessionHas('prayer_sent')
+            ->assertSessionHas('status', 'Pokok doa terkirim. Terima kasih!');
 
         $this->assertSame($member->id, PrayerRequest::query()->withoutGlobalScopes()->firstOrFail()->user_id);
 

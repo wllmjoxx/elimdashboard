@@ -9,6 +9,7 @@ import {
     isValidElement,
     type ReactNode,
     useContext,
+    useEffect,
     useState,
 } from 'react';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
@@ -37,6 +38,7 @@ import { useTabBarInset } from './tab-inset';
 import { tap } from './tap';
 import { TopActions } from './top-bar';
 
+import { showInIsland } from '@/lib/island';
 import {
     sf,
     type Palette,
@@ -1127,14 +1129,30 @@ export function Select<T extends string>({
     );
 }
 
+/**
+ * A note on the page. Good news ("Tersimpan.") comes up in the island at
+ * the top instead; `stay` keeps it on the page too, where it is the answer
+ * someone waits for.
+ */
 export function Notice({
     children,
     tone = 'info',
+    stay = false,
 }: {
     children: ReactNode;
     tone?: 'info' | 'success' | 'error';
+    stay?: boolean;
 }) {
     const c = usePalette();
+    const news =
+        tone === 'success' && typeof children === 'string' ? children : null;
+
+    useEffect(() => {
+        if (news) showInIsland(news);
+    }, [news]);
+
+    if (news && !stay) return null;
+
     const color =
         tone === 'success'
             ? c.success

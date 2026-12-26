@@ -42,7 +42,9 @@ export default function RegisterScreen() {
     if (register.isSuccess) {
         return (
             <SignInCard title="Pendaftaran terkirim">
-                <Notice tone="success">{register.data.message}</Notice>
+                <Notice tone="success" stay>
+                    {register.data.message}
+                </Notice>
                 <Button title="Kembali" onPress={() => router.back()} />
             </SignInCard>
         );
