@@ -31,6 +31,8 @@ export interface AppConfig {
     logoUrl: string | null;
     /** Mostly white: seen on dark only. */
     logoIsLight?: boolean;
+    /** The same logo made to be seen on a light and on a dark page. */
+    logoThemed?: { light: string | null; dark: string | null };
     /** The church set up "Masuk dengan Google". */
     googleSignIn?: boolean;
     churches: { id: number; name: string }[];

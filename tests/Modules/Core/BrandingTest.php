@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Core\Actions\SyncRolesAndPermissions;
 use App\Modules\Core\Enums\Role;
 use App\Modules\Core\Models\Church;
+use App\Modules\Core\Support\Branding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -61,6 +62,42 @@ class BrandingTest extends TestCase
         Storage::disk('public')->put('logos/biru.png', $picture(20, 30, 120));
         $church->forceFill(['logo' => 'logos/biru.png'])->save();
         $this->getJson('/api/v1/config')->assertOk()->assertJsonPath('logoIsLight', false);
+    }
+
+    public function test_a_white_logo_gets_a_dark_twin_for_light_pages(): void
+    {
+        $church = Church::default();
+        // A white bar and an orange bar on a clear ground.
+        $image = imagecreatetruecolor(90, 60);
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        imagefill($image, 0, 0, (int) imagecolorallocatealpha($image, 0, 0, 0, 127));
+        imagefilledrectangle($image, 10, 10, 40, 50, (int) imagecolorallocate($image, 255, 255, 255));
+        imagefilledrectangle($image, 50, 10, 80, 50, (int) imagecolorallocate($image, 249, 115, 22));
+        ob_start();
+        imagepng($image);
+        $disk = Storage::disk('public');
+        $disk->put('branding/logo.png', (string) ob_get_clean());
+        $church->forceFill(['logo' => 'branding/logo.png'])->save();
+
+        $this->getJson('/api/v1/config')->assertOk()
+            ->assertJsonPath('logoThemed.dark', null)
+            ->assertJsonPath('logoThemed.light', fn ($url) => str_contains($url, 'branding/light-'));
+
+        $made = 'branding/light-'.md5('branding/logo.png').'.png';
+        $twin = imagecreatefromstring((string) $disk->get($made));
+        $at = fn (int $x, int $y) => array_values(imagecolorsforindex($twin, (int) imagecolorat($twin, $x, $y)));
+        $this->assertSame([24, 24, 27, 0], $at(25, 30));
+        $this->assertSame([249, 115, 22, 0], $at(65, 30));
+        $this->assertSame(127, $at(2, 2)[3]);
+
+        // Goes together with the logo.
+        Branding::forgetThemed('branding/logo.png');
+        $disk->assertMissing($made);
+
+        // Switched off in Admin: the logo stays as it is.
+        $church->forceFill(['logo_adaptive' => false])->save();
+        $this->getJson('/api/v1/config')->assertJsonPath('logoThemed', ['light' => null, 'dark' => null]);
     }
 
     public function test_admin_sets_the_logo_and_tab_icon_of_their_branch(): void

@@ -792,9 +792,6 @@ function Access({
     return (
         <Panel>
             <Heading size={18}>Yang boleh dilakukan Pengurus</Heading>
-            <Body muted>
-                Centang semua untuk menyamakan akses Pengurus dengan Ketua.
-            </Body>
             <MultiChips
                 options={team.allAbilities}
                 value={abilities}
@@ -802,22 +799,11 @@ function Access({
             />
             {save.isError ? <ErrorState error={save.error} /> : null}
             {team.can.officerAccess ? (
-                <>
-                    <Button
-                        title="Simpan akses"
-                        loading={save.isPending}
-                        onPress={() => save.mutate()}
-                    />
-                    <Button
-                        title="Samakan dengan Ketua"
-                        variant="outline"
-                        onPress={() =>
-                            setAbilities(
-                                team.allAbilities.map((option) => option.value),
-                            )
-                        }
-                    />
-                </>
+                <Button
+                    title="Simpan akses"
+                    loading={save.isPending}
+                    onPress={() => save.mutate()}
+                />
             ) : null}
         </Panel>
     );

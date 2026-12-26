@@ -139,6 +139,25 @@ await (
 await (
     await square(512, 0.96, 0x00000000)
 ).writeAsync(join(assets, 'splash-icon.png'));
+// For a page of the other tone: white parts turned dark, or dark parts white.
+const turned = await square(512, 0.96, 0x00000000);
+const lightLogo = ground !== '#ffffff';
+turned.scan(0, 0, 512, 512, (x, y, i) => {
+    const dots = turned.bitmap.data;
+    const [r, g, b] = [dots[i], dots[i + 1], dots[i + 2]];
+    const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const grey = Math.max(r, g, b) - Math.min(r, g, b) < 50;
+    const part = lightLogo
+        ? grey
+            ? Math.min(1, Math.max(0, (light - 120) / 85))
+            : 0
+        : Math.min(1, Math.max(0, (110 - light) / 35));
+    const to = lightLogo ? [24, 24, 27] : [250, 250, 250];
+    for (let k = 0; k < 3; k++) {
+        dots[i + k] += Math.round((to[k] - dots[i + k]) * part);
+    }
+});
+await turned.writeAsync(join(assets, 'logo-turned.png'));
 // One flat shape for themed icons and the small notification icon.
 for (const [name, size, part] of [
     ['monochrome-icon.png', 1024, 0.42],

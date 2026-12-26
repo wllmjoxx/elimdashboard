@@ -5,6 +5,7 @@ namespace App\Modules\Core\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Core\Models\AuditLog;
 use App\Modules\Core\Models\Church;
+use App\Modules\Core\Support\Branding;
 use App\Modules\Core\Support\CurrentChurch;
 use App\Support\Images\CleanImage;
 use Illuminate\Http\RedirectResponse;
@@ -38,6 +39,7 @@ class BrandingController extends Controller
 
             if ($old && ($request->boolean("remove_{$field}") || $request->hasFile($field))) {
                 $disk->delete($old);
+                Branding::forgetThemed($old);
                 $church->{$field} = null;
             }
 

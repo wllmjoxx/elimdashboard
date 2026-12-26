@@ -30,6 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLogo } from '@/lib/logo';
 
 import { EmptyArt } from './empty-art';
+import { TopVeil } from './top-veil';
 import { LogoLoader } from './logo-loader';
 import { GlassBackdrop, GlassPane, glassShadow } from './glass';
 // Written by `npm run logo`: the ground the logo was made for.
@@ -207,6 +208,7 @@ export function Backdrop({
     top?: boolean;
 }) {
     const c = usePalette();
+    const insets = useSafeAreaInsets();
 
     return (
         <View style={{ flex: 1, backgroundColor: c.background }}>
@@ -214,6 +216,7 @@ export function Backdrop({
                 <View style={{ flex: 1, backgroundColor: c.background }}>
                     <PageLight />
                     {children}
+                    {top ? <TopVeil solid={insets.top} /> : null}
                 </View>
             </GlassBackdrop>
             {top ? <TopActions /> : null}
@@ -531,7 +534,7 @@ export function FlameMark({
     /** On a ground that is dark in either theme. */
     onDark?: boolean;
 }) {
-    const { source, placeholder, tile } = useLogo(onDark);
+    const { source, placeholder, tile } = useLogo({ onDark });
     // Room around it, as on the launcher icon.
     const inner = tile ? Math.round(size * 0.66) : size;
 

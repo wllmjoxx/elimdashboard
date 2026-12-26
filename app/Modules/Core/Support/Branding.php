@@ -67,6 +67,115 @@ final class Branding
         }, false, false));
     }
 
+    /**
+     * The logo for a light and for a dark page, as pictures of their own for
+     * the app: white parts turned dark, and dark parts turned white, as the
+     * website does in the browser (adaptive-logo.ts). Null where the logo as
+     * it is will do, or cannot be changed (a logo on a solid box).
+     *
+     * @return array{light: string|null, dark: string|null}
+     */
+    public static function themed(?User $user = null): array
+    {
+        $church = self::church($user);
+        $none = ['light' => null, 'dark' => null];
+
+        if ($church === null || blank($church->logo) || ! $church->logo_adaptive) {
+            return $none;
+        }
+
+        $paths = Cache::remember('core.logo-themed.'.md5($church->logo), now()->addMonth(), fn () => rescue(fn () => self::recolor($church->logo), $none, false));
+
+        return array_map(fn (?string $path) => self::url($church, $path), $paths);
+    }
+
+    /** Files made from a logo, to go when it goes. */
+    public static function forgetThemed(string $path): void
+    {
+        Storage::disk(config('modules.core.branding.disk'))->delete([self::themedPath($path, 'light'), self::themedPath($path, 'dark')]);
+        Cache::forget('core.logo-themed.'.md5($path));
+    }
+
+    private static function themedPath(string $path, string $theme): string
+    {
+        return config('modules.core.branding.directory')."/{$theme}-".md5($path).'.png';
+    }
+
+    /**
+     * @return array{light: string|null, dark: string|null}
+     */
+    private static function recolor(string $path): array
+    {
+        $disk = Storage::disk(config('modules.core.branding.disk'));
+        $image = imagecreatefromstring((string) $disk->get($path));
+        $made = ['light' => null, 'dark' => null];
+
+        if ($image === false) {
+            return $made;
+        }
+
+        // Large enough for the app, small enough to go through dot by dot.
+        if (max(imagesx($image), imagesy($image)) > 512) {
+            $scale = 512 / max(imagesx($image), imagesy($image));
+            imagealphablending($image, false);
+            $image = imagescale($image, (int) round(imagesx($image) * $scale), (int) round(imagesy($image) * $scale)) ?: $image;
+        }
+
+        imagepalettetotruecolor($image);
+        [$width, $height] = [imagesx($image), imagesy($image)];
+        $changed = ['light' => 0, 'dark' => 0];
+        $clear = 0;
+        $out = [];
+
+        foreach (['light', 'dark'] as $theme) {
+            $out[$theme] = imagecreatetruecolor($width, $height);
+            imagealphablending($out[$theme], false);
+            imagesavealpha($out[$theme], true);
+        }
+
+        for ($y = 0; $y < $height; $y++) {
+            for ($x = 0; $x < $width; $x++) {
+                $color = (int) imagecolorat($image, $x, $y);
+                [$a, $r, $g, $b] = [($color >> 24) & 127, ($color >> 16) & 255, ($color >> 8) & 255, $color & 255];
+                $light = 0.2126 * $r + 0.7152 * $g + 0.0722 * $b;
+                $clear += $a > 119 ? 1 : 0;
+
+                // How far a dot goes to the other tone; edges go part of it.
+                $far = [
+                    'light' => max($r, $g, $b) - min($r, $g, $b) < 50 ? min(1, max(0, ($light - 120) / 85)) : 0,
+                    'dark' => min(1, max(0, (110 - $light) / 35)),
+                ];
+
+                foreach (['light' => [24, 24, 27], 'dark' => [250, 250, 250]] as $theme => $to) {
+                    $part = $far[$theme];
+                    $changed[$theme] += $part > 0.5 && $a < 119 ? 1 : 0;
+                    imagesetpixel($out[$theme], $x, $y, $a << 24
+                        | (int) round($r + ($to[0] - $r) * $part) << 16
+                        | (int) round($g + ($to[1] - $g) * $part) << 8
+                        | (int) round($b + ($to[2] - $b) * $part));
+                }
+            }
+        }
+
+        $dots = $width * $height;
+
+        // On a solid white box all of it would turn black.
+        if ($clear / $dots < 0.05) {
+            return $made;
+        }
+
+        foreach ($out as $theme => $picture) {
+            if ($changed[$theme] / max(1, $dots - $clear) >= 0.01) {
+                ob_start();
+                imagepng($picture);
+                $disk->put(self::themedPath($path, $theme), (string) ob_get_clean());
+                $made[$theme] = self::themedPath($path, $theme);
+            }
+        }
+
+        return $made;
+    }
+
     private static function church(?User $user): ?Church
     {
         return ($user?->church_id ? Church::query()->find($user->church_id) : null) ?? Church::default();
