@@ -1,7 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { ReactNode } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { AppearanceMenu } from '@/components/appearance-menu';
@@ -22,7 +22,9 @@ import {
 } from '@/components/ui/sheet';
 import { Island } from '@/components/island';
 import { useLiquidLens } from '@/components/liquid-lens';
+import { useIsland } from '@/lib/island';
 import { cn } from '@/lib/utils';
+import { useVerse } from '@/modules/landing/use-verse';
 import { dashboard, home, login, register } from '@/routes';
 
 /**
@@ -164,7 +166,10 @@ function FittingNav({ nav }: { nav: PublicNavItem[] }) {
     );
 
     return (
-        <div ref={box} className="relative hidden min-w-0 flex-1 xl:block">
+        <div
+            ref={box}
+            className="island-yields relative hidden min-w-0 flex-1 xl:block"
+        >
             {/* Invisible copy used only to measure the items. */}
             <div
                 ref={measure}
@@ -320,6 +325,17 @@ export default function PublicLayout({
     // The layout stays mounted between pages, so close the mobile menu
     // after a link is chosen.
     const [menuOpen, setMenuOpen] = useState(false);
+    const island = useIsland();
+    const { verse, open, hover, tap } = useVerse();
+    const verseBox = useRef<HTMLParagraphElement>(null);
+    const [verseRoom, setVerseRoom] = useState(0);
+    // A message goes first.
+    const showsVerse = open && !island;
+
+    useLayoutEffect(() => {
+        setVerseRoom(showsVerse ? (verseBox.current?.offsetHeight ?? 0) : 0);
+    }, [showsVerse, verse]);
+
     const lens = useLiquidLens<HTMLElement>({
         radius: 40,
         edge: 18,
@@ -352,77 +368,106 @@ export default function PublicLayout({
                 <header
                     ref={lens.ref}
                     data-island-room
-                    data-island-hangs
-                    style={lens.style}
-                    className="pointer-events-auto relative mx-auto flex h-16 items-center gap-4 rounded-full glass-nav px-3 pr-3 text-band-fg sm:h-[72px] sm:px-6 sm:pr-4 lg:max-w-[calc(80rem+2.5rem)]"
+                    data-island-rises
+                    data-island={
+                        island && island.left === null ? '' : undefined
+                    }
+                    data-verse={showsVerse ? '' : undefined}
+                    {...hover}
+                    style={
+                        {
+                            ...lens.style,
+                            '--verse-room': `${verseRoom}px`,
+                        } as CSSProperties
+                    }
+                    className="public-bar pointer-events-auto relative mx-auto rounded-[2rem] glass-nav px-3 pr-3 text-band-fg sm:rounded-[2.25rem] sm:px-6 sm:pr-4 lg:max-w-[calc(80rem+2.5rem)]"
                 >
                     <Island />
-                    <Wordmark />
+                    <button
+                        type="button"
+                        onClick={tap}
+                        aria-expanded={showsVerse}
+                        aria-label="Ayat Alkitab"
+                        className="absolute -bottom-3 left-1/2 z-20 h-6 w-24 -translate-x-1/2 rounded-full focus-visible:ring-2 focus-visible:ring-flame/60 focus-visible:outline-none"
+                    />
+                    <p
+                        ref={verseBox}
+                        aria-hidden={!showsVerse}
+                        className="public-verse absolute inset-x-6 px-2 pb-4 text-center text-[15px] leading-snug text-balance sm:inset-x-16"
+                    >
+                        {verse.text}{' '}
+                        <span className="font-condensed text-xs tracking-[0.14em] whitespace-nowrap text-band-accent uppercase">
+                            {verse.reference}
+                        </span>
+                    </p>
+                    <div className="public-row flex h-16 items-center gap-4 sm:h-[72px]">
+                        <Wordmark />
 
-                    <FittingNav nav={nav.filter((item) => !item.icon)} />
+                        <FittingNav nav={nav.filter((item) => !item.icon)} />
 
-                    <div className="ml-auto flex shrink-0 items-center gap-2 xl:ml-0">
-                        {nav
-                            .filter((item) => item.icon)
-                            .map((item) => (
-                                <IconNavLink key={item.href} item={item} />
-                            ))}
-                        <AppearanceMenu className="rounded-xl border border-band-line bg-transparent text-band-fg shadow-none hover:bg-band-fg/10 dark:hover:bg-band-fg/10" />
-                        <div className="hidden items-center gap-2 md:flex">
-                            <AuthButtons className="rounded-xl px-4 py-2.5 font-nav font-medium tracking-[0.08em]" />
-                        </div>
+                        <div className="ml-auto flex shrink-0 items-center gap-2 xl:ml-0">
+                            {nav
+                                .filter((item) => item.icon)
+                                .map((item) => (
+                                    <IconNavLink key={item.href} item={item} />
+                                ))}
+                            <AppearanceMenu className="rounded-xl border border-band-line bg-transparent text-band-fg shadow-none hover:bg-band-fg/10 dark:hover:bg-band-fg/10" />
+                            <div className="hidden items-center gap-2 md:flex">
+                                <AuthButtons className="rounded-xl px-4 py-2.5 font-nav font-medium tracking-[0.08em]" />
+                            </div>
 
-                        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-                            <SheetTrigger asChild>
-                                <button
-                                    type="button"
-                                    className="flex size-11 items-center justify-center rounded-full border border-band-line text-band-fg transition-colors hover:bg-band-fg/10 xl:hidden"
-                                    aria-label="Buka menu"
-                                >
-                                    <Menu className="size-5" />
-                                </button>
-                            </SheetTrigger>
-                            <SheetContent
-                                side="right"
-                                data-public-menu
-                                className="inset-y-3 right-3 h-auto w-[min(20rem,calc(100%-1.5rem))] gap-2 overflow-y-auto rounded-[28px] border-0 glass-nav bg-[rgb(236_236_240/0.5)] pb-4 text-foreground dark:bg-[rgb(58_58_66/0.5)] [&>button:last-child]:hidden"
-                            >
-                                {/* Title and a round close button on one line. */}
-                                <SheetHeader className="flex-row items-center justify-between px-5 pt-4 pb-1">
-                                    <SheetTitle className="font-condensed text-sm tracking-[0.24em] text-muted-foreground">
-                                        MENU
-                                    </SheetTitle>
-                                    <SheetClose
-                                        className="flex size-10 items-center justify-center rounded-full bg-black/[0.06] text-foreground transition-colors hover:bg-black/10 focus-visible:ring-2 focus-visible:ring-flame/50 focus-visible:outline-none dark:bg-white/10 dark:hover:bg-white/15"
-                                        aria-label="Tutup menu"
+                            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+                                <SheetTrigger asChild>
+                                    <button
+                                        type="button"
+                                        className="flex size-11 items-center justify-center rounded-full border border-band-line text-band-fg transition-colors hover:bg-band-fg/10 xl:hidden"
+                                        aria-label="Buka menu"
                                     >
-                                        <X className="size-5" />
-                                    </SheetClose>
-                                    <SheetDescription className="sr-only">
-                                        Navigasi situs
-                                    </SheetDescription>
-                                </SheetHeader>
-                                <nav
-                                    aria-label="Menu utama"
-                                    className="flex flex-col gap-1 px-3"
+                                        <Menu className="size-5" />
+                                    </button>
+                                </SheetTrigger>
+                                <SheetContent
+                                    side="right"
+                                    data-public-menu
+                                    className="inset-y-3 right-3 h-auto w-[min(20rem,calc(100%-1.5rem))] gap-2 overflow-y-auto rounded-[28px] border-0 glass-nav bg-[rgb(236_236_240/0.5)] pb-4 text-foreground dark:bg-[rgb(58_58_66/0.5)] [&>button:last-child]:hidden"
                                 >
-                                    {nav.map((item) => (
-                                        <NavLink
-                                            key={item.href}
-                                            item={item}
-                                            className="rounded-full px-4 py-2.5 font-display text-lg font-extrabold tracking-tight transition-colors hover:bg-black/[0.05] dark:hover:bg-white/10"
-                                            activeClassName="bg-black/[0.08] text-flame dark:bg-white/[0.16]"
-                                            onNavigate={() =>
-                                                setMenuOpen(false)
-                                            }
-                                        />
-                                    ))}
-                                </nav>
-                                <div className="mt-4 grid gap-3 px-4 md:hidden">
-                                    <AuthButtons className="w-full rounded-full" />
-                                </div>
-                            </SheetContent>
-                        </Sheet>
+                                    {/* Title and a round close button on one line. */}
+                                    <SheetHeader className="flex-row items-center justify-between px-5 pt-4 pb-1">
+                                        <SheetTitle className="font-condensed text-sm tracking-[0.24em] text-muted-foreground">
+                                            MENU
+                                        </SheetTitle>
+                                        <SheetClose
+                                            className="flex size-10 items-center justify-center rounded-full bg-black/[0.06] text-foreground transition-colors hover:bg-black/10 focus-visible:ring-2 focus-visible:ring-flame/50 focus-visible:outline-none dark:bg-white/10 dark:hover:bg-white/15"
+                                            aria-label="Tutup menu"
+                                        >
+                                            <X className="size-5" />
+                                        </SheetClose>
+                                        <SheetDescription className="sr-only">
+                                            Navigasi situs
+                                        </SheetDescription>
+                                    </SheetHeader>
+                                    <nav
+                                        aria-label="Menu utama"
+                                        className="flex flex-col gap-1 px-3"
+                                    >
+                                        {nav.map((item) => (
+                                            <NavLink
+                                                key={item.href}
+                                                item={item}
+                                                className="rounded-full px-4 py-2.5 font-display text-lg font-extrabold tracking-tight transition-colors hover:bg-black/[0.05] dark:hover:bg-white/10"
+                                                activeClassName="bg-black/[0.08] text-flame dark:bg-white/[0.16]"
+                                                onNavigate={() =>
+                                                    setMenuOpen(false)
+                                                }
+                                            />
+                                        ))}
+                                    </nav>
+                                    <div className="mt-4 grid gap-3 px-4 md:hidden">
+                                        <AuthButtons className="w-full rounded-full" />
+                                    </div>
+                                </SheetContent>
+                            </Sheet>
+                        </div>
                     </div>
                 </header>
             </div>

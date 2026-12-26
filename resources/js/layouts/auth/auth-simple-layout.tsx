@@ -37,7 +37,7 @@ export default function AuthSimpleLayout({
             {/* No top bar here: the island hangs at the edge by itself. */}
             <div
                 data-island-room
-                data-island-hangs
+                data-island-edge
                 className="pointer-events-none fixed inset-x-0 top-0 z-50 h-0"
             >
                 <Island />

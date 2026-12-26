@@ -18,8 +18,8 @@ export function SiteFooter() {
                         </span>
                     </div>
                     <p className="mt-4 max-w-sm text-band-muted">
-                        Gereja Gerakan Pentakosta Jemaat Elim Ciputat. Rumah
-                        Kasih Karunia bagi setiap orang.
+                        Gereja Gerakan Pentakosta Elim Ciputat - Rumah Kasih
+                        Karunia bagi setiap orang.
                     </p>
                 </div>
                 <nav aria-label="Tautan cepat">
@@ -57,8 +57,8 @@ export function SiteFooter() {
             </div>
             <div className="border-t border-band-line/40">
                 <p className="mx-auto max-w-7xl px-4 py-6 text-sm text-band-muted sm:px-6 lg:px-10">
-                    © {new Date().getFullYear()} Gereja Gerakan Pentakosta
-                    Jemaat Elim Ciputat
+                    © {new Date().getFullYear()} Gereja Gerakan Pentakosta Elim
+                    Ciputat - Rumah Kasih Karunia
                 </p>
             </div>
         </footer>

@@ -21,7 +21,7 @@
 {{-- Footer --}}
 <x-slot:footer>
 <x-mail::footer>
-Gereja Gerakan Pentakosta Jemaat Elim Ciputat  
+Gereja Gerakan Pentakosta Elim Ciputat - Rumah Kasih Karunia  
 [{{ preg_replace('~^https?://~', '', rtrim(config('app.url'), '/')) }}]({{ config('app.url') }})
 </x-mail::footer>
 </x-slot:footer>

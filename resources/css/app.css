@@ -1299,29 +1299,120 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
 }
 
 /*
- * On the public site it hangs outside, right under the lower line of the
- * header (at the edge of the screen where there is none): straight on top,
- * blunt below, so nothing of the menu is covered.
+ * On the public site the bar waits on the lower line of the header, blunt
+ * side up. A message rises from there; the menu fades out for it and comes
+ * back when it sinks.
  */
-[data-island-hangs] .island-place {
-    top: 100%;
-    /* As far as the header's line is straight. */
-    inset-inline: 2rem;
+[data-island-rises] .island-place {
+    top: 6px;
+    height: 58px;
+    --island-rise: 6px;
 }
 
-[data-island-hangs] .island-bar {
+[data-island-rises] .island-bar,
+[data-island-edge] .island-bar {
     width: 5rem;
     border-radius: 0 0 5px 5px;
 }
 
-[data-island-hangs] .island-body,
-[data-island-hangs] .island-halo {
-    border-radius: 0 0 24px 24px;
+[data-island-rises] .island-bar {
+    top: calc(100% - 5px);
+    border-radius: 5px 5px 0 0;
 }
 
-[data-island-hangs] .island-aura {
+/* The message starts and ends as this bar. */
+[data-island-rises] .island-bar:not(:last-child),
+[data-island-edge] .island-bar:not(:last-child) {
+    opacity: 0;
+}
+
+[data-island-rises] .island-glass {
+    transform-origin: bottom center;
+}
+
+@media (width >= 40rem) {
+    [data-island-rises] .island-place {
+        top: 10px;
+        height: 62px;
+        --island-rise: 10px;
+    }
+}
+
+[data-island-rises] .island-yields,
+.public-row {
+    transition:
+        opacity 420ms ease,
+        transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-island-rises][data-island] .island-yields {
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+}
+
+@media (width < 40rem) {
+    [data-island-rises][data-island] .public-row {
+        opacity: 0;
+        transform: translateY(-6px);
+        pointer-events: none;
+    }
+}
+
+/* A verse under the menu (use-verse.ts): the header makes room for it and
+   its black bar goes along. */
+.public-bar {
+    --bar-height: 4rem;
+    height: calc(var(--bar-height) + var(--verse-room, 0px));
+    transition:
+        height 560ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 300ms ease;
+}
+
+.public-verse {
+    top: var(--bar-height);
+    margin-top: -4px;
+    opacity: 0;
+    transform: translateY(-8px);
+    pointer-events: none;
+    transition:
+        opacity 220ms ease,
+        transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-verse] .public-verse {
+    opacity: 1;
+    transform: none;
+    transition-delay: 120ms, 40ms;
+}
+
+[data-island-rises] .island-bar {
+    transform: translateY(var(--verse-room, 0px));
+    transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (width >= 40rem) {
+    .public-bar {
+        --bar-height: 72px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .public-bar,
+    .public-verse,
+    [data-island-rises] .island-bar {
+        transition-duration: 1ms;
+    }
+}
+
+/* Sign-in pages have no header: it comes out of the edge of the screen. */
+[data-island-edge] .island-place {
     top: 0;
-    border-radius: 0 0 25.5px 25.5px;
+}
+
+[data-island-edge] .island {
+    margin-top: 10px;
+    --island-rise: -10px;
 }
 
 /*
@@ -1444,13 +1535,15 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
 /* As flat as the waiting bar (island.tsx). */
 @keyframes island-in {
     from {
-        transform: scale(var(--island-from, 0.4), var(--island-flat, 0.096));
+        transform: translateY(var(--island-rise, 0))
+            scale(var(--island-from, 0.4), var(--island-flat, 0.096));
     }
 }
 
 @keyframes island-out {
     to {
-        transform: scale(var(--island-from, 0.4), var(--island-flat, 0.096));
+        transform: translateY(var(--island-rise, 0))
+            scale(var(--island-from, 0.4), var(--island-flat, 0.096));
     }
 }
 

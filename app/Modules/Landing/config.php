@@ -80,7 +80,7 @@ return [
     // on the server, so scrapers that do not run JavaScript still see them.
     'seo' => [
         'description' => env('SEO_DESCRIPTION', 'GGP Elim Ciputat, Rumah Kasih Karunia di Tangerang Selatan: jadwal ibadah, renungan harian, form doa, dan kontak gereja.'),
-        'legal_name' => 'Gereja Gerakan Pentakosta Jemaat Elim Ciputat',
+        'legal_name' => 'Gereja Gerakan Pentakosta Elim Ciputat - Rumah Kasih Karunia',
 
         // Geo meta tags (ISO 3166-2 region; ID-BT = Banten). Coordinates are
         // optional; set them once the exact pin is confirmed.
