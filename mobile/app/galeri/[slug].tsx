@@ -54,7 +54,7 @@ export default function AlbumScreen() {
                     data={query.data.photos}
                     keyExtractor={(item) => String(item.id)}
                     ListEmptyComponent={
-                        <Empty>Belum ada foto di album ini.</Empty>
+                        <Empty icon="images-outline">Belum ada foto</Empty>
                     }
                     ListHeaderComponent={
                         <View

@@ -18,6 +18,7 @@ import {
     SectionTitle,
 } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
+import { allow, useMissing } from '@/lib/permissions';
 import { whereAmI } from '@/lib/check-in';
 import type { AttendanceDuty, CheckInCheck } from '@/lib/types';
 import { sf, space, usePalette } from '@/theme';
@@ -63,9 +64,7 @@ export default function AttendanceScreen() {
                 />
             ) : null}
             {query.data && duties.length === 0 ? (
-                <Empty icon="calendar-clear-outline">
-                    Tidak ada tugas dalam dua minggu ke depan.
-                </Empty>
+                <Empty icon="location-outline">Belum ada jadwal absen</Empty>
             ) : null}
 
             {open.length > 0 ? <SectionTitle>Absen dibuka</SectionTitle> : null}
@@ -307,6 +306,7 @@ function CheckInSheet({
     });
     const result = check.data?.result;
     const busy = check.isFetching;
+    const { missing, check: look } = useMissing(['location']);
 
     return (
         <Sheet
@@ -345,6 +345,17 @@ function CheckInSheet({
                 </View>
             }
         >
+            {missing?.length ? (
+                <Button
+                    title="Izinkan lokasi"
+                    icon="location-outline"
+                    onPress={() =>
+                        void allow('location')
+                            .then(look)
+                            .then(() => check.refetch())
+                    }
+                />
+            ) : null}
             <CheckRows
                 enough={result?.canCheckIn}
                 rows={[

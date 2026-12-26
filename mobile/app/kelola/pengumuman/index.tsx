@@ -84,7 +84,7 @@ export default function AnnouncementsAdmin() {
                 />
             ) : null}
             {list.data?.announcements.length === 0 ? (
-                <Empty>Belum ada pengumuman.</Empty>
+                <Empty icon="megaphone-outline">Belum ada pengumuman</Empty>
             ) : null}
             {list.data && list.data.announcements.length > 0 ? (
                 <MenuList inset={space.lg}>

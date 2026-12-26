@@ -38,12 +38,12 @@ function GlassHeader({ title, onBack, right }: HeaderProps) {
             <LinearGradient
                 pointerEvents="none"
                 colors={[
-                    `rgba(${page},0.96)`,
-                    `rgba(${page},0.86)`,
+                    `rgb(${page})`,
+                    `rgba(${page},0.93)`,
                     `rgba(${page},0)`,
                 ]}
-                locations={[0, 0.62, 1]}
-                style={[StyleSheet.absoluteFill, { bottom: -space.md }]}
+                locations={[0, 0.5, 1]}
+                style={[StyleSheet.absoluteFill, { bottom: -space.xl }]}
             />
             <View
                 pointerEvents="box-none"

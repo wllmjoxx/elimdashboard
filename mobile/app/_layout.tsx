@@ -22,6 +22,7 @@ import { Alert, AppState, Platform, StyleSheet, View } from 'react-native';
 import { headerOptions } from '@/components/navigation';
 import { GlassLevelProvider } from '@/components/glass';
 import { Island, IslandNews } from '@/components/island';
+import { PermissionSheet } from '@/components/permission-sheet';
 import { PortalHost } from '@/components/portal';
 import { UploadTray } from '@/components/upload-tray';
 import { Band, Body, Button, FlameMark, Heading, Label } from '@/components/ui';
@@ -30,7 +31,6 @@ import { useAppConfig } from '@/lib/config';
 import { PortalProvider, usePortal } from '@/lib/portal';
 import { SessionProvider, useSession } from '@/lib/session';
 import { keepRunning } from '@/lib/keep-running';
-import { askPermissions } from '@/lib/permissions';
 import { useVisits } from '@/lib/visits';
 import { space, usePalette } from '@/theme';
 
@@ -218,7 +218,6 @@ function Navigation() {
     useEffect(() => {
         if (placed) {
             void SplashScreen.hideAsync();
-            void askPermissions();
         }
     }, [placed]);
 
@@ -363,6 +362,7 @@ export default function RootLayout() {
                                     <StartCover />
                                     <UploadTray />
                                     <Banners />
+                                    <PermissionSheet />
                                     <PortalHost />
                                     <Island />
                                 </PortalProvider>

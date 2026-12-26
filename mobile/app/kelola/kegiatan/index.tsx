@@ -112,7 +112,7 @@ export default function EventsAdmin() {
                 />
             ) : null}
             {view === 'list' && list.data?.events.length === 0 ? (
-                <Empty>Belum ada kegiatan.</Empty>
+                <Empty icon="calendar-clear-outline">Belum ada kegiatan</Empty>
             ) : null}
             {view === 'list' && list.data && list.data.events.length > 0 ? (
                 <MenuList>

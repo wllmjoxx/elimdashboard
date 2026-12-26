@@ -1,6 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-import { Loading, MenuList, Notice, Screen, Toggle } from '@/components/ui';
+import {
+    Button,
+    Empty,
+    ErrorState,
+    Loading,
+    MenuList,
+    Screen,
+    Toggle,
+} from '@/components/ui';
+import { allow, useMissing } from '@/lib/permissions';
 import { registerForPush, type Topics } from '@/lib/push';
 import { useSession } from '@/lib/session';
 
@@ -39,12 +48,18 @@ export default function NotificationSettingsScreen() {
     const [topics, setTopics] = useState<Topics | null>(null);
     const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        void registerForPush().then((result) => {
-            setTopics(result);
-            setLoading(false);
-        });
+    const { missing, check } = useMissing(['notifications']);
+    const allowed = missing ? missing.length === 0 : null;
+
+    const load = useCallback(async () => {
+        setLoading(true);
+        setTopics(await registerForPush());
+        setLoading(false);
     }, []);
+
+    useEffect(() => {
+        if (allowed) void load();
+    }, [allowed, load]);
 
     const toggle = async (key: keyof Topics, value: boolean) => {
         setTopics((current) =>
@@ -57,6 +72,19 @@ export default function NotificationSettingsScreen() {
         }
     };
 
+    if (allowed === false)
+        return (
+            <Screen>
+                <Empty icon="notifications-outline">
+                    Notifikasi belum aktif
+                </Empty>
+                <Button
+                    title="Izinkan notifikasi"
+                    icon="notifications-outline"
+                    onPress={() => void allow('notifications').then(check)}
+                />
+            </Screen>
+        );
     if (loading)
         return (
             <Screen>
@@ -67,10 +95,10 @@ export default function NotificationSettingsScreen() {
     return (
         <Screen>
             {!topics ? (
-                <Notice tone="error">
-                    Notifikasi belum diizinkan. Buka Pengaturan HP › Aplikasi ›
-                    GGP Elim › Notifikasi, lalu izinkan.
-                </Notice>
+                <ErrorState
+                    error={new Error('Pengaturan belum bisa dimuat.')}
+                    onRetry={() => void load()}
+                />
             ) : (
                 <MenuList
                     title="Kirim kabar tentang"

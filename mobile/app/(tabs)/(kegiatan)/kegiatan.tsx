@@ -88,9 +88,7 @@ export default function EventsScreen() {
                 />
             ) : null}
             {view === 'list' && none ? (
-                <Empty icon="calendar-clear-outline">
-                    Belum ada kegiatan yang diumumkan.
-                </Empty>
+                <Empty icon="calendar-clear-outline">Belum ada kegiatan</Empty>
             ) : null}
             {view === 'list' && list.data
                 ? GROUPS.flatMap((group) =>

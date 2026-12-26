@@ -50,6 +50,7 @@ class Presenter
         'schedules.roster.published' => 'Menerbitkan jadwal',
         'members.invited' => 'Mengundang jemaat',
         'members.invite_resent' => 'Mengirim ulang undangan jemaat',
+        'schedules.event.deleted' => 'Menghapus ibadah dari jadwal',
         'schedules.roster.rejected' => 'Menolak jadwal',
         'schedules.roster.withdrawn' => 'Menarik jadwal yang sudah terbit',
         'schedules.roster.submitted' => 'Mengajukan jadwal',

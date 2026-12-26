@@ -79,7 +79,7 @@ export default function ApprovalsScreen() {
                 />
             ) : null}
             {query.data && query.data.data.length === 0 ? (
-                <Empty>Tidak ada pendaftaran yang menunggu.</Empty>
+                <Empty icon="person-add-outline">Tidak ada pendaftaran</Empty>
             ) : null}
             {query.data?.data.map((member) => (
                 <Panel key={member.id}>

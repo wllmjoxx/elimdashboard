@@ -241,7 +241,9 @@ export function PostList({
                 >
                     <Text
                         style={{
-                            flex: 1,
+                            // The post keeps its line while the names are short.
+                            flexGrow: 1,
+                            flexShrink: 1,
                             ...sf.body,
                             fontSize: 15,
                             lineHeight: 20,
@@ -250,7 +252,13 @@ export function PostList({
                     >
                         {post.position}
                     </Text>
-                    <View style={{ flex: 1.2, alignItems: 'flex-end', gap: 2 }}>
+                    <View
+                        style={{
+                            maxWidth: '55%',
+                            alignItems: 'flex-end',
+                            gap: 2,
+                        }}
+                    >
                         {post.names.map((name, i) => (
                             <Text
                                 key={`${i}-${name}`}
@@ -274,7 +282,9 @@ export function PostList({
                                     color: c.cross,
                                 }}
                             >
-                                Kurang {post.missing} orang
+                                {post.names.length === 0
+                                    ? 'Not assigned'
+                                    : `${post.missing} not assigned`}
                             </Text>
                         ) : null}
                         {post.notes?.map((note) => (

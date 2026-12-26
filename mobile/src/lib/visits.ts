@@ -7,7 +7,6 @@ import { useEffect } from 'react';
 import { AppState, Dimensions, Platform } from 'react-native';
 
 import { api } from '@/lib/api';
-import { askPermissions } from '@/lib/permissions';
 import { storage } from '@/lib/storage';
 
 const PING = 30_000;
@@ -43,16 +42,20 @@ let locating: Promise<Position | undefined> | null = null;
 
 /**
  * About where the phone is, rounded to a kilometre, to name the town. Uses
- * the permission asked at the first start and never asks by itself.
+ * the permission given for check-in and never asks by itself.
  */
 function town(): Promise<Position | undefined> {
     locating ??= (async () => {
         if (Platform.OS === 'web') return undefined;
 
         try {
-            await askPermissions();
             const { granted } = await Location.getForegroundPermissionsAsync();
-            if (!granted) return undefined;
+            if (!granted) {
+                // Looked at again on the next page: it may be allowed by then.
+                locating = null;
+
+                return undefined;
+            }
 
             const found =
                 (await Location.getLastKnownPositionAsync()) ??

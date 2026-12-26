@@ -103,7 +103,9 @@ export default function TestimoniesAdmin() {
                 />
             ) : null}
             {list.data?.testimonies.data.length === 0 ? (
-                <Empty>Belum ada kesaksian di sini.</Empty>
+                <Empty icon="chatbubble-ellipses-outline">
+                    Belum ada kesaksian
+                </Empty>
             ) : null}
             {list.data?.testimonies.data.map((item) => (
                 <Panel key={item.id}>

@@ -6,7 +6,13 @@ import { api, ApiError } from '@/lib/api';
 import type { MySchedule } from '@/lib/types';
 import { space } from '@/theme';
 
-import { Calendar, dayKey, longDate, shortDate } from './date-picker';
+import {
+    Calendar,
+    dayKey,
+    longDate,
+    monthName,
+    shortDate,
+} from './date-picker';
 import { Sheet } from './sheet';
 import { Body, Button, ErrorState, Field, Notice, Select } from './ui';
 
@@ -29,11 +35,17 @@ export function LeaveSheet({
     const [to, setTo] = useState<string | null>(null);
     const [reason, setReason] = useState('');
     const team = data.teams.find((item) => String(item.id) === teamId);
-    const services = team?.services ?? [];
-    const missed = services.filter(
-        (service) =>
-            from && service.date >= from && service.date <= (to ?? from),
+    const published = team?.publishedMonths ?? [];
+    const duties = team?.myDuties ?? [];
+    const out = (day: string) => published.includes(day.slice(0, 7));
+    // A month that is not out yet takes any day, one that is only own duties.
+    const allowed = (day: string) =>
+        !out(day) || duties.some((duty) => duty.date === day);
+    const missed = duties.filter(
+        (duty) => from && duty.date >= from && duty.date <= (to ?? from),
     );
+    const month = from && !out(from) ? from.slice(0, 7) : null;
+    const deadline = month ? team?.leaveDeadlines?.[month] : null;
     const send = useMutation({
         mutationFn: () =>
             api<{ message: string }>('/pelayanan/jadwal/izin', {
@@ -82,7 +94,11 @@ export function LeaveSheet({
                         value: String(item.id),
                         label: item.name,
                     }))}
-                    onChange={setTeamId}
+                    onChange={(id) => {
+                        setTeamId(id);
+                        setFrom(null);
+                        setTo(null);
+                    }}
                 />
             ) : null}
             <Calendar
@@ -90,26 +106,17 @@ export function LeaveSheet({
                 from={from}
                 to={to}
                 min={dayKey(new Date())}
-                marks={services.map((service) => service.date)}
+                marks={duties.map((duty) => duty.date)}
+                allowed={allowed}
                 onChange={(first, last) => {
                     setFrom(first);
                     setTo(last);
                 }}
             />
-            {from ? (
-                missed.length > 0 ? (
-                    <Notice>
-                        {`Ibadah yang dilewatkan: ${missed.map((service) => service.label).join(', ')}.`}
-                    </Notice>
-                ) : (
-                    <Body muted size={14}>
-                        Tidak ada ibadah tim di tanggal itu.
-                    </Body>
-                )
-            ) : services.length > 0 ? (
-                <Body muted size={14}>
-                    Titik oranye menandai hari ibadah tim.
-                </Body>
+            {missed.length > 0 ? (
+                <Notice>
+                    {`Tugas yang dilewatkan: ${missed.map((duty) => duty.label).join('; ')}`}
+                </Notice>
             ) : null}
             <Field
                 label="Alasan"
@@ -119,9 +126,9 @@ export function LeaveSheet({
                 multiline
                 error={error?.field('reason')}
             />
-            {team ? (
+            {deadline ? (
                 <Body muted size={13}>
-                    {`Izin bulan depan paling lambat ${shortDate(team.leaveDeadline)}. Setelah itu tercatat terlambat.`}
+                    {`Izin ${monthName(from!)} paling lambat ${shortDate(deadline)}`}
                 </Body>
             ) : null}
             {error && !error.field('reason') ? (

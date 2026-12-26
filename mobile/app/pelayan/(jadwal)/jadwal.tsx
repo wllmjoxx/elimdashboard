@@ -152,9 +152,7 @@ export default function MyScheduleScreen() {
             ))}
 
             {data && data.duties.length === 0 ? (
-                <Empty icon="calendar-clear-outline">
-                    Belum ada tugas yang terbit.
-                </Empty>
+                <Empty icon="calendar-clear-outline">Belum ada jadwal</Empty>
             ) : null}
             {data?.duties.map((duty, index) => {
                 const details = [

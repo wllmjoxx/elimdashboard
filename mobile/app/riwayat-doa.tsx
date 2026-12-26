@@ -84,7 +84,7 @@ export default function PrayerHistoryScreen() {
                 }
                 ListEmptyComponent={
                     list.isError ? undefined : (
-                        <Empty>Anda belum pernah mengirim pokok doa.</Empty>
+                        <Empty icon="heart-outline">Belum ada pokok doa</Empty>
                     )
                 }
                 renderItem={({ item }) => (

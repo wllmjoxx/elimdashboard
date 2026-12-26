@@ -67,7 +67,7 @@ export default function DevotionalsScreen() {
                 }
                 ListEmptyComponent={
                     list.isError || list.isPending ? undefined : (
-                        <Empty>Belum ada renungan yang terbit.</Empty>
+                        <Empty icon="book-outline">Belum ada renungan</Empty>
                     )
                 }
                 ListFooterComponent={

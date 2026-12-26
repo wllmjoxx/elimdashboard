@@ -601,14 +601,52 @@ class SchedulesTest extends TeamsTestCase
         $this->assertSame(9, $foreign->fresh()->sort);
     }
 
-    public function test_izin_needs_a_service_on_those_dates(): void
+    public function test_a_published_month_without_services_is_a_draft_again(): void
+    {
+        Notification::fake();
+        $a = $this->serving(TeamLevel::Member);
+        $event = $this->published($a)->event;
+        $roster = $event->roster;
+        $other = $event->replicate();
+        $other->starts_at = $event->starts_at->copy()->addWeek();
+        $other->save();
+
+        $this->actingAs($this->leader)->delete(route('schedules.events.destroy', [$this->team, $event]))->assertSessionHasNoErrors();
+        Notification::assertSentTo($a, ScheduleNotification::class, fn (ScheduleNotification $n) => str_starts_with($n->subject, 'Tugas dibatalkan'));
+        $this->assertTrue($roster->refresh()->isPublished());
+
+        foreach ($roster->events()->get() as $other) {
+            $this->delete(route('schedules.events.destroy', [$this->team, $other]))->assertSessionHasNoErrors();
+        }
+
+        $this->assertSame([RosterStatus::Draft, null], [$roster->refresh()->status, $roster->published_at]);
+
+        // Months left behind before this was fixed.
+        $roster->forceFill(['status' => RosterStatus::Published, 'published_at' => now()])->save();
+        (require app_path('Modules/Schedules/Database/Migrations/2026_12_26_900000_reopen_months_without_services.php'))->up();
+        $this->assertSame(RosterStatus::Draft, $roster->refresh()->status);
+    }
+
+    public function test_izin_takes_any_day_until_the_month_is_out(): void
     {
         $a = $this->serving(TeamLevel::Member);
         $this->published($a);
+        $ask = fn (string $from, string $to) => $this->actingAs($a)->post(route('schedules.leaves.store'), [
+            'team_id' => $this->team->id, 'starts_on' => $from, 'ends_on' => $to, 'reason' => 'Ke luar kota',
+        ]);
 
-        $this->actingAs($a)->post(route('schedules.leaves.store'), [
-            'team_id' => $this->team->id, 'starts_on' => '2027-01-05', 'ends_on' => '2027-01-06', 'reason' => 'Ke luar kota',
-        ])->assertSessionHasErrors('starts_on');
+        // January is out: only days with a duty.
+        $ask('2027-01-05', '2027-01-06')->assertSessionHasErrors(['starts_on' => 'Jadwal bulan itu sudah terbit dan Anda tidak bertugas di tanggal itu.']);
+        $ask('2027-01-03', '2027-01-03')->assertSessionHasNoErrors();
+        // February is not made yet: any day, services or none.
+        $ask('2027-02-02', '2027-02-04')->assertSessionHasNoErrors();
+        $ask('2027-01-30', '2027-02-01')->assertSessionHasNoErrors();
+        $this->assertSame(3, Leave::query()->count());
+
+        $this->get(route('schedules.leaves.mine'))->assertInertia(fn (Assert $page) => $page
+            ->where('teams.0.publishedMonths', ['2027-01'])
+            ->has('teams.0.myDuties', 1)->where('teams.0.myDuties.0.date', '2027-01-03')
+            ->has('teams.0.leaveDeadlines.2027-02'));
 
         $this->actingAs($a)->post(route('schedules.leaves.store'), [
             'team_id' => $this->team->id, 'starts_on' => '2027-01-03', 'ends_on' => '2027-01-03', 'reason' => '',

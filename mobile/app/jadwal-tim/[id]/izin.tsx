@@ -89,7 +89,7 @@ export default function TeamLeavesScreen() {
             <SectionTitle>Menunggu</SectionTitle>
             {query.data.pending.length === 0 ? (
                 <Empty icon="calendar-clear-outline">
-                    Tidak ada izin yang menunggu.
+                    Tidak ada izin yang menunggu
                 </Empty>
             ) : null}
             {query.data.pending.map((leave) => (

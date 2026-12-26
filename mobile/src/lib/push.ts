@@ -5,7 +5,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { api } from './api';
-import { askPermissions } from './permissions';
+import { isAllowed } from './permissions';
 
 let pushToken: string | null = null;
 
@@ -28,8 +28,7 @@ export type Topics = Record<
 >;
 
 /**
- * Asks for permission once and tells the server where to send push
- * messages. Safe to call often: the server updates the same row.
+ * Tells the server where to send push messages, once the phone allows it. Safe to call often: the server updates the same row.
  */
 export async function registerForPush(
     topics?: Partial<Topics>,
@@ -39,9 +38,6 @@ export async function registerForPush(
     }
 
     try {
-        // Never two of the phone's dialogs at once.
-        await askPermissions();
-
         if (Platform.OS === 'android') {
             await Notifications.setNotificationChannelAsync('default', {
                 name: 'Umum',
@@ -49,13 +45,8 @@ export async function registerForPush(
             });
         }
 
-        let { status } = await Notifications.getPermissionsAsync();
-
-        if (status !== 'granted') {
-            status = (await Notifications.requestPermissionsAsync()).status;
-        }
-
-        if (status !== 'granted') {
+        // Asked for by the sheet at the start, not here.
+        if (!(await isAllowed('notifications'))) {
             return null;
         }
 

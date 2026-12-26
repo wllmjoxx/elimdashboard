@@ -29,6 +29,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppConfig } from '@/lib/config';
 
+import { EmptyArt } from './empty-art';
 import { GlassBackdrop, GlassPane, glassShadow } from './glass';
 // Written by `npm run logo`: the ground the logo was made for.
 import ground from '../../assets/icon-ground.json';
@@ -1099,7 +1100,7 @@ export function Select<T extends string>({
 
             <Sheet open={open} onClose={() => setOpen(false)} title={label}>
                 {options.length === 0 ? (
-                    <Empty>{empty}</Empty>
+                    <Empty small>{empty}</Empty>
                 ) : (
                     <View
                         style={{
@@ -1231,9 +1232,12 @@ export function ErrorState({
 export function Empty({
     children,
     icon = 'file-tray-outline',
+    small,
 }: {
     children: ReactNode;
     icon?: keyof typeof Ionicons.glyphMap;
+    /** Inside a short list or a sheet: only the words. */
+    small?: boolean;
 }) {
     const c = usePalette();
 
@@ -1245,18 +1249,7 @@ export function Empty({
                 gap: space.md,
             }}
         >
-            <View
-                style={{
-                    width: 56,
-                    height: 56,
-                    borderRadius: 28,
-                    backgroundColor: c.fill,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                }}
-            >
-                <Ionicons name={icon} size={24} color={c.muted} />
-            </View>
+            {small ? null : <EmptyArt icon={icon} />}
             <Text
                 style={{
                     ...sf.body,

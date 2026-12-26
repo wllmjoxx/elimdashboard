@@ -42,6 +42,10 @@ export function longDate(key: string): string {
     );
 }
 
+export function monthName(key: string): string {
+    return MONTHS[Number(key.slice(5, 7)) - 1] ?? '';
+}
+
 export function shortDate(key: string): string {
     const [year, month, day] = key.split('-').map(Number);
 
@@ -59,6 +63,7 @@ export function Calendar({
     min,
     max,
     marks = [],
+    allowed,
     onChange,
 }: {
     from: string | null;
@@ -68,6 +73,8 @@ export function Calendar({
     max?: string;
     /** Days with a dot (services of the team). */
     marks?: string[];
+    /** Days that may be chosen (default: all between min and max). */
+    allowed?: (key: string) => boolean;
     onChange: (from: string, to: string) => void;
 }) {
     const c = usePalette();
@@ -277,7 +284,8 @@ export function Calendar({
                                         key <= end;
                                     const off =
                                         (!!min && key < min) ||
-                                        (!!max && key > max);
+                                        (!!max && key > max) ||
+                                        (!!allowed && !allowed(key));
 
                                     return (
                                         <Pressable
@@ -319,6 +327,9 @@ export function Calendar({
                                                 />
                                             ) : null}
                                             <View
+                                                // Android keeps square corners
+                                                // when a clear view gets a fill.
+                                                key={edge ? 'on' : 'off'}
                                                 style={{
                                                     width: 38,
                                                     height: 38,

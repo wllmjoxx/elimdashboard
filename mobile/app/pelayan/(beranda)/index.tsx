@@ -48,7 +48,7 @@ export default function ServiceHomeScreen() {
                 </Notice>
             ) : null}
             {data && data.teams.length === 0 ? (
-                <Empty>Anda belum tercatat di tim mana pun.</Empty>
+                <Empty icon="people-outline">Belum masuk tim mana pun</Empty>
             ) : null}
             {data && data.teams.length > 0 ? (
                 <MenuList title="Tim saya">

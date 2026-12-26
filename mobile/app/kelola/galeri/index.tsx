@@ -161,7 +161,7 @@ export default function GalleryAdmin() {
                 />
             ) : null}
             {list.data?.albums.length === 0 ? (
-                <Empty>Belum ada album.</Empty>
+                <Empty icon="images-outline">Belum ada album</Empty>
             ) : null}
             <View
                 style={{

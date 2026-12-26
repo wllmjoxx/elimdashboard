@@ -621,7 +621,7 @@ export default function RosterPage(props: Props) {
                                                     {need.people.length ===
                                                         0 && (
                                                         <span className="text-sm text-muted-foreground">
-                                                            Belum diisi
+                                                            Not assigned
                                                         </span>
                                                     )}
                                                 </div>

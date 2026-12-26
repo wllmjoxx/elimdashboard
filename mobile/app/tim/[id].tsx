@@ -24,10 +24,12 @@ import {
     MultiChips,
     Notice,
     Panel,
+    Pill,
     Screen,
     Segmented,
     Select,
 } from '@/components/ui';
+import { PERSON_INSET, PersonRow } from '@/components/person-row';
 import { Sheet } from '@/components/sheet';
 import { api, ApiError } from '@/lib/api';
 import type {
@@ -389,7 +391,7 @@ function Members({
                     </MenuList>
                 ) : null}
                 {found.data && !address && found.data.people.length === 0 ? (
-                    <Empty icon="search-outline">Tidak ada yang cocok</Empty>
+                    <Empty small>Tidak ada yang cocok</Empty>
                 ) : null}
                 {found.data?.more ? (
                     <Body muted size={13}>
@@ -404,6 +406,29 @@ function Members({
                 detail={managing?.levelLabel}
             >
                 {managing ? (
+                    <MenuList inset={space.lg}>
+                        <MenuItem title="Email" detail={managing.email} />
+                        {managing.role ? (
+                            <MenuItem
+                                title="Akses lanjutan"
+                                detail={`${managing.role.name}${managing.role.approved ? '' : ', belum disetujui'}`}
+                            />
+                        ) : null}
+                        {managing.status !== 'active' ? (
+                            <MenuItem
+                                title="Status"
+                                value={managing.statusLabel}
+                            />
+                        ) : null}
+                        {managing.tenure ? (
+                            <MenuItem
+                                title="Bergabung"
+                                value={managing.tenure}
+                            />
+                        ) : null}
+                    </MenuList>
+                ) : null}
+                {managing && (managing.canManage || managing.canResend) ? (
                     <MenuList>
                         {managing.canResend ? (
                             <MenuItem
@@ -475,32 +500,24 @@ function Members({
                 <ErrorState error={update.error ?? remove.error} />
             ) : null}
             {team.members.length > 0 ? (
-                <MenuList inset={space.lg}>
+                <MenuList inset={PERSON_INSET}>
                     {team.members.map((member) => (
-                        <MenuItem
+                        <PersonRow
                             key={member.id}
-                            eyebrow={
-                                member.status === 'active'
-                                    ? member.levelLabel
-                                    : `${member.levelLabel} · ${member.statusLabel}`
+                            name={member.name ?? member.email}
+                            detail={
+                                member.status !== 'active'
+                                    ? member.statusLabel
+                                    : member.name
+                                      ? member.email
+                                      : undefined
                             }
-                            title={member.name ?? member.email}
-                            detail={[
-                                member.name ? member.email : null,
-                                member.role
-                                    ? `${member.role.name}${member.role.approved ? '' : ' (belum disetujui)'}`
-                                    : null,
-                                member.tenure
-                                    ? `Bergabung ${member.tenure} lalu`
-                                    : null,
-                            ]
-                                .filter(Boolean)
-                                .join(' · ')}
-                            onPress={
-                                member.canManage || member.canResend
-                                    ? () => setManaging(member)
-                                    : undefined
+                            detailTone={
+                                member.status === 'active' ? 'muted' : 'warn'
                             }
+                            badge={member.levelLabel}
+                            highlight={member.level !== 'member'}
+                            onPress={() => setManaging(member)}
                         />
                     ))}
                 </MenuList>
@@ -516,7 +533,6 @@ function Roles({
     team: TeamDetail;
     onDone: (text: string) => void;
 }) {
-    const c = usePalette();
     const [form, setForm] = useState<{
         role: TeamRoleRow | null;
         name: string;
@@ -620,22 +636,32 @@ function Roles({
                 <ErrorState error={review.error ?? remove.error} />
             ) : null}
             {team.roles.length === 0 ? (
-                <Empty>Belum ada akses lanjutan.</Empty>
+                <Empty icon="key-outline">Belum ada akses lanjutan</Empty>
             ) : null}
             {team.roles.map((role) => (
                 <Panel key={role.id}>
-                    <Label
-                        color={
-                            role.status === 'approved'
-                                ? c.success
-                                : role.status === 'pending'
-                                  ? c.gold
-                                  : c.cross
-                        }
+                    <View
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: space.md,
+                        }}
                     >
-                        {role.statusLabel}
-                    </Label>
-                    <Heading size={17}>{role.name}</Heading>
+                        <View style={{ flex: 1 }}>
+                            <Heading size={17}>{role.name}</Heading>
+                        </View>
+                        <Pill
+                            tone={
+                                role.status === 'approved'
+                                    ? 'success'
+                                    : role.status === 'pending'
+                                      ? 'flame'
+                                      : 'danger'
+                            }
+                        >
+                            {role.statusLabel}
+                        </Pill>
+                    </View>
                     <Body muted size={13}>
                         {role.abilityLabels.join(', ')}
                     </Body>
