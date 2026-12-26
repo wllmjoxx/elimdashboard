@@ -13,6 +13,7 @@ use App\Modules\Members\Notifications\RegistrationRejected;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -28,12 +29,14 @@ class MembersController extends Controller
     {
         Gate::authorize('viewAny', Member::class);
 
-        $status = MemberStatus::tryFrom((string) $request->query('status')) ?? MemberStatus::Pending;
-
         $counts = Member::query()->inCurrentChurch()
             ->selectRaw('status, count(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
+
+        // Opens on what waits for a decision, else on everyone.
+        $status = MemberStatus::tryFrom((string) $request->query('status'))
+            ?? (($counts[MemberStatus::Pending->value] ?? 0) > 0 ? MemberStatus::Pending : MemberStatus::Active);
 
         $members = Member::query()->inCurrentChurch()
             ->withStatus($status)
@@ -66,6 +69,8 @@ class MembersController extends Controller
                 'count' => (int) ($counts[$item->value] ?? 0),
             ], MemberStatus::cases()),
             'members' => $members,
+            // "Peran" beside the statuses; the list itself comes from Teams.
+            'canAssignRoles' => Route::has('teams.people.index') && $request->user()->can('teams.manage'),
             'showChurch' => ! $current->restricts(),
             'flash' => $request->session()->get('status'),
         ]);

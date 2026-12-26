@@ -9,6 +9,8 @@ namespace App\Modules\Core\Enums;
 enum Role: string
 {
     case Superadmin = 'superadmin';
+    /** Knows of, and decides about, every team of the branch. */
+    case Pastor = 'pastor';
     case Admin = 'admin';
     case PrayerTeam = 'prayer-team';
     case Servant = 'servant';
@@ -18,6 +20,7 @@ enum Role: string
     {
         return match ($this) {
             self::Superadmin => 'Superadmin',
+            self::Pastor => 'Gembala',
             self::Admin => 'Admin',
             self::PrayerTeam => 'Tim Doa',
             self::Servant => 'Pelayan',

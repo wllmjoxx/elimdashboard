@@ -18,6 +18,7 @@ class CoreSeeder extends Seeder
      */
     private const ACCOUNTS = [
         'test@example.com' => ['Test User', Role::Superadmin],
+        'gembala@example.com' => ['Gembala Elim', Role::Pastor],
         'admin@example.com' => ['Admin Elim', Role::Admin],
         'doa@example.com' => ['Tim Doa Elim', Role::PrayerTeam],
         'pelayan@example.com' => ['Pelayan Elim', Role::Servant],

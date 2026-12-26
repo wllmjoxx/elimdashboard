@@ -13,6 +13,7 @@ use App\Modules\Teams\Models\Team;
 use App\Modules\Teams\Models\TeamMember;
 use App\Modules\Teams\Models\TeamRole;
 use App\Modules\Teams\Notifications\AddedToTeam;
+use App\Modules\Teams\Notifications\TeamAccessChanged;
 use App\Modules\Teams\Notifications\TeamInvitation;
 use App\Modules\Teams\Notifications\TeamRoleReviewed;
 use App\Modules\Teams\Notifications\TeamRoleSubmitted;
@@ -207,6 +208,7 @@ class TeamsModuleTest extends TeamsTestCase
     public function test_custom_roles_need_coordinator_approval(): void
     {
         Notification::fake();
+        $super = $this->user(Role::Superadmin);
         $coordinator = $this->serving(TeamLevel::Coordinator);
         $leader = $this->serving(TeamLevel::Leader);
         $member = $this->serving(TeamLevel::Member);
@@ -218,6 +220,9 @@ class TeamsModuleTest extends TeamsTestCase
         $role = TeamRole::query()->firstOrFail();
         $this->assertSame(TeamRoleStatus::Pending, $role->status);
         Notification::assertSentTo(Member::query()->findOrFail($coordinator->id), TeamRoleSubmitted::class);
+        // Superadmins always hear about it; the asker does not.
+        Notification::assertSentTo($super, TeamAccessChanged::class, fn (TeamAccessChanged $n) => str_contains($n->text, 'Koordinator Jadwal'));
+        Notification::assertNotSentTo($leader, TeamAccessChanged::class);
 
         // Holding a pending role gives nothing yet.
         TeamMember::query()->where('user_id', $member->id)->update(['team_role_id' => $role->id]);
@@ -308,5 +313,20 @@ class TeamsModuleTest extends TeamsTestCase
                 ->where('servant.teams.0.name', 'Multimedia')
                 ->where('servant.teams.0.level', 'Pengurus')
                 ->where('servant.teams.0.tenure', '2 tahun 3 bulan'));
+    }
+
+    public function test_superadmins_hear_about_a_changed_level(): void
+    {
+        Notification::fake();
+        $super = $this->user(Role::Superadmin);
+        $coordinator = $this->serving(TeamLevel::Coordinator);
+        $this->serving(TeamLevel::Member);
+        $member = TeamMember::query()->where('level', TeamLevel::Member->value)->sole();
+        $url = route('teams.members.update', [$this->team, $member]);
+
+        $this->actingAs($coordinator)->put($url, ['level' => 'member'])->assertSessionHasNoErrors();
+        Notification::assertNotSentTo($super, TeamAccessChanged::class);
+        $this->put($url, ['level' => 'officer'])->assertSessionHasNoErrors();
+        Notification::assertSentTo($super, TeamAccessChanged::class, fn (TeamAccessChanged $n) => str_contains($n->text, 'dari Anggota menjadi Pengurus'));
     }
 }

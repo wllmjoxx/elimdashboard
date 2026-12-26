@@ -12,6 +12,7 @@ use App\Modules\Teams\Models\Team;
 use App\Modules\Teams\Models\TeamDivision;
 use App\Modules\Teams\Models\TeamMember;
 use App\Modules\Teams\Support\TeamInvites;
+use App\Modules\Teams\Support\TeamOversight;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -71,7 +72,15 @@ class TeamsController extends Controller
 
     public function updateDivision(Request $request, TeamDivision $division): RedirectResponse
     {
+        $before = $division->head_user_id;
         $division->update($this->validateDivision($request));
+
+        if ($division->head_user_id !== $before) {
+            $head = $division->head()->first();
+            TeamOversight::tell(null, $division->church_id, $request->user(), 'Kepala Bidang diubah', $head === null
+                ? "{$request->user()->name} mengosongkan Kepala Bidang {$division->name}."
+                : "{$request->user()->name} menjadikan {$head->name} Kepala Bidang {$division->name}.");
+        }
 
         AuditLog::record('teams.division.updated', $division);
 

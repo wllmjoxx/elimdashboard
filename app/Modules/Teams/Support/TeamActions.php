@@ -75,6 +75,10 @@ class TeamActions
         $invited = $added->where('status', TeamInvites::UNREGISTERED)->count();
         $skipped = count($results) - $added->count();
 
+        if ($added->isNotEmpty() && ($level !== TeamLevel::Member || $roleId !== null)) {
+            TeamOversight::tell($team, $team->church_id, $user, 'Pengurus baru', "{$user->name} menambahkan {$added->pluck('email')->implode(', ')} sebagai {$level->label()}.");
+        }
+
         $message = "{$added->count()} orang ditambahkan sebagai {$level->label()}.";
         $message .= $invited > 0 ? " {$invited} undangan pendaftaran dikirim." : '';
         $message .= $skipped > 0 ? " {$skipped} email dilewati." : '';
@@ -90,11 +94,17 @@ class TeamActions
         $level = TeamLevel::from($data['level']);
         $this->authorize($this->access->canManageMember($user, $team, $member) && $this->access->canAssign($user, $team, $level));
 
+        $before = [$member->level, $member->team_role_id];
         $member->forceFill([
             'level' => $level,
             'team_role_id' => $this->roleId($team, $data['team_role_id'] ?? null),
             'joined_at' => $data['joined_at'] ?? $member->joined_at,
         ])->save();
+
+        if ($before !== [$level, $member->team_role_id]) {
+            $role = $member->team_role_id === null ? null : $team->roles()->find($member->team_role_id)?->name;
+            TeamOversight::tell($team, $team->church_id, $user, 'Peran diubah', "{$user->name} mengubah peran ".($member->user?->name ?? $member->email)." dari {$before[0]->label()} menjadi {$level->label()}".($role !== null ? " dengan akses lanjutan \"{$role}\"" : '').'.');
+        }
 
         AuditLog::record('teams.member.updated', $member, ['level' => $level->value, 'team_role_id' => $member->team_role_id]);
         $this->access->flush();
@@ -168,6 +178,7 @@ class TeamActions
 
         AuditLog::record('teams.role.deleted', $role, ['name' => $role->name]);
         $role->delete();
+        TeamOversight::tell($team, $team->church_id, $user, 'Akses dihapus', "{$user->name} menghapus akses lanjutan \"{$role->name}\".");
         $this->access->flush();
 
         return "Akses lanjutan \"{$role->name}\" dihapus.";
@@ -183,6 +194,7 @@ class TeamActions
         $team->settings = [...($team->settings ?? []), 'officer_abilities' => TeamAbility::values(TeamAbility::fromList($abilities))];
         $team->save();
 
+        TeamOversight::tell($team, $team->church_id, $user, 'Akses Pengurus diubah', "{$user->name} mengubah akses Pengurus menjadi: ".(implode(', ', array_map(fn (TeamAbility $ability) => $ability->label(), TeamAbility::fromList($abilities))) ?: 'tidak ada').'.');
         AuditLog::record('teams.officer_access.updated', $team, ['abilities' => $team->settings['officer_abilities']]);
         $this->access->flush();
 
