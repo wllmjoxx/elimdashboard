@@ -58,7 +58,11 @@ class TeamRoles
         AuditLog::record('teams.role.saved', $role, ['abilities' => $requested, 'status' => $role->status->value]);
 
         if (! $approver) {
-            Notification::send($this->approvers($team), new TeamRoleSubmitted($team, $role, $by->name));
+            $approvers = $this->approvers($team);
+            Notification::send($approvers, new TeamRoleSubmitted($team, $role, $by->name));
+            TeamOversight::tell($team, $team->church_id, $by, 'Pengajuan akses', "{$by->name} mengajukan akses lanjutan \"{$role->name}\" ({$this->labels($requested)}). Menunggu persetujuan Koordinator.", $approvers);
+        } else {
+            TeamOversight::tell($team, $team->church_id, $by, 'Akses diubah', "{$by->name} menyimpan akses lanjutan \"{$role->name}\" ({$this->labels($requested)}).");
         }
 
         $this->access->flush();
@@ -77,6 +81,8 @@ class TeamRoles
 
         AuditLog::record('teams.role.reviewed', $role, ['status' => $role->status->value]);
 
+        TeamOversight::tell($role->team, $role->team->church_id, $by, $approve ? 'Akses disetujui' : 'Akses ditolak', "{$by->name} ".($approve ? 'menyetujui' : 'menolak')." akses lanjutan \"{$role->name}\".".(filled($note) ? " Catatan: {$note}" : ''));
+
         $creator = $role->creator()->first();
 
         if ($creator !== null && $creator->id !== $by->id) {
@@ -84,6 +90,14 @@ class TeamRoles
         }
 
         $this->access->flush();
+    }
+
+    /**
+     * @param  list<string>  $abilities
+     */
+    private function labels(array $abilities): string
+    {
+        return implode(', ', array_map(fn (TeamAbility $ability) => $ability->label(), TeamAbility::fromList($abilities)));
     }
 
     /**

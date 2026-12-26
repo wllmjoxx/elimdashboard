@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Check, MessageSquareMore, Power, Users, X } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { PeopleRoles } from '@/modules/teams/people-roles';
 import {
     approve,
     index,
@@ -49,6 +50,7 @@ type Props = {
         total: number;
     };
     showChurch: boolean;
+    canAssignRoles: boolean;
 };
 
 type NoteAction = { kind: 'reject' | 'request-info'; member: Member };
@@ -157,7 +159,11 @@ export default function MembersIndex({
     statuses,
     members,
     showChurch,
+    canAssignRoles,
 }: Props) {
+    const { url } = usePage();
+    const [roles, setRoles] = useState(url.includes('status=peran'));
+    const managing = roles && canAssignRoles;
     const [noteAction, setNoteAction] = useState<NoteAction | null>(null);
 
     const post = (url: string, data: Record<string, string> = {}) =>
@@ -175,12 +181,16 @@ export default function MembersIndex({
                             key={item.value}
                             href={index.url({ query: { status: item.value } })}
                             preserveScroll
+                            preserveState
+                            onClick={() => setRoles(false)}
                             aria-current={
-                                item.value === status ? 'page' : undefined
+                                !managing && item.value === status
+                                    ? 'page'
+                                    : undefined
                             }
                             className={cn(
                                 'inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
-                                item.value === status
+                                !managing && item.value === status
                                     ? 'border-primary bg-primary text-primary-foreground'
                                     : 'hover:bg-muted',
                             )}
@@ -191,9 +201,26 @@ export default function MembersIndex({
                             </span>
                         </Link>
                     ))}
+                    {canAssignRoles && (
+                        <button
+                            type="button"
+                            aria-current={managing ? 'page' : undefined}
+                            onClick={() => setRoles(true)}
+                            className={cn(
+                                'inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
+                                managing
+                                    ? 'border-primary bg-primary text-primary-foreground'
+                                    : 'hover:bg-muted',
+                            )}
+                        >
+                            Peran
+                        </button>
+                    )}
                 </nav>
 
-                {members.data.length === 0 ? (
+                {managing ? (
+                    <PeopleRoles />
+                ) : members.data.length === 0 ? (
                     <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
                         Tidak ada akun dengan status ini.
                     </p>
@@ -387,7 +414,7 @@ export default function MembersIndex({
                     </div>
                 )}
 
-                {members.links.length > 3 && (
+                {!managing && members.links.length > 3 && (
                     <nav aria-label="Halaman" className="flex flex-wrap gap-1">
                         {members.links.map((link) =>
                             link.url ? (

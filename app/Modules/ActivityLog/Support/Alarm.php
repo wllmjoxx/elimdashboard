@@ -108,7 +108,7 @@ class Alarm
         $this->warn('access:'.sha1($actor->id.$name.$label), new SecurityAlert(
             'Akses Admin diberikan',
             "{$actor->name} memberi peran {$label} kepada {$name}.",
-            'Bila tidak dikenal, cabut perannya di Cabang & Akses.',
+            'Bila tidak dikenal, cabut perannya.',
             mail: true,
         ));
     }
