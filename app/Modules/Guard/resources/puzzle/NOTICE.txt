@@ -1,0 +1,3 @@
+Pictures from Noto Emoji, Copyright Google LLC, licensed under the Apache
+License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). Source:
+https://github.com/googlefonts/noto-emoji. Changed: scaled and put side by side.

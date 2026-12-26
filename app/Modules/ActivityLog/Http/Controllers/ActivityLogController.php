@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\ActivityLog\Support\Presenter;
 use App\Modules\Core\Models\AuditLog;
 use App\Modules\Core\Support\CurrentChurch;
+use App\Modules\Guard\Support\IpGuard;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -91,6 +92,10 @@ class ActivityLogController extends Controller
                 'failed' => $visible()->where('created_at', '>=', $since)->where('action', 'security.login_failed')->count(),
                 'security' => $count('security'),
             ],
+            // Marked, blocked and trusted addresses (Penjaga Situs).
+            'addresses' => fn () => $kind === 'security' && config('modules.guard.enabled') && $request->user()->can('guard.view')
+                ? app(IpGuard::class)->panel($request)
+                : null,
             'suspects' => $visible()
                 ->where('action', 'like', 'security.%')
                 ->where('created_at', '>=', now()->subWeek())
