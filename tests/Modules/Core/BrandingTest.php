@@ -40,6 +40,29 @@ class BrandingTest extends TestCase
         return $this->actingAs($this->admin)->post(route('core.branding.update', $church), $data);
     }
 
+    public function test_the_app_hears_whether_the_logo_needs_a_dark_ground(): void
+    {
+        $church = Church::default();
+        $picture = function (int $red, int $green, int $blue): string {
+            $image = imagecreatetruecolor(80, 80);
+            imagefill($image, 0, 0, (int) imagecolorallocate($image, $red, $green, $blue));
+            ob_start();
+            imagepng($image);
+
+            return (string) ob_get_clean();
+        };
+
+        $this->getJson('/api/v1/config')->assertOk()->assertJsonPath('logoUrl', null)->assertJsonPath('logoIsLight', false);
+
+        Storage::disk('public')->put('logos/putih.png', $picture(255, 255, 255));
+        $church->forceFill(['logo' => 'logos/putih.png'])->save();
+        $this->getJson('/api/v1/config')->assertOk()->assertJsonPath('logoIsLight', true);
+
+        Storage::disk('public')->put('logos/biru.png', $picture(20, 30, 120));
+        $church->forceFill(['logo' => 'logos/biru.png'])->save();
+        $this->getJson('/api/v1/config')->assertOk()->assertJsonPath('logoIsLight', false);
+    }
+
     public function test_admin_sets_the_logo_and_tab_icon_of_their_branch(): void
     {
         $this->upload($this->elim, [

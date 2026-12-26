@@ -27,9 +27,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useAppConfig } from '@/lib/config';
+import { useLogo } from '@/lib/logo';
 
 import { EmptyArt } from './empty-art';
+import { LogoLoader } from './logo-loader';
 import { GlassBackdrop, GlassPane, glassShadow } from './glass';
 // Written by `npm run logo`: the ground the logo was made for.
 import ground from '../../assets/icon-ground.json';
@@ -530,10 +531,7 @@ export function FlameMark({
     /** On a ground that is dark in either theme. */
     onDark?: boolean;
 }) {
-    const c = usePalette();
-    const logo = useAppConfig().data?.logoUrl;
-    const forDark = ground.color !== '#ffffff';
-    const tile = forDark !== (onDark || c.dark);
+    const { source, placeholder, tile } = useLogo(onDark);
     // Room around it, as on the launcher icon.
     const inner = tile ? Math.round(size * 0.66) : size;
 
@@ -545,13 +543,13 @@ export function FlameMark({
                 borderRadius: size * 0.26,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: tile ? ground.color : 'transparent',
+                backgroundColor: tile ?? 'transparent',
             }}
         >
             <Image
-                source={logo ?? require('../../assets/splash-icon.png')}
+                source={source}
                 // Until the picture is here, or without a connection.
-                placeholder={require('../../assets/splash-icon.png')}
+                placeholder={placeholder}
                 placeholderContentFit="contain"
                 style={{ width: inner, height: inner }}
                 contentFit="contain"
@@ -1202,11 +1200,9 @@ export function Notice({
 }
 
 export function Loading() {
-    const c = usePalette();
-
     return (
         <View style={{ padding: space.xxl, alignItems: 'center' }}>
-            <ActivityIndicator size="large" color={c.flame} />
+            <LogoLoader />
         </View>
     );
 }
