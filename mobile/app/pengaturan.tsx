@@ -7,12 +7,19 @@ import {
     Body,
     Button,
     Heading,
+    Label,
     MenuItem,
     MenuList,
     Panel,
     Screen,
+    Segmented,
 } from '@/components/ui';
 import { API_URL } from '@/lib/api';
+import {
+    type AppearanceChoice,
+    chooseAppearance,
+    useAppearanceChoice,
+} from '@/lib/appearance';
 import { useServiceHome } from '@/lib/portal';
 import { useSession } from '@/lib/session';
 import { space } from '@/theme';
@@ -24,6 +31,7 @@ import { space } from '@/theme';
 export default function SettingsScreen() {
     const { user, signOut } = useSession();
     const home = useServiceHome();
+    const appearance = useAppearanceChoice();
     const serves = home.data?.portals.some((p) => p.key === 'pelayanan');
 
     const leave = () =>
@@ -98,11 +106,23 @@ export default function SettingsScreen() {
                 </MenuList>
             ) : null}
 
+            <Panel style={{ gap: space.md }}>
+                <Label>Tampilan</Label>
+                <Segmented<AppearanceChoice>
+                    options={[
+                        { value: 'auto', label: 'Otomatis' },
+                        { value: 'light', label: 'Terang' },
+                        { value: 'dark', label: 'Gelap' },
+                    ]}
+                    value={appearance}
+                    onChange={chooseAppearance}
+                />
+            </Panel>
+
             <MenuList title="Aplikasi">
                 <MenuItem
                     icon="notifications-outline"
                     title="Atur notifikasi"
-
                     onPress={() => router.push('/notifikasi')}
                 />
                 <MenuItem
