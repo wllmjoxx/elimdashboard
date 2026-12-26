@@ -38,7 +38,7 @@ class ApprovalTest extends TestCase
 
         // Never asks real mail servers.
         $this->mock(EmailCheck::class)->shouldReceive('check')->andReturnUsing(fn (string $email) => str_starts_with($email, 'salah')
-            ? ['state' => EmailCheck::MISSING, 'message' => 'Email ini tidak ada. Periksa ejaannya.']
+            ? ['state' => EmailCheck::MISSING, 'message' => 'Email ini tidak ada. Periksa kembali.']
             : ['state' => EmailCheck::UNKNOWN, 'message' => 'Belum bisa dipastikan.']);
 
         $this->elim = Church::query()->create(['name' => 'GGP Elim', 'slug' => 'ggp-elim']);
@@ -187,7 +187,7 @@ class ApprovalTest extends TestCase
         $this->actingAs($admin)->postJson(route('members.invite.check'), ['email' => 'salah@example.com'])->assertJsonPath('state', 'missing');
         $this->postJson(route('members.invite.check'), ['email' => $admin->email])->assertJsonPath('message', 'Email ini sudah terdaftar.');
         $this->post(route('members.invite.store'), ['name' => 'Oma Ruth', 'email' => 'salah@example.com'])
-            ->assertSessionHasErrors(['email' => 'Email ini tidak ada. Periksa ejaannya.']);
+            ->assertSessionHasErrors(['email' => 'Email ini tidak ada. Periksa kembali.']);
         Notification::assertNothingSent();
     }
 

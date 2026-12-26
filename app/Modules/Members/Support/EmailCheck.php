@@ -43,16 +43,16 @@ class EmailCheck
         $hosts = $this->hosts($domain);
 
         if ($hosts === []) {
-            return $this->answer(self::MISSING, "Domain {$domain} tidak bisa menerima email. Periksa ejaannya.");
+            return $this->answer(self::MISSING, "Domain {$domain} tidak bisa menerima email. Periksa kembali.");
         }
 
         return match ($hosts === null ? null : $this->accepts($hosts[0], $email)) {
             true => $this->answer(self::EXISTS, 'Email ditemukan.'),
-            false => $this->answer(self::MISSING, 'Email ini tidak ada. Periksa ejaannya.'),
+            false => $this->answer(self::MISSING, 'Email ini tidak ada. Periksa kembali.'),
             // Only a hint: a domain that looks alike can be real.
             null => $this->answer(self::UNKNOWN, ($meant = $this->meant($domain)) !== null
                 ? "Mungkin maksudnya {$meant}?"
-                : 'Belum bisa dipastikan. Periksa lagi ejaannya.'),
+                : 'Belum bisa dipastikan. Periksa kembali.'),
         };
     }
 
