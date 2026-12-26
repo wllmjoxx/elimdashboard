@@ -149,7 +149,11 @@ export default function ScheduleAdmin() {
                 }}
             />
             {message ? <Notice tone="success">{message}</Notice> : null}
-            {failure ? <Notice tone="error">{failure}</Notice> : null}
+            {failure ? (
+                <Notice tone="error" island>
+                    {failure}
+                </Notice>
+            ) : null}
 
             {form ? (
                 <Panel>

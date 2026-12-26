@@ -99,7 +99,11 @@ export default function DevotionalsAdmin() {
                 onChange={setTab}
             />
             {message ? <Notice tone="success">{message}</Notice> : null}
-            {failure ? <Notice tone="error">{failure}</Notice> : null}
+            {failure ? (
+                <Notice tone="error" island>
+                    {failure}
+                </Notice>
+            ) : null}
             {list.isPending ? <Loading /> : null}
             {list.isError ? (
                 <ErrorState

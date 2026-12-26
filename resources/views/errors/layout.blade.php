@@ -97,7 +97,7 @@
         </div>
 
         <p class="text-xs text-band-muted" style="font-size:.75rem;opacity:.6;">
-            Gereja Gerakan Pentakosta Jemaat Elim Ciputat
+            Gereja Gerakan Pentakosta Elim Ciputat - Rumah Kasih Karunia
         </p>
     </main>
     <script nonce="{{ Vite::cspNonce() }}">

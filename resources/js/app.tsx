@@ -1,5 +1,5 @@
 import { createInertiaApp, router } from '@inertiajs/react';
-import { Toaster } from '@/components/ui/sonner';
+import { AskDialog } from '@/components/ask-dialog';
 import { UploadTray } from '@/components/upload-tray';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
@@ -7,7 +7,9 @@ import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import PublicLayout from '@/layouts/public-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { showInIsland } from '@/lib/island';
 import { countVisits } from '@/modules/analytics/tracker';
+import type { FlashToast } from '@/types/ui';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -33,7 +35,7 @@ void createInertiaApp({
         return (
             <TooltipProvider delayDuration={0}>
                 {app}
-                <Toaster />
+                <AskDialog />
                 <UploadTray />
             </TooltipProvider>
         );
@@ -41,6 +43,15 @@ void createInertiaApp({
     progress: {
         color: '#4B5563',
     },
+});
+
+// Inertia::flash('toast', ...) shows in the island, like every feedback.
+router.on('flash', (event) => {
+    const data = event.detail.flash.toast as FlashToast | undefined;
+
+    if (data) {
+        showInIsland(data.message, data.type);
+    }
 });
 
 // An error while moving between pages (404, 403, 500, an expired session

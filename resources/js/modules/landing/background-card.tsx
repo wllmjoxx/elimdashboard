@@ -7,6 +7,7 @@ import InputError from '@/components/input-error';
 import { SectionHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { ask } from '@/lib/ask';
 
 export type SectionBackgroundData = {
     url: string | null;
@@ -61,10 +62,9 @@ export function BackgroundCard({
     const [open, setOpen] = useState(false);
     const url = `/admin/landing/sections/${sectionKey}/latar`;
 
-    const remove = () =>
-        window.confirm(
-            'Hapus gambar latar? Bagian ini kembali ke latar hitam.',
-        ) && router.delete(url, { preserveScroll: true });
+    const remove = async () =>
+        (await ask('Hapus gambar latar? Bagian ini kembali ke latar hitam.')) &&
+        router.delete(url, { preserveScroll: true });
 
     return (
         <section className="flex flex-col gap-4 panel p-5">

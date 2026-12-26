@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import type { Option, PrayerRow, Week } from '@/modules/prayer/types';
 import { formatSentAt } from '@/modules/prayer/types';
 import { destroy, index, print, status as statusRoute } from '@/routes/prayer';
+import { ask } from '@/lib/ask';
 
 type Row = PrayerRow & { can: { mark: boolean; delete: boolean } };
 
@@ -60,9 +61,9 @@ export default function PrayerIndex({
             { preserveScroll: true },
         );
 
-    const remove = (row: Row) => {
+    const remove = async (row: Row) => {
         if (
-            window.confirm(
+            await ask(
                 `Hapus pokok doa dari ${row.fullName}? Tindakan ini tidak dapat dibatalkan.`,
             )
         ) {

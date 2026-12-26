@@ -115,11 +115,7 @@ export default function PrayerScreen() {
                 minggu. Isi pokok doa dijaga kerahasiaannya.
             </Body>
 
-            {sent ? (
-                <Notice tone="success" stay>
-                    {sent}
-                </Notice>
-            ) : null}
+            {sent ? <Notice tone="success">{sent}</Notice> : null}
             {user &&
             form.data?.remaining !== null &&
             form.data?.remaining !== undefined ? (
@@ -198,7 +194,9 @@ export default function PrayerScreen() {
                 <Captcha siteKey={siteKey} onToken={setCaptcha} />
             ) : null}
             {error && !Object.keys(error.errors).length ? (
-                <Notice tone="error">{error.message}</Notice>
+                <Notice tone="error" island>
+                    {error.message}
+                </Notice>
             ) : null}
             {error?.field('captcha_token') ? (
                 <Notice tone="error">{error.field('captcha_token')}</Notice>

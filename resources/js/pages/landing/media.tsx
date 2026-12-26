@@ -44,6 +44,7 @@ import {
     store,
     update as videoUpdate,
 } from '@/routes/landing/videos';
+import { ask } from '@/lib/ask';
 
 type Video = {
     id: number;
@@ -182,12 +183,12 @@ function LiveCard({ live }: { live: Live }) {
     }, [form.data.url]);
     const preview = youtubePreview(previewUrl);
 
-    const removeChannel = () =>
-        window.confirm(
+    const removeChannel = async () =>
+        (await ask(
             live.mode === 'auto'
                 ? 'Hapus channel YouTube? Deteksi otomatis berhenti dan live dari channel ini hilang dari beranda.'
                 : 'Hapus channel YouTube yang tersimpan?',
-        ) &&
+        )) &&
         router.delete(liveDestroy.url(), {
             preserveScroll: true,
             onSuccess: () => {
@@ -199,10 +200,10 @@ function LiveCard({ live }: { live: Live }) {
             },
         });
 
-    const remove = () =>
-        window.confirm(
+    const remove = async () =>
+        (await ask(
             'Hapus live dari beranda? Tautan dan judulnya ikut dihapus.',
-        ) &&
+        )) &&
         router.put(
             liveUpdate.url(),
             // Manual, or the channel check would bring the live back.
@@ -630,9 +631,9 @@ function VideosCard({
                                         type="button"
                                         size="icon"
                                         variant="ghost"
-                                        onClick={() => {
+                                        onClick={async () => {
                                             if (
-                                                window.confirm(
+                                                await ask(
                                                     'Hapus video ini? File-nya ikut terhapus.',
                                                 )
                                             ) {

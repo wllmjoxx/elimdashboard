@@ -207,7 +207,11 @@ export default function RosterBuilder() {
                 onNext={() => setMonth(r.next)}
             />
             {message ? <Notice tone="success">{message}</Notice> : null}
-            {failure && !form ? <Notice tone="error">{failure}</Notice> : null}
+            {failure && !(form && formError) ? (
+                <Notice tone="error" island>
+                    {failure}
+                </Notice>
+            ) : null}
             {warnings.map((w) => (
                 <Notice key={w}>{w}</Notice>
             ))}
@@ -560,7 +564,10 @@ export default function RosterBuilder() {
 
             <Sheet
                 open={!!form}
-                onClose={() => setForm(null)}
+                onClose={() => {
+                    setFailure(null);
+                    setForm(null);
+                }}
                 title={form?.id ? 'Ubah ibadah' : 'Ibadah khusus'}
                 footer={
                     <Button
@@ -590,9 +597,6 @@ export default function RosterBuilder() {
             >
                 {form ? (
                     <>
-                        {failure && !formError ? (
-                            <Notice tone="error">{failure}</Notice>
-                        ) : null}
                         <Field
                             label="Nama"
                             placeholder="mis. Ibadah Natal"

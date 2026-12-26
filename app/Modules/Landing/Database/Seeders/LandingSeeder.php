@@ -61,7 +61,7 @@ class LandingSeeder extends Seeder
                     [
                         'eyebrow' => 'Selamat datang',
                         'title' => 'Rumah Kasih Karunia',
-                        'text' => 'Gereja Gerakan Pentakosta Jemaat Elim Ciputat. Mari beribadah dan bertumbuh bersama kami.',
+                        'text' => 'Gereja Gerakan Pentakosta Elim Ciputat - Rumah Kasih Karunia. Mari beribadah dan bertumbuh bersama kami.',
                     ],
                     [
                         'eyebrow' => 'Ibadah Raya',

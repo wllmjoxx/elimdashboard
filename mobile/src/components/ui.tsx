@@ -1131,27 +1131,26 @@ export function Select<T extends string>({
 
 /**
  * A note on the page. Good news ("Tersimpan.") comes up in the island at
- * the top instead; `stay` keeps it on the page too, where it is the answer
- * someone waits for.
+ * the top instead, and so does an action that failed (`island`). What is
+ * wrong with one field stays on the page, next to it.
  */
 export function Notice({
     children,
     tone = 'info',
-    stay = false,
+    island = tone === 'success',
 }: {
     children: ReactNode;
     tone?: 'info' | 'success' | 'error';
-    stay?: boolean;
+    island?: boolean;
 }) {
     const c = usePalette();
-    const news =
-        tone === 'success' && typeof children === 'string' ? children : null;
+    const news = island && typeof children === 'string' ? children : null;
 
     useEffect(() => {
-        if (news) showInIsland(news);
-    }, [news]);
+        if (news) showInIsland(news, tone === 'error' ? 'error' : 'success');
+    }, [news, tone]);
 
-    if (news && !stay) return null;
+    if (news) return null;
 
     const color =
         tone === 'success'

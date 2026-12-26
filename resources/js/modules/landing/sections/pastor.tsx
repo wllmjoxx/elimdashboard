@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { publicButton } from '@/layouts/public-layout';
@@ -71,6 +72,9 @@ const socials: {
  */
 export function PastorSection({ content }: { content: PastorContent }) {
     const links = socials.filter((social) => content[social.key]);
+    const path = (url: string) => url.replace(/[?#].*$/, '');
+    // Not on the page it leads to: this section is on Beranda and Tentang.
+    const here = path(usePage().url) === path(content.more_href ?? '');
 
     return (
         <section
@@ -115,7 +119,7 @@ export function PastorSection({ content }: { content: PastorContent }) {
                         <p key={index}>{paragraph}</p>
                     ))}
                 </div>
-                {content.more_label && content.more_href && (
+                {content.more_label && content.more_href && !here && (
                     <div className="mt-9">
                         <SmartLink
                             href={content.more_href}

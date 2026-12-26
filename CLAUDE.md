@@ -38,7 +38,10 @@ this repo; follow CONTRIBUTING.md (Bahasa Indonesia) to avoid merge conflicts.
 - Feedback after an action on admin pages ("Tersimpan.") is
   `->with('status', '...')` in the controller, or `showInIsland()` from
   `resources/js/lib/island.ts`: it shows in the top bar (`Island`), on
-  admin and public pages. Do not add banners to pages.
+  every page, sign-in too. Do not add banners to pages. Before a delete:
+  `await ask('Hapus …?')` from `resources/js/lib/ask.ts`, never
+  `window.confirm`. In the app: `<Notice tone="error" island>` for a failed
+  action.
 - After a sizeable feature (routes, permissions, forms, uploads, API,
   personal data) run the `security-check` skill, or ask the user whether
   to. Merging and the zip follow the `release` skill; here the zip is

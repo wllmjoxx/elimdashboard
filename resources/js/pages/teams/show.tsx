@@ -42,6 +42,8 @@ import { formatDate } from '@/modules/teams/types';
 import { officerAccess } from '@/routes/teams';
 import * as members from '@/routes/teams/members';
 import * as roles from '@/routes/teams/roles';
+import { ask } from '@/lib/ask';
+import { showInIsland } from '@/lib/island';
 
 type Tab = 'anggota' | 'peran' | 'akses';
 
@@ -207,14 +209,18 @@ function MembersTab({
             {
                 preserveScroll: true,
                 onError: (errors) =>
-                    window.alert(errors.member ?? 'Gagal mengirim ulang.'),
+                    showInIsland(
+                        errors.member ?? 'Gagal mengirim ulang.',
+                        'error',
+                    ),
             },
         );
 
-    const remove = (member: TeamMemberRow) => {
+    const remove = async (member: TeamMemberRow) => {
         if (
-            window.confirm(
+            await ask(
                 `Keluarkan ${member.name ?? member.email} dari ${team.name}?`,
+                'Keluarkan',
             )
         ) {
             router.delete(members.destroy.url([team.id, member.id]), {
@@ -625,9 +631,9 @@ function RolesTab({ team }: { team: TeamDetail }) {
             { preserveScroll: true },
         );
 
-    const remove = (role: TeamRoleRow) => {
+    const remove = async (role: TeamRoleRow) => {
         if (
-            window.confirm(
+            await ask(
                 `Hapus akses "${role.name}"? Pemegangnya kehilangan akses ini.`,
             )
         ) {

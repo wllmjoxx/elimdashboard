@@ -979,87 +979,6 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
     background-color: rgb(0 0 0 / 0.18);
 }
 
-/* Notices: a clear glass capsule card that glides in from the right. The
-   text stays full black or white, so it reads over anything. */
-[data-sonner-toaster] {
-    --width: 23rem;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
-    gap: 0.75rem;
-    padding: 0.875rem 1.125rem 0.875rem 0.875rem;
-    border: 0;
-    border-radius: 1.5rem;
-    background: rgb(255 255 255 / 0.58);
-    color: #0b0b0d;
-    font-family: inherit;
-    font-size: 0.9375rem;
-    line-height: 1.4;
-    box-shadow:
-        inset 0 1.5px 1px rgb(255 255 255 / 0.95),
-        inset 0 0 0 1px rgb(255 255 255 / 0.5),
-        inset 5px 6px 12px -8px rgb(255 255 255 / 0.7),
-        0 18px 50px -14px rgb(20 20 40 / 0.35),
-        0 0 1px rgb(20 20 40 / 0.35);
-    -webkit-backdrop-filter: blur(18px) saturate(190%);
-    backdrop-filter: blur(18px) saturate(190%);
-    transition:
-        transform 550ms cubic-bezier(0.22, 1.1, 0.36, 1),
-        opacity 350ms ease,
-        height 400ms ease;
-}
-
-.dark [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
-    background: rgb(44 44 50 / 0.6);
-    color: #ffffff;
-    box-shadow:
-        inset 0 1.5px 1px rgb(255 255 255 / 0.34),
-        inset 0 0 0 1px rgb(255 255 255 / 0.13),
-        0 18px 50px -14px rgb(0 0 0 / 0.75);
-}
-
-[data-sonner-toaster][data-x-position='right']
-    [data-sonner-toast][data-styled='true'][data-mounted='false'] {
-    --y: translateX(110%) scale(0.94);
-}
-
-[data-sonner-toaster] [data-sonner-toast] [data-title] {
-    font-weight: 600;
-    text-wrap: pretty;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-icon] {
-    display: grid;
-    width: 2.25rem;
-    height: 2.25rem;
-    margin: 0;
-    flex-shrink: 0;
-    place-content: center;
-    place-items: center;
-    border-radius: 999px;
-    background: linear-gradient(135deg, #fb923c, #ea580c);
-    color: #ffffff;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-icon] svg {
-    margin: 0;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-type='success'] [data-icon] {
-    background: linear-gradient(135deg, #34d399, #059669);
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-type='error'] [data-icon] {
-    background: linear-gradient(135deg, #f87171, #dc2626);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-    [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
-        background: var(--popover);
-        color: var(--popover-foreground);
-    }
-}
-
 /* Empty pages of the public site (empty-scene.tsx). Everything that moves
    does so by transform and opacity alone: no blur or shadow is redrawn. */
 .empty-scene .empty-card {
@@ -1379,22 +1298,121 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
     }
 }
 
-/* The public header is 72px high from here on: still in its very middle. */
+/*
+ * On the public site the bar waits on the lower line of the header, blunt
+ * side up. A message rises from there; the menu fades out for it and comes
+ * back when it sinks.
+ */
+[data-island-rises] .island-place {
+    top: 6px;
+    height: 58px;
+    --island-rise: 6px;
+}
+
+[data-island-rises] .island-bar,
+[data-island-edge] .island-bar {
+    width: 5rem;
+    border-radius: 0 0 5px 5px;
+}
+
+[data-island-rises] .island-bar {
+    top: calc(100% - 5px);
+    border-radius: 5px 5px 0 0;
+}
+
+/* The message starts and ends as this bar. */
+[data-island-rises] .island-bar:not(:last-child),
+[data-island-edge] .island-bar:not(:last-child) {
+    opacity: 0;
+}
+
+[data-island-rises] .island-glass {
+    transform-origin: bottom center;
+}
+
 @media (width >= 40rem) {
-    [data-public-site] .island-place {
+    [data-island-rises] .island-place {
         top: 10px;
+        height: 62px;
+        --island-rise: 10px;
     }
 }
 
-/* On the public site the menu lies in the middle. */
-[data-public-site] [data-island-room] > :not(.island-place) {
-    transition: opacity 500ms ease;
+[data-island-rises] .island-yields,
+.public-row {
+    transition:
+        opacity 420ms ease,
+        transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-island-rises][data-island] .island-yields {
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
 }
 
 @media (width < 40rem) {
-    [data-public-site] [data-island] > :not(.island-place) {
-        opacity: 0.12;
+    [data-island-rises][data-island] .public-row {
+        opacity: 0;
+        transform: translateY(-6px);
+        pointer-events: none;
     }
+}
+
+/* A verse under the menu (use-verse.ts): the header makes room for it and
+   its black bar goes along. */
+.public-bar {
+    --bar-height: 4rem;
+    height: calc(var(--bar-height) + var(--verse-room, 0px));
+    transition:
+        height 560ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 300ms ease;
+}
+
+.public-verse {
+    top: var(--bar-height);
+    margin-top: -4px;
+    opacity: 0;
+    transform: translateY(-8px);
+    pointer-events: none;
+    transition:
+        opacity 220ms ease,
+        transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-verse] .public-verse {
+    opacity: 1;
+    transform: none;
+    transition-delay: 120ms, 40ms;
+}
+
+[data-island-rises] .island-bar {
+    transform: translateY(var(--verse-room, 0px));
+    transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (width >= 40rem) {
+    .public-bar {
+        --bar-height: 72px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .public-bar,
+    .public-verse,
+    [data-island-rises] .island-bar {
+        transition-duration: 1ms;
+    }
+}
+
+/* Sign-in pages have no header: it comes out of the edge of the screen. */
+[data-island-edge] .island-place {
+    top: 0;
+}
+
+[data-island-edge] .island {
+    margin-top: 10px;
+    --island-rise: -10px;
 }
 
 /*
@@ -1517,13 +1535,15 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
 /* As flat as the waiting bar (island.tsx). */
 @keyframes island-in {
     from {
-        transform: scale(var(--island-from, 0.4), var(--island-flat, 0.096));
+        transform: translateY(var(--island-rise, 0))
+            scale(var(--island-from, 0.4), var(--island-flat, 0.096));
     }
 }
 
 @keyframes island-out {
     to {
-        transform: scale(var(--island-from, 0.4), var(--island-flat, 0.096));
+        transform: translateY(var(--island-rise, 0))
+            scale(var(--island-from, 0.4), var(--island-flat, 0.096));
     }
 }
 

@@ -33,6 +33,7 @@ import {
     moderate,
     update,
 } from '@/routes/testimonies';
+import { ask } from '@/lib/ask';
 
 type Status = 'pending' | 'revision' | 'approved' | 'rejected';
 
@@ -418,9 +419,9 @@ export default function TestimoniesIndex({
                                         variant="ghost"
                                         className="ml-auto"
                                         aria-label={`Hapus ${row.title}`}
-                                        onClick={() => {
+                                        onClick={async () => {
                                             if (
-                                                window.confirm(
+                                                await ask(
                                                     `Hapus kesaksian "${row.title}"?`,
                                                 )
                                             ) {

@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { Button, Field, Notice, Select } from '@/components/ui';
+import { Button, Empty, Field, Notice, Select } from '@/components/ui';
 import { SideBySide, SignInCard } from '@/components/ember';
 import { api, ApiError } from '@/lib/api';
 import { useAppConfig } from '@/lib/config';
@@ -42,9 +42,9 @@ export default function RegisterScreen() {
     if (register.isSuccess) {
         return (
             <SignInCard title="Pendaftaran terkirim">
-                <Notice tone="success" stay>
+                <Empty icon="checkmark-circle-outline">
                     {register.data.message}
-                </Notice>
+                </Empty>
                 <Button title="Kembali" onPress={() => router.back()} />
             </SignInCard>
         );
@@ -92,7 +92,9 @@ export default function RegisterScreen() {
                 </>
             ) : null}
             {error && !Object.keys(error.errors).length ? (
-                <Notice tone="error">{error.message}</Notice>
+                <Notice tone="error" island>
+                    {error.message}
+                </Notice>
             ) : null}
             <Button
                 title="Daftar"

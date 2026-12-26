@@ -4,6 +4,7 @@ import { EmptyState } from '@/components/empty-state';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import type { Site } from '@/modules/attendance/types';
+import { ask } from '@/lib/ask';
 
 type Props = {
     sites: Site[];
@@ -21,8 +22,8 @@ export default function AttendanceSites({ sites, currentIp }: Props) {
         </Button>
     );
 
-    const remove = (site: Site) =>
-        window.confirm(`Hapus lokasi ${site.name}?`) &&
+    const remove = async (site: Site) =>
+        (await ask(`Hapus lokasi ${site.name}?`)) &&
         router.delete(`/admin/absensi/${site.id}`, { preserveScroll: true });
 
     return (

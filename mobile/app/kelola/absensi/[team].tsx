@@ -147,7 +147,11 @@ export default function TeamAttendance() {
             </View>
 
             {message ? <Notice tone="success">{message}</Notice> : null}
-            {failure ? <Notice tone="error">{failure}</Notice> : null}
+            {failure ? (
+                <Notice tone="error" island>
+                    {failure}
+                </Notice>
+            ) : null}
 
             {fixing ? (
                 <Panel tone="sky">

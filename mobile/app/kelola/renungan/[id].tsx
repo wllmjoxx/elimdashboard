@@ -159,7 +159,9 @@ export default function DevotionalForm() {
                 <Notice>Admin meninjau renungan sebelum terbit.</Notice>
             )}
             {error && !Object.keys(error.errors).length ? (
-                <Notice tone="error">{error.message}</Notice>
+                <Notice tone="error" island>
+                    {error.message}
+                </Notice>
             ) : null}
             <Button title="Simpan" loading={busy} onPress={() => void save()} />
         </Screen>

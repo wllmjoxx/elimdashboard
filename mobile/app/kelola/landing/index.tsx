@@ -97,7 +97,11 @@ export default function LandingAdmin() {
                 />
             </MenuList>
 
-            {failure ? <Notice tone="error">{failure}</Notice> : null}
+            {failure ? (
+                <Notice tone="error" island>
+                    {failure}
+                </Notice>
+            ) : null}
             {message ? <Notice tone="success">{message}</Notice> : null}
             {list.isPending ? <Loading /> : null}
             {list.isError ? (

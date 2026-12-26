@@ -194,11 +194,6 @@ export default function MemberShow({ profile, options, can }: Props) {
                                     >
                                         Simpan
                                     </Button>
-                                    {form.recentlySuccessful && (
-                                        <p className="text-sm text-muted-foreground">
-                                            Tersimpan.
-                                        </p>
-                                    )}
                                 </div>
                             </form>
                         ) : (

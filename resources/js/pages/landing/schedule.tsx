@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { LandingAdminNav } from '@/modules/landing/admin-nav';
 import { destroy, store, update } from '@/routes/landing/schedule';
+import { ask } from '@/lib/ask';
 
 type Option = { value: string | number; label: string };
 
@@ -190,12 +191,8 @@ function ScheduleRow({
                         size="sm"
                         variant="ghost"
                         className="ml-auto"
-                        onClick={() => {
-                            if (
-                                window.confirm(
-                                    `Hapus jadwal "${schedule.name}"?`,
-                                )
-                            ) {
+                        onClick={async () => {
+                            if (await ask(`Hapus jadwal "${schedule.name}"?`)) {
                                 router.delete(destroy.url(schedule.id), {
                                     preserveScroll: true,
                                 });

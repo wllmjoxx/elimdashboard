@@ -28,8 +28,10 @@ import { space } from '@/theme';
 export default function DraftScreen() {
     const { team, bulan } = useLocalSearchParams<{
         team: string;
-        bulan: string;
+        bulan?: string;
     }>();
+    // Without a month the server takes this one.
+    const month = bulan ? `?bulan=${bulan}` : '';
     const queryClient = useQueryClient();
     const [show, setShow] = useState<'all' | 'check' | 'empty'>('all');
     const [editing, setEditing] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export default function DraftScreen() {
     const key = ['kelola', 'jadwal', team, bulan];
     const query = useQuery({
         queryKey: key,
-        queryFn: () => kelola<RosterData>(`/tim/${team}/jadwal?bulan=${bulan}`),
+        queryFn: () => kelola<RosterData>(`/tim/${team}/jadwal${month}`),
     });
     const data = query.data;
     const draft = data?.draft;
@@ -54,7 +56,7 @@ export default function DraftScreen() {
         setFailure(null);
 
         try {
-            await kelola<Saved>(`/tim/${team}/jadwal${path}?bulan=${bulan}`, {
+            await kelola<Saved>(`/tim/${team}/jadwal${path}${month}`, {
                 method,
                 body,
             });
@@ -148,7 +150,11 @@ export default function DraftScreen() {
                     ? 'Menyimpan…'
                     : `Tersimpan otomatis ${time}${draft.savedBy ? ` oleh ${draft.savedBy}` : ''}. Ketuk posisi untuk mengganti nama.`}
             </Body>
-            {failure ? <Notice tone="error">{failure}</Notice> : null}
+            {failure ? (
+                <Notice tone="error" island>
+                    {failure}
+                </Notice>
+            ) : null}
             {events.length === 0 ? (
                 <Empty icon="checkmark-circle-outline">
                     {show === 'check'

@@ -53,6 +53,7 @@ import type {
     Settings,
 } from '@/modules/schedules/types';
 import { dateLabel, teamUrl } from '@/modules/schedules/types';
+import { ask } from '@/lib/ask';
 
 type Member = {
     userId: number;
@@ -153,8 +154,8 @@ export default function RosterPage(props: Props) {
             {},
             { preserveScroll: true },
         );
-    const remove = (event: EventRow) =>
-        window.confirm(`Hapus ${event.name}, ${event.dateLabel}?`) &&
+    const remove = async (event: EventRow) =>
+        (await ask(`Hapus ${event.name}, ${event.dateLabel}?`)) &&
         router.delete(teamUrl(team.id, `/ibadah/${event.id}`), {
             preserveScroll: true,
         });
@@ -738,8 +739,8 @@ function EventDialog({
             },
         );
 
-    const removePosition = (p: PositionRow) =>
-        window.confirm(`Hapus posisi ${p.name} dari semua ibadah?`) &&
+    const removePosition = async (p: PositionRow) =>
+        (await ask(`Hapus posisi ${p.name} dari semua ibadah?`)) &&
         router.delete(`/pelayanan/tim/${teamId}/jadwal/posisi/${p.id}`, {
             preserveScroll: true,
             preserveState: true,
