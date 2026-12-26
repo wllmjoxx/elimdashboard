@@ -12,6 +12,7 @@ use App\Modules\Guard\Support\FileCheck;
 use App\Modules\Guard\Support\Guard;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -110,6 +111,14 @@ class GuardTest extends TestCase
         $this->travel(1)->minutes();
         $guard->beat();
         $this->assertSame('good', $lines()['cron']['state']);
+
+        // Mail nobody sends: the queue cron is missing.
+        config(['queue.default' => 'database']);
+        $this->assertSame('good', $lines()['queue']['state']);
+        DB::table('jobs')->insert(['queue' => 'default', 'payload' => '{}', 'attempts' => 0, 'available_at' => now()->subHour()->getTimestamp(), 'created_at' => now()->subHour()->getTimestamp()]);
+        $this->assertSame('bad', $lines()['queue']['state']);
+        $this->assertStringStartsWith('1 email dan notifikasi tertahan', $lines()['queue']['value']);
+        config(['queue.default' => 'sync']);
 
         $this->write('public/slot.html', 'judi');
         $this->post('/settings/cek-keamanan')->assertRedirect();

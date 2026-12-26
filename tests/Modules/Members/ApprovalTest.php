@@ -14,6 +14,7 @@ use App\Modules\Members\Notifications\RegistrationApproved;
 use App\Modules\Members\Notifications\RegistrationNeedsInfo;
 use App\Modules\Members\Notifications\RegistrationRejected;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -157,6 +158,18 @@ class ApprovalTest extends TestCase
         $this->post($link, ['password' => 'Rahasia-123-abc', 'password_confirmation' => 'Rahasia-123-abc'])->assertRedirect(route('dashboard'));
         $this->assertNotNull($member->fresh()->email_verified_at);
         $this->actingAs($admin)->post(route('members.invite.resend', $member))->assertSessionHasErrors('member');
+    }
+
+    public function test_an_invitation_that_cannot_be_sent_says_so(): void
+    {
+        Notification::swap(new ChannelManager($this->app));
+        config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1]);
+
+        $this->actingAs($this->staff(Role::Admin, $this->elim))
+            ->post(route('members.invite.store'), ['name' => 'Oma Ruth', 'email' => 'ruth@example.com'])
+            ->assertSessionHas('status', 'Akun Oma Ruth dibuat, tetapi emailnya gagal dikirim. Coba Kirim ulang undangan.');
+        $this->post(route('members.invite.resend', Member::query()->where('email', 'ruth@example.com')->sole()))
+            ->assertSessionHasErrors(['member' => 'Email gagal dikirim. Periksa pengaturan email di server, lalu coba lagi.']);
     }
 
     public function test_only_those_who_approve_may_invite(): void
