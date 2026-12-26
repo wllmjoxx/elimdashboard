@@ -30,16 +30,19 @@ class PeopleRoles
     public function rows(Collection $users, User $by): array
     {
         $manages = $by->can('teams.manage');
+        $super = $by->hasRole(Role::Superadmin->value);
+        $gives = array_map(fn (Role $role) => $role->value, $this->gives($by));
+        $locked = $super ? [] : $users->filter(fn (User $user) => $user->roles->contains('name', Role::Superadmin->value))->pluck('id')->all();
         $ids = $users->pluck('id')->all();
         $rows = array_fill_keys($ids, []);
-        $add = function (int $userId, string $role, string $label, ?int $target, ?string $where, bool $canRemove = true) use (&$rows, $manages, $by): void {
-            $rows[$userId][] = ['role' => $role, 'label' => $label, 'target' => $target, 'where' => $where, 'canRemove' => $canRemove && $manages && $userId !== $by->id];
+        $add = function (int $userId, string $role, string $label, ?int $target, ?string $where, bool $canRemove = true) use (&$rows, $manages, $locked, $by): void {
+            $rows[$userId][] = ['role' => $role, 'label' => $label, 'target' => $target, 'where' => $where, 'canRemove' => $canRemove && $manages && $userId !== $by->id && ! in_array($userId, $locked, true)];
         };
 
         foreach ($users as $user) {
             foreach (Role::cases() as $role) {
                 if ($role !== Role::Member && $user->roles->contains('name', $role->value)) {
-                    $add($user->id, $role->value, $role->label(), null, null, $role === Role::Pastor && $by->hasRole(Role::Superadmin->value));
+                    $add($user->id, $role->value, $role->label(), null, null, in_array($role->value, $gives, true));
                 }
             }
         }
@@ -99,6 +102,28 @@ class PeopleRoles
     }
 
     /**
+     * Superadmin makes Admins, both make Gembala. Superadmins themselves are
+     * made on the server.
+     *
+     * @return list<Role>
+     */
+    public function gives(User $by): array
+    {
+        return match (true) {
+            $by->hasRole(Role::Superadmin->value) => [Role::Admin, Role::Pastor],
+            $by->hasRole(Role::Admin->value) => [Role::Pastor],
+            default => [],
+        };
+    }
+
+    /** Nobody below a Superadmin changes what a Superadmin is. */
+    public function canChange(User $by, User $target): bool
+    {
+        return $by->can('teams.manage')
+            && ($by->hasRole(Role::Superadmin->value) || ! $target->hasRole(Role::Superadmin->value));
+    }
+
+    /**
      * Choices of the filter and of "Atur peran".
      *
      * @return array<string, mixed>
@@ -107,7 +132,8 @@ class PeopleRoles
     {
         return [
             'canAssign' => $by->can('teams.manage'),
-            'canPastor' => $by->hasRole(Role::Superadmin->value),
+            // Roles for the whole branch this person may give.
+            'gives' => array_map(fn (Role $role) => ['value' => $role->value, 'label' => $role->label()], $this->gives($by)),
             'teams' => $this->teams()->map(fn (Team $team) => ['id' => $team->id, 'name' => $team->name])->values(),
             'divisions' => TeamDivision::query()->with('head:id,name')->orderBy('name')->get()
                 ->map(fn (TeamDivision $division) => ['id' => $division->id, 'name' => $division->name, 'head' => $division->head?->name]),

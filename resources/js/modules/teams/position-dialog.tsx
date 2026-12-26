@@ -19,7 +19,8 @@ export type Position = {
 
 export type PositionOptions = {
     canAssign: boolean;
-    canPastor: boolean;
+    /** Roles for the whole branch this person may give. */
+    gives: { value: string; label: string }[];
     teams: { id: number; name: string }[];
     divisions: { id: number; name: string; head: string | null }[];
 };
@@ -70,6 +71,9 @@ export function PositionDialog({
     }>({ user_id: person.id, role: 'member', target: null });
     const errors = form.errors as Record<string, string | undefined>;
     const { role, target } = form.data;
+    // Admin and Gembala belong to no bidang or team.
+    const wholeBranch = (value: string) =>
+        options.gives.some((give) => give.value === value);
     const places = role === 'head' ? options.divisions : options.teams;
     const head =
         role === 'head' && options.divisions.find((d) => d.id === target)?.head;
@@ -127,9 +131,7 @@ export function PositionDialog({
                         aria-label="Role baru"
                         value={role}
                         options={[
-                            ...(options.canPastor
-                                ? [{ value: 'pastor', label: 'Gembala' }]
-                                : []),
+                            ...options.gives,
                             { value: 'head', label: 'Kepala Bidang' },
                             { value: 'coordinator', label: 'Koordinator' },
                             { value: 'leader', label: 'Ketua' },
@@ -141,7 +143,7 @@ export function PositionDialog({
                                 role: value,
                                 // A bidang is no team.
                                 target:
-                                    value === 'pastor' ||
+                                    wholeBranch(value) ||
                                     (value === 'head') !==
                                         (data.role === 'head')
                                         ? null
@@ -151,7 +153,7 @@ export function PositionDialog({
                     />
                     <InputError message={errors.role} />
                 </div>
-                {role !== 'pastor' && (
+                {!wholeBranch(role) && (
                     <div className="grid content-start gap-2">
                         <Label>{role === 'head' ? 'Bidang' : 'Tim'}</Label>
                         <SelectField

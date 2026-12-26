@@ -53,6 +53,47 @@ class PeopleTest extends TeamsTestCase
         $this->post($url, ['user_id' => $person->id, 'role' => 'leader'])->assertSessionHasErrors(['target' => 'Pilih timnya.']);
     }
 
+    public function test_an_admin_does_all_but_touch_superadmins_and_admins(): void
+    {
+        Notification::fake();
+        $super = $this->serving(TeamLevel::Member, null, $this->user(Role::Superadmin));
+        $admin = $this->user();
+        $person = $this->user();
+        $url = route('teams.people.store');
+
+        $this->actingAs($super)->post($url, ['user_id' => $admin->id, 'role' => 'admin'])->assertSessionHasNoErrors();
+        $this->assertTrue($admin->fresh()->hasRole('admin'));
+        $other = $this->user(Role::Admin);
+
+        $this->actingAs($admin->fresh());
+        foreach (['backup.index', 'guard.index', 'presenter.index'] as $page) {
+            $this->assertNotSame(403, $this->get(route($page))->status(), $page);
+        }
+
+        // Gembala and below, yes.
+        $this->post($url, ['user_id' => $person->id, 'role' => 'pastor'])->assertSessionHasNoErrors();
+        $this->post($url, ['user_id' => $person->id, 'role' => 'coordinator', 'target' => $this->team->id])->assertSessionHasNoErrors();
+        $this->delete($url, ['user_id' => $person->id, 'role' => 'pastor'])->assertSessionHasNoErrors();
+
+        // Not Admins, and nothing at all of a Superadmin.
+        $this->post($url, ['user_id' => $person->id, 'role' => 'admin'])->assertForbidden();
+        $this->delete($url, ['user_id' => $other->id, 'role' => 'admin'])->assertForbidden();
+        $this->post(route('members.status', $other), ['status' => 'inactive'])->assertForbidden();
+        $this->post(route('members.status', $super), ['status' => 'inactive'])->assertForbidden();
+        $this->post($url, ['user_id' => $super->id, 'role' => 'leader', 'target' => $this->team->id])->assertForbidden();
+        $this->delete($url, ['user_id' => $super->id, 'role' => 'member', 'target' => $this->team->id])->assertForbidden();
+        $row = TeamMember::query()->where('user_id', $super->id)->sole();
+        $this->put(route('teams.members.update', [$this->team, $row]), ['level' => 'officer'])->assertForbidden();
+        $this->delete(route('teams.members.destroy', [$this->team, $row]))->assertForbidden();
+
+        $this->get(route('members.index', ['status' => 'active', 'role' => 'superadmin']))->assertInertia(fn (Assert $page) => $page
+            ->where('members.data.0.can.assign', false)->where('members.data.0.can.deactivate', false)
+            ->where('positions.gives', [['value' => 'pastor', 'label' => 'Gembala']]));
+
+        $this->actingAs($super)->delete($url, ['user_id' => $admin->id, 'role' => 'admin'])->assertSessionHasNoErrors();
+        $this->assertFalse($admin->fresh()->hasRole('admin'));
+    }
+
     public function test_a_pastor_manages_teams_but_makes_no_pastor(): void
     {
         Notification::fake();

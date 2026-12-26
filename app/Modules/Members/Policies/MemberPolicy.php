@@ -40,14 +40,15 @@ class MemberPolicy
     }
 
     /**
-     * Superadmin accounts are managed only by a Superadmin.
+     * Superadmin and Admin accounts are managed only by a Superadmin (who
+     * passes before this is asked).
      */
     public function deactivate(User $user, Member $member): bool
     {
         return $user->can('members.deactivate')
             && $this->sameChurch($member)
             && $user->isNot($member)
-            && ! $member->hasRole(Role::Superadmin->value);
+            && ! $member->hasAnyRole([Role::Superadmin->value, Role::Admin->value]);
     }
 
     private function sameChurch(Member $member): bool

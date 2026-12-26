@@ -25,7 +25,7 @@ class BackupServiceProvider extends ModuleServiceProvider
 
     public function permissions(): array
     {
-        // Superadmin only: a copy holds the data of every branch.
+        // Superadmin and Admin only: a copy holds the data of everyone.
         return ['backup.manage'];
     }
 

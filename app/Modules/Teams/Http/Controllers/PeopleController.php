@@ -22,13 +22,16 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * "Role" on the Jemaat page: makes someone Gembala, Kepala Bidang,
+ * "Role" on the Pengguna page: makes someone Admin, Gembala, Kepala Bidang,
  * Koordinator, Ketua or Anggota, or takes it away. Superadmins are made on
- * the server only (core:create-superadmin); Gembala is given by them.
+ * the server only (core:create-superadmin); see PeopleRoles::gives().
  */
 class PeopleController extends Controller
 {
-    public function __construct(private readonly TeamActions $actions) {}
+    /** Roles for the whole branch; the others belong to a bidang or team. */
+    private const GLOBAL = [Role::Admin, Role::Pastor];
+
+    public function __construct(private readonly TeamActions $actions, private readonly PeopleRoles $roles) {}
 
     public function store(Request $request): RedirectResponse
     {
@@ -37,15 +40,18 @@ class PeopleController extends Controller
         $member = $this->accounts()->find($data['user_id'])
             ?? throw ValidationException::withMessages(['user_id' => 'Akun ini tidak aktif atau bukan dari cabang ini.']);
 
-        if ($data['role'] === Role::Pastor->value) {
-            abort_unless($this->isSuperadmin($by), 403, 'Hanya Superadmin yang dapat menetapkan Gembala.');
+        $this->mayChange($by, $member);
+        $role = Role::tryFrom($data['role']);
 
-            if (! $member->hasRole(Role::Pastor->value)) {
-                $member->assignRole(Role::Pastor->value);
-                TeamOversight::tell(null, $member->church_id, $by, 'Gembala ditetapkan', "{$by->name} menjadikan {$member->name} Gembala.");
+        if ($role !== null && in_array($role, self::GLOBAL, true)) {
+            $this->mayGive($by, $role);
+
+            if (! $member->hasRole($role->value)) {
+                $member->assignRole($role->value);
+                TeamOversight::tell(null, $member->church_id, $by, "{$role->label()} ditetapkan", "{$by->name} menjadikan {$member->name} {$role->label()}.");
             }
 
-            return back()->with('status', "{$member->name} sekarang Gembala.");
+            return back()->with('status', "{$member->name} sekarang {$role->label()}.");
         }
 
         if ($data['role'] === PeopleRoles::HEAD) {
@@ -78,10 +84,13 @@ class PeopleController extends Controller
             throw ValidationException::withMessages(['user_id' => 'Role Anda sendiri hanya bisa dicabut orang lain.']);
         }
 
-        if ($data['role'] === Role::Pastor->value) {
-            abort_unless($this->isSuperadmin($by), 403, 'Hanya Superadmin yang dapat mencabut Gembala.');
-            $member->removeRole(Role::Pastor->value);
-            TeamOversight::tell(null, $member->church_id, $by, 'Gembala dicabut', "{$by->name} mencabut role Gembala dari {$member->name}.");
+        $this->mayChange($by, $member);
+        $role = Role::tryFrom($data['role']);
+
+        if ($role !== null && in_array($role, self::GLOBAL, true)) {
+            $this->mayGive($by, $role);
+            $member->removeRole($role->value);
+            TeamOversight::tell(null, $member->church_id, $by, "{$role->label()} dicabut", "{$by->name} mencabut role {$role->label()} dari {$member->name}.");
         } elseif ($data['role'] === PeopleRoles::HEAD) {
             $this->setHead(TeamDivision::query()->where('head_user_id', $member->id)->findOrFail($data['target']), null, $by);
         } else {
@@ -113,8 +122,8 @@ class PeopleController extends Controller
     {
         return $request->validate([
             'user_id' => ['required', 'integer'],
-            'role' => ['required', Rule::in([Role::Pastor->value, PeopleRoles::HEAD, ...array_column(TeamLevel::cases(), 'value')])],
-            'target' => ['nullable', 'integer', Rule::requiredIf($request->input('role') !== Role::Pastor->value)],
+            'role' => ['required', Rule::in([...array_column(self::GLOBAL, 'value'), PeopleRoles::HEAD, ...array_column(TeamLevel::cases(), 'value')])],
+            'target' => ['nullable', 'integer', Rule::requiredIf(! in_array($request->input('role'), array_column(self::GLOBAL, 'value'), true))],
         ], ['target.required' => $request->input('role') === PeopleRoles::HEAD ? 'Pilih bidangnya.' : 'Pilih timnya.', 'user_id.required' => 'Pilih orangnya.']);
     }
 
@@ -126,8 +135,13 @@ class PeopleController extends Controller
         return Member::query()->inCurrentChurch()->where('status', MemberStatus::Active->value)->whereNotNull('email_verified_at');
     }
 
-    private function isSuperadmin(User $user): bool
+    private function mayChange(User $by, User $target): void
     {
-        return $user->hasRole(Role::Superadmin->value);
+        abort_unless($this->roles->canChange($by, $target), 403, 'Role Superadmin hanya bisa diubah Superadmin.');
+    }
+
+    private function mayGive(User $by, Role $role): void
+    {
+        abort_unless(in_array($role, $this->roles->gives($by), true), 403, "Anda tidak dapat mengatur role {$role->label()}.");
     }
 }

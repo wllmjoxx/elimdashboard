@@ -54,7 +54,9 @@ return [
     // a leading "!" removes matches. Superadmin is not listed: it passes every
     // check through Gate::before. Apply changes with `php artisan core:sync-permissions`.
     'role_permissions' => [
-        'admin' => ['*', '!core.churches.manage', '!backup.*', '!guard.*'],
+        // Everything in the own branch; only branches themselves and the
+        // Superadmin accounts stay with Superadmin.
+        'admin' => ['*', '!core.churches.manage'],
         // Gembala: every team and its people, not the site itself.
         'pastor' => ['teams.manage', 'members.view'],
         'prayer-team' => ['prayer.view', 'prayer.mark', 'prayer.export'],

@@ -26,7 +26,7 @@ class GuardServiceProvider extends ModuleServiceProvider
 
     public function permissions(): array
     {
-        // Superadmin only: it is about the whole site.
+        // Superadmin and Admin only: it is about the whole site.
         return ['guard.view'];
     }
 
