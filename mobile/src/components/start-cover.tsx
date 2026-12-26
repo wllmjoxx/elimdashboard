@@ -2,79 +2,80 @@ import { Image } from 'expo-image';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 
-import { usePortal } from '@/lib/portal';
+import { useStartProgress } from '@/lib/start';
 
 import ground from '../../assets/icon-ground.json';
 
 /** As wide as on the phone's own start screen (app.config.ts). */
 const LOGO = 150;
-const BREATH = 1500;
+const BAR = 132;
 
 /**
- * Takes over from the phone's start screen without a jump: the logo softly
- * fades out and in until the first page is there, at least once, then the
- * whole cover melts into that page.
+ * Takes over from the phone's start screen without a jump: the same logo,
+ * and under it a thin bar that shows how far the app really is. Full, the
+ * cover melts into the first page.
  */
 export function StartCover() {
-    const { placed } = usePortal();
-    const light = useRef(new Animated.Value(1)).current;
+    const progress = useStartProgress();
+    const bar = useRef(new Animated.Value(0)).current;
+    const seen = useRef(new Animated.Value(0)).current;
     const cover = useRef(new Animated.Value(1)).current;
-    const [breathed, setBreathed] = useState(false);
     const [gone, setGone] = useState(false);
 
     useEffect(() => {
-        let loop: Animated.CompositeAnimation | null = null;
-        let open = true;
-        const fade = (toValue: number) =>
-            Animated.timing(light, {
-                toValue,
-                duration: BREATH / 2,
-                easing: Easing.inOut(Easing.sin),
-                useNativeDriver: true,
-            });
-
-        void AccessibilityInfo.isReduceMotionEnabled().then((calm) => {
-            if (!open) return;
-
-            if (calm) {
-                setBreathed(true);
-
-                return;
-            }
-
-            loop = Animated.loop(Animated.sequence([fade(0.3), fade(1)]));
-            loop.start();
+        const show = Animated.timing(seen, {
+            toValue: 1,
+            duration: 260,
+            useNativeDriver: true,
         });
-        const timer = setTimeout(() => setBreathed(true), BREATH);
+        show.start();
 
-        return () => {
-            open = false;
-            loop?.stop();
-            clearTimeout(timer);
-        };
-    }, [light]);
+        return () => show.stop();
+    }, [seen]);
 
     useEffect(() => {
-        if (!placed || !breathed) return;
-
+        const move = Animated.timing(bar, {
+            toValue: progress,
+            duration: 320,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: true,
+        });
         const leave = Animated.timing(cover, {
             toValue: 0,
             duration: 380,
+            delay: 90,
             easing: Easing.out(Easing.quad),
             useNativeDriver: true,
         });
-        leave.start(({ finished }) => finished && setGone(true));
 
-        return () => leave.stop();
-    }, [placed, breathed, cover]);
+        if (progress < 1) {
+            move.start();
+
+            return () => move.stop();
+        }
+
+        // Only a full bar opens the app.
+        const open = Animated.sequence([move, leave]);
+        open.start(({ finished }) => finished && setGone(true));
+
+        return () => open.stop();
+    }, [bar, cover, progress]);
 
     if (gone) return null;
 
+    const light = ground.color === '#ffffff';
+
     return (
         <Animated.View
+            accessibilityRole="progressbar"
             accessibilityLabel="GGP Elim sedang dibuka"
+            accessibilityValue={{
+                min: 0,
+                max: 100,
+                now: Math.round(progress * 100),
+            }}
             onLayout={() => void SplashScreen.hideAsync()}
             style={[
                 StyleSheet.absoluteFill,
@@ -87,13 +88,50 @@ export function StartCover() {
                 },
             ]}
         >
-            <StatusBar style={ground.color === '#ffffff' ? 'dark' : 'light'} />
-            <Animated.View style={{ opacity: light }}>
-                <Image
-                    source={require('../../assets/splash-icon.png')}
-                    style={{ width: LOGO, height: LOGO }}
-                    contentFit="contain"
-                />
+            <StatusBar style={light ? 'dark' : 'light'} />
+            <Image
+                source={require('../../assets/splash-icon.png')}
+                style={{ width: LOGO, height: LOGO }}
+                contentFit="contain"
+            />
+            {/* Beside the layout, so the logo stays in the middle. */}
+            <Animated.View
+                style={{
+                    position: 'absolute',
+                    top: '50%',
+                    marginTop: LOGO / 2 + 14,
+                    width: BAR,
+                    height: 3,
+                    borderRadius: 2,
+                    overflow: 'hidden',
+                    opacity: seen,
+                    backgroundColor: light
+                        ? 'rgba(0,0,0,0.1)'
+                        : 'rgba(255,255,255,0.16)',
+                }}
+            >
+                <Animated.View
+                    style={{
+                        width: BAR,
+                        height: 3,
+                        transform: [
+                            {
+                                translateX: bar.interpolate({
+                                    inputRange: [0, 1],
+                                    outputRange: [-BAR, 0],
+                                }),
+                            },
+                        ],
+                    }}
+                >
+                    <View
+                        style={{
+                            flex: 1,
+                            borderRadius: 2,
+                            backgroundColor: '#f97316',
+                        }}
+                    />
+                </Animated.View>
             </Animated.View>
         </Animated.View>
     );
