@@ -27,12 +27,11 @@ import { space, usePalette } from '@/theme';
 
 const looks: Record<
     AppearanceChoice,
-    { label: string; icon: keyof typeof Ionicons.glyphMap; detail?: string }
+    { label: string; icon: keyof typeof Ionicons.glyphMap }
 > = {
     auto: {
         label: 'Otomatis',
         icon: 'phone-portrait-outline',
-        detail: 'Ikut HP',
     },
     light: { label: 'Terang', icon: 'sunny-outline' },
     dark: { label: 'Gelap', icon: 'moon-outline' },
@@ -184,7 +183,6 @@ export default function SettingsScreen() {
                             key={key}
                             icon={looks[key].icon}
                             title={looks[key].label}
-                            detail={looks[key].detail}
                             accessory={
                                 appearance === key ? (
                                     <Ionicons
