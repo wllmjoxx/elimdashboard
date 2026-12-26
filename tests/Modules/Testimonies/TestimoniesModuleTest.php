@@ -97,8 +97,15 @@ class TestimoniesModuleTest extends TestCase
 
     public function test_submissions_are_rate_limited(): void
     {
+        config(['modules.testimonies.hourly_limit' => 3]);
+
+        // A form with a mistake in it does not use one up.
+        foreach (range(1, 5) as $attempt) {
+            $this->post('/kesaksian', $this->payload(['body' => 'pendek']))->assertSessionHasErrors('body');
+        }
+
         foreach (range(1, 3) as $attempt) {
-            $this->post('/kesaksian', $this->payload())->assertSessionHasNoErrors();
+            $this->post('/kesaksian', $this->payload())->assertSessionHasNoErrors()->assertRedirect();
         }
 
         $this->post('/kesaksian', $this->payload())->assertTooManyRequests();

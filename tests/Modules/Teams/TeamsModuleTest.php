@@ -115,7 +115,7 @@ class TeamsModuleTest extends TeamsTestCase
         $this->getJson($url('baru@example.com'))->assertJsonPath('email.status', 'unregistered')->assertJsonPath('email.canAdd', true);
     }
 
-    public function test_leaders_pick_by_name_and_never_see_whole_addresses(): void
+    public function test_leaders_pick_from_their_own_branch_only(): void
     {
         Notification::fake();
         $leader = $this->serving(TeamLevel::Leader);
@@ -124,10 +124,12 @@ class TeamsModuleTest extends TeamsTestCase
         $url = fn (string $search) => route('teams.members.candidates', [$this->team, 'cari' => $search]);
 
         $this->actingAs($leader)->getJson($url('budi'))->assertOk()
-            ->assertJsonPath('people.0.email', 'bu•••@example.com')
-            ->assertDontSee('budi.santoso@example.com');
-        // Guessing an address piece by piece finds nothing; the whole one does.
-        $this->getJson($url('santoso@example'))->assertJsonCount(0, 'people');
+            ->assertJsonPath('people.0.email', 'budi.santoso@example.com');
+        $this->getJson($url('santoso@example'))->assertJsonPath('people.*.id', [$budi->id]);
+        $other = Church::query()->create(['name' => 'Cabang Lain', 'slug' => 'lain']);
+        $elsewhere = $this->user(attributes: ['name' => 'Budi Jauh', 'church_id' => $other->id]);
+        $this->getJson($url('budi jauh'))->assertJsonCount(0, 'people');
+        $this->post(route('teams.members.store', $this->team), ['user_ids' => [$elsewhere->id]])->assertSessionHasErrors('emails');
         $this->getJson($url('budi.santoso@example.com'))->assertJsonPath('people.*.id', [$budi->id]);
 
         $this->post(route('teams.members.store', $this->team), ['user_ids' => [$rejected->id]])->assertSessionHasErrors('emails');

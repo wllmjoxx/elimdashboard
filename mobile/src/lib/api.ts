@@ -92,7 +92,10 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
         const first = Object.values(data.errors ?? {})[0]?.[0];
 
         throw new ApiError(
-            first || data.message || messageFor(response.status),
+            // "Too Many Attempts." and the like come from the framework.
+            response.status === 429
+                ? waitMessage(response.headers.get('Retry-After'))
+                : first || data.message || messageFor(response.status),
             response.status,
             data.errors ?? {},
         );
@@ -109,6 +112,18 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     }
 
     return data as T;
+}
+
+function waitMessage(after: string | null): string {
+    const seconds = Number(after);
+
+    if (!(seconds > 0)) return messageFor(429);
+
+    return `Terlalu banyak permintaan. Coba lagi ${
+        seconds < 90
+            ? `${Math.ceil(seconds)} detik`
+            : `${Math.ceil(seconds / 60)} menit`
+    } lagi.`;
 }
 
 function messageFor(status: number): string {

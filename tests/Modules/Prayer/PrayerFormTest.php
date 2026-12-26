@@ -110,6 +110,9 @@ class PrayerFormTest extends TestCase
 
     public function test_guests_are_rate_limited(): void
     {
+        config(['modules.prayer.guest_hourly_limit' => 3]);
+        $this->post('/doa', $this->payload(['body' => '']))->assertSessionHasErrors('body');
+
         foreach (range(1, 3) as $attempt) {
             $this->post('/doa', $this->payload())->assertSessionHasNoErrors();
         }

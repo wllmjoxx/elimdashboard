@@ -3,6 +3,7 @@
 namespace App\Modules\Prayer;
 
 use App\Modules\Core\Notifications\StaffAlert;
+use App\Modules\Core\Support\SentForms;
 use App\Modules\Core\Support\StaffAlerts;
 use App\Modules\Mobile\Support\MobileApi;
 use App\Modules\Prayer\Database\Seeders\PrayerSeeder;
@@ -118,7 +119,10 @@ class PrayerServiceProvider extends ModuleServiceProvider
         // Guests: a few per hour per IP on top of the captcha. Members are
         // also held to the weekly limit in StorePrayerRequest (PRD 4.6).
         RateLimiter::for('prayer-form', fn (Request $request) => $request->user()
-            ? Limit::perHour(10)->by('prayer-user:'.$request->user()->id)
-            : Limit::perHour((int) config('modules.prayer.guest_hourly_limit'))->by('prayer-ip:'.$request->ip()));
+            ? Limit::perHour(30)->by('prayer-user:'.$request->user()->id)
+            : [
+                SentForms::perHour((int) config('modules.prayer.guest_hourly_limit'), 'prayer-ip:'.$request->ip()),
+                Limit::perHour((int) config('modules.prayer.guest_hourly_tries'))->by('prayer-tries:'.$request->ip()),
+            ]);
     }
 }

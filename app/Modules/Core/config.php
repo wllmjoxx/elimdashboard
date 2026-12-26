@@ -26,8 +26,10 @@ return [
         'minutes' => 10,
         'max_attempts' => 5,
         'per_email_per_10_minutes' => 3,
-        'per_ip_per_hour' => 10,
-        'verify_per_minute' => 10,
+        // Per address: everyone on the church WiFi shares one. Guessing is
+        // stopped by max_attempts, which belongs to the code itself.
+        'per_ip_per_hour' => 60,
+        'verify_per_minute' => 60,
         // How the code email leaves without making the visitor wait: 'auto'
         // sends it right after the response under PHP-FPM and through the
         // queue elsewhere (php artisan serve); 'after_response' or 'queue'
