@@ -11,6 +11,8 @@ use App\Modules\Core\Support\CurrentChurch;
 use App\Modules\Members\Enums\MemberStatus;
 use App\Modules\Members\Models\Member;
 use App\Modules\Members\Notifications\AccountInvitation;
+use App\Modules\Members\Support\EmailCheck;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +32,20 @@ class InviteController extends Controller
 {
     private const RESEND_SECONDS = 300;
 
-    public function store(Request $request, CurrentChurch $current): RedirectResponse
+    /**
+     * While the form is filled in: is this address right?
+     */
+    public function check(Request $request, EmailCheck $emails): JsonResponse
+    {
+        $this->allowed($request);
+        $email = mb_strtolower(trim($request->validate(['email' => ['required', 'string', 'email', 'max:255']])['email']));
+
+        return response()->json(User::query()->where('email', $email)->exists()
+            ? ['state' => EmailCheck::MISSING, 'message' => 'Email ini sudah terdaftar.']
+            : $emails->check($email));
+    }
+
+    public function store(Request $request, CurrentChurch $current, EmailCheck $emails): RedirectResponse
     {
         $this->allowed($request);
         $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
@@ -44,6 +59,12 @@ class InviteController extends Controller
             'email.unique' => 'Email ini sudah terdaftar.',
             'phone.regex' => 'Nomor HP hanya boleh berisi angka, spasi, tanda +, -, dan kurung.',
         ], ['name' => 'nama lengkap', 'phone' => 'nomor HP', 'church_id' => 'cabang']);
+
+        $found = $emails->check($data['email']);
+
+        if ($found['state'] === EmailCheck::MISSING) {
+            throw ValidationException::withMessages(['email' => $found['message']]);
+        }
 
         $member = DB::transaction(function () use ($data, $request, $current) {
             $member = new Member;

@@ -1,9 +1,19 @@
 import { useForm } from '@inertiajs/react';
+import { CircleCheck, CircleHelp, CircleX, LoaderCircle } from 'lucide-react';
 import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
 import { SelectField } from '@/components/select-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
+import { useEmailCheck } from './use-email-check';
+
+const icons = {
+    checking: LoaderCircle,
+    exists: CircleCheck,
+    missing: CircleX,
+    unknown: CircleHelp,
+};
 
 /** Admin fills in the details; the person only chooses a password. */
 export function InviteDialog({
@@ -19,6 +29,8 @@ export function InviteDialog({
         phone: '',
         church_id: churches[0] ? String(churches[0].id) : '',
     });
+    const found = useEmailCheck(form.data.email);
+    const FoundIcon = icons[found?.state ?? 'checking'];
     const field = (
         key: 'name' | 'email' | 'phone',
         label: string,
@@ -31,9 +43,33 @@ export function InviteDialog({
                 type={type}
                 autoComplete="off"
                 value={form.data[key]}
-                onChange={(event) => form.setData(key, event.target.value)}
+                onChange={(event) => {
+                    form.setData(key, event.target.value);
+                    form.clearErrors(key);
+                }}
             />
             <InputError message={form.errors[key]} />
+            {key === 'email' && found && !form.errors.email && (
+                <p
+                    role="status"
+                    className={cn(
+                        'flex items-center gap-1.5 text-sm',
+                        found.state === 'missing'
+                            ? 'text-destructive'
+                            : found.state === 'exists'
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : 'text-muted-foreground',
+                    )}
+                >
+                    <FoundIcon
+                        className={cn(
+                            'size-4 shrink-0',
+                            found.state === 'checking' && 'animate-spin',
+                        )}
+                    />
+                    {found.message}
+                </p>
+            )}
         </div>
     );
 
@@ -49,7 +85,12 @@ export function InviteDialog({
                 })
             }
             processing={form.processing}
-            canSubmit={!!form.data.name.trim() && !!form.data.email.trim()}
+            canSubmit={
+                !!form.data.name.trim() &&
+                !!form.data.email.trim() &&
+                found?.state !== 'checking' &&
+                found?.state !== 'missing'
+            }
             submitLabel="Invite"
         >
             {field('name', 'Nama lengkap', 'text')}
