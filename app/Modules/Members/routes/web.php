@@ -54,6 +54,7 @@ Route::middleware(['auth', 'verified', 'throttle:30,1'])
     ->controller(InviteController::class)
     ->group(function () {
         Route::post('/undang', 'store')->name('store');
+        Route::post('/undang/cek-email', 'check')->name('check');
         Route::post('/{member}/undang-ulang', 'resend')->whereNumber('member')->name('resend');
     });
 

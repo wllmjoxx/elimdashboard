@@ -13,6 +13,7 @@ use App\Modules\Members\Notifications\AccountInvitation;
 use App\Modules\Members\Notifications\RegistrationApproved;
 use App\Modules\Members\Notifications\RegistrationNeedsInfo;
 use App\Modules\Members\Notifications\RegistrationRejected;
+use App\Modules\Members\Support\EmailCheck;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Notification;
@@ -34,6 +35,11 @@ class ApprovalTest extends TestCase
 
         Notification::fake();
         app(SyncRolesAndPermissions::class)->handle();
+
+        // Never asks real mail servers.
+        $this->mock(EmailCheck::class)->shouldReceive('check')->andReturnUsing(fn (string $email) => str_starts_with($email, 'salah')
+            ? ['state' => EmailCheck::MISSING, 'message' => 'Email ini tidak ada. Periksa kembali.']
+            : ['state' => EmailCheck::UNKNOWN, 'message' => 'Belum bisa dipastikan.']);
 
         $this->elim = Church::query()->create(['name' => 'GGP Elim', 'slug' => 'ggp-elim']);
         $this->other = Church::query()->create(['name' => 'GGP Lain', 'slug' => 'ggp-lain']);
@@ -170,6 +176,19 @@ class ApprovalTest extends TestCase
             ->assertSessionHas('status', 'Akun Oma Ruth dibuat, tetapi emailnya gagal dikirim. Coba Kirim ulang undangan.');
         $this->post(route('members.invite.resend', Member::query()->where('email', 'ruth@example.com')->sole()))
             ->assertSessionHasErrors(['member' => 'Email gagal dikirim. Periksa pengaturan email di server, lalu coba lagi.']);
+    }
+
+    public function test_an_address_that_does_not_exist_is_not_invited(): void
+    {
+        $admin = $this->staff(Role::Admin, $this->elim);
+
+        $this->postJson(route('members.invite.check'), ['email' => 'salah@example.com'])->assertUnauthorized();
+        $this->actingAs($this->staff(Role::PrayerTeam, $this->elim))->postJson(route('members.invite.check'), ['email' => 'salah@example.com'])->assertForbidden();
+        $this->actingAs($admin)->postJson(route('members.invite.check'), ['email' => 'salah@example.com'])->assertJsonPath('state', 'missing');
+        $this->postJson(route('members.invite.check'), ['email' => $admin->email])->assertJsonPath('message', 'Email ini sudah terdaftar.');
+        $this->post(route('members.invite.store'), ['name' => 'Oma Ruth', 'email' => 'salah@example.com'])
+            ->assertSessionHasErrors(['email' => 'Email ini tidak ada. Periksa kembali.']);
+        Notification::assertNothingSent();
     }
 
     public function test_only_those_who_approve_may_invite(): void
