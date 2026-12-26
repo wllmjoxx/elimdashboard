@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Bell, BellOff } from 'lucide-react';
+import { Bell, BellOff, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -7,6 +7,7 @@ import {
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { setSound, useSound } from '@/lib/island-sound';
 import { newsInIsland, whenNewsArrives } from '@/lib/island';
 import { cn } from '@/lib/utils';
 
@@ -272,6 +273,7 @@ export function NotificationBell() {
         }
     }, [inbox]);
 
+    const sound = useSound();
     const shown = Math.max(0, inbox.unread - inbox.flying);
 
     return (
@@ -330,15 +332,33 @@ export function NotificationBell() {
                                 </span>
                             )}
                         </p>
-                        {inbox.unread > 0 && (
+                        <div className="flex items-center gap-1">
+                            {inbox.unread > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => void markAllRead()}
+                                    className="rounded-full px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-foreground/[0.06] focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                                >
+                                    Read all
+                                </button>
+                            )}
                             <button
                                 type="button"
-                                onClick={() => void markAllRead()}
-                                className="rounded-full px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-foreground/[0.06] focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                                aria-pressed={sound}
+                                aria-label="Suara notifikasi"
+                                title={
+                                    sound ? 'Matikan suara' : 'Nyalakan suara'
+                                }
+                                onClick={() => setSound(!sound)}
+                                className="grid size-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                             >
-                                Read all
+                                {sound ? (
+                                    <Volume2 className="size-4" />
+                                ) : (
+                                    <VolumeX className="size-4" />
+                                )}
                             </button>
-                        )}
+                        </div>
                     </div>
                     {inbox.items.length === 0 ? (
                         <div className="flex flex-col items-center gap-2 px-6 pt-4 pb-8 text-center text-sm text-muted-foreground">

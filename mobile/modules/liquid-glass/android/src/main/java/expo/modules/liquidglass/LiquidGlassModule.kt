@@ -12,6 +12,8 @@ class LiquidGlassModule : Module() {
     OnCreate {
       // Glass is decoration: whatever goes wrong here must not close the app.
       runCatching { appContext.reactContext?.let(GlassLevel::prepare) }.onFailure(GlassLevel::giveUp)
+      // So is the sound.
+      runCatching { appContext.reactContext?.let(DropSound::prepare) }
       GlassLevel.onChange = { level -> runCatching { sendEvent("onLevelChange", mapOf("level" to level)) } }
     }
 
@@ -25,10 +27,16 @@ class LiquidGlassModule : Module() {
 
     OnDestroy {
       GlassLevel.onChange = null
+      DropSound.release()
       GlassLevel.stop()
     }
 
     Function("getLevel") { GlassLevel.current }
+
+    Function("playDrop") {
+      runCatching { DropSound.play() }
+      Unit
+    }
 
     View(GlassBackdropView::class) {
       Name("GlassBackdropView")

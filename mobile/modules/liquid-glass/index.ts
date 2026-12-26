@@ -7,6 +7,8 @@ export type GlassLevel = 0 | 1 | 2;
 
 type GlassModule = {
     getLevel(): GlassLevel;
+    /** The soft drop of a message; quiet when the phone is on silent. */
+    playDrop(): void;
     addListener(
         event: 'onLevelChange',
         listener: (change: { level: GlassLevel }) => void,

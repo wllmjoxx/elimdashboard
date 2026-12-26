@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { playDrop } from '@/lib/island-sound';
 
 export type IslandKind = 'success' | 'info' | 'warning' | 'error' | 'news';
 
@@ -84,6 +85,7 @@ function show(
     current = { ...message, id: ++count, since: Date.now(), left: null };
     later(leave, stays);
     tell();
+    playDrop();
 }
 
 function leave() {
