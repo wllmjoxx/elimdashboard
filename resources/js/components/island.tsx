@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { Bell, Check, Info, TriangleAlert, X } from 'lucide-react';
+import { Bell, Check, CircleAlert, Info, TriangleAlert } from 'lucide-react';
 import {
     type CSSProperties,
     type PointerEvent,
@@ -23,20 +23,27 @@ import {
 import { cn } from '@/lib/utils';
 
 const looks: Record<IslandKind, { icon: typeof Check; className: string }> = {
-    success: { icon: Check, className: 'bg-[#34c759] text-white' },
-    info: { icon: Info, className: 'bg-primary text-primary-foreground' },
-    warning: { icon: TriangleAlert, className: 'bg-[#ff9f0a] text-black' },
-    error: { icon: X, className: 'bg-[#ff3b30] text-white' },
-    news: { icon: Bell, className: 'bg-flame text-white' },
+    success: { icon: Check, className: 'text-[#2f9e56] dark:text-[#6fdc93]' },
+    info: { icon: Info, className: 'text-primary' },
+    warning: {
+        icon: TriangleAlert,
+        className: 'text-[#b86e00] dark:text-[#ffc266]',
+    },
+    error: {
+        icon: CircleAlert,
+        className: 'text-[#d64541] dark:text-[#ff8f88]',
+    },
+    news: { icon: Bell, className: 'text-flame' },
 };
 
 /** Each notice of the server is shown once, also after going back to it. */
 let lastNotice: string | null = null;
 
 /**
- * A thin black bar that waits at the top of the header, like the Dynamic
- * Island. Feedback and new notifications grow out of it and shrink back into
- * it; with more of them, or under the pointer, it and the header grow too.
+ * A thin bar that waits at the top of the header. Feedback and new
+ * notifications swell out of it as a capsule of glass, like the Dynamic
+ * Island, and draw together into it again; with more of them, or under the
+ * pointer, the capsule and the header grow too.
  */
 export function Island() {
     const message = useIsland();
@@ -63,7 +70,7 @@ export function Island() {
             className="island-place pointer-events-none absolute inset-x-2 top-1.5 z-10 flex justify-center"
         >
             <span aria-hidden className="island-bar" />
-            {message && <Drop key={message.id} message={message} />}
+            {message && <Capsule key={message.id} message={message} />}
         </div>
     );
 }
@@ -151,7 +158,7 @@ const LINE = 52;
 /** Most notifications in it: as it comes up, and while it is looked at. */
 const ROWS = { small: 3, large: 6 };
 
-function Drop({ message }: { message: IslandMessage }) {
+function Capsule({ message }: { message: IslandMessage }) {
     // Every page draws the bar anew: go on where the last one was.
     const [elapsed] = useState(() => Date.now() - message.since);
     const [gone] = useState(() =>
@@ -219,7 +226,7 @@ function Drop({ message }: { message: IslandMessage }) {
         if (drop && bar && parent) {
             drop.style.setProperty(
                 '--island-from',
-                String(bar.getBoundingClientRect().width / drop.offsetWidth),
+                `${bar.getBoundingClientRect().width}px`,
             );
             setOverBell(
                 !!bell &&
@@ -228,6 +235,33 @@ function Drop({ message }: { message: IslandMessage }) {
             );
         }
     }, []);
+
+    // Controls of the header it lies over fade: glass over icons is noise.
+    useLayoutEffect(() => {
+        const drop = box.current;
+        const room = drop?.closest('[data-island-room]');
+
+        if (!drop || !room || leaving) {
+            return;
+        }
+
+        const own = drop.getBoundingClientRect();
+        const under = [
+            ...room.querySelectorAll<HTMLElement>('a, button, p, h1, img'),
+        ].filter((item) => {
+            const r = item.getBoundingClientRect();
+
+            return (
+                !drop.contains(item) &&
+                r.width > 0 &&
+                r.right > own.left - 4 &&
+                r.left < own.right + 4
+            );
+        });
+        under.forEach((item) => (item.dataset.under = ''));
+
+        return () => under.forEach((item) => delete item.dataset.under);
+    }, [leaving]);
 
     const flies = isNews && leaving && message.news.length > 0;
 
@@ -269,13 +303,12 @@ function Drop({ message }: { message: IslandMessage }) {
                 }
             }}
             className={cn(
-                'island pointer-events-auto relative max-w-full text-white',
-                isNews ? 'w-lg' : 'min-w-44 sm:max-w-md lg:max-w-lg',
+                'island pointer-events-auto relative max-w-full',
+                isNews ? 'w-lg' : 'sm:max-w-md lg:max-w-lg',
             )}
             style={
                 {
                     height,
-                    '--island-flat': 5 / height,
                     '--island-in': `${-elapsed}ms`,
                     '--island-words': `${-gone}ms`,
                     // News flies off first and then the drop shrinks; where
@@ -285,12 +318,8 @@ function Drop({ message }: { message: IslandMessage }) {
             }
         >
             <span aria-hidden className="island-glass" data-kind={message.kind}>
-                <span className="island-halo" />
-                <span className="island-aura" />
                 <span className="island-body">
-                    <span className="island-wave" />
-                    <span className="island-wave" />
-                    <span className="island-wave" />
+                    <span className="island-sheen" />
                 </span>
             </span>
             <div className="island-clip">
@@ -308,7 +337,7 @@ function Drop({ message }: { message: IslandMessage }) {
                                 />
                             ))}
                             {more > 0 && (
-                                <p className="pr-5 pb-3 pl-[3.25rem] text-xs text-white/65">
+                                <p className="pr-5 pb-3 pl-[3.25rem] text-xs text-foreground/70">
                                     +{more} lainnya
                                 </p>
                             )}
@@ -336,15 +365,15 @@ function Feedback({
             type="button"
             onClick={hideIsland}
             title="Tutup"
-            className="flex min-h-13 w-full items-center justify-center gap-3 px-4 py-2 text-left outline-none"
+            className="flex min-h-13 w-full items-center justify-center gap-2.5 py-2 pr-5 pl-4 text-left outline-none"
         >
             <span
                 className={cn(
-                    'grid size-7 shrink-0 place-items-center rounded-full',
+                    'island-sign grid size-6 shrink-0 place-items-center',
                     className,
                 )}
             >
-                <Icon className="size-4" strokeWidth={2.5} />
+                <Icon className="size-5" strokeWidth={2.25} />
             </span>
             <span
                 className={cn(
@@ -377,13 +406,13 @@ function NewsRow({
         <div className="island-row flex min-h-13 items-center gap-3 py-2 pr-3 pl-3">
             <span
                 className={cn(
-                    'island-news grid size-7 shrink-0 place-items-center self-start rounded-full',
+                    'island-news grid size-7 shrink-0 place-items-center self-start',
                     'mt-1',
                     className,
                     hidden && 'invisible',
                 )}
             >
-                <Icon className="size-4" strokeWidth={2.5} />
+                <Icon className="size-5" strokeWidth={2.25} />
             </span>
             <button
                 type="button"
@@ -398,14 +427,14 @@ function NewsRow({
                     dropNews(item.id);
                     item.onOpen();
                 }}
-                className="min-w-0 flex-1 rounded-md text-left leading-tight outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                className="min-w-0 flex-1 rounded-md text-left leading-tight outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
             >
                 <span className="block truncate text-sm font-semibold">
                     {item.title}
                 </span>
                 <span
                     className={cn(
-                        'mt-0.5 block text-xs leading-snug text-white/65',
+                        'mt-0.5 block text-xs leading-snug text-foreground/70',
                         large
                             ? single
                                 ? 'line-clamp-5'
@@ -423,7 +452,7 @@ function NewsRow({
                         dropNews(item.id);
                         item.onRead();
                     }}
-                    className="island-read shrink-0 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold transition-colors outline-none hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-white/60"
+                    className="island-read shrink-0 rounded-full bg-foreground/10 px-3 py-1.5 text-xs font-semibold transition-colors outline-none hover:bg-foreground/20 focus-visible:ring-2 focus-visible:ring-ring/60"
                 >
                     Read
                 </button>

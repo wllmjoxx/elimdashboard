@@ -1,51 +1,56 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, type Href } from 'expo-router';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { router, type Href, usePathname } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import {
     AccessibilityInfo,
-    Animated,
-    Easing,
+    type LayoutChangeEvent,
     Pressable,
     StyleSheet,
     Text,
     useWindowDimensions,
     View,
 } from 'react-native';
+import Animated, {
+    Easing,
+    interpolate,
+    ReduceMotion,
+    useAnimatedStyle,
+    useSharedValue,
+    withDelay,
+    withSpring,
+    withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
     hideIsland,
     type IslandMessage,
-    LEAVES,
     newsInIsland,
     useIsland,
 } from '@/lib/island';
 import { storage } from '@/lib/storage';
-import { sf, space } from '@/theme';
+import { OnDarkPage, sf, space, usePalette } from '@/theme';
 
-import { useGlassLevel } from './glass';
+import { GlassPane, glassShadow } from './glass';
 import { useInbox } from './inbox-sheet';
 
 const SEEN_KEY = 'ggp.notifications.seen';
 const ROWS = 3;
-/** Living light, as around Siri: the colours run round the island. */
-const LIGHT = [
-    '#e9a184',
-    '#d592b4',
-    '#a79bd8',
-    '#8fb0dc',
-    '#9ccbd3',
-    '#a79bd8',
-    '#d592b4',
-    '#e9a184',
-] as const;
-
 const looks = {
-    success: { icon: 'checkmark', color: '#34c759' },
-    error: { icon: 'close', color: '#ff3b30' },
-    news: { icon: 'notifications', color: '#f97316' },
+    success: { icon: 'checkmark', light: '#2f9e56', dark: '#6fdc93' },
+    error: { icon: 'alert-circle-outline', light: '#d64541', dark: '#ff8f88' },
+    news: { icon: 'notifications', light: '#ea6a10', dark: '#fb923c' },
 } as const;
+
+/** The bar that waits; the capsule grows out of it and back into it. */
+const SEED = { width: 44, height: 6 };
+const RADIUS = 25;
+/** Pages that are dark in either theme. */
+const DARK_PAGES = /^\/(masuk|daftar|akses)(\/|$)/;
+
+/** Swells softly past its size and comes to rest, like a drop. */
+const SWELL = { damping: 17, stiffness: 165, mass: 0.95 };
 
 /** Hands new notifications to the island, each only once on this phone. */
 export function IslandNews() {
@@ -86,120 +91,182 @@ export function IslandNews() {
 }
 
 /**
- * Feedback and new notifications in a black drop that swells out of the top
- * of the screen, like the Dynamic Island, with light running round it. Only
- * transforms and opacity move, on the native side.
+ * Feedback and new notifications in a capsule of glass at the top of the
+ * screen. It moves like the Dynamic Island: a small capsule swells to the
+ * size of its words and draws together again before it goes. Its size really
+ * changes (on the native thread), so the round ends stay round.
  */
 export function Island() {
     const message = useIsland();
+    const path = usePathname();
 
-    return message ? <Drop key={message.id} message={message} /> : null;
+    return (
+        <OnDarkPage.Provider value={DARK_PAGES.test(path)}>
+            <Standby away={!!message && !message.leaving} />
+            {message ? <Capsule key={message.id} message={message} /> : null}
+        </OnDarkPage.Provider>
+    );
 }
 
-/** 0 to 1 and on, for as long as it is on the screen. */
-function useLoop(duration: number, back: boolean, runs: boolean) {
-    const value = useRef(new Animated.Value(0)).current;
+/** Always there, on light and on dark: a rim of the other tone. */
+function Standby({ away }: { away: boolean }) {
+    const c = usePalette();
+    const insets = useSafeAreaInsets();
+    const seen = useSharedValue(1);
 
     useEffect(() => {
-        if (!runs) return;
+        // Back when the capsule has drawn together to the same size.
+        seen.value = away
+            ? withTiming(0, { duration: 160 })
+            : withDelay(480, withTiming(1, { duration: 200 }));
+    }, [away, seen]);
 
-        const go = (toValue: number) =>
-            Animated.timing(value, {
-                toValue,
-                duration,
-                easing: back ? Easing.inOut(Easing.sin) : Easing.linear,
-                useNativeDriver: true,
-            });
-        const loop = Animated.loop(
-            back ? Animated.sequence([go(1), go(0)]) : go(1),
-        );
-        loop.start();
+    const style = useAnimatedStyle(() => ({ opacity: seen.value }));
 
-        return () => loop.stop();
-    }, [back, duration, runs, value]);
-
-    return value;
+    return (
+        <Animated.View
+            pointerEvents="none"
+            style={[
+                {
+                    position: 'absolute',
+                    top: insets.top + space.xs,
+                    alignSelf: 'center',
+                    ...SEED,
+                    borderRadius: SEED.height / 2,
+                    backgroundColor: c.dark
+                        ? 'rgba(255,255,255,0.68)'
+                        : 'rgba(24,24,32,0.6)',
+                    boxShadow: c.dark
+                        ? '0 0 0 1px rgba(0,0,0,0.35)'
+                        : '0 0 0 1px rgba(255,255,255,0.55)',
+                    zIndex: 90,
+                },
+                style,
+            ]}
+        />
+    );
 }
 
-function Drop({ message }: { message: IslandMessage }) {
+function Capsule({ message }: { message: IslandMessage }) {
+    const c = usePalette();
     const insets = useSafeAreaInsets();
     const { width: screen } = useWindowDimensions();
-    const rich = useGlassLevel() > 0;
-    const [still, setStill] = useState(false);
-    const [size, setSize] = useState({ width: 0, height: 0 });
-    const enter = useRef(new Animated.Value(0)).current;
-    const leave = useRef(new Animated.Value(0)).current;
-    const orb = useRef(new Animated.Value(0)).current;
+    const room = Math.min(screen - space.md * 2, 480);
     const isNews = message.kind === 'news';
-    const turn = useLoop(7000, false, !still);
-    const breath = useLoop(1900, true, rich && !still);
+    const [size, setSize] = useState<{ width: number; height: number }>();
+    const width = useSharedValue(SEED.width);
+    const height = useSharedValue(SEED.height);
+    const seen = useSharedValue(0);
+    const words = useSharedValue(0);
+    const light = useSharedValue(0);
+    const orb = useSharedValue(0);
+    const started = useRef(false);
 
     useEffect(() => {
-        void AccessibilityInfo.isReduceMotionEnabled().then(setStill);
         AccessibilityInfo.announceForAccessibility(
             isNews ? (message.news[0]?.title ?? '') : message.text,
         );
-        Animated.spring(enter, {
-            toValue: 1,
-            damping: 19,
-            stiffness: 150,
-            mass: 1,
-            useNativeDriver: true,
-        }).start();
         // Once, as it comes up.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    // Grows to its words, and again when another notification joins.
+    useEffect(() => {
+        if (!size || message.leaving) return;
+
+        const wait = started.current ? 0 : 90;
+        started.current = true;
+        seen.value = withTiming(1, { duration: 200 });
+        width.value = withDelay(wait, withSpring(size.width, SWELL));
+        height.value = withDelay(wait + 40, withSpring(size.height, SWELL));
+        words.value = withDelay(
+            wait + 170,
+            withTiming(1, { duration: 380, easing: Easing.out(Easing.cubic) }),
+        );
+        light.value = withDelay(
+            wait + 60,
+            withTiming(1, {
+                duration: 950,
+                easing: Easing.inOut(Easing.quad),
+                reduceMotion: ReduceMotion.System,
+            }),
+        );
+    }, [height, light, message.leaving, seen, size, width, words]);
+
     useEffect(() => {
         if (!message.leaving) return;
 
-        Animated.parallel([
-            Animated.timing(orb, {
-                toValue: 1,
-                duration: 680,
-                easing: Easing.bezier(0.5, 0, 0.25, 1),
-                useNativeDriver: true,
-            }),
-            Animated.timing(leave, {
-                toValue: 1,
-                duration: LEAVES - 260,
-                delay: isNews ? 220 : 60,
-                easing: Easing.bezier(0.65, 0, 0.35, 1),
-                useNativeDriver: true,
-            }),
-        ]).start();
-    }, [isNews, leave, message.leaving, orb]);
+        const wait = isNews ? 200 : 70;
+        const together = {
+            duration: 440,
+            easing: Easing.bezier(0.5, 0, 0.15, 1),
+        };
+        orb.value = withTiming(1, {
+            duration: 680,
+            easing: Easing.bezier(0.5, 0, 0.25, 1),
+        });
+        words.value = withTiming(0, { duration: 170 });
+        height.value = withDelay(wait, withTiming(SEED.height, together));
+        width.value = withDelay(wait + 30, withTiming(SEED.width, together));
+        seen.value = withDelay(wait + 430, withTiming(0, { duration: 200 }));
+    }, [height, isNews, message.leaving, orb, seen, width, words]);
 
-    const { icon, color } = looks[message.kind];
-    const square = Math.max(size.width, size.height) * 1.15;
-    const rows = message.news.slice(0, ROWS);
-    const more = message.news.length - rows.length;
+    const shell = useAnimatedStyle(() => ({
+        width: width.value,
+        height: height.value,
+        opacity: seen.value,
+    }));
+    const text = useAnimatedStyle(() => ({
+        opacity: words.value,
+        transform: [{ scale: interpolate(words.value, [0, 1], [0.94, 1]) }],
+    }));
+    const sheen = useAnimatedStyle(() => ({
+        opacity: interpolate(light.value, [0, 0.2, 0.8, 1], [0, 1, 1, 0]),
+        transform: [
+            {
+                translateX: interpolate(
+                    light.value,
+                    [0, 1],
+                    [-120, (size?.width ?? room) + 40],
+                ),
+            },
+            { rotate: '18deg' },
+        ],
+    }));
+
     // The bell is the middle of the three buttons at the top right.
     const bell = {
-        x: screen - space.md - 44 * 1.5 - 14,
-        y: 26 - space.xs - 14,
+        x: screen - space.md - 44 * 1.5 - 12,
+        y: 26 - space.xs - 12,
     };
-    const from = { x: (screen - size.width) / 2 + 12, y: 12 };
-    const words = leave.interpolate({
-        inputRange: [0, 0.3],
-        outputRange: [1, 0],
-        extrapolate: 'clamp',
-    });
-    const badge = (hidden = false) => (
-        <View
-            style={{
-                width: 28,
-                height: 28,
-                borderRadius: 14,
-                backgroundColor: color,
-                alignItems: 'center',
-                justifyContent: 'center',
-                opacity: hidden ? 0 : 1,
-            }}
-        >
-            <Ionicons name={icon} size={17} color="#ffffff" />
-        </View>
-    );
+    const from = { x: (screen - (size?.width ?? 0)) / 2 + 14, y: 13 };
+    const swim = useAnimatedStyle(() => ({
+        opacity: interpolate(orb.value, [0, 0.05, 0.8, 1], [0, 1, 1, 0]),
+        transform: [
+            { translateX: orb.value * (bell.x - from.x) },
+            {
+                translateY: interpolate(
+                    orb.value,
+                    [0, 0.5, 1],
+                    [0, (bell.y - from.y) / 2 - 8, bell.y - from.y],
+                ),
+            },
+            { scaleX: interpolate(orb.value, [0, 0.5, 1], [1, 1.35, 0.5]) },
+            { scaleY: interpolate(orb.value, [0, 0.5, 1], [1, 0.74, 0.5]) },
+        ],
+    }));
+
+    const measure = (event: LayoutChangeEvent) => {
+        const { width: w, height: h } = event.nativeEvent.layout;
+        const next = { width: Math.ceil(w), height: Math.ceil(h) };
+        setSize((old) =>
+            old?.width === next.width && old.height === next.height
+                ? old
+                : next,
+        );
+    };
+    const glint = (alpha: number) =>
+        `rgba(255,255,255,${c.dark ? alpha * 0.25 : alpha})`;
 
     return (
         <View
@@ -210,113 +277,28 @@ function Drop({ message }: { message: IslandMessage }) {
                 left: 0,
                 right: 0,
                 alignItems: 'center',
-                zIndex: 90,
+                zIndex: 600,
             }}
         >
-            <Animated.View
-                onLayout={(event) => {
-                    const { width, height } = event.nativeEvent.layout;
-                    setSize({ width, height });
-                }}
+            {/* Never seen: tells how large the words are. */}
+            <View
+                pointerEvents="none"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                onLayout={measure}
                 style={{
-                    maxWidth: Math.min(screen - space.md * 2, 480),
-                    width: isNews
-                        ? Math.min(screen - space.md * 2, 480)
-                        : undefined,
-                    transformOrigin: 'top',
-                    opacity: Animated.multiply(
-                        enter.interpolate({
-                            inputRange: [0, 0.15],
-                            outputRange: [0, 1],
-                            extrapolate: 'clamp',
-                        }),
-                        leave.interpolate({
-                            inputRange: [0, 0.75, 1],
-                            outputRange: [1, 1, 0],
-                        }),
-                    ),
-                    transform: [
-                        {
-                            scaleX: Animated.multiply(
-                                enter.interpolate({
-                                    inputRange: [0, 1],
-                                    outputRange: [0.3, 1],
-                                }),
-                                leave.interpolate({
-                                    inputRange: [0, 1],
-                                    outputRange: [1, 0.3],
-                                }),
-                            ),
-                        },
-                        {
-                            scaleY: Animated.multiply(
-                                enter.interpolate({
-                                    inputRange: [0, 1],
-                                    outputRange: [0.12, 1],
-                                }),
-                                leave.interpolate({
-                                    inputRange: [0, 1],
-                                    outputRange: [1, 0.12],
-                                }),
-                            ),
-                        },
-                    ],
+                    position: 'absolute',
+                    opacity: 0,
+                    maxWidth: room,
+                    width: isNews ? room : undefined,
                 }}
             >
-                {rich ? (
-                    <Animated.View
-                        pointerEvents="none"
-                        style={[
-                            StyleSheet.absoluteFill,
-                            {
-                                borderRadius: 26,
-                                boxShadow:
-                                    '0 0 18px rgba(167,155,216,0.4), 0 6px 22px rgba(143,176,220,0.35)',
-                                opacity: breath.interpolate({
-                                    inputRange: [0, 1],
-                                    outputRange: [1, 0.45],
-                                }),
-                            },
-                        ]}
-                    />
-                ) : null}
-                <View
-                    pointerEvents="none"
-                    style={{
-                        position: 'absolute',
-                        top: -1.5,
-                        bottom: -1.5,
-                        left: -1.5,
-                        right: -1.5,
-                        borderRadius: 27.5,
-                        overflow: 'hidden',
-                    }}
-                >
-                    <Animated.View
-                        style={{
-                            position: 'absolute',
-                            width: square,
-                            height: square,
-                            left: (size.width + 3 - square) / 2,
-                            top: (size.height + 3 - square) / 2,
-                            transform: [
-                                {
-                                    rotate: turn.interpolate({
-                                        inputRange: [0, 1],
-                                        outputRange: ['0deg', '360deg'],
-                                    }),
-                                },
-                            ],
-                        }}
-                    >
-                        <LinearGradient
-                            colors={LIGHT}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 1 }}
-                            style={{ flex: 1 }}
-                        />
-                    </Animated.View>
-                </View>
+                <Words message={message} />
+            </View>
+            <Animated.View
+                style={[{ borderRadius: RADIUS, ...glassShadow(c) }, shell]}
+            >
+                <GlassPane radius={RADIUS} firm />
                 <Pressable
                     accessibilityRole="button"
                     onPress={() => {
@@ -325,207 +307,163 @@ function Drop({ message }: { message: IslandMessage }) {
                         if (item?.screen) router.push(item.screen as Href);
                     }}
                     style={{
-                        minHeight: 52,
-                        borderRadius: 26,
+                        flex: 1,
+                        borderRadius: RADIUS,
                         overflow: 'hidden',
-                        backgroundColor: '#050507',
-                        justifyContent: 'center',
+                        alignItems: 'center',
                     }}
                 >
-                    {rich && !still ? <Waves width={size.width} /> : null}
-                    <Animated.View style={{ opacity: words }}>
-                        {isNews ? (
-                            <>
-                                {rows.map((item, index) => (
-                                    <Row
-                                        key={item.id}
-                                        line={index > 0}
-                                        badge={badge(
-                                            message.leaving && index === 0,
-                                        )}
-                                    >
-                                        <Text
-                                            numberOfLines={1}
-                                            style={{
-                                                ...sf.uiBold,
-                                                fontSize: 15,
-                                                color: '#ffffff',
-                                            }}
-                                        >
-                                            {item.title}
-                                        </Text>
-                                        {item.body ? (
-                                            <Text
-                                                numberOfLines={
-                                                    rows.length > 1 ? 1 : 2
-                                                }
-                                                style={{
-                                                    ...sf.body,
-                                                    fontSize: 13,
-                                                    lineHeight: 17,
-                                                    color: 'rgba(255,255,255,0.7)',
-                                                }}
-                                            >
-                                                {item.body}
-                                            </Text>
-                                        ) : null}
-                                    </Row>
-                                ))}
-                                {more > 0 ? (
-                                    <Text
-                                        style={{
-                                            ...sf.body,
-                                            fontSize: 13,
-                                            color: 'rgba(255,255,255,0.7)',
-                                            paddingLeft: 52,
-                                            paddingBottom: 12,
-                                        }}
-                                    >
-                                        +{more} lainnya
-                                    </Text>
-                                ) : null}
-                            </>
-                        ) : (
-                            <Row badge={badge()} centred>
-                                <Text
-                                    numberOfLines={3}
-                                    style={{
-                                        ...sf.uiBold,
-                                        fontSize: 15,
-                                        lineHeight: 20,
-                                        color: '#ffffff',
-                                    }}
-                                >
-                                    {message.text}
-                                </Text>
-                            </Row>
-                        )}
+                    <Animated.View
+                        pointerEvents="none"
+                        style={[
+                            {
+                                position: 'absolute',
+                                top: -40,
+                                bottom: -40,
+                                left: 0,
+                                width: 80,
+                            },
+                            sheen,
+                        ]}
+                    >
+                        <LinearGradient
+                            colors={[glint(0), glint(0.7), glint(0)]}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 0 }}
+                            style={{ flex: 1 }}
+                        />
+                    </Animated.View>
+                    <Animated.View style={[{ width: size?.width }, text]}>
+                        <Words message={message} />
                     </Animated.View>
                 </Pressable>
             </Animated.View>
-            {isNews && message.leaving && !still ? (
+            {isNews && message.leaving ? (
                 <Animated.View
                     pointerEvents="none"
-                    style={{
-                        position: 'absolute',
-                        left: from.x,
-                        top: from.y,
-                        opacity: orb.interpolate({
-                            inputRange: [0, 0.8, 1],
-                            outputRange: [1, 1, 0],
-                        }),
-                        transform: [
-                            {
-                                translateX: orb.interpolate({
-                                    inputRange: [0, 1],
-                                    outputRange: [0, bell.x - from.x],
-                                }),
-                            },
-                            {
-                                translateY: orb.interpolate({
-                                    inputRange: [0, 0.5, 1],
-                                    outputRange: [
-                                        0,
-                                        (bell.y - from.y) / 2 - 8,
-                                        bell.y - from.y,
-                                    ],
-                                }),
-                            },
-                            {
-                                scaleX: orb.interpolate({
-                                    inputRange: [0, 0.5, 1],
-                                    outputRange: [1, 1.35, 0.5],
-                                }),
-                            },
-                            {
-                                scaleY: orb.interpolate({
-                                    inputRange: [0, 0.5, 1],
-                                    outputRange: [1, 0.74, 0.5],
-                                }),
-                            },
-                        ],
-                    }}
+                    style={[
+                        { position: 'absolute', left: from.x, top: from.y },
+                        swim,
+                    ]}
                 >
-                    {badge()}
+                    <Sign kind="news" />
                 </Animated.View>
             ) : null}
         </View>
     );
 }
 
-function Row({
-    badge,
-    line = false,
-    centred = false,
-    children,
-}: {
-    badge: ReactNode;
-    line?: boolean;
-    /** Feedback: the same room on both sides. */
-    centred?: boolean;
-    children: ReactNode;
-}) {
+function Sign({ kind }: { kind: IslandMessage['kind'] }) {
+    const c = usePalette();
+    const look = looks[kind];
+
     return (
-        <View
-            style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.md,
-                minHeight: 52,
-                paddingVertical: 8,
-                justifyContent: centred ? 'center' : 'flex-start',
-                paddingLeft: centred ? 16 : 12,
-                paddingRight: centred ? 16 : 20,
-                borderTopWidth: line ? StyleSheet.hairlineWidth : 0,
-                borderTopColor: 'rgba(255,255,255,0.16)',
-            }}
-        >
-            {badge}
-            <View style={{ flexShrink: 1 }}>{children}</View>
+        <View style={{ width: 24, height: 24, alignItems: 'center' }}>
+            <Ionicons
+                name={look.icon}
+                size={kind === 'news' ? 20 : 22}
+                color={c.dark ? look.dark : look.light}
+                style={{ lineHeight: 24 }}
+            />
         </View>
     );
 }
 
-/** Slow light along the bottom, each colour at its own pace. */
-function Waves({ width }: { width: number }) {
-    const paces = [
-        useLoop(5200, true, true),
-        useLoop(6100, true, true),
-        useLoop(4600, true, true),
-    ];
-    const ways: [string, number, number][] = [
-        ['rgba(201,135,168,0.34)', 0.05, 0.6],
-        ['rgba(127,159,206,0.34)', 0.85, 0.3],
-        ['rgba(148,137,200,0.32)', 0.35, 0.8],
-    ];
+function Words({ message }: { message: IslandMessage }) {
+    const c = usePalette();
+    const rows = message.news.slice(0, ROWS);
+    const more = message.news.length - rows.length;
+
+    if (message.kind !== 'news') {
+        return (
+            <View
+                style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: space.sm,
+                    minHeight: 48,
+                    paddingVertical: 10,
+                    paddingLeft: 15,
+                    paddingRight: 20,
+                }}
+            >
+                <Sign kind={message.kind} />
+                <Text
+                    numberOfLines={3}
+                    style={{
+                        ...sf.ui,
+                        flexShrink: 1,
+                        fontSize: 15,
+                        lineHeight: 20,
+                        color: c.text,
+                    }}
+                >
+                    {message.text}
+                </Text>
+            </View>
+        );
+    }
 
     return (
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-            {ways.map(([color, start, end], index) => (
-                <Animated.View
-                    key={color}
+        <View>
+            {rows.map((item, index) => (
+                <View
+                    key={item.id}
                     style={{
-                        position: 'absolute',
-                        bottom: -26,
-                        left: 0,
-                        width: 70,
-                        height: 8,
-                        borderRadius: 4,
-                        boxShadow: `0 0 30px 16px ${color}`,
-                        transform: [
-                            {
-                                translateX: paces[index]!.interpolate({
-                                    inputRange: [0, 1],
-                                    outputRange: [
-                                        width * start,
-                                        width * end - 35,
-                                    ],
-                                }),
-                            },
-                        ],
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: space.md,
+                        minHeight: 50,
+                        paddingVertical: 8,
+                        paddingLeft: 14,
+                        paddingRight: 20,
+                        borderTopWidth:
+                            index > 0 ? StyleSheet.hairlineWidth : 0,
+                        borderTopColor: c.border,
                     }}
-                />
+                >
+                    <Sign kind="news" />
+                    <View style={{ flexShrink: 1 }}>
+                        <Text
+                            numberOfLines={1}
+                            style={{
+                                ...sf.uiBold,
+                                fontSize: 15,
+                                color: c.text,
+                            }}
+                        >
+                            {item.title}
+                        </Text>
+                        {item.body ? (
+                            <Text
+                                numberOfLines={rows.length > 1 ? 1 : 2}
+                                style={{
+                                    ...sf.body,
+                                    fontSize: 13,
+                                    lineHeight: 17,
+                                    color: c.dark ? '#c4c4ca' : '#4f4f56',
+                                }}
+                            >
+                                {item.body}
+                            </Text>
+                        ) : null}
+                    </View>
+                </View>
             ))}
+            {more > 0 ? (
+                <Text
+                    style={{
+                        ...sf.body,
+                        fontSize: 13,
+                        color: c.dark ? '#c4c4ca' : '#4f4f56',
+                        paddingLeft: 50,
+                        paddingBottom: 12,
+                    }}
+                >
+                    +{more} lainnya
+                </Text>
+            ) : null}
         </View>
     );
 }

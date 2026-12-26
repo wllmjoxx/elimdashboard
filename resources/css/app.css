@@ -1187,10 +1187,10 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
 }
 
 /*
- * Island: feedback in the top bar of the admin pages. The glass is one
- * layer that is only scaled and faded, the text another; nothing is laid
- * out again while it moves. --island-in and --island-out come from the
- * component.
+ * Island: feedback in the top bar. The glass is one layer whose size really
+ * changes, so its ends stay round; it lies loose, and nothing else is laid
+ * out again. The text is another layer. --island-from (the width of the
+ * waiting bar), --island-in and --island-out come from the component.
  */
 .island {
     /* A spring that settles with barely an overshoot. */
@@ -1259,8 +1259,10 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
     width: 2.25rem;
     height: 5px;
     border-radius: 9999px;
-    background: #000;
-    box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.16);
+    /* Seen on light and dark, also over a photo: a rim of the other tone. */
+    background: color-mix(in oklab, var(--foreground) 62%, transparent);
+    box-shadow: 0 0 0 1px
+        color-mix(in oklab, var(--background) 45%, transparent);
 }
 
 @media (width >= 40rem) {
@@ -1271,21 +1273,33 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
 
 .island-glass {
     position: absolute;
-    inset: 0;
-    transform-origin: top center;
-    will-change: transform;
+    top: 0;
+    left: 50%;
+    width: 100%;
+    height: 100%;
+    translate: -50% 0;
+    will-change: width, height;
     animation: island-in 1000ms var(--island-in) var(--island-spring) backwards;
 }
 
 .island[data-leaving] .island-glass {
-    animation: island-out 800ms var(--island-out) cubic-bezier(0.65, 0, 0.35, 1)
-        both;
+    animation: island-out 640ms calc(var(--island-out) + 60ms)
+        cubic-bezier(0.5, 0, 0.15, 1) both;
 }
 
 /* What lies under the drop makes room for it: the clock, on a phone all. */
 .island-yields,
 .island-yields-sm {
     transition: opacity 500ms ease;
+}
+
+[data-island-room] :is(a, button, p, h1, img) {
+    transition-property: color, background-color, opacity, transform;
+    transition-duration: 280ms;
+}
+
+[data-island-room] [data-under] {
+    opacity: 0;
 }
 
 [data-island] .island-yields {
@@ -1327,7 +1341,8 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
 }
 
 [data-island-rises] .island-glass {
-    transform-origin: bottom center;
+    top: auto;
+    bottom: 0;
 }
 
 @media (width >= 40rem) {
@@ -1428,95 +1443,69 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
     --island-rise: -10px;
 }
 
-/*
- * Living light, as around Siri: a ring of colours that runs round the drop,
- * a halo that breathes, and slow waves inside. Every layer is painted once
- * and then only turned, moved or faded.
- */
+/* Clear glass with a bright rim; light runs over it once as it swells. */
 .island-body {
     position: absolute;
     inset: 0;
     overflow: hidden;
     border-radius: 26px;
-    background: linear-gradient(180deg, #000, #0d0d12);
-}
-
-.island-aura {
-    position: absolute;
-    inset: -1.5px;
-    overflow: hidden;
-    border-radius: 27.5px;
-    animation: island-light 900ms calc(var(--island-in) + 180ms) ease-out
-        backwards;
-}
-
-.island-aura::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 120%;
-    aspect-ratio: 1;
-    margin: -60% 0 0 -60%;
-    background: conic-gradient(
-        #e9a184,
-        #d592b4,
-        #a79bd8,
-        #8fb0dc,
-        #9ccbd3,
-        #a79bd8,
-        #d592b4,
-        #e8c08d,
-        #e9a184
+    background: linear-gradient(
+        165deg,
+        rgb(255 255 255 / 0.78),
+        rgb(255 255 255 / 0.5) 55%,
+        rgb(255 255 255 / 0.66)
     );
-    will-change: transform;
-    animation: island-turn 7s linear infinite;
-}
-
-.island-halo {
-    position: absolute;
-    inset: 0;
-    border-radius: 26px;
     box-shadow:
-        0 0 18px -2px rgb(167 155 216 / 0.42),
-        0 6px 24px -6px rgb(143 176 220 / 0.4);
-    will-change: opacity;
-    animation:
-        island-light 900ms calc(var(--island-in) + 180ms) ease-out backwards,
-        island-breath 3.4s calc(var(--island-in) + 1080ms) ease-in-out infinite
-            alternate;
+        inset 0 1px 0.5px rgb(255 255 255 / 0.95),
+        inset 0 0 0 0.75px rgb(255 255 255 / 0.85),
+        0 0 0 0.5px rgb(20 20 40 / 0.07),
+        0 8px 26px -10px rgb(20 20 40 / 0.28);
+    -webkit-backdrop-filter: blur(12px) saturate(170%);
+    backdrop-filter: blur(12px) saturate(170%);
 }
 
-.island-wave {
+.dark .island-body {
+    background: linear-gradient(
+        165deg,
+        rgb(110 110 124 / 0.6),
+        rgb(56 56 66 / 0.58) 55%,
+        rgb(78 78 90 / 0.6)
+    );
+    box-shadow:
+        inset 0 1px 0.5px rgb(255 255 255 / 0.34),
+        inset 0 0 0 0.75px rgb(255 255 255 / 0.16),
+        0 8px 26px -8px rgb(0 0 0 / 0.7);
+}
+
+.island-sheen {
     position: absolute;
-    bottom: -46px;
-    left: 0;
-    width: 62%;
-    height: 78px;
-    border-radius: 50%;
-    opacity: 0.38;
-    will-change: transform;
-}
-
-.island-wave:nth-child(1) {
-    background: radial-gradient(closest-side, #c987a8, transparent);
-    animation: island-wave-a 5.2s ease-in-out infinite alternate;
-}
-
-.island-wave:nth-child(2) {
-    background: radial-gradient(closest-side, #7f9fce, transparent);
-    animation: island-wave-b 6.1s ease-in-out infinite alternate;
-}
-
-.island-wave:nth-child(3) {
-    background: radial-gradient(closest-side, #9489c8, transparent);
-    animation: island-wave-c 4.6s ease-in-out infinite alternate;
-}
-
-.island[data-leaving] .island-halo,
-.island[data-leaving] .island-aura {
+    inset: -40% auto -40% 0;
+    width: 5rem;
     opacity: 0;
-    transition: opacity 420ms var(--island-out) ease-out;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgb(255 255 255 / 0.85),
+        transparent
+    );
+    animation: island-sheen 1000ms calc(var(--island-in) + 120ms) ease-in-out
+        both;
+}
+
+.dark .island-sheen {
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgb(255 255 255 / 0.2),
+        transparent
+    );
+}
+
+/* The check mark draws itself. */
+.island-sign .lucide-check path {
+    stroke-dasharray: 24;
+    animation: island-draw 420ms calc(var(--island-in) + 380ms) ease-out
+        backwards;
 }
 
 .island-text {
@@ -1537,7 +1526,8 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
 }
 
 .island-row + .island-row {
-    border-top: 1px solid rgb(255 255 255 / 0.09);
+    border-top: 1px solid
+        color-mix(in oklab, var(--foreground) 12%, transparent);
 }
 
 .island:focus-visible .island-body {
@@ -1545,66 +1535,47 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
     outline-offset: 2px;
 }
 
-/* As flat as the waiting bar (island.tsx). */
+/* The size of the waiting bar (island.tsx). */
 @keyframes island-in {
     from {
-        transform: translateY(var(--island-rise, 0))
-            scale(var(--island-from, 0.4), var(--island-flat, 0.096));
+        transform: translateY(var(--island-rise, 0));
+        width: var(--island-from, 2.25rem);
+        height: 5px;
     }
 }
 
 @keyframes island-out {
-    to {
-        transform: translateY(var(--island-rise, 0))
-            scale(var(--island-from, 0.4), var(--island-flat, 0.096));
+    75% {
+        opacity: 1;
     }
-}
-
-@keyframes island-light {
-    from {
+    to {
+        transform: translateY(var(--island-rise, 0));
+        width: var(--island-from, 2.25rem);
+        height: 5px;
         opacity: 0;
     }
 }
 
-@keyframes island-turn {
-    to {
-        transform: rotate(1turn);
-    }
-}
-
-@keyframes island-breath {
+@keyframes island-sheen {
     from {
+        left: -5rem;
+        rotate: 18deg;
+        opacity: 0;
+    }
+    30%,
+    70% {
         opacity: 1;
     }
     to {
-        opacity: 0.45;
+        left: 100%;
+        rotate: 18deg;
+        opacity: 0;
     }
 }
 
-@keyframes island-wave-a {
+@keyframes island-draw {
     from {
-        transform: translateX(-24%) scaleY(0.8);
-    }
-    to {
-        transform: translateX(46%) scaleY(1.25);
-    }
-}
-
-@keyframes island-wave-b {
-    from {
-        transform: translateX(84%) scaleY(1.2);
-    }
-    to {
-        transform: translateX(14%) scaleY(0.75);
-    }
-}
-
-@keyframes island-wave-c {
-    from {
-        transform: translateX(20%) scaleY(0.7);
-    }
-    to {
-        transform: translateX(62%) scaleY(1.35);
+        stroke-dashoffset: 24;
     }
 }
 
@@ -1732,12 +1703,12 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
         animation-name: island-fade-in, island-fade-out;
     }
 
-    .island-wave,
+    .island-sheen,
     .bell-ripple {
         display: none;
     }
 
-    .island-aura::before,
+    .island-sign .lucide-check path,
     .island-news,
     .bell-rings,
     .bell-count {

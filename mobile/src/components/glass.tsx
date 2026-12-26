@@ -103,16 +103,28 @@ export function GlassPane({
     radius,
     dense = false,
     drop = false,
+    firm = false,
 }: {
     radius: number;
     /** For panes with a lot of text on them. */
     dense?: boolean;
     /** A clear drop that lies on another pane: the open tab. */
     drop?: boolean;
+    /** Readable over anything, a photo too: a message at the top. */
+    firm?: boolean;
 }) {
     const c = usePalette();
     const level = useGlassLevel();
-    const fill = drop ? dropFills(c) : fills(c, dense);
+    const fill = drop
+        ? dropFills(c)
+        : firm
+          ? {
+                ...fills(c, true),
+                glass: c.dark
+                    ? 'rgba(44,44,52,0.55)'
+                    : 'rgba(250,250,252,0.64)',
+            }
+          : fills(c, dense);
 
     if (NativeLiquidGlass) {
         return (
@@ -121,7 +133,7 @@ export function GlassPane({
                 pointerEvents="none"
                 style={StyleSheet.absoluteFill}
                 glassRadius={radius}
-                blurAmount={dense ? 9 : drop ? 1.5 : 3.5}
+                blurAmount={dense || firm ? 9 : drop ? 1.5 : 3.5}
                 glassTint={processColor(fill.glass) as number}
                 solidTint={processColor(fill.solid) as number}
                 dark={c.dark}
@@ -139,7 +151,7 @@ export function GlassPane({
                 { borderRadius: radius, overflow: 'hidden' },
             ]}
         >
-            <Material dense={dense} dark={c.dark} />
+            <Material dense={dense || firm} dark={c.dark} />
             <View
                 style={[
                     StyleSheet.absoluteFill,
