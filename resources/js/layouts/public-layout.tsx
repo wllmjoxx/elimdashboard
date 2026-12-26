@@ -1,7 +1,13 @@
 import { Link, usePage } from '@inertiajs/react';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+    type CSSProperties,
+} from 'react';
 import type { ReactNode } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { AppearanceMenu } from '@/components/appearance-menu';
@@ -331,6 +337,22 @@ export default function PublicLayout({
     const [verseRoom, setVerseRoom] = useState(0);
     // A message goes first.
     const showsVerse = open && !island;
+    // Until it is back to its own height.
+    const [closing, setClosing] = useState(false);
+    const [shown, setShown] = useState(showsVerse);
+
+    if (shown !== showsVerse) {
+        setShown(showsVerse);
+        setClosing(!showsVerse);
+    }
+
+    useEffect(() => {
+        if (closing) {
+            const timer = window.setTimeout(() => setClosing(false), 620);
+
+            return () => window.clearTimeout(timer);
+        }
+    }, [closing]);
 
     useLayoutEffect(() => {
         setVerseRoom(showsVerse ? (verseBox.current?.offsetHeight ?? 0) : 0);
@@ -373,6 +395,7 @@ export default function PublicLayout({
                         island && island.left === null ? '' : undefined
                     }
                     data-verse={showsVerse ? '' : undefined}
+                    data-stretched={showsVerse || closing ? '' : undefined}
                     {...hover}
                     style={
                         {

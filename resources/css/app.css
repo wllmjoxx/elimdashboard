@@ -1369,6 +1369,19 @@ body:has([data-public-menu]) [data-slot='sheet-overlay'] {
         background-color 300ms ease;
 }
 
+/* The lens (liquid-lens.tsx) is as tall as the header at rest and leaves what
+   is added clear; a plain blur covers all of it and is light to draw. */
+.public-bar[data-stretched] {
+    -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
+    backdrop-filter: blur(12px) saturate(180%) !important;
+}
+
+@media (width < 40rem) {
+    .public-bar[data-stretched] {
+        transition-duration: 420ms;
+    }
+}
+
 .public-verse {
     top: var(--bar-height);
     margin-top: -4px;
