@@ -30,12 +30,13 @@ class TeamCandidates
     public function search(Team $team, User $by, string $search): array
     {
         $search = trim($search);
-        $like = '%'.addcslashes($search, '%_\\').'%';
+        // "!" and not a backslash: MySQL reads '\' as an unfinished text.
+        $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%';
 
         $people = $this->query($team, $by)
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $any) => $any
-                ->whereRaw("name like ? escape '\\'", [$like])
-                ->orWhereRaw("email like ? escape '\\'", [$like])))
+                ->whereRaw("name like ? escape '!'", [$like])
+                ->orWhereRaw("email like ? escape '!'", [$like])))
             ->orderBy('name')
             ->orderBy('id')
             ->limit(self::LIMIT + 1)

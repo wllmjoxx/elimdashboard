@@ -116,13 +116,14 @@ class MembersController extends Controller
     private function search(array $filters, ?PeopleRoles $positions): Builder
     {
         $query = Member::query()->inCurrentChurch();
-        $like = '%'.addcslashes($filters['q'], '%_\\').'%';
+        // "!" and not a backslash: MySQL reads '\' as an unfinished text.
+        $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $filters['q']).'%';
 
         if ($filters['q'] !== '') {
             $query->where(fn (Builder $any) => $any
-                ->whereRaw("name like ? escape '\\'", [$like])
-                ->orWhereRaw("email like ? escape '\\'", [$like])
-                ->orWhereRaw("phone like ? escape '\\'", [$like]));
+                ->whereRaw("name like ? escape '!'", [$like])
+                ->orWhereRaw("email like ? escape '!'", [$like])
+                ->orWhereRaw("phone like ? escape '!'", [$like]));
         }
 
         if ($filters['church'] !== null) {
