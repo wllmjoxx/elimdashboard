@@ -2,6 +2,7 @@
 
 use App\Modules\Core\Models\AuditLog;
 use App\Modules\Core\Models\LoginOtp;
+use App\Modules\Guard\Models\GuardedIp;
 use App\Modules\Mobile\Models\MobileDevice;
 use App\Modules\Mobile\Models\MobileToken;
 use App\Modules\Prayer\Models\PrayerRequest;
@@ -36,6 +37,7 @@ return [
         MobileToken::class,
         PrayerRequest::class,
         DatabaseNotification::class,
+        GuardedIp::class,
     ],
 
     // Modules that write their own history and decide who may read it.

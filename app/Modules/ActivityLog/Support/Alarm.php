@@ -49,7 +49,7 @@ class Alarm
                 $this->warn("probe:{$ip}", new SecurityAlert(
                     $tries < self::INSISTS ? 'Percobaan serangan' : 'Percobaan serangan berulang',
                     ($tries === 1 ? "IP {$ip} mencari celah" : "{$tries} percobaan mencari celah dari IP {$ip} dalam satu jam").", terakhir lewat {$path}. Semuanya ditolak.",
-                    'Blokir IP ini di cPanel › IP Blocker bila terus berlanjut.',
+                    'IP ini diminta verifikasi. Bila terus berlanjut, blokir di Riwayat Aktivitas, tab Keamanan.',
                     mail: $tries >= self::INSISTS,
                 ));
 

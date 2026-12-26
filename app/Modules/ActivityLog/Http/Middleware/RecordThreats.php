@@ -3,6 +3,7 @@
 namespace App\Modules\ActivityLog\Http\Middleware;
 
 use App\Models\User;
+use App\Modules\ActivityLog\Events\ProbeSeen;
 use App\Modules\ActivityLog\Support\Recorder;
 use Closure;
 use Illuminate\Http\Request;
@@ -11,7 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Notes requests that look like an attack: known break-in paths, too many
  * requests, and pages the visitor has no right to. Runs for every request,
- * also those without a route. It only records; it blocks nothing.
+ * also those without a route. It only records and tells (ProbeSeen); what
+ * follows from it is up to Penjaga Situs.
  */
 class RecordThreats
 {
@@ -29,6 +31,15 @@ class RecordThreats
             $status === 403 => 'security.forbidden',
             default => null,
         };
+
+        // Closed by an admin (Penjaga Situs): known already.
+        if ($action !== null && $request->attributes->has('guard.turned-away')) {
+            return $response;
+        }
+
+        if ($action === 'security.probe') {
+            event(new ProbeSeen($request));
+        }
 
         if ($action !== null) {
             $user = rescue(fn () => auth()->user(), report: false);

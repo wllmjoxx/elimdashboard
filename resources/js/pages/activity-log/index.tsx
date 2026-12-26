@@ -18,6 +18,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
+import { IpPanel } from '@/modules/guard/ip-panel';
+import type { IpPanelProps } from '@/modules/guard/ip-panel';
 import { index } from '@/routes/activity-log';
 
 type Kind = 'login' | 'change' | 'security';
@@ -52,6 +54,7 @@ type Props = {
         last_page: number;
     };
     date: string | null;
+    addresses: IpPanelProps | null;
     entries: Log[] | null;
     today: {
         logins: number;
@@ -274,6 +277,7 @@ export default function ActivityLogIndex({
     entries,
     today,
     suspects,
+    addresses,
 }: Props) {
     const [query, setQuery] = useState(search);
     // The day picked shows at once; its entries follow from the server.
@@ -371,6 +375,8 @@ export default function ActivityLogIndex({
                         </Button>
                     </form>
                 </div>
+
+                {kind === 'security' && addresses && <IpPanel {...addresses} />}
 
                 {kind === 'security' && suspects.length > 0 && (
                     <div className="panel p-4 sm:p-5">
